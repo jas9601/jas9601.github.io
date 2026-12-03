@@ -281,7 +281,7 @@ nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}nav button{font-size
 :root[data-design=digital] nav button.new b,:root[data-design=digital] #nav button.new b{background:var(--lcd)!important;color:#1d2316!important}
 :root[data-design=digital] .badge,:root[data-design=digital] nav .n{background:#ff6b5e;color:#14170f}
 :root[data-design=digital] .lcdhide,:root[data-design=digital] .movement{display:none!important}
-:root[data-design=digital] .wzbar i,:root[data-design=digital] .zbar i,:root[data-design=digital] #zstrip .zstrip i{background:#1d2316!important;opacity:.85}
+:root[data-design=digital] .wzbar i,:root[data-design=digital] .zbar i{background:#1d2316!important;opacity:.85}:root[data-design=digital] #zstrip .zstrip i{background:#6f7b5a!important;opacity:.55!important}:root[data-design=digital] #zstrip .zstrip span{color:#1d2316}
 /* Zahlen */
 :root[data-design=digital] .sbig .bg{display:none}:root[data-design=digital] .sbig small,:root[data-design=digital] .sbig b,:root[data-design=digital] .sbig span{color:#1d2316}
 :root[data-design=digital] .st2 b{color:#1d2316!important}
@@ -308,18 +308,18 @@ nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}nav button{font-size
 :root[data-design=digital] .lcd{display:block;border-radius:10px;padding:10px 12px;border:0}
 .lcdfocus{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;width:100%;box-sizing:border-box}
 .lcdrow{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:12px;font-weight:700;letter-spacing:1px}
-:root[data-design=digital] .seg{display:block}.seg .on{fill:#1d2316}.seg .off{fill:#1d2316;opacity:.08}.seg.big{height:88px;margin:6px 0 4px}.seg.clk{height:19px}
+:root[data-design=digital] .seg{display:block}.seg .on{fill:#1d2316}.seg .off{fill:#1d2316;opacity:.08}.seg.big{width:100%;height:auto;max-height:88px;margin:6px 0 4px}.seg.clk{height:19px}
 .lcdtxt{font-size:46px;font-weight:700;line-height:1.1;margin:6px 0;overflow-wrap:anywhere}
 .lcdwho{font-size:17px;font-weight:700;letter-spacing:.5px;line-height:1.25}.lcdwhat{font-size:12px;margin:3px 0 8px;line-height:1.3}
 .lcdal{display:inline-block;background:#1d2316;color:#b4bf9e;font-size:12px;font-weight:700;padding:3px 8px;letter-spacing:1px;text-shadow:none}.lcdal.soft{background:transparent;color:#1d2316;border:1.5px solid #1d2316}
 .lcdmini{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;border-top:2px solid rgba(29,35,22,.25);padding-top:8px;margin-top:10px}
 .lcdmini button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:10px;font-weight:700;letter-spacing:.5px}.lcdmini .seg{height:24px;margin-bottom:2px}
 .lcdbtns{display:flex;gap:10px;padding:14px 2px 2px}
-:root[data-design=digital] .lcdbtns>*{all:unset;background:none!important;box-shadow:none!important;border:0!important;text-shadow:none!important;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;color:#c9cfbf;font-size:11px;font-weight:700;letter-spacing:1.5px;text-align:center;text-transform:uppercase;line-height:1.2}
+:root[data-design=digital] .lcdbtns>*{all:unset;color:#c9cfbf!important;background:none!important;box-shadow:none!important;border:0!important;text-shadow:none!important;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;color:#c9cfbf;font-size:11px;font-weight:700;letter-spacing:1.5px;text-align:center;text-transform:uppercase;line-height:1.2}
 :root[data-design=digital] .lcdbtns>*:before{content:'';display:block;width:100%;height:40px;border-radius:12px;background:linear-gradient(#6b6f66,#2c2f28);box-shadow:0 3px 0 #000,inset 0 1px 0 #999}
 :root[data-design=digital] .lcdbtns>.primary:before{background:linear-gradient(#e5484d,#9d1d22);box-shadow:0 3px 0 #000,inset 0 1px 0 #ff9a9d}
 :root[data-design=digital] .lcdbtns>*:active:before{transform:translateY(2px);box-shadow:0 1px 0 #000}
-.lcdbtns i{display:none}
+.lcdbtns i{display:none}:root[data-design=digital] .lcdbtns>.btn.primary,:root[data-design=digital] .lcdbtns>.btn{color:#c9cfbf!important;border:0!important}
 :root[data-design=digital] .lcdlist{display:block;border-radius:10px;padding:2px 12px;margin:0 0 14px}
 .lcdlist button{all:unset;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;box-sizing:border-box;padding:10px 0;border-bottom:1px dashed rgba(29,35,22,.35);font-weight:700;font-size:13px}
 .lcdlist button:last-child{border:0}.lcdlist small{display:block;font-weight:400;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -392,7 +392,7 @@ const SEG7={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',
 function seg7(str,cls=''){const w=34,h=60,t=6,P={a:[t,0,w-2*t,t],b:[w-t,t,t,h/2-t*1.5],c:[w-t,h/2+t/2,t,h/2-t*1.5],d:[t,h-t,w-2*t,t],e:[0,h/2+t/2,t,h/2-t*1.5],f:[0,t,t,h/2-t*1.5],g:[t,h/2-t/2,w-2*t,t]};
  let x=0,o='';for(const ch of String(str)){if(ch===':'){o+=`<rect class="on" x="${x+3}" y="${h*.28}" width="${t}" height="${t}"/><rect class="on" x="${x+3}" y="${h*.64}" width="${t}" height="${t}"/>`;x+=14;continue}
   for(const k in P){const[a,b,c,d]=P[k];o+=`<rect class="${(SEG7[ch]||'').includes(k)?'on':'off'}" x="${x+a}" y="${b}" width="${c}" height="${d}" rx="2" transform="skewX(-6)"/>`}x+=w+8}
- return `<svg class="seg ${cls}" viewBox="-4 0 ${Math.max(x,1)} ${h}" aria-hidden="true">${o}</svg>`}
+ return `<svg class="seg ${cls}" viewBox="-4 0 ${Math.max(x,1)} ${h}" preserveAspectRatio="xMinYMid meet" aria-hidden="true">${o}</svg>`}
 const lcdTime=()=>{const d=new Date();return String(d.getHours()).padStart(2,' ')+':'+String(d.getMinutes()).padStart(2,'0')};
 function fokusList(all){const t=today(),L=S.set.later&&S.set.later.d===t?S.set.later.ids:[];
  const pool=all.filter(i=>offen(i)||i.status==='nnb').filter(i=>!(i.status==='angenommen'&&(i.work||[]).includes('Kostenvoranschlag')&&i.kva!=='erstellen'));
@@ -402,7 +402,7 @@ function fokusList(all){const t=today(),L=S.set.later&&S.set.later.d===t?S.set.l
 function lcdHeute(all){const t=today(),{next,later}=fokusList(all),f=next[0],best=all.filter(i=>i.status==='bestellt').length;
  const dueTxt=it=>{if(!okDate(it.bis))return '';const d=diff(t,it.bis);return d<0?'▲ '+(-d)+(d===-1?' TAG':' TAGE')+' ÜBERFÄLLIG':d===0?'▲ HEUTE FÄLLIG':d===1?'▲ MORGEN FÄLLIG':'FÄLLIG '+de(it.bis).slice(0,6)};
  const alarm=all.some(i=>has(i,'todo'));const dd=new Date(),wd=['SO','MO','DI','MI','DO','FR','SA'][dd.getDay()];
- const num=f?String(f.tuete||'—'):'',numeric=/^[0-9 -]{1,5}$/.test(num);
+ const num=f?String(f.tuete||'—'):'',numeric=/^[0-9 -]{1,8}$/.test(num);
  const cnt=[['reg','REG',all.filter(i=>i.status==='angenommen').length],['offen','ARBEIT',all.filter(i=>i.status==='arbeit').length],['kv','KV',all.filter(i=>i.status==='kv'&&!kvPark(i)).length],['bestellt','BEST',best],['fertig','FERTIG',all.filter(wartet).length]];
  const a=f?act(f,'list'):'';
  return `<div class="lcdcase"><div class="lcdbrand"><span>WERKBUCH</span><b class="${alarm?'':'aoff'}">● ALARM</b><span>${wd} ${String(dd.getDate()).padStart(2,'0')}-${String(dd.getMonth()+1).padStart(2,'0')}</span></div>
