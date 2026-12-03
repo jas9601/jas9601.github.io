@@ -241,8 +241,91 @@ nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}nav button{font-size
 #nav button{min-width:0;padding-left:1px;padding-right:1px}#nav button b{font-size:12.5px;letter-spacing:-.3px;white-space:nowrap}#nav button.new b{font-size:inherit;letter-spacing:0}
 .stzban{display:flex;flex-direction:column;gap:6px}.stzban .btn{align-self:flex-start}.stzrow{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:10px 12px}.sigprev{background:#fff;border-radius:10px;padding:8px;margin:0 0 8px;display:inline-block}.sigprev img{height:48px;display:block}
 .ncard.nock{grid-template-columns:minmax(0,1fr)}
+
+/* ==== Design: Digitaluhr (LCD) ==== */
+.dzs{display:grid;gap:8px;margin:0 0 8px}.dz{all:unset;cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);border:2px solid var(--line)}
+.dz i{grid-row:1/3;width:40px;height:40px;border-radius:10px}.dz b{font-size:16px}.dz span{font-size:13px;color:var(--mute)}.dz.on{border-color:var(--brass)}
+.dz-uhrwerk i{background:radial-gradient(circle at 35% 35%,#ff3d6e,#8b6cff 70%)}.dz-digital i{background:linear-gradient(160deg,#b4bf9e,#97a383);box-shadow:inset 0 0 0 5px #2b3022}
+.lcdcase,.lcdlist,.seg{display:none}
+:root[data-design=digital]{--bg:#14170f;--ink:#d3dcc0;--mute:#8d977c;--line:#2f3627;--card:#1c2016;--brass:#c5d0b1;--brassbg:#262c1d;--steel:#c5d0b1;--red:#ff6b5e;--redbg:#3a1d16;--bluebg:#242a1c;--ruby:#c5d0b1;--amber:#c5d0b1;--sky:#c5d0b1;--mint:#c5d0b1;--fog:#8d977c;--lcd:linear-gradient(170deg,#b4bf9e,#97a383);--lk:#1d2316;--mono:'Roboto Mono','Droid Sans Mono','DejaVu Sans Mono',ui-monospace,monospace}
+:root[data-design=digital] body{background:var(--bg);font-family:var(--mono)}
+:root[data-design=digital] body *{font-family:var(--mono)!important}
+:root[data-design=digital] header,:root[data-design=digital] nav,:root[data-design=digital] #nav{background:#0f110c!important;border-color:#2f3627!important;backdrop-filter:none}
+:root[data-design=digital] .logo{color:#c5d0b1;letter-spacing:2px;text-transform:uppercase;font-size:20px!important}.logo svg{flex:none}
+:root[data-design=digital] .logo svg{display:none}
+:root[data-design=digital] h1{text-transform:uppercase;letter-spacing:1px;font-size:26px;line-height:1.15}
+:root[data-design=digital] h2{text-transform:uppercase;letter-spacing:2px;font-size:13px;color:var(--mute)}
+:root[data-design=digital] h2 small{background:#262c1d;color:var(--ink)}
+:root[data-design=digital] *{border-radius:4px}
+/* LCD-Flächen: dunkle Schrift auf grünlichem Display */
+:root[data-design=digital] :is(.tag,.kpis button,.note,.zday,.kc,.kitem,.knote,.ncard,input,textarea,select,.st2,.fact,.tinfo,.stzrow,.zclock,.kvbox,.bigbtn,.zstripbox,.hrow,.sbig,.lcd,.lcdlist,.chip.on,.btn.primary,.dz.on,.sigprev,.empty,.zbar,.wzbar){--ink:#1d2316;--mute:#3f4a33;--line:#7d8a6b;--card:#a9b496;--bg:#a9b496;--brass:#1d2316;--brassbg:#8c977a;--steel:#1d2316;--red:#1d2316;--redbg:#8c977a;--bluebg:#97a383;--sc:#1d2316;background:var(--lcd);color:#1d2316;border-color:#7d8a6b;box-shadow:inset 0 2px 5px rgba(0,0,0,.28);text-shadow:.5px .5px 0 rgba(29,35,22,.12)}
+:root[data-design=digital] :is(input,textarea,select)::placeholder{color:#55603f}
+:root[data-design=digital] .chip,:root[data-design=digital] .btn{background:transparent;border:2px solid #4a5539;color:var(--ink)}
+:root[data-design=digital] .chip.on,:root[data-design=digital] .btn.primary{border-color:#b4bf9e!important;color:#1d2316!important;font-weight:700}
+:root[data-design=digital] .btn.danger{border-color:#ff6b5e;color:#ff6b5e}
+:root[data-design=digital] .tag{border:0!important}
+:root[data-design=digital] .stub{background:#1d2316!important;border:0!important}.stub b{transition:none}
+:root[data-design=digital] .stub b,:root[data-design=digital] .stub small{color:#b4bf9e!important}
+:root[data-design=digital] .stub i{background:#b4bf9e!important;box-shadow:none!important}
+:root[data-design=digital] .st{border:1.5px solid #1d2316!important;color:#1d2316!important;text-transform:uppercase;font-size:11px}
+:root[data-design=digital] .rem{background:#1d2316!important;color:#b4bf9e!important;text-shadow:none;border-radius:2px}
+:root[data-design=digital] .rem.grau{background:transparent!important;color:#3f4a33!important;border:1px dashed #3f4a33}
+:root[data-design=digital] .note:not(.warn):not(.err){border-left:6px solid #1d2316}
+:root[data-design=digital] .note a,:root[data-design=digital] .tag a{color:#1d2316}
+:root[data-design=digital] a{color:#c5d0b1}
+:root[data-design=digital] #toast{background:#b4bf9e;color:#1d2316;border:2px solid #1d2316}#toast button{font-weight:700}
+:root[data-design=digital] #toast button{color:#1d2316;text-decoration:underline}
+:root[data-design=digital] nav button,:root[data-design=digital] #nav button{color:#8d977c}
+:root[data-design=digital] #nav button b{font-size:11px!important;letter-spacing:-.5px}
+:root[data-design=digital] nav button.on,:root[data-design=digital] #nav button.on{color:#e6efd2}
+:root[data-design=digital] nav button.new b,:root[data-design=digital] #nav button.new b{background:var(--lcd)!important;color:#1d2316!important}
+:root[data-design=digital] .badge,:root[data-design=digital] nav .n{background:#ff6b5e;color:#14170f}
+:root[data-design=digital] .lcdhide,:root[data-design=digital] .movement{display:none!important}
+:root[data-design=digital] .wzbar i,:root[data-design=digital] .zbar i,:root[data-design=digital] #zstrip .zstrip i{background:#1d2316!important;opacity:.85}
+/* Zahlen */
+:root[data-design=digital] .sbig .bg{display:none}:root[data-design=digital] .sbig small,:root[data-design=digital] .sbig b,:root[data-design=digital] .sbig span{color:#1d2316}
+:root[data-design=digital] .st2 b{color:#1d2316!important}
+:root[data-design=digital] .chart .bar{background:#c5d0b1!important;box-shadow:none!important}:root[data-design=digital] .chart .bar.top{background:#e6efd2!important}
+:root[data-design=digital] .hbar .tr{background:#262c1d}:root[data-design=digital] .hbar .tr i{background:#c5d0b1!important}
+:root[data-design=digital] .fact .gem{background:#1d2316!important;box-shadow:none}:root[data-design=digital] .fact b{color:#1d2316}
+:root[data-design=digital] .heat div{background:#262c1d}
+:root[data-design=digital] .up{color:#1d2316!important;font-weight:700}:root[data-design=digital] .down{color:#1d2316!important;text-decoration:underline}
+/* Kalender */
+:root[data-design=digital] .kc.arb{background:#7f8b6a}:root[data-design=digital] .kc.ur,:root[data-design=digital] .kc.tu{background:repeating-linear-gradient(135deg,#a9b496 0 4px,#8c977a 4px 8px)}
+:root[data-design=digital] .kc.kr{background:#1d2316;color:#b4bf9e}:root[data-design=digital] .kc.kr small,:root[data-design=digital] .kc.kr b{color:#b4bf9e}
+:root[data-design=digital] .kc.we{opacity:.6}:root[data-design=digital] .kc u{background:#1d2316}:root[data-design=digital] .kc.heute{outline:3px solid #e6efd2}
+:root[data-design=digital] .kleg .arb:before{background:#7f8b6a}:root[data-design=digital] .kleg .ur:before{background:#8c977a}:root[data-design=digital] .kleg .kr:before{background:#1d2316;box-shadow:0 0 0 1px #8d977c}:root[data-design=digital] .kleg .tm:before{background:#c5d0b1}
+:root[data-design=digital] .zclock{border-left:8px solid #1d2316}
+:root[data-design=digital] .nck{border-color:#1d2316}:root[data-design=digital] .ndone .nck{background:#1d2316;color:#b4bf9e}
+/* Party: statt Zahnrad ein Display-Blinken */
+:root[data-design=digital] .party svg,:root[data-design=digital] .party .rb{display:none}:root[data-design=digital] .party .pc{width:0;height:0}
+:root[data-design=digital] .party b{background:var(--lcd);color:#1d2316;text-shadow:none;border:3px solid #1d2316;animation:blink .25s steps(2) 3}
+:root[data-design=digital] .party span{background:#1d2316;color:#b4bf9e}
+@keyframes blink{50%{opacity:.2}}
+/* Startseite: Gehäuse + Display */
+:root[data-design=digital] .lcdcase{display:block;border-radius:24px;background:linear-gradient(160deg,#3a3f36,#14160f);padding:12px 12px 14px;box-shadow:inset 0 2px 0 #5a5f55,0 8px 22px #000;margin:4px 0 14px}
+.lcdbrand{display:flex;justify-content:space-between;color:#c9cfbf;font-size:11px;letter-spacing:3px;padding:2px 6px 9px}.lcdbrand b{color:#ff5a5f;font-weight:700}.lcdbrand b.aoff{color:#4a4f45}
+:root[data-design=digital] .lcd{display:block;border-radius:10px;padding:10px 12px;border:0}
+.lcdfocus{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;width:100%;box-sizing:border-box}
+.lcdrow{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:12px;font-weight:700;letter-spacing:1px}
+:root[data-design=digital] .seg{display:block}.seg .on{fill:#1d2316}.seg .off{fill:#1d2316;opacity:.08}.seg.big{height:88px;margin:6px 0 4px}.seg.clk{height:19px}
+.lcdtxt{font-size:46px;font-weight:700;line-height:1.1;margin:6px 0;overflow-wrap:anywhere}
+.lcdwho{font-size:17px;font-weight:700;letter-spacing:.5px;line-height:1.25}.lcdwhat{font-size:12px;margin:3px 0 8px;line-height:1.3}
+.lcdal{display:inline-block;background:#1d2316;color:#b4bf9e;font-size:12px;font-weight:700;padding:3px 8px;letter-spacing:1px;text-shadow:none}.lcdal.soft{background:transparent;color:#1d2316;border:1.5px solid #1d2316}
+.lcdmini{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;border-top:2px solid rgba(29,35,22,.25);padding-top:8px;margin-top:10px}
+.lcdmini button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;font-size:10px;font-weight:700;letter-spacing:.5px}.lcdmini .seg{height:24px;margin-bottom:2px}
+.lcdbtns{display:flex;gap:10px;padding:14px 2px 2px}
+:root[data-design=digital] .lcdbtns>*{all:unset;background:none!important;box-shadow:none!important;border:0!important;text-shadow:none!important;cursor:pointer;flex:1;display:flex;flex-direction:column;align-items:center;gap:7px;color:#c9cfbf;font-size:11px;font-weight:700;letter-spacing:1.5px;text-align:center;text-transform:uppercase;line-height:1.2}
+:root[data-design=digital] .lcdbtns>*:before{content:'';display:block;width:100%;height:40px;border-radius:12px;background:linear-gradient(#6b6f66,#2c2f28);box-shadow:0 3px 0 #000,inset 0 1px 0 #999}
+:root[data-design=digital] .lcdbtns>.primary:before{background:linear-gradient(#e5484d,#9d1d22);box-shadow:0 3px 0 #000,inset 0 1px 0 #ff9a9d}
+:root[data-design=digital] .lcdbtns>*:active:before{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.lcdbtns i{display:none}
+:root[data-design=digital] .lcdlist{display:block;border-radius:10px;padding:2px 12px;margin:0 0 14px}
+.lcdlist button{all:unset;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;box-sizing:border-box;padding:10px 0;border-bottom:1px dashed rgba(29,35,22,.35);font-weight:700;font-size:13px}
+.lcdlist button:last-child{border:0}.lcdlist small{display:block;font-weight:400;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lcdlist em{font-style:normal;font-size:11px;background:#1d2316;color:#a9b496;padding:1px 5px;text-shadow:none}.lcdlist .more{display:block;text-align:center;font-size:12px}
 </style></head><body>
-<header><div class="top"><span class="logo"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path id="lg" fill="#8b6cff"/><circle r="3.2" fill="#0e0f14"/><circle r="1.6" fill="#ff3d6e"/></svg>Werkbuch</span><input id="q" type="search" placeholder="Tüte, Name, Marke, Arbeit …" autocomplete="off" aria-label="Suche"></div><div id="zstrip" hidden></div></header>
+<header><div class="top"><span class="logo"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path id="lg" fill="#8b6cff"/><circle r="3.2" fill="#0e0f14"/><circle r="1.6" fill="#ff3d6e"/></svg>Werkbuch</span><input id="q" type="search" placeholder="Tüte, Name, Marke, Arbeit …" autocomplete="off" aria-label="Suche"></div><div id="zstrip" class="zstripbox" hidden></div></header>
 <div id="modal" hidden></div><main id="main"><p class="mute">Wird geladen …</p></main>
 <nav id="nav"><button data-nav="heute"><b>Heute</b></button><button data-nav="alle"><b>Alle</b></button><button data-nav="new" class="new"><b>+</b><br>Neu</button><button data-nav="stat"><b>Zahlen</b></button><button data-nav="zeit"><b>Zeit</b></button><button data-nav="notizen"><b>Notizen</b></button><button data-nav="backup"><b>Backup</b></button></nav>
 <div id="toast" role="status"></div>
@@ -300,10 +383,37 @@ function norm(i){if(!i.termin)i.termin=okDate(i.bis)?'datum':'anruf';if(i.kva===
 const fotoBis=it=>okDate(it.laden)?addMonths(it.laden,+S.set.fotoMonate||3):'';
 const AKKU=[['','–'],['ok','in Ordnung'],['beobachten','beobachten'],['tauschen','tauschen']];
 const SKINS=[['messing','Messing','#9a6a14','#f3e6c8'],['stahl','Stahlblau','#1f5f99','#dde8f3'],['bordeaux','Bordeaux','#8a1c2b','#f5dfe2'],['rose','Roségold','#a3503f','#f6e3dd'],['schwarz','Schwarz-Weiß','#111317','#ececec']];
-const applySkin=()=>{document.documentElement.dataset.skin='uhrwerk';const l=document.getElementById('lg');if(l)l.setAttribute('d',gear(11,9,2.6))};
+const DESIGNS=[['uhrwerk','Uhrwerk','Lila Juwelen & Zahnräder'],['digital','Digitaluhr','LCD-Display, eine Uhr im Fokus']];
+const applySkin=()=>{document.documentElement.dataset.skin='uhrwerk';const dz=DESIGNS.some(x=>x[0]===S.set.design)?S.set.design:'uhrwerk';document.documentElement.dataset.design=dz;const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=dz==='digital'?'#14170f':'#0e0f14';const l=document.getElementById('lg');if(l)l.setAttribute('d',gear(11,9,2.6))};
 function gear(r,n,d){const st=Math.PI*2/n,P=(rad,a)=>(Math.cos(a)*rad).toFixed(2)+','+(Math.sin(a)*rad).toFixed(2);let s='';for(let i=0;i<n;i++){const a=i*st;s+=(i?'L':'M')+P(r-d,a)+'L'+P(r,a+st*.18)+'L'+P(r,a+st*.42)+'L'+P(r-d,a+st*.6)+'L'+P(r-d,a+st)}return s+'Z'}
 function wheel(cls,cx,cy,r,n,col,num,label,kpi){const k=r*.62;return `<g data-kpi="${kpi}" role="button" aria-label="${esc(label)}: ${num}"><g transform="translate(${cx} ${cy})"><g class="gw ${cls}"><path d="${gear(r,n,r*.16)}" fill="${col}" fill-opacity=".22" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/><circle r="${k}" fill="#0e0f14" stroke="${col}" stroke-opacity=".5" stroke-width="1.5"/>${[0,1,2,3,4].map(i=>{const a=i*Math.PI*2/5;return `<line x1="0" y1="0" x2="${(Math.cos(a)*k).toFixed(1)}" y2="${(Math.sin(a)*k).toFixed(1)}" stroke="${col}" stroke-opacity=".28" stroke-width="3"/>`}).join('')}</g><circle r="${k*.62}" fill="#0e0f14"/><text y="${k*.24}" text-anchor="middle" font-size="${Math.round(k*.78)}" font-weight="700" fill="${col}">${num}</text></g><text x="${cx}" y="${cy+r+16}" text-anchor="middle" font-size="15" font-weight="600" fill="#a3a0b5">${esc(label)}</text></g>`}
 function movement(a,b,c){return `<div class="movement"><svg viewBox="0 0 360 200" role="group" aria-label="Übersicht">${wheel('g1',112,82,70,14,'#ff3d6e',a,'in Arbeit','offen')}${wheel('g2',240,62,46,10,'#ffb03b',b,'offene KVs','kv')}${wheel('g3',318,146,30,8,'#3db8ff',c,'Bestellungen','bestellt')}<g><rect x="190" y="128" width="9" height="9" rx="1.5" transform="rotate(45 194.5 132.5)" fill="#ff3d6e"/><rect x="206" y="160" width="7" height="7" rx="1.5" transform="rotate(45 209.5 163.5)" fill="#ff3d6e" opacity=".8"/></g></svg></div>`}
+const SEG7={0:'abcdef',1:'bc',2:'abged',3:'abgcd',4:'fgbc',5:'afgcd',6:'afgedc',7:'abc',8:'abcdefg',9:'abcdfg','-':'g'};
+function seg7(str,cls=''){const w=34,h=60,t=6,P={a:[t,0,w-2*t,t],b:[w-t,t,t,h/2-t*1.5],c:[w-t,h/2+t/2,t,h/2-t*1.5],d:[t,h-t,w-2*t,t],e:[0,h/2+t/2,t,h/2-t*1.5],f:[0,t,t,h/2-t*1.5],g:[t,h/2-t/2,w-2*t,t]};
+ let x=0,o='';for(const ch of String(str)){if(ch===':'){o+=`<rect class="on" x="${x+3}" y="${h*.28}" width="${t}" height="${t}"/><rect class="on" x="${x+3}" y="${h*.64}" width="${t}" height="${t}"/>`;x+=14;continue}
+  for(const k in P){const[a,b,c,d]=P[k];o+=`<rect class="${(SEG7[ch]||'').includes(k)?'on':'off'}" x="${x+a}" y="${b}" width="${c}" height="${d}" rx="2" transform="skewX(-6)"/>`}x+=w+8}
+ return `<svg class="seg ${cls}" viewBox="-4 0 ${Math.max(x,1)} ${h}" aria-hidden="true">${o}</svg>`}
+const lcdTime=()=>{const d=new Date();return String(d.getHours()).padStart(2,' ')+':'+String(d.getMinutes()).padStart(2,'0')};
+function fokusList(all){const t=today(),L=S.set.later&&S.set.later.d===t?S.set.later.ids:[];
+ const pool=all.filter(i=>offen(i)||i.status==='nnb').filter(i=>!(i.status==='angenommen'&&(i.work||[]).includes('Kostenvoranschlag')&&i.kva!=='erstellen'));
+ const rk=i=>i.status==='arbeit'?0:i.status==='nnb'?1:2,due=i=>okDate(i.bis)?i.bis:'9999';
+ pool.sort((a,b)=>due(a).localeCompare(due(b))||rk(a)-rk(b)||String(a.angenommen||'').localeCompare(String(b.angenommen||'')));
+ return {next:pool.filter(i=>!L.includes(i.id)),later:pool.filter(i=>L.includes(i.id))}}
+function lcdHeute(all){const t=today(),{next,later}=fokusList(all),f=next[0],best=all.filter(i=>i.status==='bestellt').length;
+ const dueTxt=it=>{if(!okDate(it.bis))return '';const d=diff(t,it.bis);return d<0?'▲ '+(-d)+(d===-1?' TAG':' TAGE')+' ÜBERFÄLLIG':d===0?'▲ HEUTE FÄLLIG':d===1?'▲ MORGEN FÄLLIG':'FÄLLIG '+de(it.bis).slice(0,6)};
+ const alarm=all.some(i=>has(i,'todo'));const dd=new Date(),wd=['SO','MO','DI','MI','DO','FR','SA'][dd.getDay()];
+ const num=f?String(f.tuete||'—'):'',numeric=/^[0-9 -]{1,5}$/.test(num);
+ const cnt=[['reg','REG',all.filter(i=>i.status==='angenommen').length],['offen','ARBEIT',all.filter(i=>i.status==='arbeit').length],['kv','KV',all.filter(i=>i.status==='kv'&&!kvPark(i)).length],['bestellt','BEST',best],['fertig','FERTIG',all.filter(wartet).length]];
+ const a=f?act(f,'list'):'';
+ return `<div class="lcdcase"><div class="lcdbrand"><span>WERKBUCH</span><b class="${alarm?'':'aoff'}">● ALARM</b><span>${wd} ${String(dd.getDate()).padStart(2,'0')}-${String(dd.getMonth()+1).padStart(2,'0')}</span></div>
+ <div class="lcd">${f?`<button type="button" class="lcdfocus" data-open="${esc(f.id)}"><span class="lcdrow"><span>ALS NÄCHSTES${next.length>1?' · 1/'+next.length:''}</span><span class="lcdclk">${seg7(lcdTime(),'clk')}</span></span>
+  ${numeric?seg7(num,'big'):`<span class="lcdtxt">${esc(num)}</span>`}
+  <span class="lcdwho">${esc(String(f.name||'Ohne Namen').toUpperCase())}${f.marke?' · '+esc(String(f.marke).toUpperCase()):''}</span>
+  <span class="lcdwhat">${esc(((f.work||[]).join(' + ')||SL[f.status]||'').toUpperCase())}</span>${dueTxt(f)?`<span class="lcdal ${has(f,'todo')?'':'soft'}">${esc(dueTxt(f))}</span>`:`<span class="lcdal soft">${esc(String(SL[f.status]||'').toUpperCase())}</span>`}</button>`
+  :`<div class="lcdfocus"><span class="lcdrow"><span>ALS NÄCHSTES</span><span class="lcdclk">${seg7(lcdTime(),'clk')}</span></span>${seg7('--','big')}<span class="lcdwho">${later.length?'ALLES AUF SPÄTER GESCHOBEN':'NICHTS ZU TUN'}</span><span class="lcdwhat">${later.length?later.length+' UHR'+(later.length>1?'EN':'')+' WARTEN':'LÄUFT BEI DIR.'}</span></div>`}
+  <div class="lcdmini">${cnt.map(([k,l,n])=>`<button type="button" data-kpi="${k}">${seg7(n>99?99:n)}<span>${l}</span></button>`).join('')}</div></div>
+ <div class="lcdbtns">${f?`<button type="button" class="cbtn" data-later="${esc(f.id)}"><i></i>SPÄTER</button>${a}`:later.length?`<button type="button" class="cbtn" data-later="">${'<i></i>'}VON VORN</button>`:`<button type="button" class="cbtn" data-nav="new"><i></i>NEUE TÜTE</button>`}</div></div>
+ ${next.length>1?`<h2>Danach <small>${next.length-1}</small></h2><div class="lcdlist">${next.slice(1,4).map(i=>`<button type="button" data-open="${esc(i.id)}"><span>${esc(i.tuete||'—')}</span><span>${esc(String(i.name||'Ohne Namen').toUpperCase())}<small>${esc([i.marke,(i.work||[]).join(', ')].filter(Boolean).join(' · '))}</small></span>${okDate(i.bis)?`<em>${esc(de(i.bis).slice(0,6))}</em>`:''}</button>`).join('')}${next.length>4?`<button type="button" data-kpi="offen" class="more">+ ${next.length-4} WEITERE</button>`:''}</div>`:''}`}
 function celebrate(title,sub,col){try{if(navigator.vibrate)navigator.vibrate([18,50,28])}catch(e){}
  document.querySelectorAll('.party').forEach(x=>x.remove());const cs=['#ff3d6e','#ffb03b','#3db8ff','#3dd68c','#c9a6ff'];
  const d=document.createElement('div');d.className='party';d.setAttribute('aria-hidden','true');
@@ -395,7 +505,7 @@ function vHeute(){const t=today(),all=S.items.filter(tf);
  const best=all.filter(i=>i.status==='bestellt').sort((a,b)=>String(a.bestellt||'').localeCompare(String(b.bestellt||''))),kv=all.filter(i=>has(i,'kv')||has(i,'kvalt')),laden=all.filter(i=>has(i,'laden')),alt=all.filter(i=>has(i,'alt'));
  const lb=S.set.lastBackup,bk=!S.items.length?'':!lb?'Noch kein Backup gemacht.':diff(t,lb)>=7?'Letztes Backup vor '+diff(t,lb)+' Tagen.':'';
  return `<h1>${esc(new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}</h1>
- ${stzBanner()}${kHeute()}${nHeute()}${typBar(false)}${movement(all.filter(i=>i.status==='arbeit').length,all.filter(i=>i.status==='kv'&&!kvPark(i)).length,best.length)}<div class="kpis two"><button data-kpi="reg"><b>${all.filter(i=>i.status==='angenommen').length}</b><span>registriert</span></button><button data-kpi="nnb"><b>${all.filter(i=>i.status==='nnb').length}</b><span>bestätigte KVs</span></button><button data-kpi="fertig"><b>${all.filter(wartet).length}</b><span>fertig / Kontrolle</span></button><button data-kpi="monat"><b>${all.filter(monat).length}</b><span>diesen Monat runter</span></button></div>
+ ${stzBanner()}${kHeute()}${nHeute()}${typBar(false)}${S.set.design==='digital'?lcdHeute(all):movement(all.filter(i=>i.status==='arbeit').length,all.filter(i=>i.status==='kv'&&!kvPark(i)).length,best.length)}<div class="kpis two ${S.set.design==='digital'?'lcdhide':''}"><button data-kpi="reg"><b>${all.filter(i=>i.status==='angenommen').length}</b><span>registriert</span></button><button data-kpi="nnb"><b>${all.filter(i=>i.status==='nnb').length}</b><span>bestätigte KVs</span></button><button data-kpi="fertig"><b>${all.filter(wartet).length}</b><span>fertig / Kontrolle</span></button><button data-kpi="monat"><b>${all.filter(monat).length}</b><span>diesen Monat runter</span></button></div>
  ${!S.dbok?'<div class="note err">Der Speicher dieses Browsers ist nicht verfügbar. Einträge gehen beim Schließen verloren. Öffne die App am besten direkt im Handy-Browser.</div>':''}
  ${bk?`<div class="note warn">${esc(bk)} Die Daten liegen nur auf diesem Gerät. <a href="#" data-nav="backup">Jetzt sichern</a></div>`:''}
  ${S.set.typF&&S.items.length>all.length?`<div class="note">Es werden nur ${S.set.typF==='gross'?'Großuhren':'Kleinuhren'} angezeigt. <a href="#" data-typf="">Alle zeigen</a></div>`:''}
@@ -635,6 +745,7 @@ function vBackup(){const n=S.items.length,f=S.items.reduce((a,i)=>a+(i.fotos||[]
  <details><summary>Oder Backup-Text einfügen</summary><textarea id="imptxt" rows="4" placeholder="Backup-Text hier einfügen"></textarea><div class="actions" style="justify-content:flex-start"><button class="btn" data-act="imptxt">Einspielen</button></div></details>
  ${(S.set.hiddenWork||[]).length?`<h2>Ausgeblendete Arbeits-Knöpfe</h2><p class="mute">Antippen holt den Knopf zurück.</p><div class="chips">${S.set.hiddenWork.map(w=>`<button class="chip" data-showwork="${esc(w)}">+ ${esc(w)}</button>`).join('')}</div>`:''}
 
+ <h2>Design</h2><div class="dzs">${DESIGNS.map(([k,n,d])=>`<button type="button" class="dz dz-${k} ${(S.set.design||'uhrwerk')===k?'on':''}" data-design="${k}"><i></i><b>${n}</b><span>${d}</span></button>`).join('')}</div>
  <h2>Einstellungen</h2><div class="g2"><label class="fld"><span>Prüfzeit nach Revision, mechanisch (Tage)</span><input id="s_rev" type="number" inputmode="numeric" min="0" value="${esc(S.set.rev)}"></label><label class="fld"><span>Prüfzeit nach Revision, Quarz/Solar (Tage)</span><input id="s_quarz" type="number" inputmode="numeric" min="0" value="${esc(S.set.quarz)}"></label><label class="fld"><span>Laden &amp; Prüfen nach Akkutausch (Tage)</span><input id="s_akku" type="number" inputmode="numeric" min="0" value="${esc(S.set.akku)}"></label><label class="fld"><span>Fotos löschen nach dem Runterbringen (Monate)</span><input id="s_foto" type="number" inputmode="numeric" min="1" value="${esc(S.set.fotoMonate)}"></label><label class="fld"><span>Aufbewahrung (Jahre)</span><input id="s_jahre" type="number" inputmode="numeric" min="1" value="${esc(S.set.jahre)}"></label></div>
  <div class="actions" style="justify-content:flex-start"><button class="btn" data-act="saveset">Einstellungen speichern</button></div>`}
 function dump(){const wp=$('#wp')&&$('#wp').checked;return JSON.stringify({app:'werkbuch',v:1,datum:new Date().toISOString(),zeit:Z,notizen:NT,items:S.items.map(i=>wp?i:{...i,fotos:[]})})}
@@ -1243,7 +1354,7 @@ let zLong=0,zTimer=null;
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.zday'))e.preventDefault()});
 document.addEventListener('pointerdown',e=>{const d=e.target.closest('.zday');if(!d)return;clearTimeout(zTimer);zTimer=setTimeout(()=>{zLong=Date.now();try{navigator.vibrate&&navigator.vibrate(20)}catch(x){}zEditSave(d.dataset.zday)},550)});
 ['pointerup','pointercancel','pointerleave','scroll'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(zTimer),{passive:true,capture:true}));
-setInterval(()=>{updStrip();const a=document.activeElement;if(!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;if(S.view==='zeit'||(S.view==='heute'&&nDueList().map(x=>x.id).join()!==nSig))render()},30000);
+setInterval(()=>{document.querySelectorAll('.lcdclk').forEach(e=>e.innerHTML=seg7(lcdTime(),'clk'));updStrip();const a=document.activeElement;if(!$('#modal').hidden||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)))return;if(S.view==='zeit'||(S.view==='heute'&&nDueList().map(x=>x.id).join()!==nSig))render()},30000);
 function go(v){if(v!=='form')S.workEdit=false;S.view=v;render();window.scrollTo(0,0)}
 let guarded=false;const atRoot=()=>S.view==='heute'&&$('#modal').hidden&&!S.q.trim();
 function ensureGuard(){if(!guarded&&!atRoot()){try{history.pushState({wb:1},'');guarded=true}catch(e){}}}
@@ -1347,6 +1458,8 @@ document.addEventListener('click',async e=>{const t=e.target;
  if(t.closest('[data-tsave]')){S.back='tuete';const kr=$('#kvrows');S.edit=collect();if(kr){const rows=[...kr.querySelectorAll('.kvrow')].map(r=>({t:r.querySelector('.kvt').value.trim(),b:r.querySelector('.kvb').value.trim(),b2:r.querySelector('.kvc').value.trim()})).filter(k=>k.t||k.b);
   if(rows.length>1){S.edit.kvs=rows;S.edit.arbeiten=rows.map(k=>k.t).filter(Boolean).join(' / ');S.edit.kvaBetrag='';S.edit.kvaBis=''}else{const k=rows[0]||{t:'',b:'',b2:''};S.edit.kvs=[];S.edit.arbeiten=k.t;S.edit.kvaBetrag=k.b;S.edit.kvaBis=k.b2}}S.tedit=false;const ok=await submit(false,'Gespeichert',S.edit);if(!ok){S.tedit=true;render()}else window.scrollTo(0,0);return}
  if(t.closest('[data-tdel]')){const it=S.edit;if(it&&await ask('Tüte '+(it.tuete||'—')+(it.name?' ('+it.name+')':'')+' endgültig löschen?','Löschen','Abbrechen')){await del(it.id);S.edit=null;S.tedit=false;go(S.tback||'heute');toast('Gelöscht')}return}
+ const lt=t.closest('[data-later]');if(lt){const td=today();if(!lt.dataset.later){S.set.later={d:td,ids:[]}}else{const L=S.set.later&&S.set.later.d===td?S.set.later.ids:[];S.set.later={d:td,ids:L.concat(lt.dataset.later)}}saveSet();render();try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}return}
+ const dz=t.closest('[data-design]');if(dz&&dz!==document.documentElement){S.set.design=dz.dataset.design;applySkin();saveSet();render();toast('Design: '+(DESIGNS.find(x=>x[0]===S.set.design)||['',''])[1]);return}
  const sk=t.closest('[data-skin]');if(sk&&sk!==document.documentElement){S.set.skin=sk.dataset.skin;applySkin();saveSet();render();return}
  const sr=t.closest('[data-sr]');if(sr){S.sr=sr.dataset.sr;render();return}
  const kp=t.closest('[data-kpi]');if(kp){S.filter=kp.dataset.kpi;S.q='';$('#q').value='';go('alle');return}
