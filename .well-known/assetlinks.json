@@ -1,8 +1,26 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "io.github.jas9601.twa",
-    "sha256_cert_fingerprints": ["4D:46:BD:8B:AF:31:75:5D:8B:32:91:E1:DE:CA:A7:01:19:45:22:88:20:11:27:F9:EB:EF:DB:DF:32:D7:89:BB"]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jas9601.twa",
+      "sha256_cert_fingerprints": [
+        "4D:46:BD:8B:AF:31:75:5D:8B:32:91:E1:DE:CA:A7:01:19:45:22:88:20:11:27:F9:EB:EF:DB:DF:32:D7:89:BB"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jas9601.vorratskammer",
+      "sha256_cert_fingerprints": [
+        "7C:F3:14:C1:7B:81:AC:25:61:B2:0B:03:3B:87:33:E4:38:4C:77:72:11:EF:64:CC:29:CE:DE:1D:D5:B3:77:76"
+      ]
+    }
   }
-}]
+]
