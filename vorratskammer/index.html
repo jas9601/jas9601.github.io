@@ -67,7 +67,8 @@ textarea{min-height:140px;resize:vertical}
 .qty button{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:800}
 .qty b{min-width:30px;text-align:center}
 .st{font-size:20px;width:26px;text-align:center;flex:none}
-.bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.bar .btn{flex:1}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.bar .btn{flex:1;white-space:normal;line-height:1.2;padding:6px 10px;overflow-wrap:anywhere}
+.tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tools .btn{font-size:14px;padding:6px 4px;hyphens:auto}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
 .chip{flex:none;min-height:38px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--g);color:var(--on);border-color:transparent}
@@ -134,7 +135,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=10;
+const APP_V=11;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -400,7 +401,7 @@ function vHome(){
   return h;
 }
 function vVorrat(){
-  let h=`<form class="add" id="addItem"><input id="itemIn" placeholder="Suchen oder neu anlegen …" value="${esc(q)}" autocomplete="off"><button class="btn p" aria-label="Anlegen">+</button></form><div class="bar"><button class="btn" data-act="scan">Strichcode</button><button class="btn ai" data-act="bon">🧾 Kassenbon</button><button class="btn" data-act="inventur">Inventur</button></div>`;
+  let h=`<form class="add" id="addItem"><input id="itemIn" placeholder="Suchen oder neu anlegen …" value="${esc(q)}" autocomplete="off"><button class="btn p" aria-label="Anlegen">+</button></form><div class="bar tools"><button class="btn" data-act="scan">Strichcode</button><button class="btn ai" data-act="bon">Kassenbon</button><button class="btn" data-act="inventur">Inventur</button></div>`;
   const its=D.items.filter(i=>!q||norm(i.name).includes(norm(q)));
   if(!D.items.length)return h+`<div class="card empty">Dein Vorrat ist noch leer. Tipp oben z. B. „Milch“ oder „Spülmaschinentabs“ ein.</div>`;
   if(!its.length)return h+`<div class="card empty">Kein „${esc(q)}“ im Vorrat. Mit + legst du es an.</div>`;
