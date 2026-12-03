@@ -261,7 +261,7 @@ const UNITS='g|gr|kg|ml|l|liter|el|tl|essl|teel|prisen?|pck|päckchen|pkg|packun
 const ingRe=new RegExp('^([\\d.,/½¼¾⅓⅔\\s–-]+)?\\s*(?:('+UNITS+')\\.?)?\\s+(.+)$','i');
 const startIng=new RegExp('^([\\d½¼¾⅓⅔]|('+UNITS+')\\.?\\s)','i');
 function splitIng(l){
-  l=String(l).replace(/\s+/g,' ').trim();
+  l=String(l).replace(/\s+/g,' ').replace(/([a-zäöüß])\((n|en|e|er|s)\)/gi,'$1$2').trim();
   const m=l.match(ingRe);let menge='',rest=l;
   if(m&&(m[1]||m[2])){menge=((m[1]||'').trim()+' '+(m[2]||'')).trim();rest=m[3]}
   return{menge,name:rest.split(/,|\(| oder | zum | für /)[0].trim()};
