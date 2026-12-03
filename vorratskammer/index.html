@@ -145,7 +145,7 @@ if(!meta){const id=uid();meta={cur:id,hh:[{id,name:'Mein Haushalt'}],helper:''};
 const saveMeta=()=>LS.set('vk-meta',meta);
 const blankSet=()=>({rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0});
 const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},waste:[],saved:[],cooked:[],set:blankSet()});
-let D,tab=LS.get('vk-tab','home'),q='',zl='Alle';
+let D,tab=LS.get('vk-tab','home'),q='',zl='Alle',rq='',rtag='Alle';
 function load(){
   D=Object.assign(blank(),LS.get('vk-h-'+meta.cur,{}));
   D.set=Object.assign(blankSet(),D.set);
@@ -233,11 +233,11 @@ const commit=()=>{learn();save();render()};
 
 /* ---------- Verbrauch ---------- */
 function logUse(it){it.uses=(it.uses||[]).concat(today()).slice(-40)}
-function useOne(it,thrown){
+function useOne(it,thrown,quiet){
   if(!thrown)logUse(it);
   it.anz=Math.max(0,(it.anz||0)-1);it.geoeffnet='';
   if(it.anz===0)it.stand='leer';
-  lowCheck(it);
+  if(!quiet)lowCheck(it);
 }
 function setStand(it,s,quiet){
   if(s==='leer'){if(it.stand!=='leer')logUse(it);it.anz=0;it.geoeffnet=''}
@@ -308,6 +308,7 @@ function ingStatus(g){
   return{s:it.stand==='leer'||!(it.anz>0)?'fehlt':it.stand,it};
 }
 const ICON={da:'✅',wenig:'🟡',fehlt:'❌'};
+const allTags=()=>[...new Set(['Lieblinge','Schnell','Meal-Prep','Gäste',...D.recipes.flatMap(r=>r.tags||[])])].filter(t=>t==='Lieblinge'||t==='Schnell'||t==='Meal-Prep'||t==='Gäste'?D.recipes.some(r=>(r.tags||[]).includes(t)):true);
 const DIETL={alles:'Alles',pesce:'Pescetarisch',veggie:'Vegetarisch',vegan:'Vegan'};
 const MEAT=/fleisch|hack|hähnchen|hühn|huhn|pute|rind|schwein|kalb|speck|schinken|salami|wurst|würstchen|pancetta|guanciale|bacon|lamm|ente|chorizo|gelatine|leberkäse/;
 const FISH=/fisch|lachs|thunfisch|garnele|shrimp|sardelle|anchovis|hering|forelle|muschel|tintenfisch|kabeljau|makrele|scampi/;
@@ -371,7 +372,7 @@ function vHome(){
   const weg=fr.filter(x=>x.f.left<0);
   const low=D.items.filter(it=>it.stand!=='da'&&!onList(it)&&!snoozed(it.id+':l'));
   const wk=wochen(),open=D.list.filter(e=>!e.done).length;
-  let h='';
+  let h=`<form class="add" id="quick"><input id="quickIn" placeholder="✨ z. B. Milch leer, 2 Joghurt gekauft" autocomplete="off" enterkeyhint="send"><button class="btn p" aria-label="Übernehmen">OK</button></form>`;
   const pr=D.recipes.find(r=>r.id===D.plan[today()]);
   if(pr){const k=rank(pr);h+=`<button class="card today" data-act="recipe" data-id="${pr.id}" style="width:100%;text-align:left;cursor:pointer"><h2>Heute auf dem Plan: ${esc(pr.name)}</h2><p class="sub">${k.miss?`Dir fehlen noch ${k.miss} Zutaten.`:'Alles da. Ab an den Herd!'}</p></button>`}
   h+=`<div class="stats"><button class="stat r" data-scroll="weg"><b>${weg.length}</b><span>Weg damit</span></button><button class="stat y" data-scroll="low"><b>${low.length}</b><span>Fast leer</span></button><button class="stat g" data-tab="zettel"><b>${open}</b><span>Auf dem Zettel</span></button></div>`;
@@ -398,7 +399,7 @@ function vHome(){
   return h;
 }
 function vVorrat(){
-  let h=`<form class="add" id="addItem"><input id="itemIn" placeholder="Suchen oder neu anlegen …" value="${esc(q)}" autocomplete="off"><button class="btn p" aria-label="Anlegen">+</button></form><div class="bar"><button class="btn" data-act="scan">Strichcode scannen</button><button class="btn" data-act="inventur">Inventur</button></div>`;
+  let h=`<form class="add" id="addItem"><input id="itemIn" placeholder="Suchen oder neu anlegen …" value="${esc(q)}" autocomplete="off"><button class="btn p" aria-label="Anlegen">+</button></form><div class="bar"><button class="btn" data-act="scan">Strichcode</button><button class="btn ai" data-act="bon">🧾 Kassenbon</button><button class="btn" data-act="inventur">Inventur</button></div>`;
   const its=D.items.filter(i=>!q||norm(i.name).includes(norm(q)));
   if(!D.items.length)return h+`<div class="card empty">Dein Vorrat ist noch leer. Tipp oben z. B. „Milch“ oder „Spülmaschinentabs“ ein.</div>`;
   if(!its.length)return h+`<div class="card empty">Kein „${esc(q)}“ im Vorrat. Mit + legst du es an.</div>`;
@@ -427,8 +428,12 @@ function vZettel(){
 function vRezepte(){
   let h=`<button class="btn p w" data-act="import" style="margin-bottom:8px">+ Rezept importieren</button><div class="bar" style="margin-top:0"><button class="btn ai" data-act="aiwish">✨ Rezept wünschen</button><button class="btn ai" data-act="aivorrat">✨ Aus dem Vorrat</button></div>`;
   if(!D.recipes.length)return h+`<div class="card empty">Noch keine Rezepte. Füg eins ein, dann sag ich dir, was fehlt.</div>`;
-  const R=D.recipes.map(rank).sort((a,b)=>b.score-a.score);
-  h+=`<div class="card"><h2>Was koche ich heute?</h2><p class="sub">Oben steht, wofür du am meisten da hast und was etwas rettet.</p>`+R.map(k=>`<div class="row" data-act="recipe" data-id="${k.r.id}" style="cursor:pointer"><div class="t"><b>${esc(k.r.name)}</b><small>${k.pct} % da${k.miss?` · <span style="color:var(--r)">${k.miss} fehlen</span>`:''}</small>${k.rescue.length?`<span class="tag g">rettet ${k.rescue.map(i=>esc(i.name)).join(', ')}</span> `:''}${flagTags(k.fl)}</div><span class="st">${k.miss?'🛒':'🍳'}</span></div>`).join('')+`</div>`;
+  const tags=allTags();
+  h+=`<input id="rSearch" placeholder="🔍 Rezept, Zutat oder Sammlung suchen" value="${esc(rq)}" autocomplete="off" style="margin-bottom:8px">`;
+  if(tags.length)h+=`<div class="chips">${['Alle',...tags].map(t=>`<button class="chip" data-act="rtag" data-t="${esc(t)}" aria-pressed="${rtag===t}">${esc(t)}</button>`).join('')}</div>`;
+  const nq=norm(rq);
+  const R=D.recipes.filter(r=>(rtag==='Alle'||(r.tags||[]).includes(rtag))&&(!nq||norm([r.name,...r.ing.map(g=>g.name),...(r.tags||[])].join(' ')).includes(nq))).map(rank).sort((a,b)=>b.score-a.score);
+  h+=`<div class="card"><h2>${rq||rtag!=='Alle'?R.length+' Treffer':'Was koche ich heute?'}</h2><p class="sub">${R.length?'Oben steht, wofür du am meisten da hast und was etwas rettet.':'Nichts gefunden. Probier ein anderes Wort.'}</p>`+R.map(k=>`<div class="row" data-act="recipe" data-id="${k.r.id}" style="cursor:pointer"><div class="t"><b>${esc(k.r.name)}</b><small>${k.pct} % da${k.miss?` · <span style="color:var(--r)">${k.miss} fehlen</span>`:''}</small>${k.rescue.length?`<span class="tag g">rettet ${k.rescue.map(i=>esc(i.name)).join(', ')}</span> `:''}${flagTags(k.fl)}${(k.r.tags||[]).map(t=>`<span class="tag g">${esc(t)}</span> `).join('')}</div><span class="st">${k.miss?'🛒':'🍳'}</span></div>`).join('')+`</div>`;
   h+=`<div class="card"><h2>Wochenplan</h2><p class="sub">Rezepte auf Tage legen, dann alles Fehlende auf einmal auf den Zettel.</p>`;
   for(let i=0;i<7;i++){const d=addD(today(),i),lab=i===0?'Heute':i===1?'Morgen':pd(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
     h+=`<div class="plan"><b>${lab}</b><select data-plan="${d}" aria-label="Rezept für ${lab}"><option value="">—</option>${D.recipes.map(r=>`<option value="${r.id}" ${D.plan[d]===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select></div>`}
@@ -551,15 +556,19 @@ function editRecipe(r,isNew){
   <label>Zutaten (${r.ing.length})</label><div id="eI">${r.ing.map(rowH).join('')}</div>
   <button type="button" class="btn sm" id="eAdd">+ Zutat</button>
   <label for="eS">Zubereitung</label><textarea id="eS">${esc(r.steps)}</textarea>
+  <label>Sammlungen</label><div class="chips" id="eTags" style="flex-wrap:wrap">${[...new Set(['Lieblinge','Schnell','Meal-Prep','Gäste',...D.recipes.flatMap(x=>x.tags||[]),...(r.tags||[])])].map(t=>`<button type="button" class="chip" data-tg="${esc(t)}" aria-pressed="${(r.tags||[]).includes(t)}">${esc(t)}</button>`).join('')}</div>
+  <input id="eTagNew" placeholder="Neue Sammlung, z. B. Sonntagsessen" style="margin-top:6px">
   <label for="eQ">Quelle (Link)</label><input id="eQ" type="url" value="${esc(r.quelle||'')}">
   <div class="bar" style="margin-top:16px">${isNew?'':'<button class="btn r" id="eDel">Löschen</button>'}<button class="btn p" id="eSave">Speichern</button></div>`,(b,close)=>{
     const box=b.querySelector('#eI');
     box.addEventListener('click',e=>{if(e.target.dataset.rm!==undefined)e.target.parentElement.remove()});
+    b.querySelector('#eTags').addEventListener('click',e=>{const c=e.target.closest('[data-tg]');if(c)c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')});
     b.querySelector('#eAdd').onclick=()=>{box.insertAdjacentHTML('beforeend',rowH({menge:'',name:''}));box.lastElementChild.querySelector('.iN').focus()};
     sure(b.querySelector('#eDel'),()=>{D.recipes=D.recipes.filter(x=>x.id!==r.id);for(const k in D.plan)if(D.plan[k]===r.id)delete D.plan[k];close();commit()});
     b.querySelector('#eSave').onclick=()=>{
       r.name=b.querySelector('#eN').value.trim()||'Rezept';r.portionen=+b.querySelector('#eP').value||'';r.steps=b.querySelector('#eS').value;r.quelle=b.querySelector('#eQ').value.trim();
       r.ing=[...box.children].map(d=>({menge:d.querySelector('.iM').value.trim(),name:d.querySelector('.iN').value.trim()})).filter(g=>g.name);
+      r.tags=[...new Set([...b.querySelectorAll('#eTags [aria-pressed=true]')].map(c=>c.dataset.tg).concat(b.querySelector('#eTagNew').value.split(',').map(x=>x.trim()).filter(Boolean)))];
       if(!D.recipes.some(x=>x.id===r.id))D.recipes.unshift(r);
       close();commit();showRecipe(r);
     };
@@ -742,13 +751,14 @@ function angebot(it){
 /* KI-Rezepte über den Link-Helfer */
 function profil(focus){return{ernaehrung:D.set.diet,nichtMoegen:D.set.nope,allergien:D.set.allerg,ausgewogen:!!D.set.balance,fokus:focus||[]}}
 const missingGroups=()=>{const b=D.set.balance&&balance();return b?b.filter(x=>!x[1]).map(x=>x[0]):[]};
-async function askAI(body){
+async function askAI(body){return((await askRaw(body)).rezepte||[]).filter(x=>x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length)}
+async function askRaw(body){
   if(!meta.helper)throw new Error('Trag erst den Link-Helfer in den Einstellungen ein.');
   const c=new AbortController();const t=setTimeout(()=>c.abort(),90000);
   try{const r=await fetch(meta.helper.replace(/\/+$/,'')+'/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal});
     let j={};try{j=await r.json()}catch(e){}
     if(!r.ok||j.error)throw new Error(j.error||'Die KI hat gerade nicht geantwortet.');
-    return(j.rezepte||[]).filter(x=>x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length);
+    return j;
   }catch(e){if(e.name==='AbortError')throw new Error('Die KI hat zu lange gebraucht. Versuch es nochmal.');if(e instanceof TypeError)throw new Error('Keine Verbindung zum Link-Helfer. Bist du online, und ist der neue Helfer-Code eingespielt?');throw e}finally{clearTimeout(t)}
 }
 const fromAI=x=>({id:uid(),name:String(x.name).slice(0,120),portionen:+x.portionen||'',ing:x.zutaten.map(z=>splitIng(String(z))).filter(g=>g.name),steps:(x.schritte||[]).map(String).join('\n'),tipp:x.tipp?String(x.tipp).slice(0,300):'',quelle:'KI-Rezept'});
@@ -781,6 +791,53 @@ async function aiVorrat(dringendOnly){
       b.querySelector('#vMore').onclick=()=>{close();aiVorrat(dringendOnly)};
     });
   }catch(e){busy();toast(e.message)}
+}
+
+/* Kassenbon und Schnell-Eingabe: KI liest, du prüfst, dann wird übernommen */
+const AKT={gekauft:'gekauft',leer:'leer',wenig:'fast leer',verbraucht:'−1 verbraucht',geoeffnet:'geöffnet',weggeworfen:'weggeworfen',zettel:'auf den Zettel'};
+const knownNames=()=>D.items.map(i=>i.name).slice(0,150);
+async function shrink(file){const img=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.78)}
+function bon(){
+  sheet(`<h2>🧾 Kassenbon einlesen</h2><p class="hint" style="margin:0 0 10px">Fotografier den Bon gerade und gut lesbar, gern ganz nah. Bei langen Bons einfach in zwei Fotos nacheinander.</p>
+  <label for="bF" class="btn p w" style="display:flex;align-items:center;justify-content:center;color:var(--on)">Foto machen oder auswählen</label><input id="bF" type="file" accept="image/*" capture="environment" hidden>`,(b,close)=>{
+    b.querySelector('#bF').onchange=async e=>{const f=e.target.files[0];if(!f)return;close();const busy=aiBusy('Bon wird gelesen');
+      try{const img=await shrink(f);const j=await askRaw({modus:'bon',bild:img,bekannt:knownNames()});busy();
+        const L=(j.artikel||[]).filter(x=>x&&x.name).map(x=>({name:String(x.name),aktion:'gekauft',menge:Math.max(1,parseInt(x.menge)||1)}));
+        if(!L.length)throw new Error('Auf dem Foto habe ich keine Artikel erkannt. Probier es heller oder näher.');review(L,'Vom Bon erkannt')}
+      catch(x){busy();toast(x.message)}};
+  });
+}
+async function quickText(t){
+  t=String(t||'').trim();if(!t)return;const busy=aiBusy('Verstehe …');
+  try{const j=await askRaw({modus:'text',text:t.slice(0,500),bekannt:knownNames()});busy();
+    const L=(j.aktionen||[]).filter(x=>x&&x.name&&AKT[x.aktion]).map(x=>({name:String(x.name),aktion:x.aktion,menge:Math.max(1,parseInt(x.menge)||1)}));
+    if(!L.length)throw new Error('Das habe ich nicht verstanden. Z. B.: „Milch leer, 2 Joghurt gekauft“.');review(L,'Verstanden')}
+  catch(x){busy();toast(x.message)}
+}
+function review(L,title){
+  const row=x=>{const it=findItem(x.name)||matchItem(x.name);return `<div class="row rv" style="flex-wrap:wrap"><input type="checkbox" class="chk" checked aria-label="übernehmen"><input class="rvN" value="${esc(it?it.name:x.name)}" style="flex:1 1 9em" aria-label="Name"><input class="rvQ" type="number" min="1" inputmode="numeric" value="${x.menge}" style="width:4.2em;flex:none" aria-label="Menge"><select class="rvA" style="flex:1 1 9em" aria-label="Was ist passiert">${Object.entries(AKT).map(([k,l])=>`<option value="${k}" ${k===x.aktion?'selected':''}>${l}</option>`).join('')}</select><small style="flex-basis:100%;color:var(--mute);padding-left:38px">${it?'im Vorrat':'neu im Vorrat'}</small></div>`};
+  sheet(`<h2>${esc(title)}</h2><p class="hint" style="margin:0 0 8px">Kurz prüfen: Namen, Menge und was passiert ist. Häkchen weg = ignorieren.</p><div class="card" id="rvL">${L.map(row).join('')}</div>
+  <button type="button" class="btn sm" id="rvAdd">+ Zeile</button><button class="btn p w" id="rvOk" style="margin-top:12px">Übernehmen</button>`,(b,close)=>{
+    b.querySelector('#rvAdd').onclick=()=>{b.querySelector('#rvL').insertAdjacentHTML('beforeend',row({name:'',aktion:'gekauft',menge:1}));b.querySelector('#rvL').lastElementChild.querySelector('.rvN').focus()};
+    b.querySelector('#rvOk').onclick=()=>{
+      const touched=new Set();let n=0;
+      for(const r of b.querySelectorAll('.rv')){
+        if(!r.querySelector('.chk').checked)continue;const name=r.querySelector('.rvN').value.trim();if(!name)continue;
+        const q=Math.max(1,+r.querySelector('.rvQ').value||1),a=r.querySelector('.rvA').value;n++;
+        let it=findItem(name)||matchItem(name);
+        if(a==='zettel'){addList(it?it.name:name,q,it?it.id:'','Schnell-Eingabe');continue}
+        if(!it){it=newItem(name,{stand:'leer',anz:0});D.items.push(it)}touched.add(it);
+        if(a==='gekauft'){stockUp(it,q);D.list=D.list.filter(e=>e.item!==it.id&&stem(norm(e.name))!==stem(norm(it.name)))}
+        else if(a==='leer')setStand(it,'leer',true);
+        else if(a==='wenig')setStand(it,'wenig',true);
+        else if(a==='verbraucht'){for(let k=0;k<q&&it.stand!=='leer';k++)useOne(it,false,true)}
+        else if(a==='geoeffnet'){if(it.stand==='leer'){it.stand='da';it.anz=1}it.geoeffnet=today()}
+        else if(a==='weggeworfen'){for(let k=0;k<q;k++)D.waste.push({d:today(),name:it.name});for(let k=0;k<q&&it.stand!=='leer';k++)useOne(it,true,true)}
+      }
+      let z=0;for(const it of touched)if(it.stand!=='da'&&sollOf(it)>0&&!onList(it)){addList(it.name,Math.max(1,sollOf(it)-have(it)),it.id,'Soll '+sollOf(it));z++}
+      close();commit();toast(`${n} Änderung${n===1?'':'en'} übernommen.${z?` ${z} davon wegen Sollbestand auf den Zettel.`:''}`);
+    };
+  });
 }
 
 /* Wegwerf-Bilanz */
@@ -961,6 +1018,8 @@ document.addEventListener('click',e=>{
     case 'bilanz':bilanz();break;
     case 'backup':backupFile();break;
     case 'aiwish':aiWish();break;
+    case 'bon':bon();break;
+    case 'rtag':rtag=a.dataset.t;render();break;
     case 'aivorrat':aiVorrat(false);break;
     case 'aireste':aiVorrat(true);break;
     case 'resteok':D.snooze.reste=today();commit();break;
@@ -974,13 +1033,16 @@ document.addEventListener('submit',e=>{
     const ex=findItem(n);if(ex){editItem(ex,false);return}
     q='';editItem(newItem(n,{stand:'da',anz:1,gekauft:today()}),true);
   }
+  if(e.target.id==='quick'){const t=$('#quickIn').value;if(t.trim()){$('#quickIn').value='';quickText(t)}}
   if(e.target.id==='addList'){
     let n=$('#listIn').value.trim(),qq=1;if(!n)return;
     const m=n.match(/^(\d+)\s*[x×]?\s+(.+)$/i);if(m){qq=+m[1];n=m[2]}
     const it=findItem(n);addList(it?it.name:n,qq,it?it.id:'','');commit();$('#listIn').focus();
   }
 });
-document.addEventListener('input',e=>{if(e.target.id==='itemIn'){q=e.target.value;const p=e.target.selectionStart;render();const i=$('#itemIn');i.focus();i.setSelectionRange(p,p)}});
+document.addEventListener('input',e=>{
+  if(e.target.id==='itemIn'){q=e.target.value;const p=e.target.selectionStart;render();const i=$('#itemIn');i.focus();i.setSelectionRange(p,p)}
+  if(e.target.id==='rSearch'){rq=e.target.value;const p=e.target.selectionStart;render();const i=$('#rSearch');i.focus();i.setSelectionRange(p,p)}});
 $('#backBtn').onclick=()=>goTab('home');$('#hhBtn').onclick=households;$('#setBtn').onclick=settings;
 
 history.replaceState({tab:'home'},'');if(tab!=='home')history.pushState({tab},'');

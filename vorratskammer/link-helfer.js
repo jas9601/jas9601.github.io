@@ -117,7 +117,10 @@ const liste = (a, n, m) => (Array.isArray(a) ? a : []).map(x => kurz(x, m)).filt
 async function kiRezept(request, env, antwort) {
   if (!env || !env.AI) return antwort({ error: 'Beim Link-Helfer fehlt noch die KI-Bindung (Settings → Bindings → Workers AI, Name: AI).' }, 500);
   let b;
-  try { b = JSON.parse((await request.text()).slice(0, 20000)); } catch { return antwort({ error: 'Ungültige Anfrage' }, 400); }
+  const body = await request.text();
+  if (body.length > 6_000_000) return antwort({ error: 'Das Foto ist zu groß.' }, 413);
+  try { b = JSON.parse(body); } catch { return antwort({ error: 'Ungültige Anfrage' }, 400); }
+  if (b.modus === 'bon' || b.modus === 'text') return kiAktionen(b, env, antwort);
   const p = b.profil || {};
   const port = Math.min(12, Math.max(1, parseInt(b.portionen) || 2));
   const anzahl = b.modus === 'vorrat' ? Math.min(3, Math.max(1, parseInt(b.anzahl) || 3)) : 1;
@@ -144,18 +147,9 @@ async function kiRezept(request, env, antwort) {
     'Format: {"rezepte":[{"name":"...","portionen":2,"zutaten":["200 g Rigatoni","1 Zwiebel"],"schritte":["...","..."],"tipp":"..."}]}. ' +
     'Regeln: Alles auf Deutsch. Jede Zutat als eigener Eintrag im Format "Menge Einheit Zutat" mit metrischen Einheiten oder EL, TL, Prise, Stück; Zusätze wie "gehackt" nach einem Komma. ' +
     'Schritte kurz, klar und in der richtigen Reihenfolge, mit Garzeiten in Minuten. "tipp" ist ein kurzer Satz, z. B. zu Nährstoffen oder einer Variante. Erfinde keine unrealistischen Mengen.';
-  let text = '', fehler = '';
-  for (const m of MODELLE) {
-    try {
-      const out = await env.AI.run(m, { messages: [{ role: 'system', content: system }, { role: 'user', content: z.join('\n') }], max_tokens: anzahl > 1 ? 2400 : 1400, temperature: 0.6 });
-      const r = out && (out.response ?? out.choices?.[0]?.message?.content ?? out.result?.response);
-      if (r && typeof r === 'object') { text = JSON.stringify(r); break; }
-      if (r) { text = String(r); break; }
-    } catch (e) { fehler = String(e && e.message || e); }
-  }
+  const { text, fehler } = await frage(env, MODELLE, [{ role: 'system', content: system }, { role: 'user', content: z.join('\n') }], anzahl > 1 ? 2400 : 1400, 0.6);
   if (!text) return antwort({ error: 'Die KI ist gerade nicht erreichbar. ' + kurz(fehler, 120) }, 502);
-  let j = null;
-  try { const a = text.indexOf('{'), e = text.lastIndexOf('}'); j = JSON.parse(text.slice(a, e + 1)); } catch { /* unten */ }
+  const j = json(text);
   const roh = j && (Array.isArray(j.rezepte) ? j.rezepte : Array.isArray(j) ? j : j.name ? [j] : []);
   const rezepte = (roh || []).slice(0, anzahl).map(r => ({
     name: kurz(r.name, 120),
@@ -166,4 +160,56 @@ async function kiRezept(request, env, antwort) {
   })).filter(r => r.name && r.zutaten.length);
   if (!rezepte.length) return antwort({ error: 'Die KI hat kein brauchbares Rezept geliefert. Versuch es nochmal.' }, 502);
   return antwort({ rezepte });
+}
+
+// ---------- gemeinsame KI-Helfer ----------
+async function frage(env, modelle, messages, max_tokens, temperature) {
+  let fehler = '';
+  for (const m of modelle) {
+    try {
+      const out = await env.AI.run(m, { messages, max_tokens, temperature });
+      const r = out && (out.response ?? out.choices?.[0]?.message?.content ?? out.result?.response);
+      if (r && typeof r === 'object') return { text: JSON.stringify(r) };
+      if (r) return { text: String(r) };
+    } catch (e) { fehler = String(e && e.message || e); }
+  }
+  return { text: '', fehler };
+}
+function json(text) {
+  try { const a = text.indexOf('{'), e = text.lastIndexOf('}'); return JSON.parse(text.slice(a, e + 1)); } catch { return null; }
+}
+
+// ---------- Kassenbon und Schnell-Eingabe ----------
+const BILD_MODELLE = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
+const AKTIONEN = ['gekauft', 'leer', 'wenig', 'verbraucht', 'geoeffnet', 'weggeworfen', 'zettel'];
+async function kiAktionen(b, env, antwort) {
+  const bekannt = liste(b.bekannt, 150, 40);
+  const namen = bekannt.length ? ` Wenn ein Name aus dieser Liste passt, nimm genau diesen: ${bekannt.join(', ')}.` : '';
+  if (b.modus === 'bon') {
+    const bild = String(b.bild || '');
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(bild)) return antwort({ error: 'Kein Foto erhalten.' }, 400);
+    const system = 'Du liest deutsche Kassenbons für eine Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"artikel":[{"name":"Milch","menge":2}]}. ' +
+      'name: kurzer, allgemeiner deutscher Produktname ohne Marke, Gewicht, Fettgehalt oder Abkürzungen, z. B. "MILSANI H-MILCH 3,5%" → "Milch", "BIO BANANEN" → "Bananen", "GUT&GUENST.SPUELMASCH.TABS" → "Spülmaschinentabs". ' +
+      'menge: Anzahl Packungen (bei "2 x" die 2, bei Gewichtsartikeln 1). Ignoriere Pfand, Leergut, Tüten, Rabatte, Summen, Steuern und Zahlungsinfos.' + namen;
+    const { text, fehler } = await frage(env, BILD_MODELLE, [{ role: 'system', content: system }, { role: 'user', content: [
+      { type: 'text', text: 'Lies alle gekauften Artikel von diesem Kassenbon.' },
+      { type: 'image_url', image_url: { url: bild } },
+    ] }], 1500, 0.1);
+    if (!text) return antwort({ error: 'Die KI konnte den Bon gerade nicht lesen. ' + kurz(fehler, 120) }, 502);
+    const j = json(text) || {};
+    const artikel = (Array.isArray(j.artikel) ? j.artikel : []).slice(0, 60)
+      .map(a => ({ name: kurz(a && a.name, 40), menge: Math.min(50, Math.max(1, parseInt(a && a.menge) || 1)) })).filter(a => a.name);
+    return antwort({ artikel });
+  }
+  const system = 'Du übersetzt kurze Notizen über einen Haushaltsvorrat in Aktionen. Antworte ausschließlich mit JSON ohne Erklärtext: {"aktionen":[{"name":"Milch","aktion":"leer","menge":1}]}. ' +
+    'Erlaubte Werte für aktion: gekauft (eingekauft, eingeräumt, geholt), leer (aufgebraucht, alle, nichts mehr da), wenig (fast leer, geht zur Neige), verbraucht (eine Packung aufgebraucht, aber noch mehr da), ' +
+    'geoeffnet (angebrochen, aufgemacht), weggeworfen (entsorgt, schlecht geworden, abgelaufen), zettel (muss gekauft werden, auf die Liste). ' +
+    'name: kurz, ohne Marke, so wie man es auf einen Einkaufszettel schreibt. menge: Anzahl Packungen, sonst 1.' + namen;
+  const { text, fehler } = await frage(env, MODELLE, [{ role: 'system', content: system }, { role: 'user', content: kurz(b.text, 500) }], 800, 0.1);
+  if (!text) return antwort({ error: 'Die KI ist gerade nicht erreichbar. ' + kurz(fehler, 120) }, 502);
+  const j = json(text) || {};
+  const aktionen = (Array.isArray(j.aktionen) ? j.aktionen : []).slice(0, 40)
+    .map(a => ({ name: kurz(a && a.name, 40), aktion: String(a && a.aktion || '').toLowerCase().replace('ö', 'oe'), menge: Math.min(50, Math.max(1, parseInt(a && a.menge) || 1)) }))
+    .filter(a => a.name && AKTIONEN.includes(a.aktion));
+  return antwort({ aktionen });
 }
