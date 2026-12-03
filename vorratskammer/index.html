@@ -134,6 +134,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
+const APP_V=10;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -895,6 +896,7 @@ function settings(){
   <div class="bar"><button class="btn" id="sCopy">Daten kopieren</button><button class="btn" id="sPaste">Daten einfügen</button></div>
   <input type="file" id="sIn" accept="application/json,.json" hidden><textarea id="sT" hidden placeholder="Gesicherte Daten hier einfügen"></textarea>
   <p class="hint">${meta.lastBackup?'Letzte Sicherung: '+fmt(meta.lastBackup):'Noch keine Sicherung.'}</p>
+  <label>App-Version</label><div class="bar"><button class="btn" id="sUpd">Version ${APP_V} · Nach Update suchen</button></div>
   <label>Ausprobieren</label><div class="bar"><button class="btn" id="sDemo">Beispieldaten laden</button><button class="btn r" id="sWipe">Haushalt leeren</button></div>
   <button class="btn p w" id="sOk" style="margin-top:14px">Speichern</button>`,(b,close)=>{
     segBind(b);
@@ -907,6 +909,7 @@ function settings(){
     b.querySelector('#sCopy').onclick=async()=>{const t=exportAll();if(await copyText(t)){meta.lastBackup=today();saveMeta();toast('Daten kopiert. Ab damit in eine Notiz.')}else{const a=b.querySelector('#sT');a.hidden=false;a.value=t;a.select();toast('Automatisch kopieren ging nicht. Der Text ist markiert.')}};
     b.querySelector('#sPaste').onclick=e=>{const a=b.querySelector('#sT');if(a.hidden||e.target.dataset.go!=='1'){a.hidden=false;a.value='';a.focus();e.target.dataset.go='1';e.target.textContent='Einfügen übernehmen';return}
       try{restore(a.value);close();commit();toast('Daten wiederhergestellt.')}catch(x){toast('Das sieht nicht nach einer Sicherung aus.')}};
+    b.querySelector('#sUpd').onclick=()=>checkUpdate(true);
     b.querySelector('#sDemo').onclick=()=>{close();demo()};
     sure(b.querySelector('#sWipe'),()=>{D=blank();close();commit()});
     b.querySelector('#sOk').onclick=()=>{
@@ -1052,6 +1055,17 @@ learn();save();render();
 try{const sp=new URLSearchParams(location.search),txt=[sp.get('title'),sp.get('text'),sp.get('url')].filter(Boolean).join('\n');
   if(txt){history.replaceState({tab:'home'},'',location.pathname);tab='home';goTab('rezepte');const u=urlIn(txt);setTimeout(()=>u&&meta.helper?fromLink(u):importRecipe(txt),50)}}catch(e){}
 if(!framed&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Update-Check: fragt die aktuelle Versionsnummer ab, an allen Zwischenspeichern vorbei */
+function freshLoad(){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})}catch(e){}save();location.replace(location.pathname+'?u='+Date.now())}
+async function checkUpdate(manual){
+  if(framed){if(manual)toast('In der Vorschau gibt es keine Updates.');return}
+  try{const t=await(await fetch('sw.js?u='+Date.now(),{cache:'no-store'})).text();const v=+((t.match(/vorratskammer-v(\d+)/)||[])[1]||0);
+    if(v>APP_V)toast(`Neue Version ${v} ist da.`,'Aktualisieren',freshLoad);else if(manual)toast(`Du hast die neueste Version (${APP_V}).`)}
+  catch(e){if(manual)toast('Keine Verbindung. Versuch es später nochmal.')}
+}
+if(new URLSearchParams(location.search).has('u'))history.replaceState(history.state,'',location.pathname);
+setTimeout(()=>checkUpdate(false),1500);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 }
 </script>
 </body></html>
