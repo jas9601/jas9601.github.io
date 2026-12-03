@@ -23,10 +23,11 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 <style>
 header{position:sticky;top:0;z-index:5;background:var(--g);color:var(--on);padding:12px max(4vw,14px);padding-top:max(12px,env(safe-area-inset-top))}
-header .in{max-width:640px;margin:auto;display:flex;align-items:center;gap:10px}
-header h1{font-size:clamp(18px,5.5vw,22px);font-weight:800;margin:0;flex:1;line-height:1.1}
-.hh{border:0;background:color-mix(in srgb,var(--on) 18%,transparent);color:var(--on);border-radius:99px;padding:0 14px;min-height:40px;font-weight:600;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.gear[hidden]{display:none}.gear{border:0;background:none;color:var(--on);width:44px;height:44px;border-radius:12px;cursor:pointer;display:grid;place-items:center}
+header .in{max-width:640px;margin:auto;display:flex;align-items:center;gap:6px}
+header h1{font-size:clamp(17px,5.2vw,22px);font-weight:800;margin:0;flex:1 1 0;min-width:0;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#backBtn{width:36px;margin-left:-6px}
+.hh{border:0;background:color-mix(in srgb,var(--on) 18%,transparent);color:var(--on);border-radius:99px;padding:0 12px;min-height:38px;font-weight:600;flex:0 1 auto;min-width:0;max-width:40vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.gear[hidden]{display:none}.gear{flex:none;border:0;background:none;color:var(--on);width:44px;height:44px;border-radius:12px;cursor:pointer;display:grid;place-items:center}
 </style>
 <header><div class="in"><button class="gear" id="backBtn" aria-label="Zurück" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Vorratskammer</h1><button class="hh" id="hhBtn">Mein Haushalt</button><button class="gear" id="setBtn" aria-label="Einstellungen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
 
@@ -319,6 +320,7 @@ function renderNav(){
   const n=D.list.filter(e=>!e.done).length;
   $('#nav').innerHTML=TABS.map(([k,l,p])=>`<button data-tab="${k}" aria-current="${tab===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}${k==='zettel'&&n?`<span class="dot">${n}</span>`:''}</button>`).join('');
   $('#backBtn').hidden=tab==='home';
+  $('header h1').textContent=tab==='home'?'Vorratskammer':(TABS.find(x=>x[0]===tab)||[,'Vorratskammer'])[1];
   $('#hhBtn').textContent=(meta.hh.find(h=>h.id===meta.cur)||{}).name||'Haushalt';
 }
 const pill=it=>`<span class="pill ${it.stand}">${it.stand==='da'&&it.anz>1?it.anz+'× da':STAND[it.stand]}</span>`;
