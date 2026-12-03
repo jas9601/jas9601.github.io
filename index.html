@@ -543,6 +543,7 @@ function act(it,type){const r=rems(it).map(x=>x[2]),id=esc(it.id);
  if(type==='laden'&&r.includes('laden'))return `<button class="btn small" data-done="${id}">${dlab}</button>`;
  if(type==='kv'&&r.includes('kv'))return `<button class="btn small" data-kvdone="${id}">KV an Laden gegeben ✓</button>`;
  if(type==='kv'&&r.includes('kvalt'))return `<button class="btn small" data-kvdone="${id}">Nachgehakt ✓</button><button class="btn small primary" data-kvja="${id}">KV bestätigt ✓</button><button class="btn small" data-kvnein="${id}">Abgelehnt</button>`;
+ if((type==='list'||type==='cont')&&it.status==='angenommen'&&!it.gekauft&&!vl(it).length&&!(it.work||[]).includes('Reklamation'))return (it.work||[]).includes('Kostenvoranschlag')&&(!it.kva||it.kva==='erstellen')?`<button class="btn small primary" data-cont="kv" data-id="${id}">KV eintragen ▶</button><button class="btn small" data-cont="rep" data-id="${id}">Doch Reparatur</button>`:`<button class="btn small primary" data-cont="rep" data-id="${id}">Weiter ▶</button><button class="btn small" data-cont="kv" data-id="${id}">Erst KV</button>`;
  if(type==='list'&&it.status==='angenommen'&&!(it.work||[]).includes('Kostenvoranschlag'))return `<button class="btn small primary" data-start="${id}">Jetzt anfangen ▶</button><button class="btn small" data-fertig="${id}">Fertig ✓</button>`;
  if(type==='list'&&offen(it)&&(it.work||[]).includes('Kostenvoranschlag')&&(!it.kva||it.kva==='erstellen'))return `<button class="btn small" data-kvfertig="${id}">KV fertig ✓</button>${(it.work||[]).length>1?`<button class="btn small" data-fertig="${id}">Fertig ✓</button>`:''}`;
  if(type==='list'&&offen(it))return `<button class="btn small" data-bestell="${id}">Teil bestellt</button><button class="btn small primary" data-fertig="${id}">Fertig ✓</button>`;
@@ -615,7 +616,9 @@ const wzB=k=>String(k).split('#')[0].split('~')[0],wzI=k=>+(String(k).split('#')
 const wzJ=k=>+((String(k).split('#')[0].split('~')[1])||0);
 function wzW(it,k){const i=wzI(k);if(!i)return it;it._list=it._list||[];while(it._list.length<i)it._list.push({typ:'',gart:'',marke:'',work:[],_preis:'',arbeiten:'',kvaBetrag:'',kvaBis:'',fotos:[]});return it._list[i-1]}
 function wzT(it,k){const w=wzW(it,k),j=wzJ(k);if(!j)return w;w._kvx=w._kvx||[];while(w._kvx.length<j)w._kvx.push({arbeiten:'',kvaBetrag:'',kvaBis:''});return w._kvx[j-1]}
-function wzSteps(it){const kv=it._mode==='kv',reg=it._mode==='reg',s=reg?['tuete','name','annahme']:['tuete','name'],n=Math.max(1,Math.min(10,+it._anz||1));
+function wzSteps(it){if(it._cont){const kv=it._mode==='kv',s=[];if(kv){const nk=Math.min(5,Math.max(1,+it._nkv||1));for(let j=0;j<nk;j++){const y=j?'~'+j:'';s.push('kvtext'+y,'betrag'+y)}}else s.push('work','preis');s.push('zub');if(kv)return s;s.push('stand');
+  if(it._stand==='fertig'){s.push('kontrolle');if(+it.pruefTage>0){s.push('ort');if(it.ort==='Uhrenbeweger')s.push('platz');if(AUFZ.includes(it.ort))s.push('aufzug')}}if(it._stand==='bestellt')s.push('teil');return s}
+ const kv=it._mode==='kv',reg=it._mode==='reg',s=reg?['tuete','name','annahme']:['tuete','name'],n=Math.max(1,Math.min(10,+it._anz||1));
  for(let i=0;i<n;i++){const x=i?'#'+i:'',t=wzT(it,x?'a'+x:'a');s.push('marke'+x);if(t.typ==='gross')s.push('gart'+x);if(reg)s.push('was'+x);else if(kv){const nk=Math.min(5,Math.max(1,+t._nkv||1));for(let j=0;j<nk;j++){const y=(j?'~'+j:'')+x;s.push('kvtext'+y,'betrag'+y)}}else s.push('work'+x,'preis'+x)}
  if(reg){s.push('termin');if(it.termin==='datum')s.push('bis');return s}
  s.push('zub');if(kv)return s;s.push('termin');if(it.termin==='datum')s.push('bis');s.push('stand');
@@ -680,7 +683,7 @@ function wzPrep(it){const kv=it._mode==='kv',t=today(),s=it._stand;if(!it.typ)it
  if(it._mode==='reg'){it.status='angenommen';if(it._was==='kv'){it.work=['Kostenvoranschlag'];it.kva='erstellen'}else it.work=[];if(it.termin!=='datum')it.bis='';return}
  if(kv){const kl=[{t:String(it.arbeiten||'').trim(),b:String(it.kvaBetrag||'').trim(),b2:String(it.kvaBis||'').trim()}].concat((it._kvx||[]).map(x=>({t:String(x.arbeiten||'').trim(),b:String(x.kvaBetrag||'').trim(),b2:String(x.kvaBis||'').trim()}))).filter((x,i)=>i===0||x.t||x.b);
   if(kl.length>1){it.kvs=kl;it.arbeiten=kl.map(x=>x.t).filter(Boolean).join(' / ');it.kvaBetrag='';it.kvaBis=''}else it.kvs=[];delete it._kvx;delete it._nkv;
-  it.work=['Kostenvoranschlag'];it.termin='anruf';const sx=kl.some(x=>pnum(x.b)||x.b)?'kvfertig':'arbeit';it._stand=sx;if(sx==='kvfertig')Object.assign(it,{kva:'erstellt',status:'kv',kvLaden:t});else Object.assign(it,{kva:'erstellen',status:'arbeit'})}
+  it.work=['Kostenvoranschlag'];if(!it._cont)it.termin='anruf';const sx=kl.some(x=>pnum(x.b)||x.b)?'kvfertig':'arbeit';it._stand=sx;if(sx==='kvfertig')Object.assign(it,{kva:'erstellt',status:'kv',kvLaden:t});else Object.assign(it,{kva:'erstellen',status:'arbeit'})}
  else if(s==='fertig'){Object.assign(it,{status:'fertig',erledigt:t});if(String(it.pruefTage)==='0')Object.assign(it,{status:'benachrichtigt',laden:t})}else if(s==='bestellt')Object.assign(it,{status:'bestellt',bestellt:t});else it.status='arbeit';
  if(it.termin!=='datum')it.bis='';
  if(it._preis&&!kv)it.kosten=[{t:realWork(it.work).join(' + ')||'Reparatur',b:it._preis}];
@@ -776,7 +779,7 @@ async function submit(next,msg,pre){const it=pre||collect(),t=today();
  if(!it.tuete&&!it.name){toast('Bitte Tütennummer oder Namen eintragen');return}
  if(it._rek&&!it.tuete){toast('Bitte die neue Tütennummer eintragen');return}
  const mode=it._mode;if(it.altTuete&&!vl(it).length)it.verlauf=[{tuete:it.altTuete,angenommen:'',laden:'',work:[],arbeiten:'(vor dem Werkbuch)'}];delete it.altTuete;
- delete it._rek;delete it._akku;delete it._preset;delete it._mode;delete it._more;delete it._preis;delete it._stand;delete it._list;delete it._anz;
+ delete it._cont;delete it._was;delete it._rek;delete it._akku;delete it._preset;delete it._mode;delete it._more;delete it._preis;delete it._stand;delete it._list;delete it._anz;
  if(it.typ!=='gross')it.gart='';
  const dup=it.tuete&&S.items.find(x=>x.id!==it.id&&x.tuete===it.tuete&&x.status!=='benachrichtigt'&&!(it.gruppe&&x.gruppe===it.gruppe));
  if(dup&&!await ask(`Tüte ${it.tuete} ist schon vergeben (${dup.name||'ohne Namen'}, noch in der Werkstatt). Trotzdem speichern?`,'Speichern','Zurück'))return;
@@ -1184,6 +1187,7 @@ function vTuete(){if(S.tedit&&S.edit&&S.edit.id===S.tid)return vTuEdit(S.edit);c
  const hin=rems(it).filter(r=>r[0]==='rot'||r[0]==='gold'||r[0]==='blau'||/Gangprüfung|nicht komplett|geparkt|Vorab/.test(r[1])).map(r=>`<span class="rem ${r[0]}">${esc(r[1])}</span>`).join('');
  return `<div class="fhead"><h1>Tüte ${esc(it.tuete||'—')}${g.length>1?` <small class="mute">Uhr ${esc(it.gnr||'?')} von ${g.length}</small>`:''}</h1><button type="button" class="btn ghost" data-tclose>Zurück</button></div>
  <p class="tst"><b>${esc(st)}</b></p>${hin?`<div class="thin">${hin}</div>`:''}
+${it.status==='angenommen'&&act(it,'cont').includes('data-cont')?`<div class="kvbox"><p><b>Registriert</b> – wie geht es weiter?</p><div class="actions" style="justify-content:flex-start">${act(it,'cont')}</div></div>`:''}
  <dl class="tinfo">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
  <div class="tfotos">${(it.fotos||[]).map((p,i)=>`<button type="button" class="tpic" data-tpic="${i}"><img src="${esc(p)}" alt="Foto ${i+1}"></button>`).join('')}<label class="camlink"><input type="file" class="tcamin" accept="image/*" capture="environment">📷 ${(it.fotos||[]).length?'Noch ein Foto':'Foto machen'}</label></div>${(it.fotos||[]).length&&fotoBis(it)?`<p class="mute">Fotos werden am ${de(fotoBis(it))} gelöscht.</p>`:''}
  <label class="fld"><span>Angenommen am</span><input id="tang" type="date" value="${esc(okDate(it.angenommen)?it.angenommen:'')}" max="${today()}"></label>
@@ -1515,6 +1519,7 @@ document.addEventListener('click',async e=>{const t=e.target;
   if(rows.length>1){S.edit.kvs=rows;S.edit.arbeiten=rows.map(k=>k.t).filter(Boolean).join(' / ');S.edit.kvaBetrag='';S.edit.kvaBis=''}else{const k=rows[0]||{t:'',b:'',b2:''};S.edit.kvs=[];S.edit.arbeiten=k.t;S.edit.kvaBetrag=k.b;S.edit.kvaBis=k.b2}}S.tedit=false;const ok=await submit(false,'Gespeichert',S.edit);if(!ok){S.tedit=true;render()}else window.scrollTo(0,0);return}
  if(t.closest('[data-tdel]')){const it=S.edit;if(it&&await ask('Tüte '+(it.tuete||'—')+(it.name?' ('+it.name+')':'')+' endgültig löschen?','Löschen','Abbrechen')){await del(it.id);S.edit=null;S.tedit=false;go(S.tback||'heute');toast('Gelöscht')}return}
  const wc=t.closest('[data-wcol]');if(wc){const wb=$('.wboard'),c=wb&&wb.children[+wc.dataset.wcol];if(c)wb.scrollTo({left:c.offsetLeft-wb.children[0].offsetLeft,behavior:'smooth'});return}
+ const cn=t.closest('[data-cont]');if(cn){const it=S.items.find(x=>x.id===cn.dataset.id);if(it){const m=cn.dataset.cont;const e={...JSON.parse(JSON.stringify(it)),_mode:m,_cont:true,_stand:'',ws:0};delete e.ws;if(m==='kv'){e.work=['Kostenvoranschlag'];e._nkv=Math.max(1,kvList(it).length||1)}else e.work=realWork(it.work);S.edit=e;S.photos=(it.fotos||[]).slice();S.ws=0;go('wiz')}return}
  const lt=t.closest('[data-later]');if(lt){const td=today();if(!lt.dataset.later){S.set.later={d:td,ids:[]}}else{const L=S.set.later&&S.set.later.d===td?S.set.later.ids:[];S.set.later={d:td,ids:L.concat(lt.dataset.later)}}saveSet();render();try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}return}
  const dz=t.closest('[data-design]');if(dz&&dz!==document.documentElement){S.set.design=dz.dataset.design;applySkin();saveSet();render();toast('Design: '+(DESIGNS.find(x=>x[0]===S.set.design)||['',''])[1]);return}
  const sk=t.closest('[data-skin]');if(sk&&sk!==document.documentElement){S.set.skin=sk.dataset.skin;applySkin();saveSet();render();return}
