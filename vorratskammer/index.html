@@ -450,11 +450,17 @@ async function fromLink(url){
 }
 function importRecipe(pre){
   sheet(`<h2>Rezept importieren</h2>
+  <button type="button" class="btn p w" id="rClip" style="margin-bottom:4px">Link aus Zwischenablage einfügen</button>
   <label for="rL">Per Link</label><form class="add" id="rLF"><input id="rL" type="url" inputmode="url" placeholder="https://www.chefkoch.de/rezepte/…" value="${esc(urlIn(pre||'')||'')}"><button class="btn p">Laden</button></form>
   ${meta.helper?'':'<p class="hint">Für Links braucht die App den Link-Helfer. Die Adresse trägst du in den Einstellungen ein.</p>'}
   <label for="rT">Oder Text einfügen</label><textarea id="rT" placeholder="Titel&#10;Zutaten&#10;500 g Hackfleisch&#10;1 Zwiebel&#10;…&#10;Zubereitung&#10;…">${esc(urlIn(pre||'')?'':pre||'')}</textarea>
   <p class="hint"><b>Screenshot oder Foto:</b> Bild in Google Lens öffnen → „Text“ → „Alles auswählen“ → „Kopieren“ und hier einfügen.</p>
   <button class="btn p w" id="rGo" style="margin-top:12px">Zutaten erkennen</button>`,(b,close)=>{
+    const rL=b.querySelector('#rL');
+    const go=u=>{close();fromLink(u)};
+    rL.addEventListener('input',()=>{const u=urlIn(rL.value);if(u&&meta.helper)go(u)});
+    b.querySelector('#rClip').onclick=async()=>{try{const t=await navigator.clipboard.readText();const u=urlIn(t);if(u){go(u);return}if(t&&t.trim()){close();editRecipe(Object.assign({id:uid()},parse(t)),true);return}toast('In der Zwischenablage ist nichts. Erst im Browser den Link kopieren.')}
+      catch(e){rL.focus();toast('Hier darf ich die Zwischenablage nicht lesen. Tipp lange ins Link-Feld und dann auf „Einfügen“.')}};
     b.querySelector('#rLF').onsubmit=e=>{e.preventDefault();const u=urlIn(b.querySelector('#rL').value);if(!u){toast('Das sieht nicht nach einem Link aus.');return}close();fromLink(u)};
     b.querySelector('#rGo').onclick=()=>{const t=b.querySelector('#rT').value;if(!t.trim())return;close();
       if(urlIn(t)&&t.trim().length<300&&meta.helper){fromLink(urlIn(t));return}
