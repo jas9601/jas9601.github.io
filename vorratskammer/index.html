@@ -149,8 +149,10 @@ const save=()=>LS.set('vk-h-'+meta.cur,D);
 load();
 
 /* ---------- Haltbarkeit: grobe Faustregeln [Tage ab Kauf, Tage ab Öffnen] ---------- */
-const HALT=[[/hack|hähnchen|huhn|fisch|lachs|geschnetzel/,2,1],[/milch|sahne|schmand|buttermilch/,10,4],[/joghurt|quark|frischkäse|mozzarella|feta|skyr/,14,5],[/käse|gouda|parmesan|emmentaler|cheddar|bergkäse/,30,14],[/wurst|schinken|salami|aufschnitt|speck/,14,5],[/brot|brötchen|toast/,5,5],[/salat|spinat|rucola|kräuter|petersilie|basilikum|schnittlauch/,5,3],[/beeren|erdbeer|himbeer/,4,2],[/eier|^ei$/,25,25],[/butter|margarine/,40,21],[/gurke|essig|oliven|kapern|eingelegt|rote bete/,365,30],[/marmelade|konfitüre|nutella|honig/,365,60],[/senf|ketchup|mayo|remoulade/,365,60],[/pesto|tomatenmark|kokosmilch|passierte|soße|sauce/,365,5],[/saft|wein/,365,5]];
-function limits(it){if(/Bad|Putzen/.test(it.ort))return{k:null,o:+it.haelt||null};const n=it.name.toLowerCase();let k=null,o=null;for(const[re,a,b]of HALT)if(re.test(n)){k=a;o=b;break}if(+it.haelt>0)o=+it.haelt;return{k,o}}
+const HALT=[[/hack|hähnchen|huhn|pute|fisch|lachs|geschnetzel|garnele/,2,1],[/hafermilch|sojamilch|mandelmilch|haferdrink/,180,5],[/milch|sahne|schmand|buttermilch|kefir/,10,4],[/frischkäse|mozzarella|feta|ricotta|mascarpone|hüttenkäse/,14,5],[/joghurt|quark|skyr|pudding/,14,4],[/parmesan|pecorino|grana/,60,30],[/käse|gouda|emmentaler|cheddar|bergkäse|edamer|butterkäse/,30,14],[/tofu|hummus/,14,4],[/wurst|schinken|salami|aufschnitt|speck|pancetta|bacon/,14,5],[/brot|brötchen|toast|wraps|tortilla/,5,5],[/salat|spinat|rucola|kräuter|petersilie|basilikum|schnittlauch|koriander/,5,3],[/beeren|erdbeer|himbeer|heidelbeer/,4,2],[/pilze|champignon/,5,3],[/eier|^ei$/,25,25],[/butter|margarine/,40,21],[/gurke|oliven(?!öl)|kapern|eingelegt|rote bete|sauerkraut|jalapeño/,365,30],[/marmelade|konfitüre|nutella|honig|aufstrich/,365,60],[/senf|ketchup|mayo|remoulade|grillsoße|bbq/,365,60],[/sojasoße|sojasauce|essig|worcester/,730,365],[/pesto|tomatenmark|kokosmilch|passierte|tomaten.*dose|dosentomaten|soße|sauce/,365,5],[/mais|bohnen|kichererbsen|linsen.*dose|thunfisch|konserve|dose/,730,3],[/saft|smoothie/,30,5],[/wein|sekt/,730,3],[/kaffee/,365,30],[/brühe|fond/,365,180],[/öl\b|olivenöl|rapsöl/,365,180],[/mehl|zucker|reis|nudeln|spaghetti|pasta|haferflocken|müsli|grieß|linsen|backpulver|hefe/,365,120]];
+const ORTOFFEN={'Kühlschrank':5,'Vorratsschrank':90,'Gewürze':365,'Getränke':5};
+function limits(it){if(/Bad|Putzen/.test(it.ort))return{k:null,o:+it.haelt||null};const n=it.name.toLowerCase();let k=null,o=null;for(const[re,a,b]of HALT)if(re.test(n)){k=a;o=b;break}if(o==null)o=ORTOFFEN[it.ort]||null;if(+it.haelt>0)o=+it.haelt;return{k,o}}
+const autoOffen=it=>limits(Object.assign({},it,{haelt:''})).o;
 function fresh(it){
   if(!(it.anz>0)||it.stand==='leer')return null;
   const c=[],{k,o}=limits(it);
@@ -434,12 +436,16 @@ function editItem(it,isNew){
   <div class="two"><div><label for="fS">Sollbestand</label><input id="fS" type="number" min="0" inputmode="numeric" placeholder="auto${it.soll?' ('+it.soll+')':''}" value="${it.sollFix||''}"></div><div><label for="fL">Laden</label><select id="fL"><option value="">automatisch</option>${D.set.laeden.map(l=>`<option ${l===it.laden?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
   <p class="hint">${it.regel?`Gelernt: etwa ${R}× pro Woche, also ${it.soll} pro Einkauf.`:'Noch kein Muster erkannt. Ab dem dritten Kauf oder Verbrauch in 8 Wochen rechne ich mit.'} Sollbestand leer lassen heißt: ich lerne selbst.</p>
   <div class="two"><div><label for="fG">Gekauft am</label><input id="fG" type="date" value="${it.gekauft||''}"></div><div><label for="fM">MHD (optional)</label><input id="fM" type="date" value="${it.mhd||''}"></div></div>
-  <div class="two"><div><label for="fOf">Geöffnet am</label><input id="fOf" type="date" value="${it.geoeffnet||''}"></div><div><label for="fH">Hält offen (Tage)</label><input id="fH" type="number" min="0" inputmode="numeric" placeholder="${limits(it).o||'—'}" value="${it.haelt||''}"></div></div>
+  <div class="two"><div><label for="fOf">Geöffnet am</label><input id="fOf" type="date" value="${it.geoeffnet||''}"></div><div><label for="fH">Hält offen (Tage)</label><input id="fH" type="number" min="0" inputmode="numeric" placeholder="auto${autoOffen(it)?' ('+autoOffen(it)+')':''}" value="${it.haelt||''}"></div></div>
+  <p class="hint" id="fHint"></p>
   <button type="button" class="btn sm" id="fOpen" style="margin-top:8px">Heute geöffnet</button>
   ${(it.codes||[]).length?`<p class="hint">Strichcode${it.codes.length>1?'s':''}: ${it.codes.map(esc).join(', ')} <button type="button" class="btn sm" id="fNoCode">entfernen</button></p>`:''}
   <div class="bar" style="margin-top:16px">${isNew?'':`<button class="btn r" id="fDel">Löschen</button>${it.stand!=='leer'?'<button class="btn r" id="fWaste">Weggeworfen</button>':''}`}<button class="btn p" id="fSave">Speichern</button></div>`,(b,close)=>{
     segBind(b);
     b.querySelector('#fOpen').onclick=()=>{b.querySelector('#fOf').value=today()};
+    const hint=()=>{const t={...it,name:b.querySelector('#fN').value,ort:b.querySelector('#fO').value,haelt:''},a=autoOffen(t),h=b.querySelector('#fH');
+      h.placeholder='auto'+(a?' ('+a+')':'');b.querySelector('#fHint').textContent=h.value?`Hält offen: eigene Angabe, ${h.value} Tage.`:a?`Hält offen: automatisch geschätzt, ca. ${a} Tage nach dem Öffnen. Feld leer lassen = auto.`:'Hält offen: keine Schätzung, z. B. bei Haushaltssachen. Bei Bedarf selbst eintragen.'};
+    ['#fN','#fO','#fH'].forEach(k=>b.querySelector(k).addEventListener('input',hint));hint();
     b.querySelector('#fNoCode')?.addEventListener('click',e=>{it.codes=[];e.target.parentElement.remove()});
     sure(b.querySelector('#fDel'),()=>{D.items=D.items.filter(i=>i!==it);D.list=D.list.filter(x=>x.item!==it.id);close();commit()});
     b.querySelector('#fWaste')?.addEventListener('click',()=>{D.waste.push({d:today(),name:it.name});useOne(it,true);close();commit()});
