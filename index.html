@@ -91,7 +91,7 @@ button.chip{font:14px Inter,sans-serif}
 .cambar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px calc(20px + env(safe-area-inset-bottom));background:#000}
 .cambtn{all:unset;cursor:pointer;color:#fff;font-size:16px;font-weight:600;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.14);min-width:56px;text-align:center}
 .camshot{all:unset;cursor:pointer;width:72px;height:72px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff}.camshot:active{transform:scale(.92)}
-.wzown{margin-top:10px}
+.wzown{margin-top:10px}.abox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px}.abox p{margin:6px 0}
 .rgv{color:#ff6b6b}.rgn{color:#4db8ff}.rg0{color:#3dd68c}rect.rgv{fill:#ff6b6b}rect.rgn{fill:#4db8ff}rect.rg0{fill:#3dd68c}
 .rgseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.rgseg button{all:unset;cursor:pointer;text-align:center;padding:14px 4px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
 .rgseg button.on.rgv{border-color:#ff6b6b;background:color-mix(in srgb,#ff6b6b 18%,var(--card))}.rgseg button.on.rgn{border-color:#4db8ff;background:color-mix(in srgb,#4db8ff 18%,var(--card))}.rgseg button.on.rg0{border-color:#3dd68c;background:color-mix(in srgb,#3dd68c 18%,var(--card))}
@@ -815,6 +815,7 @@ async function submit(next,msg,pre){const it=pre||collect(),t=today();
 function vBackup(){const n=S.items.length,f=S.items.reduce((a,i)=>a+(i.fotos||[]).length,0);
  return `<h1>Backup &amp; Einstellungen</h1><div class="note">Alle Daten liegen nur in diesem Browser auf diesem Gerät, nirgends in der Cloud. Wenn du Browserdaten löschst oder das Handy wechselst, sind sie weg. Sichere deshalb regelmäßig, z. B. einmal pro Woche.</div>
  <p>${n} ${n===1?'Reparatur':'Reparaturen'}, ${f} ${f===1?'Foto':'Fotos'} gespeichert.${S.set.lastBackup?' Letztes Backup: '+de(S.set.lastBackup)+'.':' Noch kein Backup.'}</p>
+ <div class="abox"><b>Auto-Backup beim Ausstempeln</b>${!abOK()?'<p class="mute">Dieser Browser kann leider keine Datei automatisch überschreiben.</p>':S.set.abName?`<p>Datei: <b>${esc(S.set.abName)}</b>${S.set.abLast?' · zuletzt '+esc(new Date(S.set.abLast).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}))+' '+esc(new Date(S.set.abLast).toTimeString().slice(0,5)):''}<br><span class="mute">Wird bei jedem Ausstempeln überschrieben (ohne Fotos).</span></p><div class="actions" style="justify-content:flex-start"><button class="btn" data-act="abnow">Jetzt speichern</button><button class="btn" data-act="absetup">Andere Datei</button><button class="btn ghost" data-act="aboff">Ausschalten</button></div>`:`<p class="mute">Einmal Speicherort und Dateinamen wählen – danach wird die Datei bei jedem Ausstempeln automatisch überschrieben (ohne Fotos).</p><div class="actions" style="justify-content:flex-start"><button class="btn primary" data-act="absetup">Einrichten …</button></div>`}</div>
  <div class="chips"><label class="chip"><input type="checkbox" id="wp">Fotos mitsichern</label></div>
  <div class="actions" style="justify-content:flex-start"><button class="btn primary" data-act="export">Backup-Datei speichern</button><button class="btn" data-act="copy">Backup als Text kopieren</button></div>
  <h2>Backup einspielen</h2><p class="mute">Einträge aus dem Backup kommen dazu, gleiche Einträge werden aktualisiert. Nichts wird gelöscht.</p>
@@ -828,10 +829,20 @@ function vBackup(){const n=S.items.length,f=S.items.reduce((a,i)=>a+(i.fotos||[]
  <div class="addrow"><input id="ortneu" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Neuer Ort, z. B. Vitrine" aria-label="Neuer Ablageort"><button type="button" class="btn" data-act="ortadd">+ Dazu</button></div>
  <h2>Einstellungen</h2><div class="g2"><label class="fld"><span>Prüfzeit nach Revision, mechanisch (Tage)</span><input id="s_rev" type="number" inputmode="numeric" min="0" value="${esc(S.set.rev)}"></label><label class="fld"><span>Prüfzeit nach Revision, Quarz/Solar (Tage)</span><input id="s_quarz" type="number" inputmode="numeric" min="0" value="${esc(S.set.quarz)}"></label><label class="fld"><span>Laden &amp; Prüfen nach Akkutausch (Tage)</span><input id="s_akku" type="number" inputmode="numeric" min="0" value="${esc(S.set.akku)}"></label><label class="fld"><span>Fotos löschen nach dem Runterbringen (Monate)</span><input id="s_foto" type="number" inputmode="numeric" min="1" value="${esc(S.set.fotoMonate)}"></label><label class="fld"><span>Aufbewahrung (Jahre)</span><input id="s_jahre" type="number" inputmode="numeric" min="1" value="${esc(S.set.jahre)}"></label></div>
  <div class="actions" style="justify-content:flex-start"><button class="btn" data-act="saveset">Einstellungen speichern</button></div>`}
-function dump(){const wp=$('#wp')&&$('#wp').checked;return JSON.stringify({app:'werkbuch',v:1,datum:new Date().toISOString(),zeit:Z,notizen:NT,items:S.items.map(i=>wp?i:{...i,fotos:[]})})}
+const SETKEYS=['design','orte','rev','quarz','akku','jahre','fotoMonate','hiddenWork'];
+function dump(fotos){const wp=fotos!=null?fotos:!!($('#wp')&&$('#wp').checked);const st={};for(const k of SETKEYS)if(S.set[k]!=null)st[k]=S.set[k];return JSON.stringify({app:'werkbuch',v:1,datum:new Date().toISOString(),einstellungen:st,zeit:Z,notizen:NT,items:S.items.map(i=>wp?i:{...i,fotos:[]})})}
+const abOK=()=>'showSaveFilePicker' in window&&window.self===window.top;
+async function abHandle(){try{return await tx('meta','readonly',s=>s.get('abh'))}catch(e){return null}}
+async function abWrite(h,ask){let p='granted';try{p=await h.queryPermission({mode:'readwrite'})}catch(e){}if(p!=='granted'){if(!ask)return false;try{p=await h.requestPermission({mode:'readwrite'})}catch(e){p='denied'}}if(p!=='granted')return false;
+ const w=await h.createWritable();await w.write(new Blob([dump(false)],{type:'application/json'}));await w.close();S.set.lastBackup=today();S.set.abLast=new Date().toISOString();await saveSet();return true}
+async function abSetup(){if(!abOK()){toast('Das kann dieser Browser leider nicht');return}let h;try{h=await window.showSaveFilePicker({suggestedName:S.set.abName||'werkbuch-backup.json',types:[{description:'Werkbuch-Backup',accept:{'application/json':['.json']}}]})}catch(e){return}
+ try{await tx('meta','readwrite',st=>st.put(h,'abh'));S.set.abName=h.name;const ok=await abWrite(h,true);await saveSet();render();toast(ok?'Auto-Backup eingerichtet ✓ – „'+h.name+'“':'Datei gewählt, aber kein Schreibzugriff')}catch(e){toast('Einrichten fehlgeschlagen')}}
+async function abOff(){try{await tx('meta','readwrite',st=>st.delete('abh'))}catch(e){}delete S.set.abName;delete S.set.abLast;await saveSet();render();toast('Auto-Backup ausgeschaltet')}
+async function autoBackup(){if(!S.set.abName||!abOK())return null;const h=await abHandle();if(!h)return null;try{return await abWrite(h,true)}catch(e){return false}}
 function backed(){S.set.lastBackup=today();saveSet();render()}
 async function importText(txt){let d;try{d=JSON.parse(txt)}catch(e){toast('Das ist keine gültige Backup-Datei');return}
- let zi=false;if(d&&Array.isArray(d.notizen)&&d.notizen.length&&await ask('Das Backup enthält '+d.notizen.length+' Notizen. Einspielen? Die Notizen auf diesem Handy werden dabei ersetzt.','Ja, einspielen','Nein')){NT=d.notizen.filter(n=>n&&typeof n==='object'&&n.id);nPrune();await saveNT();zi=true}
+ let zi=false;if(d&&d.einstellungen&&typeof d.einstellungen==='object'&&await ask('Das Backup enthält auch deine Einstellungen (Design, Ablageorte, Prüfzeiten). Übernehmen?','Ja, übernehmen','Nein')){for(const k of SETKEYS)if(d.einstellungen[k]!=null)S.set[k]=d.einstellungen[k];syncOrte();applySkin();await saveSet();zi=true}
+ if(d&&Array.isArray(d.notizen)&&d.notizen.length&&await ask('Das Backup enthält '+d.notizen.length+' Notizen. Einspielen? Die Notizen auf diesem Handy werden dabei ersetzt.','Ja, einspielen','Nein')){NT=d.notizen.filter(n=>n&&typeof n==='object'&&n.id);nPrune();await saveNT();zi=true}
  if(d&&d.zeit&&typeof d.zeit==='object'&&d.zeit.t&&await ask('Das Backup enthält auch deine Arbeitszeiten. Einspielen? Die Arbeitszeiten auf diesem Handy werden dabei ersetzt.','Ja, einspielen','Nein')){Z={...JSON.parse(JSON.stringify(Z0)),...d.zeit,soll:{...Z0.soll,...(d.zeit.soll||{})},rest:d.zeit.rest||{},t:d.zeit.t||{}};zPrune();await saveZ();zi=true}
  const l=Array.isArray(d)?d:d&&d.items;if(!Array.isArray(l)){toast(zi?'Arbeitszeiten eingespielt':'Keine Einträge gefunden');if(zi)render();return}
  const ok=l.filter(x=>x&&typeof x==='object'&&typeof x.id==='string');
@@ -1133,7 +1144,7 @@ async function zStamp(a){const s=today(),d=Z.t[s]=Z.t[s]||{};d.seg=d.seg||[];con
  if(a==='ein'){if(last&&!last.b)return;d.seg.push({a:n,b:''});msg=d.p?'Pause beendet – weiter geht\'s':'Eingestempelt um '+n;d.p=0}
  else if(a==='pause'){if(!last||last.b)return;last.b=n;d.p=1;msg='Pause seit '+n}
  else if(a==='aus'){if(last&&!last.b)last.b=n;d.p=0;msg='Ausgestempelt um '+n+' · heute '+zHM(zDay(s).ist)+' Std.'}
- await saveZ();render();toast(msg)}
+ await saveZ();if(a==='aus'){const ok=await autoBackup();if(ok)msg+=' · Backup ✓';else if(ok===false)msg+=' · Backup fehlgeschlagen'}render();toast(msg)}
 function zRange(art){return new Promise(res=>{const m=$('#modal'),t=today(),T={urlaub:'Urlaub eintragen',uu:'Unbezahlten Urlaub eintragen',krank:'Krankheit eintragen',abbau:'Überstunden abbauen',del:'Zeitraum zurücksetzen'}[art];
  m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p><b>${T}</b></p><div class="g2"><label class="fld"><span>Von</span><input id="zvon" type="date" data-nofocus="1" value="${t}"></label><label class="fld"><span>Bis</span><input id="zbis" type="date" data-nofocus="1" value="${t}"></label></div>
  
@@ -1619,7 +1630,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  if(act==='workedit'){S.edit=collect();S.workEdit=!S.workEdit;const y=window.scrollY;render();window.scrollTo(0,y);return}
  if(act==='kdays'){const x=await askDays('Wie viele Tage kontrollierst du sie?',+radVal('pruefTage')>0?radVal('pruefTage'):'');if(x==null)return;S.edit=collect();S.edit.pruefTage=x;const y=window.scrollY;render();window.scrollTo(0,y);return}
  if(act==='reklnew'){reklNew();return}
- if(act==='workadd'){addWork();return}if(act==='ortadd'){await ortAdd();return}if(act==='probadd'){addProb();return}
+ if(act==='workadd'){addWork();return}if(act==='absetup'){await abSetup();return}if(act==='aboff'){await abOff();return}if(act==='abnow'){const ok=await autoBackup();render();toast(ok?'Backup gespeichert ✓':'Backup fehlgeschlagen – bitte neu einrichten');return}if(act==='ortadd'){await ortAdd();return}if(act==='probadd'){addProb();return}
  if(act==='kv2'){const s=[...document.querySelectorAll('#prices .kb')].reduce((a,e)=>a+pnum(e.value),0);const k=$('#f_kvaBetrag');if(k){k.value=s.toFixed(2).replace('.',',');k.closest('details').open=true;if(!radVal('kva')||radVal('kva')==='erstellen')setRad('kva','erstellt');if(['angenommen','arbeit',''].includes(radVal('status')))setRad('status','kv');toast('KV-Betrag: '+eur(s))}return}
  if(act==='savenext'){submit(true);return}
  if(act==='cancel'){S.edit=null;go(S.back==='form'||S.back==='rekl'?'heute':S.back)}
