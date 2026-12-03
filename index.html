@@ -391,7 +391,7 @@ const typTxt=it=>typOf(it)==='gross'?(it.gart||'Großuhr'):'';
 const tf=it=>{const f=S.set.typF||'';if(!f)return true;if(typOf(it)!==f)return false;return f!=='gross'||!S.gartF||it.gart===S.gartF};
 const grp=it=>it.gruppe?S.items.filter(x=>x.gruppe===it.gruppe):[it];
 const zubAll=l=>[...new Set(l.flatMap(x=>(x.zub||[]).concat(String(x.zubText||'').trim()?[String(x.zubText).trim()]:[])))];
-const ORTE=['Werktisch','Wand','Regal','Uhrenbeweger','Lampe'];
+const ORTE=['Werktisch','Wand','Regal','Uhrenbeweger','Mittelinsel','Lampe'];
 const AUFZ=['Werktisch','Wand','Regal','Uhrenbeweger'];
 const aufzOn=it=>it.status==='fertig'&&it.aufzug==='1'&&AUFZ.includes(it.ort);
 const ortDef=it=>{const w=it.work||[];if(it.art==='Solar'||w.includes('Akkutausch')||w.includes('Akku laden / prüfen'))return 'Lampe';if(it.art==='Automatik')return 'Uhrenbeweger';if(typOf(it)==='gross')return it.gart==='Standuhr'?'':'Wand';return ''};
