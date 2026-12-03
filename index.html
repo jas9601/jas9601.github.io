@@ -592,7 +592,7 @@ function vForm(){const it=S.edit,isNew=!S.items.some(x=>x.id===it.id);
  <fieldset><div class="g2">${f('tuete','Tütennummer','text','inputmode="numeric" autocomplete="off"')}${f('name','Kundenname','text','autocomplete="off" autocapitalize="words"')}</div><div class="chips" id="namesugg"></div>
  ${it.gekauft==='1'?f('kaufdatum','Gekauft am (für die Garantie)','date'):''}
  ${it._rek&&!past.length&&it.gekauft!=='1'?f('altTuete','Alte Tütennummer (falls bekannt)','text','inputmode="numeric" autocomplete="off"'):''}
- ${it._rek?`<div class="fld"><span>Was ist das Problem?</span><div class="chips">${PROBLEMS.map(p=>{const on=(it.problem||[]).includes(p);return `<label class="chip ${on?'on':''}"><input type="checkbox" name="problem" value="${esc(p)}" ${on?'checked':''}>${esc(p)}</label>`}).join('')}</div></div>`+rad('kostenlos','Kosten',[['1','Kostenlos (Garantie / Kulanz)'],['','Kostenpflichtig']]):''}
+ ${it._rek?`<div class="fld"><span>Was ist das Problem?</span><div class="chips">${probList(it).map(p=>{const on=(it.problem||[]).includes(p);return `<label class="chip ${on?'on':''}"><input type="checkbox" name="problem" value="${esc(p)}" ${on?'checked':''}>${esc(p)}</label>`}).join('')}</div><div class="addrow"><input id="probadd" type="text" placeholder="Eigene Beschreibung, z. B. nass geworden" autocapitalize="sentences" enterkeyhint="done" autocomplete="off" aria-label="Eigene Fehlerbeschreibung"><button type="button" class="btn" data-act="probadd">+ Dazu</button></div></div>`+rad('kostenlos','Kosten',[['1','Kostenlos (Garantie / Kulanz)'],['','Kostenpflichtig']]):''}
  ${isNew&&!it._rek&&!kvNew?`<div class="fld"><span>Schnellauswahl – füllt Art, Arbeit und Garantie aus</span><div class="chips">${PRESETS.map((p,i)=>`<button type="button" class="chip ${it._preset===i?'on':''}" data-preset="${i}">${esc(p.n)}</button>`).join('')}</div></div>`:''}
  ${rad('termin',kvNew?'Wann soll der KV fertig sein?':'Fertigstellung',TERMIN)}
  <div id="bisw" ${it.termin==='datum'?'':'hidden'}><div class="g2">${f('bis','Fertig bis (Uhr oder KV)','date')}<div class="fld"><span>Schnellwahl</span><div class="chips">${[[1,'Morgen'],[2,'Übermorgen'],[3,'in 3 Tagen'],[8,'in 8 Tagen']].map(([n,t])=>`<button type="button" class="chip" data-plus="${n}">${t}</button>`).join('')}</div></div></div></div>
@@ -771,7 +771,7 @@ function hist(name,id){const n=String(name||'').trim().toLowerCase();if(!n)retur
   ${x.teil?`<p><b>Bestellt:</b> ${esc(x.teil)}${okDate(x.bestellt)?' am '+de(x.bestellt):''}${okDate(x.teilDa)?', da am '+de(x.teilDa):''}</p>`:''}
   ${x.notiz?`<p><b>Notiz:</b> ${esc(x.notiz)}</p>`:''}<p class="mute">Status: ${esc(SL[x.status]||'')}</p>${offen(x)?'':`<button type="button" class="btn small" data-reopen="${esc(x.id)}">Diese Uhr ist eine Reklamation</button>`}</div></details>`}).join('')}</fieldset>`}
 function collect(){const it={...S.edit};for(const k of FIELDS){const e=$('#f_'+k);if(e)it[k]=e.value.trim();else{const g=document.querySelector('[data-rad="'+k+'"]');if(g){const c=g.querySelector('input:checked');if(c)it[k]=c.value}}}
- const cb=n=>document.querySelector('input[name='+n+']')?[...document.querySelectorAll('input[name='+n+']:checked')].map(e=>e.value):(it[n]||[]);it.work=cb('work');it.zub=cb('zub');it.problem=cb('problem');it.fotos=S.photos.slice();if(document.querySelector('#prices'))it.kosten=[...document.querySelectorAll('#prices .kb')].map(e=>({t:e.dataset.w,b:e.value.trim()})).filter(k=>k.b);if(it.kostenlos==='1')it.kosten=[];return it}
+ const cb=n=>document.querySelector('input[name='+n+']')?[...document.querySelectorAll('input[name='+n+']:checked')].map(e=>e.value):(it[n]||[]);it.work=cb('work');it.zub=cb('zub');it.problem=cb('problem');{const pa=$('#probadd'),pv=pa?pa.value.trim():'';if(pv&&!it.problem.some(w=>w.toLowerCase()===pv.toLowerCase()))it.problem=it.problem.concat(pv)}it.fotos=S.photos.slice();if(document.querySelector('#prices'))it.kosten=[...document.querySelectorAll('#prices .kb')].map(e=>({t:e.dataset.w,b:e.value.trim()})).filter(k=>k.b);if(it.kostenlos==='1')it.kosten=[];return it}
 async function submit(next,msg,pre){const it=pre||collect(),t=today();
  if(!it.tuete&&!it.name){toast('Bitte Tütennummer oder Namen eintragen');return}
  if(it._rek&&!it.tuete){toast('Bitte die neue Tütennummer eintragen');return}
@@ -859,6 +859,9 @@ function priceRows(work,vals){const l=(work||[]).filter(w=>w!=='Kostenvoranschla
  return `<div class="plist">${rows}<div class="ksum"><span>Summe</span><b id="ksum">${eur(s)}</b></div><button type="button" class="btn small" data-act="kv2">Summe als KV-Betrag übernehmen</button></div>`}
 function syncPrices(){const p=$('#prices');if(!p)return;const vals={};p.querySelectorAll('.kb').forEach(e=>vals[e.dataset.w]=e.value);p.innerHTML=priceRows([...document.querySelectorAll('input[name=work]:checked')].map(e=>e.value),vals)}
 function kRecalc(){const s=[...document.querySelectorAll('#prices .kb')].reduce((a,e)=>a+pnum(e.value),0);const a=$('#ksum'),b=$('#ksumh');if(a)a.textContent=eur(s);if(b)b.textContent=s?'– '+eur(s):''}
+function probList(it){const c={};for(const i of S.items)for(const p of (i.problem||[])){const x=String(p).trim();if(x&&!PROBLEMS.includes(x))c[x]=(c[x]||0)+wt(i)}
+ const extra=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);return [...new Set(PROBLEMS.concat(extra,it.problem||[]))]}
+function addProb(){const i=$('#probadd');const v=i?i.value.trim():'';if(!v){if(i)i.focus();return}const e=collect();if(!e.problem.some(w=>w.toLowerCase()===v.toLowerCase()))e.problem=e.problem.concat(v);e._more=true;S.edit=e;render();const n=$('#probadd');if(n)n.focus()}
 function addWork(){const i=$('#workadd');const v=i?i.value.trim():'';if(!v){if(i)i.focus();return}const e=collect();if(!e.work.some(w=>w.toLowerCase()===v.toLowerCase()))e.work=e.work.concat(v);S.edit=e;render();const n=$('#workadd');if(n)n.focus()}
 const WMAX=10;
 function workList(it){const hid=S.set.hiddenWork||[],SP=['Kostenvoranschlag','Reklamation'],c={};
@@ -1523,7 +1526,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  if(act==='workedit'){S.edit=collect();S.workEdit=!S.workEdit;const y=window.scrollY;render();window.scrollTo(0,y);return}
  if(act==='kdays'){const x=await askDays('Wie viele Tage kontrollierst du sie?',+radVal('pruefTage')>0?radVal('pruefTage'):'');if(x==null)return;S.edit=collect();S.edit.pruefTage=x;const y=window.scrollY;render();window.scrollTo(0,y);return}
  if(act==='reklnew'){reklNew();return}
- if(act==='workadd'){addWork();return}
+ if(act==='workadd'){addWork();return}if(act==='probadd'){addProb();return}
  if(act==='kv2'){const s=[...document.querySelectorAll('#prices .kb')].reduce((a,e)=>a+pnum(e.value),0);const k=$('#f_kvaBetrag');if(k){k.value=s.toFixed(2).replace('.',',');k.closest('details').open=true;if(!radVal('kva')||radVal('kva')==='erstellen')setRad('kva','erstellt');if(['angenommen','arbeit',''].includes(radVal('status')))setRad('status','kv');toast('KV-Betrag: '+eur(s))}return}
  if(act==='savenext'){submit(true);return}
  if(act==='cancel'){S.edit=null;go(S.back==='form'||S.back==='rekl'?'heute':S.back)}
@@ -1558,7 +1561,7 @@ document.addEventListener('change',async e=>{const t=e.target;
  if(t.classList.contains('tcamin')&&t.files.length){const it=S.items.find(x=>x.id===S.tid);if(!it)return;const fot=(it.fotos||[]).slice();for(const f of t.files){const p=await shrink(f);if(p)fot.push(p)}await put({...it,fotos:fot,geaendert:new Date().toISOString()});render();toast(fot.length+(fot.length===1?' Foto':' Fotos')+' gespeichert');return}
  if(t.id==='impin'&&t.files[0]){importText(await t.files[0].text())}
 });
-document.addEventListener('keydown',e=>{if(e.target.id==='wzin'&&e.key==='Enter'){e.preventDefault();wzStore();wzNext();return}if(e.target.id==='workadd'&&e.key==='Enter'){e.preventDefault();addWork()}if(e.target.id==='wzown'&&e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-wz=own]');if(b)b.click()}});
+document.addEventListener('keydown',e=>{if(e.target.id==='wzin'&&e.key==='Enter'){e.preventDefault();wzStore();wzNext();return}if(e.target.id==='workadd'&&e.key==='Enter'){e.preventDefault();addWork()}if(e.target.id==='probadd'&&e.key==='Enter'){e.preventDefault();addProb()}if(e.target.id==='wzown'&&e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-wz=own]');if(b)b.click()}});
 document.addEventListener('submit',e=>{if(e.target.id==='frm'){e.preventDefault();submit(false)}});
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('kb'))kRecalc();
 if(e.target.id==='f_marke'){const v=e.target.value.trim().toLowerCase();document.querySelectorAll('#brands .chip').forEach(c=>c.classList.toggle('on',c.dataset.brand.toLowerCase()===v))}
