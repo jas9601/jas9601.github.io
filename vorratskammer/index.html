@@ -545,25 +545,40 @@ function inventur(){
   });
 }
 
-/* Strichcode */
+/* Strichcode: eingebauter Scanner, sonst ZXing (läuft auch in Web View und Ecosia) */
+const ZXURL='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
+let zxP=null;
+const loadZX=()=>zxP||(zxP=new Promise((res,rej)=>{if(window.ZXing)return res(window.ZXing);const s=document.createElement('script');s.src=ZXURL;s.onload=()=>window.ZXing?res(window.ZXing):rej();s.onerror=()=>{zxP=null;rej()};document.head.appendChild(s)}));
+async function getDetector(){
+  try{if('BarcodeDetector' in window){const f=await BarcodeDetector.getSupportedFormats();if(f.includes('ean_13')){const d=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128'].filter(x=>f.includes(x))});return async src=>{const r=await d.detect(src);return r[0]?r[0].rawValue:null}}}}catch(e){}
+  const Z=await loadZX(),h=new Map(),F=Z.BarcodeFormat;
+  h.set(Z.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128]);h.set(Z.DecodeHintType.TRY_HARDER,true);
+  const rd=new Z.MultiFormatReader();rd.setHints(h);const c=document.createElement('canvas');
+  return async src=>{const w=src.videoWidth||src.naturalWidth||src.width,ht=src.videoHeight||src.naturalHeight||src.height;if(!w||!ht)return null;
+    const k=Math.min(1,1280/Math.max(w,ht));c.width=Math.round(w*k);c.height=Math.round(ht*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+    try{return rd.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(c)))).getText()}catch(e){return null}};
+}
 function scan(){
-  let stream=null,timer=null,done=false;
+  let stream=null,timer=null,done=false,busy=false;
   const stop=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
-  sheet(`<h2>Strichcode scannen</h2><div class="cam"><video id="sv" playsinline muted></video></div><p class="hint" id="sMsg">Kamera startet …</p>
+  sheet(`<h2>Strichcode scannen</h2><div class="cam"><video id="sv" playsinline muted></video></div><p class="hint" id="sMsg">Scanner startet …</p>
   <label for="sFile">Oder Foto vom Strichcode</label><input id="sFile" type="file" accept="image/*" capture="environment">
   <label for="sCode">Oder Nummer eintippen</label><form class="add" id="sF"><input id="sCode" inputmode="numeric" placeholder="z. B. 4008400401621"><button class="btn p">OK</button></form>`,(b,close)=>{
-    const msg=t=>{b.querySelector('#sMsg').textContent=t};
+    const msg=t=>{const m=b.querySelector('#sMsg');if(m)m.textContent=t};
     const got=code=>{if(done)return;done=true;close();handleCode(String(code).trim())};
-    let det=null;try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']})}catch(e){}
-    if(det&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-      navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>{
+    const detP=getDetector();detP.catch(()=>{});
+    const noCam=t=>{b.querySelector('.cam')?.remove();msg(t)};
+    if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+      navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}}).then(async s=>{
         if(done){s.getTracks().forEach(t=>t.stop());return}
-        stream=s;const v=b.querySelector('#sv');v.srcObject=s;v.play().catch(()=>{});msg('Halte den Strichcode in die Kamera.');
-        timer=setInterval(async()=>{try{const r=await det.detect(v);if(r[0])got(r[0].rawValue)}catch(e){}},300);
-      }).catch(()=>{b.querySelector('.cam')?.remove();msg('Kein Kamerazugriff. Nimm ein Foto oder tipp die Nummer ein.')});
-    }else{b.querySelector('.cam').remove();msg(det?'Keine Kamera verfügbar. Nimm ein Foto oder tipp die Nummer ein.':'Live-Scannen geht in diesem Browser nicht. Tipp die Nummer ein, in der App auf dem Handy klappt die Kamera.')}
-    b.querySelector('#sFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(!det){msg('Foto-Erkennung geht in diesem Browser nicht. Tipp die Nummer ein.');return}
-      try{const r=await det.detect(await createImageBitmap(f));r[0]?got(r[0].rawValue):msg('Kein Strichcode erkannt. Nochmal, etwas näher ran.')}catch(x){msg('Das Foto konnte ich nicht lesen.')}};
+        stream=s;const v=b.querySelector('#sv');v.srcObject=s;v.play().catch(()=>{});
+        let det;try{det=await detP}catch(e){noCam('Der Scanner konnte nicht laden. Bist du online? Sonst tipp die Nummer ein.');stop();return}
+        if(done)return;msg('Halte den Strichcode ruhig in die Kamera.');
+        timer=setInterval(async()=>{if(busy||done)return;busy=true;try{const c=await det(v);if(c)got(c)}catch(e){}busy=false},250);
+      }).catch(()=>noCam('Kein Kamerazugriff. Erlaub der App die Kamera, nimm ein Foto oder tipp die Nummer ein.'));
+    }else noCam('Keine Kamera verfügbar. Nimm ein Foto oder tipp die Nummer ein.');
+    b.querySelector('#sFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('Lese das Foto …');
+      try{const det=await detP;const img=await createImageBitmap(f);const c=await det(img);c?got(c):msg('Kein Strichcode erkannt. Nochmal, etwas näher ran und gerade halten.')}catch(x){msg('Das Foto konnte ich nicht lesen.')}};
     b.querySelector('#sF').onsubmit=e=>{e.preventDefault();const c=b.querySelector('#sCode').value.replace(/\D/g,'');if(c.length>=6)got(c);else msg('Die Nummer ist zu kurz.')};
   },()=>{done=true;stop()});
 }
