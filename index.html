@@ -677,7 +677,13 @@ function priceRows(work,vals){const l=(work||[]).filter(w=>w!=='Kostenvoranschla
 function syncPrices(){const p=$('#prices');if(!p)return;const vals={};p.querySelectorAll('.kb').forEach(e=>vals[e.dataset.w]=e.value);p.innerHTML=priceRows([...document.querySelectorAll('input[name=work]:checked')].map(e=>e.value),vals)}
 function kRecalc(){const s=[...document.querySelectorAll('#prices .kb')].reduce((a,e)=>a+pnum(e.value),0);const a=$('#ksum'),b=$('#ksumh');if(a)a.textContent=eur(s);if(b)b.textContent=s?'– '+eur(s):''}
 function addWork(){const i=$('#workadd');const v=i?i.value.trim():'';if(!v){if(i)i.focus();return}const e=collect();if(!e.work.some(w=>w.toLowerCase()===v.toLowerCase()))e.work=e.work.concat(v);S.edit=e;render();const n=$('#workadd');if(n)n.focus()}
-function workList(it){const hid=S.set.hiddenWork||[];return [...new Set(WORK.concat(customWorks()).filter(w=>!hid.includes(w)).concat(it.work||[]))]}
+const WMAX=10;
+function workList(it){const hid=S.set.hiddenWork||[],SP=['Kostenvoranschlag','Reklamation'],c={};
+ for(const i of S.items)for(const w of (Array.isArray(i.work)?i.work:[])){const x=String(w).trim();if(!x||SP.includes(x)||hid.includes(x))continue;const k=x.toLowerCase();c[k]=c[k]||{n:WORK.find(y=>y.toLowerCase()===k)||x,c:0};c[k].c+=wt(i)}
+ const l=Object.values(c).filter(x=>x.c>0.05).sort((a,b)=>b.c-a.c).slice(0,WMAX).map(x=>x.n);
+ for(const d of WORK)if(l.length<WMAX&&!SP.includes(d)&&!hid.includes(d)&&!l.some(x=>x.toLowerCase()===d.toLowerCase()))l.push(d);
+ const ix=w=>{const i=WORK.indexOf(w);return i<0?99:i};l.sort((a,b)=>ix(a)-ix(b)||a.localeCompare(b,'de'));
+ const sel=(it.work||[]).filter(w=>!l.includes(w));return [...new Set(l.concat(hid.includes('Kostenvoranschlag')?[]:['Kostenvoranschlag'],sel))]}
 function radVal(id){const c=document.querySelector('[data-rad="'+id+'"] input:checked');return c?c.value:''}
 function setRad(id,v){const g=document.querySelector('[data-rad="'+id+'"]');if(!g)return;g.querySelectorAll('input').forEach(i=>{i.checked=i.value===v;i.closest('.chip').classList.toggle('on',i.checked)})}
 
