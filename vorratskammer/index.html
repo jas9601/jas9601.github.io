@@ -26,9 +26,9 @@ header{position:sticky;top:0;z-index:5;background:var(--g);color:var(--on);paddi
 header .in{max-width:640px;margin:auto;display:flex;align-items:center;gap:10px}
 header h1{font-size:clamp(18px,5.5vw,22px);font-weight:800;margin:0;flex:1;line-height:1.1}
 .hh{border:0;background:color-mix(in srgb,var(--on) 18%,transparent);color:var(--on);border-radius:99px;padding:0 14px;min-height:40px;font-weight:600;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.gear{border:0;background:none;color:var(--on);width:44px;height:44px;border-radius:12px;cursor:pointer;display:grid;place-items:center}
+.gear[hidden]{display:none}.gear{border:0;background:none;color:var(--on);width:44px;height:44px;border-radius:12px;cursor:pointer;display:grid;place-items:center}
 </style>
-<header><div class="in"><h1>Vorratskammer</h1><button class="hh" id="hhBtn">Mein Haushalt</button><button class="gear" id="setBtn" aria-label="Einstellungen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
+<header><div class="in"><button class="gear" id="backBtn" aria-label="Zurück" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Vorratskammer</h1><button class="hh" id="hhBtn">Mein Haushalt</button><button class="gear" id="setBtn" aria-label="Einstellungen"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
 
 <style>
 main{max-width:640px;margin:auto;padding:14px max(4vw,14px) 110px}
@@ -88,6 +88,7 @@ nav svg{width:24px;height:24px}
 nav .dot{position:absolute;top:8px;left:calc(50% + 6px);background:var(--r);color:#fff;font-size:11px;border-radius:99px;padding:0 5px;line-height:16px}
 .ov{position:fixed;inset:0;z-index:10;background:rgb(0 0 0/.45);display:flex;align-items:flex-end;justify-content:center;animation:fa .15s}
 .sh{background:var(--bg);width:100%;max-width:640px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));animation:up .2s ease-out}
+.shback{border:0;background:none;color:var(--g);font-weight:700;font-size:16px;min-height:40px;padding:0 8px 0 0;margin:-8px 0 2px;cursor:pointer}
 .sh h2{font-size:22px;margin:0 0 10px;line-height:1.2}
 .sh label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:12px 0 4px}
 .sh label.lrow{display:flex;margin:0;color:inherit;font-weight:400;font-size:16px}
@@ -315,6 +316,7 @@ const TABS=[['home','Heute','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a
 function renderNav(){
   const n=D.list.filter(e=>!e.done).length;
   $('#nav').innerHTML=TABS.map(([k,l,p])=>`<button data-tab="${k}" aria-current="${tab===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}${k==='zettel'&&n?`<span class="dot">${n}</span>`:''}</button>`).join('');
+  $('#backBtn').hidden=tab==='home';
   $('#hhBtn').textContent=(meta.hh.find(h=>h.id===meta.cur)||{}).name||'Haushalt';
 }
 const pill=it=>`<span class="pill ${it.stand}">${it.stand==='da'&&it.anz>1?it.anz+'× da':STAND[it.stand]}</span>`;
@@ -394,12 +396,30 @@ function toast(msg,label,fn){
   if(label)t.querySelector('button').onclick=()=>{t.remove();fn()};
   document.body.appendChild(t);tt=setTimeout(()=>t.remove(),label?6000:3000);
 }
+/* Zurück: jedes Fenster und jeder Tab bekommt einen Eintrag im Verlauf, damit die Handy-Zurück-Taste funktioniert */
+const stack=[];let pendingBack=0,queued=0;
+function pushEntry(){if(pendingBack)queued++;else history.pushState({tab,sh:1},'')}
 function sheet(html,bind,onclose){
-  const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sh" role="dialog" aria-modal="true">${html}</div>`;
-  const close=()=>{o.remove();onclose&&onclose()};
+  const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="sh" role="dialog" aria-modal="true"><button type="button" class="shback">‹ Zurück</button>${html}</div>`;
+  let closed=false;
+  const kill=()=>{if(closed)return;closed=true;o.remove();const i=stack.indexOf(kill);if(i>=0)stack.splice(i,1);onclose&&onclose()};
+  const close=()=>{if(closed)return;kill();pendingBack++;history.back()};
   o.addEventListener('click',e=>{if(e.target===o)close()});
+  o.querySelector('.shback').onclick=close;
+  stack.push(kill);pushEntry();
   document.body.appendChild(o);bind&&bind(o.firstChild,close);return close;
 }
+function goTab(t){
+  if(t===tab){window.scrollTo(0,0);return}
+  if(t==='home'){if(history.state&&history.state.tab&&history.state.tab!=='home'){history.back();return}history.replaceState({tab:'home'},'')}
+  else if(tab==='home')history.pushState({tab:t},'');else history.replaceState({tab:t},'');
+  tab=t;LS.set('vk-tab',tab);q='';render();window.scrollTo(0,0);
+}
+window.addEventListener('popstate',e=>{
+  if(pendingBack){pendingBack--;if(!pendingBack)while(queued){queued--;history.pushState({tab,sh:1},'')}return}
+  if(stack.length){stack[stack.length-1]();return}
+  const t=(e.state&&e.state.tab)||'home';if(t!==tab){tab=t;LS.set('vk-tab',tab);q='';render();window.scrollTo(0,0)}
+});
 const seg=(name,opts,cur)=>`<div class="seg" data-seg="${name}">${opts.map(([v,l])=>`<button type="button" data-v="${esc(v)}" aria-pressed="${String(v)===String(cur)}">${esc(l)}</button>`).join('')}</div>`;
 const segVal=(box,name)=>box.querySelector(`[data-seg="${name}"] [aria-pressed=true]`)?.dataset.v;
 function segBind(box){box.querySelectorAll('.seg').forEach(s=>s.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;s.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}))}
@@ -484,7 +504,7 @@ function editRecipe(r,isNew){
       r.name=b.querySelector('#eN').value.trim()||'Rezept';r.portionen=+b.querySelector('#eP').value||'';r.steps=b.querySelector('#eS').value;r.quelle=b.querySelector('#eQ').value.trim();
       r.ing=[...box.children].map(d=>({menge:d.querySelector('.iM').value.trim(),name:d.querySelector('.iN').value.trim()})).filter(g=>g.name);
       if(!D.recipes.some(x=>x.id===r.id))D.recipes.unshift(r);
-      close();tab='rezepte';LS.set('vk-tab',tab);commit();showRecipe(r);
+      close();commit();showRecipe(r);
     };
   });
 }
@@ -745,14 +765,14 @@ Nudeln kochen. Zwiebel anschwitzen, Sahne angießen, Käse darin schmelzen und m
   D.plan[addD(t,1)]=D.recipes[0].id;
   D.list.push({id:uid(),name:'Müllbeutel',q:1,item:'',src:'',done:false});
   D.waste.push({d:d(20),name:'Salat'},{d:d(45),name:'Salat'},{d:d(30),name:'Joghurt'});D.saved.push({d:d(10),name:'Sahne'});
-  tab='home';LS.set('vk-tab',tab);commit();toast('Beispieldaten geladen. Schau mal, was weg muss.');
+  tab='home';LS.set('vk-tab',tab);setTimeout(()=>{if(!pendingBack&&!stack.length)history.replaceState({tab:'home'},'')},300);commit();toast('Beispieldaten geladen. Schau mal, was weg muss.');
 }
 
 /* ---------- Ereignisse ---------- */
 document.addEventListener('click',e=>{
   if(e.target.closest('.sh,.toast'))return;
   const tb=e.target.closest('[data-tab]');
-  if(tb){tab=tb.dataset.tab;LS.set('vk-tab',tab);q='';render();window.scrollTo(0,0);return}
+  if(tb){goTab(tb.dataset.tab);return}
   const sc=e.target.closest('[data-scroll]');if(sc){document.getElementById(sc.dataset.scroll)?.scrollIntoView({behavior:'smooth'});return}
   const zc=e.target.closest('[data-zl]');if(zc){zl=zc.dataset.zl;render();return}
   const a=e.target.closest('[data-act]');if(!a)return;
@@ -800,13 +820,14 @@ document.addEventListener('submit',e=>{
   }
 });
 document.addEventListener('input',e=>{if(e.target.id==='itemIn'){q=e.target.value;const p=e.target.selectionStart;render();const i=$('#itemIn');i.focus();i.setSelectionRange(p,p)}});
-$('#hhBtn').onclick=households;$('#setBtn').onclick=settings;
+$('#backBtn').onclick=()=>goTab('home');$('#hhBtn').onclick=households;$('#setBtn').onclick=settings;
 
+history.replaceState({tab:'home'},'');if(tab!=='home')history.pushState({tab},'');
 learn();save();render();
 
 /* Geteiltes Rezept (Android „Teilen“ an die installierte App) */
 try{const sp=new URLSearchParams(location.search),txt=[sp.get('title'),sp.get('text'),sp.get('url')].filter(Boolean).join('\n');
-  if(txt){history.replaceState(null,'',location.pathname);tab='rezepte';render();const u=urlIn(txt);setTimeout(()=>u&&meta.helper?fromLink(u):importRecipe(txt),50)}}catch(e){}
+  if(txt){history.replaceState({tab:'home'},'',location.pathname);tab='home';goTab('rezepte');const u=urlIn(txt);setTimeout(()=>u&&meta.helper?fromLink(u):importRecipe(txt),50)}}catch(e){}
 if(!framed&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
