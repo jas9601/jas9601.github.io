@@ -411,7 +411,7 @@ const isWT=d=>{try{const z=zDay(d);return z.soll>0&&!['urlaub','krank','uu','abb
 const wtAdd=(n,from)=>{let d=from||today(),c=0,g=0;while(c<n&&g++<120){d=addDays(d,1);if(isWT(d))c++}return d};
 const amWork=()=>{try{const used=Object.values(Z.t||{}).some(d=>(d.seg||[]).length);if(!used)return true;const d=Z.t[today()];return !!(d&&(d.seg||[]).some(g=>g.a&&!g.b))}catch(e){return true}};
 const regLog=it=>it.reg&&Array.isArray(it.reg.log)?it.reg.log:[];
-const regOn=it=>it.status==='fertig'&&typOf(it)==='gross'&&!(it.reg&&it.reg.done);
+const regOn=it=>it.status==='fertig'&&typOf(it)==='gross'&&!(it.reg&&it.reg.done)&&it.kva!=='abgelehnt'&&pd(it)>0;
 const regPD=(it,i)=>{const e=regLog(it)[i];return e?Math.round((+e.s||0)/Math.max(1,+e.k||1)):0};
 function regEst(it){const L=regLog(it);if(!L.length)return {txt:'Schätzung ab 2 Werten',days:null};
  const v=L.map((e,i)=>({d:e.d,a:Math.abs(regPD(it,i))}));let st=0;for(let i=v.length-1;i>=0&&v[i].a<60;i--)st++;
@@ -916,14 +916,14 @@ async function regAdd(id){const it=S.items.find(x=>x.id===id);if(!it)return;cons
  const reg={...(it.reg||{}),log:regLog(it).concat(r).sort((a,b)=>a.d.localeCompare(b.d))};let n={...it,reg,geaendert:new Date().toISOString()};await put(n);
  const L=reg.log,pd3=L.slice(-3);render();toast('Tüte '+(it.tuete||'')+': '+regFmt(Math.round(r.s/r.k))+(r.k>1?' /Tag':'')+' eingetragen',undoTo(it));
  if(pd3.length===3&&new Set(pd3.map(e=>e.d)).size===3&&pd3.every(e=>Math.abs((+e.s||0)/Math.max(1,+e.k||1))<60)){if(await ask('Tüte '+(it.tuete||'—')+': 3 Tage hintereinander unter einer Minute. Regulieren abschließen?','Ja, abschließen ✓','Weiter beobachten')){n={...n,reg:{...reg,done:today()}};await put(n);render();celebrate('Reguliert!','Tüte '+(it.tuete||''),'#3dd68c')}}}
-function regSec(it){const L=regLog(it);if(typOf(it)!=='gross'||(!L.length&&it.status!=='fertig'))return '';
+function regSec(it){const L=regLog(it);if(typOf(it)!=='gross'||(!L.length&&!regOn(it)))return '';
  const sh=L.slice(-14),W=300,H=84,bw=Math.min(28,(W-10)/Math.max(1,sh.length)-4),mx=Math.max(60,...sh.map((e,i)=>Math.abs((+e.s||0)/Math.max(1,+e.k||1))));
  const bars=sh.map((e,i)=>{const v=Math.round((+e.s||0)/Math.max(1,+e.k||1)),h=Math.max(2,Math.abs(v)/mx*(H/2-6)),x=6+i*(bw+4);return `<rect class="${regCls(v)}" x="${x}" y="${v>0?H/2-h:H/2}" width="${bw}" height="${h}" rx="2"/>`}).join('');
  const done=it.reg&&it.reg.done;
- const es=!done&&it.status==='fertig'?regEst(it):null,fr=es?regDown(it):null;
+ const es=regOn(it)?regEst(it):null,fr=es?regDown(it):null;
  return `<h2>Regulierprotokoll${done?' <small>✓</small>':''}</h2>${es?`<p class="rgest ${es.ok?'ok':es.bad?'bad':''}">⏳ ${esc(es.txt)}${fr?'<br>Frühestens runter: <b>'+esc(ZWD[wdOf(fr)]+' '+de(fr))+'</b>':''}</p>`:''}${L.length?`<svg class="rgchart" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}"/>${bars}</svg><p class="rglegend"><span class="rgv">● geht vor</span> <span class="rgn">● geht nach</span> <span class="rg0">● genau</span></p>
  <div class="rglist">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>{const v=regPD(it,i);return `<div class="rgrow"><span>${esc(de(e.d).slice(0,6))}</span><b class="${regCls(v)}">${regFmt(v)}${e.k>1?' /Tag':''}</b><span class="mute">${e.k>1?esc(regFmt(e.s))+' in '+e.k+' T.':''}${e.n?(e.k>1?' · ':'')+esc(e.n):''}</span><button type="button" data-regdel="${esc(it.id)}" data-i="${i}" aria-label="Eintrag löschen">✕</button></div>`}).join('')}</div>`:'<p class="mute">Noch keine Werte. Uhr stellen, morgen ablesen und eintragen.</p>'}
- <div class="actions" style="justify-content:flex-start">${it.status==='fertig'&&!done?`<button type="button" class="btn primary" data-reg="${esc(it.id)}">Gang eintragen</button><button type="button" class="btn" data-regend="${esc(it.id)}">Abschließen ✓</button>`:done?`<span class="mute">Abgeschlossen am ${esc(de(done))}</span>${it.status==='fertig'?`<button type="button" class="btn" data-regend="${esc(it.id)}">Wieder aufnehmen</button>`:''}`:''}</div>`}
+ <div class="actions" style="justify-content:flex-start">${regOn(it)?`<button type="button" class="btn primary" data-reg="${esc(it.id)}">Gang eintragen</button><button type="button" class="btn" data-regend="${esc(it.id)}">Abschließen ✓</button>`:done?`<span class="mute">Abgeschlossen am ${esc(de(done))}</span>${it.status==='fertig'?`<button type="button" class="btn" data-regend="${esc(it.id)}">Wieder aufnehmen</button>`:''}`:''}</div>`}
 function undoTo(old){return async()=>{await put(old);render()}}
 
 const wt=i=>{const a=okDate(i.angenommen)?Math.max(0,diff(today(),i.angenommen)):0;return Math.pow(.5,a/180)};
