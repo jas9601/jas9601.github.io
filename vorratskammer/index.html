@@ -139,7 +139,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=18;
+const APP_V=19;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -449,7 +449,7 @@ function vZettel(){
   if(zl!=='Alle'&&!D.set.laeden.includes(zl))zl='Alle';
   /* Wo kaufst du gerade ein? */
   const fits=(e,S)=>{const it=itemOf(e);if(it&&it.laden&&D.set.laeden.includes(it.laden)&&it.laden!==S)return false;return isDrog(S)?DROGORTE.includes(ortOf(e)):true};
-  h+=`<p class="hint" style="margin:0 2px 4px">Wo kaufst du gerade ein?</p><div class="chips">${['Alle',...D.set.laeden].map(l=>`<button class="chip" data-zl="${esc(l)}" aria-pressed="${zl===l}">${l==='Alle'?'Noch zu Hause':esc(l)}${l==='Alle'?'':' '+L.filter(e=>!e.done&&fits(e,l)).length}</button>`).join('')}</div>`;
+  h+=`<p class="hint" style="margin:0 2px 4px">Wo kaufst du gerade ein?</p><div class="chips">${['Alle',...D.set.laeden].map(l=>`<button class="chip" data-zl="${esc(l)}" aria-pressed="${zl===l}">${l==='Alle'?'Noch zu Hause':esc(l)}</button>`).join('')}</div>`;
   const row=e=>`<div class="row zrow ${e.done?'done':''}"><input type="checkbox" class="chk" data-act="tick" data-id="${e.id}" ${e.done?'checked':''} aria-label="${esc(e.name)} abhaken"><div class="t"><b>${esc(e.name)}</b>${e.src?`<small>${esc(e.src)}</small>`:''}</div><div class="qty"><button data-act="qm" data-id="${e.id}" aria-label="weniger">−</button><b>${e.q}×</b><button data-act="qp" data-id="${e.id}" aria-label="mehr">+</button></div><button class="x" data-act="dellist" data-id="${e.id}" aria-label="Entfernen">×</button></div>`;
   const S=zl==='Alle'?null:zl,openAll=L.filter(e=>!e.done),done=L.filter(e=>e.done);
   const open=S?openAll.filter(e=>fits(e,S)):openAll,rest=S?openAll.filter(e=>!fits(e,S)):[];
