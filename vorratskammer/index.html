@@ -135,11 +135,14 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=13;
+const APP_V=14;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let fullWarned=false;
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){if(!fullWarned&&e&&(e.name==='QuotaExceededError'||e.code===22)){fullWarned=true;setTimeout(()=>toast('⚠️ Der Speicher der App ist voll, Änderungen werden nicht mehr gespeichert! Bitte jetzt unter ⚙️ eine Sicherung machen und alte Rezepte löschen.'),0)}return false}}};
+function storageKB(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^vk-/.test(k))n+=(k.length+(localStorage.getItem(k)||'').length)*2}}catch(e){}return Math.round(n/1024)}
 
 /* ---------- Daten: jeder Haushalt hat seinen eigenen Datensatz ---------- */
 let meta=LS.get('vk-meta',null);
@@ -1007,7 +1010,7 @@ function settings(){
   <label>Sicherung</label><div class="bar"><button class="btn" id="sFile">Als Datei sichern</button><button class="btn" id="sLoad">Aus Datei laden</button></div>
   <div class="bar"><button class="btn" id="sCopy">Daten kopieren</button><button class="btn" id="sPaste">Daten einfügen</button></div>
   <input type="file" id="sIn" accept="application/json,.json" hidden><textarea id="sT" hidden placeholder="Gesicherte Daten hier einfügen"></textarea>
-  <p class="hint">${meta.lastBackup?'Letzte Sicherung: '+fmt(meta.lastBackup):'Noch keine Sicherung.'}</p>
+  <p class="hint">${meta.lastBackup?'Letzte Sicherung: '+fmt(meta.lastBackup):'Noch keine Sicherung.'} Belegter Speicher: ${(()=>{const kb=storageKB();return kb<1024?kb+' KB':(kb/1024).toFixed(1).replace('.',',')+' MB'})()} von ca. 5 MB (${D.recipes.length} Rezepte).</p>
   <label>App-Version</label><div class="bar"><button class="btn" id="sUpd">Version ${APP_V} · Nach Update suchen</button></div>
   <label>Ausprobieren</label><div class="bar"><button class="btn" id="sDemo">Beispieldaten laden</button><button class="btn r" id="sWipe">Haushalt leeren</button></div>
   <button class="btn p w" id="sOk" style="margin-top:14px">Speichern</button>`,(b,close)=>{
