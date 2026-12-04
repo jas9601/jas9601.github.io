@@ -85,7 +85,7 @@ textarea{min-height:140px;resize:vertical}
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav .in{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+nav .in{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
 nav button{border:0;background:none;min-height:60px;cursor:pointer;color:var(--mute);font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
 nav button[aria-current=true]{color:var(--g)}
 nav svg{width:24px;height:24px}
@@ -139,7 +139,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=19;
+const APP_V=20;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -153,7 +153,7 @@ let meta=LS.get('vk-meta',null);
 if(!meta){const id=uid();meta={cur:id,hh:[{id,name:'Mein Haushalt'}],helper:''};LS.set('vk-meta',meta)}
 const saveMeta=()=>LS.set('vk-meta',meta);
 const blankSet=()=>({rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0,portionen:2,form:8,autoweg:true});
-const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},waste:[],saved:[],cooked:[],route:{},set:blankSet()});
+const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},waste:[],saved:[],cooked:[],route:{},people:[{id:'me',name:'Ich',birth:''}],todos:[],termine:[],impf:[],vorsorge:[],meds:[],gebu:[],vertraege:[],set:blankSet()});
 let D,tab=LS.get('vk-tab','home'),q='',zl=LS.get('vk-store','Alle'),rq='',rtag='Alle';
 function load(){
   D=Object.assign(blank(),LS.get('vk-h-'+meta.cur,{}));
@@ -256,7 +256,7 @@ function addList(name,q,item,src){
   if(e){e.q=Math.max(e.q,q);if(src&&!e.src)e.src=src;return false}
   D.list.push({id:uid(),name,q:q||1,item:item||'',src:src||'',done:false});return true;
 }
-const commit=()=>{learn();save();render()};
+const commit=()=>{alltagUpdate();learn();save();render()};
 
 /* ---------- Verbrauch ---------- */
 function logUse(it){it.uses=(it.uses||[]).concat(today()).slice(-40)}
@@ -388,10 +388,10 @@ function planToList(){
 }
 
 /* ---------- Oberfläche ---------- */
-const TABS=[['home','Heute','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],['vorrat','Vorrat','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16"/>'],['zettel','Zettel','<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'],['rezepte','Rezepte','<path d="M6 3h11a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2z"/><path d="M6 19a2 2 0 0 1 2-2h11M10 7h5M10 11h5"/>']];
+const TABS=[['home','Heute','<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'],['vorrat','Vorrat','<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16"/>'],['zettel','Zettel','<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>'],['rezepte','Rezepte','<path d="M6 3h11a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2z"/><path d="M6 19a2 2 0 0 1 2-2h11M10 7h5M10 11h5"/>'],['alltag','Alltag','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2 2 4-4"/>']];
 function renderNav(){
-  const n=D.list.filter(e=>!e.done).length;
-  $('#nav').innerHTML=TABS.map(([k,l,p])=>`<button data-tab="${k}" aria-current="${tab===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}${k==='zettel'&&n?`<span class="dot">${n}</span>`:''}</button>`).join('');
+  const n=D.list.filter(e=>!e.done).length,na=alltagSoon().filter(x=>inDays(x.date)<=0).length;
+  $('#nav').innerHTML=TABS.map(([k,l,p])=>`<button data-tab="${k}" aria-current="${tab===k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>${l}${k==='zettel'&&n?`<span class="dot">${n}</span>`:''}${k==='alltag'&&na?`<span class="dot">${na}</span>`:''}</button>`).join('');
   $('#backBtn').hidden=tab==='home';
   $('header h1').textContent=tab==='home'?'Vorratskammer':(TABS.find(x=>x[0]===tab)||[,'Vorratskammer'])[1];
   $('#hhBtn').textContent=(meta.hh.find(h=>h.id===meta.cur)||{}).name||'Haushalt';
@@ -399,7 +399,7 @@ function renderNav(){
 const pill=it=>`<span class="pill ${it.stand}">${it.stand==='da'&&it.anz>1?it.anz+'× da':STAND[it.stand]}</span>`;
 
 function vHome(){
-  if(!D.items.length&&!D.recipes.length)return `<div class="card empty"><h2>Noch leer hier</h2><p>Leg im Tab „Vorrat“ los oder schau dir erst an, wie es mit Beispieldaten aussieht.</p><button class="btn p" data-act="demo">Beispieldaten laden</button></div>`;
+  if(!D.items.length&&!D.recipes.length&&!alltagSoon().length)return `<div class="card empty"><h2>Noch leer hier</h2><p>Leg im Tab „Vorrat“ los oder schau dir erst an, wie es mit Beispieldaten aussieht.</p><button class="btn p" data-act="demo">Beispieldaten laden</button></div>`;
   const fr=D.items.map(it=>({it,f:fresh(it)})).filter(x=>x.f&&x.f.left<=2&&!snoozed(x.it.id+':f')).sort((a,b)=>a.f.left-b.f.left);
   const weg=fr.filter(x=>x.f.left<0);
   const low=D.items.filter(it=>it.stand!=='da'&&!onList(it)&&!snoozed(it.id+':l'));
@@ -407,6 +407,8 @@ function vHome(){
   let h=`<form class="add" id="quick"><input id="quickIn" placeholder="✨ z. B. Milch leer, 2 Joghurt gekauft" autocomplete="off" enterkeyhint="send"><button class="btn p" aria-label="Übernehmen">OK</button></form>`;
   const pr=D.recipes.find(r=>r.id===D.plan[today()]);
   if(pr){const k=rank(pr);h+=`<button class="card today" data-act="recipe" data-id="${pr.id}" style="width:100%;text-align:left;cursor:pointer"><h2>Heute auf dem Plan: ${esc(pr.name)}</h2><p class="sub">${k.miss?`Dir fehlen noch ${k.miss} Zutaten.`:'Alles da. Ab an den Herd!'}</p></button>`}
+  const soon=alltagSoon().slice(0,5);
+  if(soon.length)h+=`<div class="card"><h2>📅 Alltag</h2>${soon.map(aRow).join('')}${alltagSoon().length>5?`<button class="btn sm" data-tab="alltag" style="margin-top:8px">Alle ${alltagSoon().length} ansehen</button>`:''}</div>`;
   h+=`<div class="stats"><button class="stat r" data-scroll="weg"><b>${weg.length}</b><span>Weg damit</span></button><button class="stat y" data-scroll="low"><b>${low.length}</b><span>Fast leer</span></button><button class="stat g" data-tab="zettel"><b>${open}</b><span>Auf dem Zettel</span></button></div>`;
   if(wk.length)h+=`<div class="card"><h2>Wocheneinkauf</h2><p class="sub">${wk.length===1?'1 regelmäßige Sache ist':wk.length+' regelmäßige Sachen sind'} unter dem Sollbestand: ${wk.map(i=>esc(i.name)).join(', ')}.</p><button class="btn p w" data-act="week">Alle auf den Zettel</button></div>`;
   h+=`<div class="card" id="weg"><h2>Sollte langsam weg</h2>`;
@@ -479,7 +481,7 @@ function vRezepte(){
 }
 function render(){
   renderNav();
-  $('#app').innerHTML=tab==='vorrat'?vVorrat():tab==='zettel'?vZettel():tab==='rezepte'?vRezepte():vHome();
+  $('#app').innerHTML=tab==='vorrat'?vVorrat():tab==='zettel'?vZettel():tab==='rezepte'?vRezepte():tab==='alltag'?vAlltag():vHome();
 }
 
 /* ---------- Dialoge ---------- */
@@ -1067,6 +1069,205 @@ function aiWoche(){
   });
 }
 
+/* ================= ALLTAG: To-dos, Termine, Impfungen, Vorsorge, Medikamente, Geburtstage, Verträge ================= */
+const UT={d:['Tag','Tage'],w:['Woche','Wochen'],m:['Monat','Monate'],y:['Jahr','Jahre']};
+const ivTxt=iv=>!iv?'einmalig':iv.n===1?({d:'täglich',w:'wöchentlich',m:'monatlich',y:'jährlich'})[iv.unit]:`alle ${iv.n} ${UT[iv.unit][1]}`;
+function addN(s,iv,sign=1){const d=pd(s),n=iv.n*sign;if(iv.unit==='d')d.setDate(d.getDate()+n);else if(iv.unit==='w')d.setDate(d.getDate()+7*n);else{const day=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+(iv.unit==='y'?12*n:n));d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}return ds(d)}
+const inDays=s=>s?-ago(s):null;
+const fmtL=s=>{const d=pd(s);return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short',...(d.getFullYear()!==new Date().getFullYear()?{year:'numeric'}:{})})};
+const relTxt=s=>{const n=inDays(s);return n==null?'':n<-1?`seit ${-n} Tagen fällig`:n===-1?'seit gestern fällig':n===0?'heute':n===1?'morgen':n<=14?`in ${n} Tagen`:fmtL(s)};
+const pName=id=>{const p=D.people.find(x=>x.id===(id||'me'));return p?p.name:'Ich'};
+const forTxt=id=>D.people.length>1?` · ${esc(pName(id))}`:'';
+const ageOf=id=>{const p=D.people.find(x=>x.id===(id||'me'));if(!p||!p.birth)return null;const b=pd(p.birth),t=new Date();let a=t.getFullYear()-b.getFullYear();if(t<new Date(t.getFullYear(),b.getMonth(),b.getDate()))a--;return a};
+const COLL={todo:'todos',termin:'termine',impf:'impf',vorsorge:'vorsorge',med:'meds',gebu:'gebu',vertrag:'vertraege'};
+const getE=(k,id)=>(D[COLL[k]]||[]).find(x=>x.id===id);
+const KIND={todo:['☑️','To-do'],termin:['📅','Termin'],impf:['💉','Impfung'],vorsorge:['🩺','Vorsorge'],med:['💊','Medikament'],gebu:['🎂','Geburtstag'],vertrag:['📄','Vertrag']};
+/* Impf-Vorschläge nach STIKO (Erwachsene, vereinfacht; Stand 2026) */
+const IMPF=[
+ {k:'td',name:'Tetanus & Diphtherie',iv:{n:10,unit:'y'},ab:18,info:'Auffrischung alle 10 Jahre.'},
+ {k:'pert',name:'Keuchhusten (Pertussis)',iv:null,ab:18,info:'Einmal im Erwachsenenalter, am besten zusammen mit der nächsten Tetanus-Auffrischung.'},
+ {k:'grippe',name:'Grippe (Influenza)',iv:{n:1,unit:'y'},herbst:true,ab:60,info:'Ab 60 jährlich im Herbst, bei bestimmten Grunderkrankungen auch früher.'},
+ {k:'pneumo',name:'Pneumokokken',iv:null,ab:60,info:'Einmalig ab 60, bei bestimmten Erkrankungen früher.'},
+ {k:'zoster',name:'Gürtelrose (Herpes zoster)',iv:null,doses:2,gap:{n:2,unit:'m'},ab:60,info:'Ab 60, bei Risiko ab 50: zwei Impfungen im Abstand von 2 bis 6 Monaten.'},
+ {k:'covid',name:'COVID-19',iv:{n:1,unit:'y'},herbst:true,ab:75,info:'Für Gesunde ab 75 jährlich im Herbst, für Risikogruppen auch früher.'},
+ {k:'rsv',name:'RSV',iv:null,ab:75,info:'Einmalig ab 75, bei Risiko schon ab 60.'},
+ {k:'fsme',name:'FSME (Zecken)',iv:{n:5,unit:'y'},ab:1,info:'Für Risikogebiete. Auffrischung je nach Impfstoff und Alter alle 3–5 Jahre, im Alter meist kürzer.'},
+ {k:'mmr',name:'Masern, Mumps, Röteln (MMR)',iv:null,ab:18,info:'Einmalig für nach 1970 Geborene mit unklarem Impfstatus oder nur einer Impfung als Kind.'}];
+const VORS=[
+ {name:'Zahnarzt-Kontrolle',iv:{n:6,unit:'m'},info:'Halbjährlich, für das Bonusheft mindestens einmal im Jahr.'},
+ {name:'Professionelle Zahnreinigung',iv:{n:1,unit:'y'}},
+ {name:'Gesundheits-Check-up',iv:{n:3,unit:'y'},ab:35,info:'Ab 35 alle 3 Jahre (Kassenleistung).'},
+ {name:'Hautkrebs-Screening',iv:{n:2,unit:'y'},ab:35,info:'Ab 35 alle 2 Jahre (Kassenleistung).'},
+ {name:'Frauenarzt-Vorsorge',iv:{n:1,unit:'y'}},
+ {name:'Urologe-Vorsorge',iv:{n:1,unit:'y'},ab:45},
+ {name:'Augenarzt',iv:{n:2,unit:'y'}}];
+function impfNext(v){const d=[...(v.dates||[])].sort();if(!d.length)return null;const last=d[d.length-1];
+  if((v.doses||1)>1&&d.length<v.doses)return addN(last,v.gap||{n:2,unit:'m'});if(!v.iv)return null;
+  if(v.herbst){const m=addD(last,180);let n=pd(m).getFullYear()+'-10-01';if(n<=m)n=(pd(m).getFullYear()+1)+'-10-01';return n}return addN(last,v.iv)}
+function impfStatus(v){const d=[...(v.dates||[])].sort(),n=impfNext(v);
+  if(!d.length)return'Datum unbekannt, schau in den Impfpass';
+  if((v.doses||1)>1&&d.length<v.doses)return`${d.length+1}. Impfung ab ${fmtL(n)}`;
+  if(!n)return`✓ erledigt (${fmt(d[d.length-1])} ${pd(d[d.length-1]).getFullYear()})`;
+  return`zuletzt ${fmt(d[d.length-1])} ${pd(d[d.length-1]).getFullYear()} · nächste ${relTxt(n)}`}
+const vorsNext=v=>v.last&&v.iv?addN(v.last,v.iv):null;
+const medEnd=m=>+m.pack>0&&+m.perDay>0&&m.start?addD(m.start,Math.floor(+m.pack/+m.perDay)):null;
+function gebuNext(g){if(!g.date)return null;const[,mm,dd]=g.date.split('-'),y=new Date().getFullYear();let n=`${y}-${mm}-${dd}`;if(n<today())n=`${y+1}-${mm}-${dd}`;return n}
+function vertCycle(v){if(!v.ende)return null;const fr=v.frist||{n:3,unit:'m'};let end=v.ende,k=0;while(!v.gekuendigt&&v.verl&&addN(end,fr,-1)<today()&&k++<50)end=addN(end,v.verl);return{end,kuend:addN(end,fr,-1)}}
+const vertKuend=v=>{const c=vertCycle(v);return c&&c.kuend};
+function alltagUpdate(){
+  for(const v of D.vertraege)if(!v.gekuendigt&&v.verl&&v.ende)while(v.ende<today())v.ende=addN(v.ende,v.verl);
+  for(const t of D.termine)if(!t.link&&t.title){const hit=D.vorsorge.find(x=>(x.person||'me')===(t.person||'me')&&norm(t.title).includes(stem(norm(x.name).split(' ')[0])));if(hit)t.link=hit.id}
+  for(const t of D.termine)if(t.link&&t.date<=today()){const v=D.vorsorge.find(x=>x.id===t.link);if(v&&(!v.last||t.date>v.last))v.last=t.date}
+  D.todos=D.todos.filter(t=>!(t.done&&ago(t.doneAt)>60));
+  D.termine=D.termine.filter(t=>ago(t.date)<=400);
+}
+let apers='Alle';
+const forP=x=>apers==='Alle'||(x.person||'me')===apers;
+/* alles mit Datum, sortiert; lead = ab wie vielen Tagen vorher es als "bald" gilt */
+function alltagAll(){
+  const o=[];
+  for(const t of D.todos)if(!t.done&&t.due)o.push({k:'todo',id:t.id,person:t.person,title:t.title,date:t.due,lead:+(t.lead??3),sub:(t.time?t.time+' Uhr · ':'')+(t.repeat?ivTxt(t.repeat):'')});
+  for(const t of D.termine)if(inDays(t.date)>=0)o.push({k:'termin',id:t.id,person:t.person,title:t.title,date:t.date,lead:7,sub:[t.time?t.time+' Uhr':'',t.place].filter(Boolean).join(' · ')});
+  for(const v of D.impf){const n=impfNext(v);if(n)o.push({k:'impf',id:v.id,person:v.person,title:'Impfung: '+v.name,date:n,lead:60,sub:v.herbst?'jährlich im Herbst':ivTxt(v.iv)})}
+  for(const v of D.vorsorge){const n=vorsNext(v);if(n&&!D.termine.some(t=>t.link===v.id&&t.date>=today()))o.push({k:'vorsorge',id:v.id,person:v.person,title:v.name,date:n,lead:30,sub:'Termin ausmachen · '+ivTxt(v.iv)})}
+  for(const m of D.meds){const n=medEnd(m);if(n)o.push({k:'med',id:m.id,person:m.person,title:m.name+(n<today()?' ist aufgebraucht':' geht zur Neige'),date:n,lead:7,sub:(n<today()?'':'reicht bis '+fmtL(n)+' · ')+'Rezept/Nachschub besorgen'})}
+  for(const g of D.gebu){const n=gebuNext(g);if(n){const a=g.noYear?null:pd(n).getFullYear()-pd(g.date).getFullYear();o.push({k:'gebu',id:g.id,title:g.name+(a?` wird ${a}`:' hat Geburtstag'),date:n,lead:14,sub:g.note||''})}}
+  for(const v of D.vertraege)if(!v.gekuendigt){const c=vertCycle(v);if(c)o.push({k:'vertrag',id:v.id,title:v.name+' kündigen?',date:c.kuend,lead:30,sub:c.kuend<today()?'Frist verpasst, läuft bis '+fmtL(c.end):'Kündigung bis '+fmtL(c.kuend)+(v.verl?', sonst Verlängerung bis '+fmtL(addN(c.end,v.verl)):', endet '+fmtL(c.end))})}
+  return o.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+const alltagSoon=()=>alltagAll().filter(x=>inDays(x.date)<=x.lead&&forP(x)&&!snoozed('a:'+x.k+x.id));
+function aActs(x){const b=(act,l,cls='')=>`<button class="btn sm ${cls}" data-act="${act}" data-k="${x.k}" data-id="${x.id}">${l}</button>`;
+  return{todo:b('a-done','✓ Erledigt','p')+b('a-cal','📅'),termin:b('a-cal','📅 In Kalender'),impf:b('a-impftoday','Heute geimpft','p')+b('a-term','Termin eintragen'),
+    vorsorge:b('a-term','Termin eintragen','p')+b('a-vorstoday','War heute da'),med:b('a-mednew','Neue Packung','p')+b('a-medlist','Auf den Zettel'),
+    gebu:b('a-gift','🎁 Geschenk-To-do')+b('a-later','Ausblenden'),vertrag:b('a-kuend','Gekündigt ✓','p')+b('a-cal','📅')+b('a-later','Später')}[x.k]}
+function aRow(x){const n=inDays(x.date),late=n<0&&x.k!=='gebu';
+  return `<div class="row wr"><span class="st">${KIND[x.k][0]}</span><div class="t" data-act="a-edit" data-k="${x.k}" data-id="${x.id}" style="cursor:pointer"><b>${esc(x.title)}</b><small><span style="${late?'color:var(--r);font-weight:700':n<=1?'color:var(--y);font-weight:700':''}">${relTxt(x.date)}</span>${x.sub?' · '+esc(x.sub):''}${x.person?forTxt(x.person):''}</small></div><div class="acts">${aActs(x)}</div></div>`}
+function vAlltag(){
+  let h='';
+  if(D.people.length>1)h+=`<div class="chips">${['Alle',...D.people.map(p=>p.id)].map(id=>`<button class="chip" data-act="a-pers" data-id="${id}" aria-pressed="${apers===id}">${id==='Alle'?'Alle':esc(pName(id))}</button>`).join('')}</div>`;
+  h+=`<form class="add" id="todoQuick"><input id="todoIn" placeholder="Neues To-do, z. B. Paket zurückschicken" autocomplete="off"><button class="btn p" aria-label="Hinzufügen">+</button></form>`;
+  h+=`<div class="bar tools" style="margin-top:0"><button class="btn" data-act="a-new" data-k="termin">📅 Termin</button><button class="btn" data-act="a-newmenu">＋ Mehr …</button><button class="btn" data-act="a-people">👨‍👩‍👧 Familie</button></div>`;
+  const soon=alltagSoon();
+  h+=`<div class="card"><h2>Fällig & bald</h2>${soon.length?soon.map(aRow).join(''):'<p class="sub">Alles entspannt. Nichts drängt gerade. ✨</p>'}</div>`;
+  const sec=(title,list,emptyTxt,addK,extra='')=>`<details class="card" ${list.length&&list.length<=6?'open':''}><summary style="cursor:pointer;font-weight:800;font-size:18px">${title} <span class="hint">(${list.length})</span></summary>${list.join('')||`<p class="sub" style="margin-top:6px">${emptyTxt}</p>`}<div class="bar" style="margin:10px 0 0"><button class="btn sm" data-act="a-new" data-k="${addK}">＋ ${KIND[addK][1]}</button>${extra}</div></details>`;
+  const line=(k,e,title,sub)=>`<div class="row"><span class="st">${KIND[k][0]}</span><div class="t" data-act="a-edit" data-k="${k}" data-id="${e.id}" style="cursor:pointer"><b>${esc(title)}</b><small>${sub}${forTxt(e.person)}</small></div></div>`;
+  const T=D.todos.filter(t=>!t.done&&forP(t)).sort((a,b)=>(a.due||'9')<(b.due||'9')?-1:1);
+  h+=sec('☑️ To-dos',T.map(t=>`<div class="row"><input type="checkbox" class="chk" data-act="a-done" data-k="todo" data-id="${t.id}" aria-label="erledigt"><div class="t" data-act="a-edit" data-k="todo" data-id="${t.id}" style="cursor:pointer"><b>${esc(t.title)}</b><small>${[t.due?relTxt(t.due):'ohne Datum',t.repeat?'🔁 '+ivTxt(t.repeat):''].filter(Boolean).join(' · ')}${forTxt(t.person)}</small></div></div>`),'Keine offenen To-dos.','todo');
+  const TE=D.termine.filter(t=>forP(t)&&inDays(t.date)>=0).sort((a,b)=>(a.date+(a.time||''))<(b.date+(b.time||''))?-1:1);
+  h+=sec('📅 Termine',TE.map(t=>line('termin',t,t.title,`${fmtL(t.date)}${t.time?', '+t.time+' Uhr':''}${t.place?' · '+esc(t.place):''}`)),'Keine anstehenden Termine.','termin');
+  const I=D.impf.filter(forP);
+  h+=sec('💉 Impfungen',I.map(v=>line('impf',v,v.name,esc(impfStatus(v)))),'Noch keine Impfungen eingetragen.','impf','<button class="btn sm" data-act="a-impfrec">Empfohlene hinzufügen</button>');
+  const V=D.vorsorge.filter(forP);
+  h+=sec('🩺 Vorsorge',V.map(v=>{const n=vorsNext(v),tt=D.termine.filter(t=>t.link===v.id&&t.date>=today()).sort((a,b)=>a.date<b.date?-1:1)[0];return line('vorsorge',v,v.name,(tt?`✓ Termin ${relTxt(tt.date)}`:v.last?`zuletzt ${fmtL(v.last)} · wieder ${relTxt(n)}`:'Wann warst du zuletzt? Tippen zum Eintragen')+' · '+ivTxt(v.iv))}),'Noch keine Vorsorge eingetragen.','vorsorge','<button class="btn sm" data-act="a-vorsrec">Vorschläge</button>');
+  const M=D.meds.filter(forP);
+  h+=sec('💊 Medikamente',M.map(m=>{const e=medEnd(m);return line('med',m,m.name,[m.dose,e?'reicht bis '+fmtL(e):'Packungsgröße und Tagesmenge eintragen, dann rechne ich mit'].filter(Boolean).map(esc).join(' · '))}),'Keine Medikamente eingetragen.','med');
+  const G=[...D.gebu].sort((a,b)=>(gebuNext(a)||'')<(gebuNext(b)||'')?-1:1);
+  h+=sec('🎂 Geburtstage',G.map(g=>{const n=gebuNext(g);return line('gebu',g,g.name,n?relTxt(n)+(g.noYear?'':' · wird '+(pd(n).getFullYear()-pd(g.date).getFullYear())):'')}),'Noch keine Geburtstage eingetragen.','gebu');
+  const VE=D.vertraege;
+  h+=sec('📄 Verträge',VE.map(v=>{const c=vertCycle(v);return line('vertrag',v,v.name,v.gekuendigt?'✓ gekündigt, endet '+fmtL(v.ende):`läuft bis ${fmtL(c.end)} · kündigen bis ${fmtL(c.kuend)}`)}),'Noch keine Verträge eingetragen.','vertrag');
+  h+=`<p class="hint" style="margin:8px 4px">🔒 Alles hier bleibt nur auf deinem Handy. Gesundheitsdaten gehen nie an die KI oder ins Internet.</p>`;
+  return h;
+}
+/* ---------- Formulare ---------- */
+const ivSel=(id,iv,none)=>`<div style="display:flex;gap:8px;align-items:center"><span>alle</span><input id="${id}_n" type="number" min="1" inputmode="numeric" value="${iv?iv.n:1}" style="max-width:5em"><select id="${id}_u">${none?`<option value="" ${!iv?'selected':''}>${none}</option>`:''}${Object.entries(UT).map(([u,l])=>`<option value="${u}" ${iv&&iv.unit===u?'selected':''}>${l[1]}</option>`).join('')}</select></div>`;
+const ivRead=(b,id)=>{const u=b.querySelector('#'+id+'_u').value;return u?{n:Math.max(1,+b.querySelector('#'+id+'_n').value||1),unit:u}:null};
+const perSel=v=>D.people.length>1?`<label for="fP">Für</label><select id="fP">${D.people.map(p=>`<option value="${p.id}" ${(v||'me')===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}</select>`:'';
+const F=(id,label,val,type='text',ph='')=>`<label for="${id}">${label}</label>${type==='area'?`<textarea id="${id}" style="min-height:80px" placeholder="${esc(ph)}">${esc(val||'')}</textarea>`:`<input id="${id}" type="${type}" value="${esc(val??'')}" placeholder="${esc(ph)}" ${type==='number'?'inputmode="numeric" min="0"':''}>`}`;
+function aEdit(k,e,pre){
+  const isNew=!e;e=e||Object.assign({id:uid(),person:apers==='Alle'?'me':apers},pre||{});
+  const T={todo:'To-do',termin:'Termin',impf:'Impfung',vorsorge:'Vorsorge',med:'Medikament',gebu:'Geburtstag',vertrag:'Vertrag'}[k];
+  let body='';
+  if(k==='todo')body=F('fT','Was ist zu tun?',e.title,'text','z. B. Rauchmelder testen')+perSel(e.person)+`<div class="two"><div>${F('fD','Fällig am (optional)',e.due,'date')}</div><div>${F('fZ','Uhrzeit (optional)',e.time,'time')}</div></div><label>Wiederholen</label>${ivSel('fR',e.repeat,'nie')}<label>Nächstes Mal rechnen ab</label>${seg('fFrom',[['due','Fälligkeit'],['done','Erledigung']],e.from||'due')}<p class="hint">„Erledigung“ passt z. B. für „Filter wechseln“: Der nächste Termin richtet sich danach, wann du es wirklich gemacht hast.</p>${F('fL','Anzeigen ab … Tage vorher',e.lead??3,'number')}${F('fN','Notiz',e.note,'area')}`;
+  if(k==='termin')body=F('fT','Was?',e.title,'text','z. B. Zahnarzt Dr. Müller')+perSel(e.person)+`<div class="two"><div>${F('fD','Datum',e.date||today(),'date')}</div><div>${F('fZ','Uhrzeit',e.time,'time')}</div></div>`+F('fO','Ort / Praxis',e.place,'text')+(D.vorsorge.length?`<label for="fV">Gehört zur Vorsorge (optional)</label><select id="fV"><option value="">–</option>${D.vorsorge.filter(v=>(v.person||'me')===(e.person||'me')).map(v=>`<option value="${v.id}" ${e.link===v.id?'selected':''}>${esc(v.name)}</option>`).join('')}</select><p class="hint">Dann merkt sich die Vorsorge nach dem Termin automatisch das Datum.</p>`:'')+F('fN','Notiz',e.note,'area','z. B. Überweisung mitbringen');
+  if(k==='impf')body=F('fT','Impfung',e.name,'text','z. B. Tetanus & Diphtherie')+perSel(e.person)+`<label>Geimpft am</label><div id="fDates" class="chips" style="flex-wrap:wrap"></div><div class="add" style="margin-top:6px"><input id="fDn" type="date"><button type="button" class="btn" id="fDadd">Hinzufügen</button></div><label>Auffrischen</label>${ivSel('fR',e.iv,'einmalig / nie')}<label class="row lrow"><input type="checkbox" class="chk" id="fH" ${e.herbst?'checked':''}><span class="t">Jährlich im Herbst (Oktober)<small>z. B. Grippe</small></span></label>${e.info?`<p class="hint">ℹ️ ${esc(e.info)}</p>`:''}${F('fN','Notiz',e.note,'area','z. B. Impfstoff, Arzt')}`;
+  if(k==='vorsorge')body=F('fT','Was?',e.name,'text','z. B. Zahnarzt-Kontrolle')+perSel(e.person)+`<label>Wie oft?</label>${ivSel('fR',e.iv||{n:1,unit:'y'})}`+F('fD','Zuletzt da am',e.last,'date')+(e.info?`<p class="hint">ℹ️ ${esc(e.info)}</p>`:'')+F('fN','Notiz',e.note,'area');
+  if(k==='med')body=F('fT','Medikament',e.name,'text')+perSel(e.person)+F('fDo','Dosierung',e.dose,'text','z. B. 1-0-1 oder morgens 1')+`<div class="two"><div>${F('fPk','Stück pro Packung',e.pack,'number')}</div><div>${F('fPd','Stück pro Tag',e.perDay,'number')}</div></div>`+F('fD','Packung angefangen am',e.start||today(),'date')+`<p class="hint">Daraus rechne ich, wie lange die Packung reicht, und erinnere dich 7 Tage vorher an Rezept und Nachschub.</p>`+F('fN','Notiz',e.note,'area','z. B. zum Essen nehmen');
+  if(k==='gebu')body=F('fT','Name',e.name,'text')+F('fD','Geburtstag',e.date,'date')+`<label class="row lrow"><input type="checkbox" class="chk" id="fNY" ${e.noYear?'checked':''}><span class="t">Geburtsjahr unbekannt<small>Dann trag irgendein Jahr ein, das Alter wird nicht angezeigt.</small></span></label>`+F('fN','Geschenkideen / Notiz',e.note,'area');
+  if(k==='vertrag')body=F('fT','Vertrag',e.name,'text','z. B. Fitnessstudio, Handyvertrag')+F('fD','Läuft bis',e.ende,'date')+`<label>Kündigungsfrist</label>${ivSel('fK',e.frist||{n:3,unit:'m'})}<label>Verlängert sich danach um</label>${ivSel('fR',e.verl===undefined?{n:12,unit:'m'}:e.verl,'gar nicht')}<label class="row lrow"><input type="checkbox" class="chk" id="fG" ${e.gekuendigt?'checked':''}><span class="t">Schon gekündigt</span></label>`+F('fN','Notiz',e.note,'area','z. B. Kundennummer, Kündigung per Mail an …');
+  const canCal=['todo','termin','vertrag'].includes(k)&&!isNew;
+  sheet(`<h2>${isNew?'Neu: ':''}${T}</h2>${body}${canCal?'<button type="button" class="btn w" id="fCal" style="margin-top:12px">📅 In Kalender eintragen</button>':''}<div class="bar" style="margin-top:16px">${isNew?'':'<button class="btn r" id="fDel">Löschen</button>'}<button class="btn p" id="fOk">Speichern</button></div>`,(b,close)=>{
+    segBind(b);const v=id=>{const x=b.querySelector(id);return x?x.value.trim():''};
+    let dates=[...(e.dates||[])];
+    const drawD=()=>{const x=b.querySelector('#fDates');if(x)x.innerHTML=dates.length?[...dates].sort().map(d=>`<button type="button" class="chip" data-rmd="${d}">${fmt(d)} ${pd(d).getFullYear()} ×</button>`).join(''):'<span class="hint">Noch kein Datum</span>'};
+    if(k==='impf'){drawD();b.querySelector('#fDates').addEventListener('click',ev=>{const x=ev.target.closest('[data-rmd]');if(x){dates=dates.filter(d=>d!==x.dataset.rmd);drawD()}});b.querySelector('#fDadd').onclick=()=>{const d=v('#fDn');if(d&&!dates.includes(d)){dates.push(d);b.querySelector('#fDn').value='';drawD()}}}
+    sure(b.querySelector('#fDel'),()=>{D[COLL[k]]=D[COLL[k]].filter(x=>x.id!==e.id);close();commit()});
+    b.querySelector('#fCal')?.addEventListener('click',()=>calSheet(k,e));
+    b.querySelector('#fOk').onclick=()=>{
+      const title=v('#fT');if(!title){b.querySelector('#fT').focus();return}
+      const p=v('#fP')||e.person||'me';
+      if(k==='todo')Object.assign(e,{title,person:p,due:v('#fD'),time:v('#fZ'),repeat:ivRead(b,'fR'),from:segVal(b,'fFrom'),lead:+v('#fL')||0,note:v('#fN')});
+      if(k==='termin'){if(!v('#fD'))return;let link=v('#fV');if(!link){const hit=D.vorsorge.find(x=>(x.person||'me')===p&&norm(title).includes(stem(norm(x.name).split(' ')[0])));if(hit)link=hit.id}Object.assign(e,{title,person:p,date:v('#fD'),time:v('#fZ'),place:v('#fO'),link,note:v('#fN')})}
+      if(k==='impf'){const nd=v('#fDn');if(nd&&!dates.includes(nd))dates.push(nd);Object.assign(e,{name:title,person:p,dates,iv:ivRead(b,'fR'),herbst:b.querySelector('#fH').checked,note:v('#fN')})}
+      if(k==='vorsorge')Object.assign(e,{name:title,person:p,iv:ivRead(b,'fR'),last:v('#fD'),note:v('#fN')});
+      if(k==='med')Object.assign(e,{name:title,person:p,dose:v('#fDo'),pack:+v('#fPk')||'',perDay:+v('#fPd')||'',start:v('#fD'),note:v('#fN')});
+      if(k==='gebu'){if(!v('#fD'))return;Object.assign(e,{name:title,date:v('#fD'),noYear:b.querySelector('#fNY').checked,note:v('#fN')})}
+      if(k==='vertrag'){if(!v('#fD'))return;Object.assign(e,{name:title,ende:v('#fD'),frist:ivRead(b,'fK'),verl:ivRead(b,'fR'),gekuendigt:b.querySelector('#fG').checked,note:v('#fN')})}
+      if(isNew)D[COLL[k]].push(e);
+      close();commit();
+      if(isNew&&k==='termin')setTimeout(()=>toast('Termin gespeichert.','📅 In Kalender',()=>calSheet('termin',e)),50);
+    };
+  });
+}
+function aNewMenu(){sheet(`<h2>Was möchtest du anlegen?</h2><div class="card">${Object.entries(KIND).map(([k,[i,l]])=>`<button class="row" data-nk="${k}" style="width:100%;background:none;border:0;border-top:1px solid var(--line);cursor:pointer;text-align:left;font:inherit;color:inherit"><span class="st">${i}</span><span class="t"><b>${l}</b><small>${{todo:'einmalig oder wiederkehrend',termin:'Arzt, Behörde, alles mit Uhrzeit',impf:'mit Auffrischung',vorsorge:'z. B. Zahnarzt alle 6 Monate',med:'mit Nachschub-Erinnerung',gebu:'mit Alter und Geschenk-Erinnerung',vertrag:'mit Kündigungsfrist'}[k]}</small></span></button>`).join('')}</div>`,(b,close)=>{b.querySelectorAll('[data-nk]').forEach(x=>x.onclick=()=>{close();aEdit(x.dataset.nk)})})}
+function recSheet(kind){
+  const who=apers==='Alle'?'me':apers,age=ageOf(who),L=kind==='impf'?IMPF:VORS,have=new Set(D[COLL[kind]].filter(x=>(x.person||'me')===who).map(x=>x.name));
+  const rows=L.filter(r=>!have.has(r.name)).map((r,i)=>{const fits=age==null||!r.ab||age>=r.ab;return `<label class="row lrow"><input type="checkbox" class="chk" data-ri="${L.indexOf(r)}" ${fits&&(kind==='vorsorge'?(r.name.startsWith('Zahnarzt')||(r.ab&&age!=null)):!['fsme','mmr'].includes(r.k)&&(age!=null||r.ab<=18))?'checked':''}><span class="t"><b>${esc(r.name)}</b><small>${r.ab>1?'ab '+r.ab+' · ':''}${esc(r.info||ivTxt(r.iv))}${!fits?' · für dein Alter noch nicht dran':''}</small></span></label>`}).join('');
+  sheet(`<h2>${kind==='impf'?'Empfohlene Impfungen':'Vorsorge-Vorschläge'} für ${esc(pName(who))}</h2>${age==null?`<p class="note">Tipp: Unter 👨‍👩‍👧 Familie das Geburtsdatum eintragen, dann passe ich die Vorschläge ans Alter an.</p>`:age<18&&kind==='impf'?`<p class="note">Für Kinder gilt der Impfkalender beim Kinderarzt. Trag einzelne Impfungen am besten direkt aus dem Impfpass ein.</p>`:''}
+  <div class="card">${rows||'<p class="sub">Alles schon eingetragen.</p>'}</div>
+  <p class="hint">${kind==='impf'?'Vereinfacht nach den Empfehlungen der Ständigen Impfkommission (STIKO), Stand 2026. Was für dich gilt, besprichst du am besten mit deinem Arzt. Abstände kannst du bei jeder Impfung ändern.':'Vorschläge, die Abstände kannst du jederzeit ändern.'}</p>
+  <button class="btn p w" id="rOk" style="margin-top:10px">Ausgewählte hinzufügen</button>`,(b,close)=>{
+    b.querySelector('#rOk').onclick=()=>{let n=0;b.querySelectorAll('[data-ri]:checked').forEach(c=>{const r=L[+c.dataset.ri];n++;
+      if(kind==='impf')D.impf.push({id:uid(),person:who,name:r.name,dates:[],iv:r.iv,herbst:!!r.herbst,doses:r.doses||1,gap:r.gap||null,info:r.info});
+      else D.vorsorge.push({id:uid(),person:who,name:r.name,iv:r.iv,last:'',info:r.info||''})});
+      close();commit();if(n)toast(`${n} hinzugefügt. Tipp sie an, um das letzte Datum einzutragen.`)};
+  });
+}
+function peopleSheet(){
+  sheet(`<h2>👨‍👩‍👧 Familie</h2><p class="hint" style="margin:0 0 8px">Füg Familienmitglieder hinzu, dann kannst du für sie eigene To-dos, Termine, Impfungen und mehr anlegen. Das Geburtsdatum hilft bei passenden Impf- und Vorsorge-Vorschlägen.</p>
+  <div class="card" id="pL"></div><form class="add" id="pAdd"><input id="pN" placeholder="Name, z. B. Mama"><button class="btn p">+</button></form>`,(b,close)=>{
+    const draw=()=>{b.querySelector('#pL').innerHTML=D.people.map(p=>`<div class="row" style="flex-wrap:wrap"><input value="${esc(p.name)}" data-pn="${p.id}" style="flex:1 1 8em" aria-label="Name"><input type="date" value="${esc(p.birth||'')}" data-pb="${p.id}" style="flex:1 1 9em" aria-label="Geburtsdatum">${p.id==='me'?'':`<button type="button" class="x" data-pd="${p.id}" aria-label="Entfernen">×</button>`}</div>`).join('')};draw();
+    b.querySelector('#pL').addEventListener('change',e=>{const n=e.target.dataset.pn,bd=e.target.dataset.pb;if(n){const p=D.people.find(x=>x.id===n);p.name=e.target.value.trim()||p.name}if(bd)D.people.find(x=>x.id===bd).birth=e.target.value;save()});
+    b.querySelector('#pL').addEventListener('click',e=>{const d=e.target.dataset.pd;if(!d)return;if(e.target.dataset.sure){D.people=D.people.filter(p=>p.id!==d);for(const c of Object.values(COLL))D[c]=D[c].filter(x=>x.person!==d);if(apers===d)apers='Alle';save();draw()}else{e.target.dataset.sure=1;e.target.textContent='?';toast('Nochmal tippen zum Entfernen. Seine Einträge werden mit gelöscht.')}});
+    b.querySelector('#pAdd').onsubmit=e=>{e.preventDefault();const n=b.querySelector('#pN').value.trim();if(!n)return;D.people.push({id:uid(),name:n,birth:''});b.querySelector('#pN').value='';save();draw()};
+  },()=>commit());
+}
+/* ---------- Kalender ---------- */
+function calData(k,e){
+  if(k==='termin')return{t:e.title,d:e.date,time:e.time,place:e.place,note:e.note};
+  if(k==='todo')return{t:e.title,d:e.due||today(),time:e.time,note:e.note};
+  if(k==='vertrag'){const c=vertCycle(e);return{t:'Kündigen: '+e.name,d:addD(c.kuend,-14)<today()?c.kuend:addD(c.kuend,-14),note:'Kündigung spätestens bis '+fmtL(c.kuend)+', läuft bis '+fmtL(c.end)+(e.note?'\n'+e.note:'')}}
+  return{t:e.name||e.title,d:today()};
+}
+function calSheet(k,e){
+  const c=calData(k,e);if(!c.d){toast('Erst ein Datum eintragen.');return}
+  const f=x=>x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())+'T'+pad(x.getHours())+pad(x.getMinutes())+'00';
+  let dates;if(c.time){const s=new Date(c.d+'T'+c.time),en=new Date(s.getTime()+3600000);dates=f(s)+'/'+f(en)}else dates=c.d.replace(/-/g,'')+'/'+addD(c.d,1).replace(/-/g,'');
+  const g=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(c.t)}&dates=${dates}&ctz=Europe/Berlin${c.place?'&location='+encodeURIComponent(c.place):''}${c.note?'&details='+encodeURIComponent(c.note):''}`;
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Vorratskammer//DE','BEGIN:VEVENT','UID:'+e.id+'@vorratskammer','DTSTAMP:'+f(new Date()),c.time?'DTSTART;TZID=Europe/Berlin:'+dates.split('/')[0]:'DTSTART;VALUE=DATE:'+dates.split('/')[0],c.time?'DTEND;TZID=Europe/Berlin:'+dates.split('/')[1]:'DTEND;VALUE=DATE:'+dates.split('/')[1],'SUMMARY:'+c.t.replace(/[,;]/g,'\\$&'),c.place?'LOCATION:'+c.place.replace(/[,;]/g,'\\$&'):'',c.note?'DESCRIPTION:'+c.note.replace(/\n/g,'\\n').replace(/[,;]/g,'\\$&'):'','BEGIN:VALARM','TRIGGER:-PT1H','ACTION:DISPLAY','DESCRIPTION:Erinnerung','END:VALARM','END:VEVENT','END:VCALENDAR'].filter(Boolean).join('\r\n');
+  sheet(`<h2>📅 In Kalender eintragen</h2><p class="sub">${esc(c.t)} · ${fmtL(c.d)}${c.time?', '+c.time+' Uhr':''}</p>
+  <a class="btn p w" href="${g}" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px">Google Kalender öffnen</a>
+  <p class="hint">Dort nur noch auf „Speichern“ tippen. Nutzt dein Handy den Samsung-Kalender mit deinem Google-Konto, taucht der Termin auch dort auf.</p>
+  <button class="btn w" id="cIcs" style="margin-top:10px">Als Kalenderdatei (.ics) speichern</button>`,(b,close)=>{
+    b.querySelector('#cIcs').onclick=()=>{if(framed){toast('In der Vorschau geht keine Datei, in der App schon.');return}try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download=(c.t.replace(/[^\wäöüÄÖÜß -]/g,'').slice(0,40)||'Termin')+'.ics';document.body.appendChild(a);a.click();a.remove();toast('Datei gespeichert. Antippen, dann fragt das Handy nach dem Kalender.')}catch(x){toast('Das ging hier leider nicht.')}};
+  });
+}
+function aAction(act,k,id){
+  const e=getE(k,id);
+  if(act==='a-edit'){aEdit(k,e);return}
+  if(act==='a-cal'){calSheet(k,e);return}
+  if(act==='a-done'&&k==='todo'){
+    if(e.repeat){const base=e.from==='done'||!e.due?today():e.due;let n=addN(base,e.repeat);while(e.from!=='done'&&n<=today())n=addN(n,e.repeat);const old=e.due;e.due=n;e.lastDone=today();commit();toast(`Erledigt ✓ Nächstes Mal: ${fmtL(n)}`,'Rückgängig',()=>{e.due=old;commit()})}
+    else{e.done=true;e.doneAt=today();commit();toast('Erledigt ✓','Rückgängig',()=>{e.done=false;commit()})}return}
+  if(act==='a-impftoday'){e.dates=[...(e.dates||[]),today()];commit();toast(`💉 ${e.name}: heute eingetragen. ${impfNext(e)?'Nächste: '+fmtL(impfNext(e)):'Erledigt ✓'}`);return}
+  if(act==='a-vorstoday'){e.last=today();commit();toast(`Eingetragen. Nächstes Mal: ${fmtL(vorsNext(e))}`);return}
+  if(act==='a-term'){aEdit('termin',null,{person:e.person||'me',title:k==='impf'?'Impfung: '+e.name:e.name,link:k==='vorsorge'?e.id:''});return}
+  if(act==='a-mednew'){e.start=today();commit();toast(`Neue Packung ab heute. Reicht bis ${fmtL(medEnd(e))}.`);return}
+  if(act==='a-medlist'){const it=findItem(e.name);addList(it?it.name:e.name,1,it?it.id:'','Apotheke');commit();toast(`${e.name} steht auf dem Zettel.`);return}
+  if(act==='a-gift'){D.todos.push({id:uid(),person:'me',title:'Geschenk für '+e.name,due:addD(gebuNext(e),-7),lead:3,repeat:null});D.snooze['a:gebu'+e.id]=gebuNext(e);commit();toast('To-do „Geschenk für '+e.name+'“ angelegt, eine Woche vorher fällig.');return}
+  if(act==='a-later'){D.snooze['a:'+k+id]=k==='gebu'?gebuNext(e):addD(today(),7);commit();return}
+  if(act==='a-kuend'){e.gekuendigt=true;commit();toast(`${e.name}: als gekündigt markiert. Läuft noch bis ${fmtL(e.ende)}.`);return}
+}
+
 /* Wegwerf-Bilanz */
 function bilanz(){
   const w=D.waste.filter(x=>ago(x.d)<=90),s=D.saved.filter(x=>ago(x.d)<=90),cnt={};
@@ -1259,6 +1460,13 @@ document.addEventListener('click',e=>{
     case 'aiwish':aiWish();break;
     case 'bon':bon();break;
     case 'freecook':freeCook();break;
+    case 'a-pers':apers=id;render();break;
+    case 'a-new':aEdit(a.dataset.k);break;
+    case 'a-newmenu':aNewMenu();break;
+    case 'a-people':peopleSheet();break;
+    case 'a-impfrec':recSheet('impf');break;
+    case 'a-vorsrec':recSheet('vorsorge');break;
+    default:if(/^a-/.test(a.dataset.act))aAction(a.dataset.act,a.dataset.k,id);break;
     case 'aiwoche':aiWoche();break;
     case 'rtag':rtag=a.dataset.t;render();break;
     case 'aivorrat':aiVorrat(false);break;
@@ -1274,6 +1482,7 @@ document.addEventListener('submit',e=>{
     const ex=findItem(n);if(ex){editItem(ex,false);return}
     q='';editItem(newItem(n,{stand:'da',anz:1,gekauft:today()}),true);
   }
+  if(e.target.id==='todoQuick'){const t=$('#todoIn').value.trim();if(t){D.todos.push({id:uid(),person:apers==='Alle'?'me':apers,title:t,due:'',lead:3,repeat:null});commit();$('#todoIn').focus();toast('To-do angelegt. Antippen für Datum und Wiederholung.')}}
   if(e.target.id==='quick'){const t=$('#quickIn').value;if(t.trim()){$('#quickIn').value='';quickText(t)}}
   if(e.target.id==='addList'){
     let n=$('#listIn').value.trim(),qq=1;if(!n)return;
