@@ -139,7 +139,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=17;
+const APP_V=18;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -152,9 +152,9 @@ function storageKB(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=
 let meta=LS.get('vk-meta',null);
 if(!meta){const id=uid();meta={cur:id,hh:[{id,name:'Mein Haushalt'}],helper:''};LS.set('vk-meta',meta)}
 const saveMeta=()=>LS.set('vk-meta',meta);
-const blankSet=()=>({rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0,portionen:2,form:8});
-const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},waste:[],saved:[],cooked:[],set:blankSet()});
-let D,tab=LS.get('vk-tab','home'),q='',zl='Alle',rq='',rtag='Alle';
+const blankSet=()=>({rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0,portionen:2,form:8,autoweg:true});
+const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},waste:[],saved:[],cooked:[],route:{},set:blankSet()});
+let D,tab=LS.get('vk-tab','home'),q='',zl=LS.get('vk-store','Alle'),rq='',rtag='Alle';
 function load(){
   D=Object.assign(blank(),LS.get('vk-h-'+meta.cur,{}));
   D.set=Object.assign(blankSet(),D.set);
@@ -229,10 +229,28 @@ function guessOrt(n){n=n.toLowerCase();
 const newItem=(name,o={})=>Object.assign({id:uid(),name:name.trim(),ort:guessOrt(name),laden:'',anz:0,stand:'leer',gekauft:'',geoeffnet:'',mhd:'',haelt:'',sollFix:'',uses:[],buys:[],codes:[]},o);
 const itemOf=e=>D.items.find(i=>i.id===e.item);
 const onList=it=>D.list.some(e=>e.item===it.id);
-const defLaden=ort=>ort==='Bad & Drogerie'&&D.set.laeden.includes('Drogerie')?'Drogerie':D.set.laeden[0]||'Supermarkt';
+const DROG=/drogerie|\bdm\b|rossmann|müller|budni/i,DROGORTE=['Bad & Drogerie','Putzen & Haushalt'];
+const isDrog=l=>DROG.test(l);
+const defLaden=ort=>{const L=D.set.laeden;return(ort==='Bad & Drogerie'&&L.find(isDrog))||L.find(l=>!isDrog(l))||L[0]||'Supermarkt'};
 const ladenOf=e=>{const it=itemOf(e);const l=it&&it.laden;return l&&D.set.laeden.includes(l)?l:defLaden(it?it.ort:guessOrt(e.name))};
 const ortOf=e=>{const it=itemOf(e);return it?it.ort:guessOrt(e.name)};
 const wegIdx=o=>{const i=D.set.weg.indexOf(o);return i<0?99:i};
+/* Weg durch den Laden lernen: aus der Reihenfolge, in der abgehakt wird */
+const ikey=e=>e.item||'n:'+stem(norm(e.name));
+function learnRoute(done){
+  if(!D.set.autoweg)return;
+  const by={};for(const e of done)if(e.tickAt&&e.tickStore)(by[e.tickStore]=by[e.tickStore]||[]).push(e);
+  for(const[L,es]of Object.entries(by)){
+    es.sort((a,b)=>a.tickAt-b.tickAt);
+    if(es.length<3||es[es.length-1].tickAt-es[0].tickAt<120000)continue; // alles auf einmal abgehakt = kein Ladenweg
+    const R=D.route[L]=D.route[L]||{n:0,orte:{},items:{}},mix=(o,p)=>o==null?p:o*.6+p*.4;
+    const orte=[...new Set(es.map(ortOf))];orte.forEach((o,i)=>{R.orte[o]=mix(R.orte[o],orte.length>1?i/(orte.length-1):.5)});
+    es.forEach((e,i)=>{R.items[ikey(e)]=mix(R.items[ikey(e)],i/(es.length-1))});
+    R.n++;
+  }
+}
+const ortScore=(o,L)=>{const R=D.set.autoweg&&D.route[L];return R&&R.orte[o]!=null?R.orte[o]:(wegIdx(o)+.5)/(D.set.weg.length+1)};
+const itemScore=(e,L)=>{const R=D.set.autoweg&&D.route[L];const v=R&&R.items[ikey(e)];return v==null?.5:v};
 function addList(name,q,item,src){
   const e=D.list.find(x=>(item&&x.item===item)||stem(norm(x.name))===stem(norm(name)));
   if(e){e.q=Math.max(e.q,q);if(src&&!e.src)e.src=src;return false}
@@ -271,8 +289,9 @@ function stockUp(it,n,angebot){it.anz=have(it)+n;it.stand='da';it.gekauft=today(
 function checkout(){
   const done=D.list.filter(e=>e.done);
   if(!done.length){toast('Hak erst ab, was im Wagen liegt.');return}
+  learnRoute(done);
   for(const e of done){let it=itemOf(e)||findItem(e.name);if(!it){it=newItem(e.name);D.items.push(it)}stockUp(it,e.q,e.angebot)}
-  D.list=D.list.filter(e=>!e.done);
+  D.list=D.list.filter(e=>!e.done);zl='Alle';LS.set('vk-store',zl);
   commit();toast(`${done.length} Sachen eingeräumt. Läuft bei dir.`);
 }
 
@@ -427,14 +446,20 @@ function vZettel(){
   let h=`<form class="add" id="addList"><input id="listIn" placeholder="Was brauchst du? z. B. 3 Milch" autocomplete="off"><button class="btn p" aria-label="Hinzufügen">+</button></form>`;
   h+=`<div class="bar">${wk.length?`<button class="btn" data-act="week">Wocheneinkauf auffüllen (${wk.length})</button>`:''}${L.length?`<button class="btn" data-act="copy">Zettel kopieren</button>`:''}</div>`;
   if(!L.length)return h+`<div class="card empty">Der Zettel ist leer. Ich habe fertig! 🙌</div>`;
-  const used=[...new Set(L.filter(e=>!e.done).map(ladenOf))];
-  if(used.length>1||zl!=='Alle'){if(zl!=='Alle'&&!used.includes(zl))zl='Alle';h+=`<div class="chips">${['Alle',...D.set.laeden.filter(l=>used.includes(l))].map(l=>`<button class="chip" data-zl="${esc(l)}" aria-pressed="${zl===l}">${esc(l)}${l==='Alle'?'':' '+L.filter(e=>!e.done&&ladenOf(e)===l).length}</button>`).join('')}</div>`}
+  if(zl!=='Alle'&&!D.set.laeden.includes(zl))zl='Alle';
+  /* Wo kaufst du gerade ein? */
+  const fits=(e,S)=>{const it=itemOf(e);if(it&&it.laden&&D.set.laeden.includes(it.laden)&&it.laden!==S)return false;return isDrog(S)?DROGORTE.includes(ortOf(e)):true};
+  h+=`<p class="hint" style="margin:0 2px 4px">Wo kaufst du gerade ein?</p><div class="chips">${['Alle',...D.set.laeden].map(l=>`<button class="chip" data-zl="${esc(l)}" aria-pressed="${zl===l}">${l==='Alle'?'Noch zu Hause':esc(l)}${l==='Alle'?'':' '+L.filter(e=>!e.done&&fits(e,l)).length}</button>`).join('')}</div>`;
   const row=e=>`<div class="row zrow ${e.done?'done':''}"><input type="checkbox" class="chk" data-act="tick" data-id="${e.id}" ${e.done?'checked':''} aria-label="${esc(e.name)} abhaken"><div class="t"><b>${esc(e.name)}</b>${e.src?`<small>${esc(e.src)}</small>`:''}</div><div class="qty"><button data-act="qm" data-id="${e.id}" aria-label="weniger">−</button><b>${e.q}×</b><button data-act="qp" data-id="${e.id}" aria-label="mehr">+</button></div><button class="x" data-act="dellist" data-id="${e.id}" aria-label="Entfernen">×</button></div>`;
-  const open=L.filter(e=>!e.done&&(zl==='Alle'||ladenOf(e)===zl)),done=L.filter(e=>e.done);
-  const groups={};open.forEach(e=>{const k=(zl==='Alle'&&used.length>1?ladenOf(e)+' · ':'')+ortOf(e);(groups[k]=groups[k]||[]).push(e)});
-  const keys=Object.keys(groups).sort((a,b)=>{const la=a.split(' · '),lb=b.split(' · ');if(la.length>1&&la[0]!==lb[0])return D.set.laeden.indexOf(la[0])-D.set.laeden.indexOf(lb[0]);return wegIdx(la[la.length-1])-wegIdx(lb[lb.length-1])});
+  const S=zl==='Alle'?null:zl,openAll=L.filter(e=>!e.done),done=L.filter(e=>e.done);
+  const open=S?openAll.filter(e=>fits(e,S)):openAll,rest=S?openAll.filter(e=>!fits(e,S)):[];
+  const groups={};open.forEach(e=>{const k=ortOf(e);(groups[k]=groups[k]||[]).push(e)});
+  const keys=Object.keys(groups).sort((a,b)=>S?ortScore(a,S)-ortScore(b,S):wegIdx(a)-wegIdx(b));
+  if(S)for(const k of keys)groups[k].sort((a,b)=>itemScore(a,S)-itemScore(b,S));
+  if(S)h+=`<p class="hint" style="margin:2px 2px 4px">${D.set.autoweg&&D.route[S]&&D.route[S].n?`🧭 Sortiert nach deinem Weg durch ${esc(S)} (gelernt aus ${D.route[S].n} Einkauf${D.route[S].n>1?'en':''}).`:D.set.autoweg?`🧭 Hak einfach der Reihe nach ab, dann lerne ich deinen Weg durch ${esc(S)}.`:''}</p>`;
   h+=keys.map(k=>`<div class="grp">${esc(k)}</div><div class="card">${groups[k].map(row).join('')}</div>`).join('');
-  if(!open.length)h+=`<div class="card empty">Hier ist alles im Wagen.</div>`;
+  if(!open.length)h+=`<div class="card empty">${S&&rest.length?'Hier gibt es nichts mehr für dich.':'Hier ist alles im Wagen.'}</div>`;
+  if(rest.length)h+=`<details class="card" style="padding:10px 16px"><summary class="hint" style="cursor:pointer">${rest.length} Sache${rest.length>1?'n':''} für einen anderen Laden</summary>${rest.map(row).join('')}</details>`;
   if(done.length)h+=`<div class="grp">Im Wagen</div><div class="card">${done.map(row).join('')}</div><button class="btn p w" data-act="checkout">Einkauf abschließen und einräumen</button>`;
   return h;
 }
@@ -1092,9 +1117,11 @@ function settings(){
   <p class="hint">Die KI-Rezepte halten sich daran, und bei gespeicherten Rezepten warnt die App. Bei echten Allergien bitte trotzdem jedes Rezept selbst prüfen.</p>
   <label>Auf ausgewogene Ernährung achten</label>${seg('ba',[['1','An'],['0','Aus']],D.set.balance?'1':'0')}
   <label>Reste-Tag</label>${seg('rt',[[-1,'Aus'],[1,'Mo'],[2,'Di'],[3,'Mi'],[4,'Do'],[5,'Fr'],[6,'Sa'],[0,'So']],D.set.reste)}
-  <label for="sLa">Deine Läden (mit Komma getrennt)</label><input id="sLa" value="${esc(D.set.laeden.join(', '))}">
-  <p class="hint">Bad &amp; Drogerie geht automatisch zur „Drogerie“, alles andere zum ersten Laden. Pro Sache kannst du es ändern.</p>
-  <label>Dein Weg durch den Laden</label><div class="card wegl" id="sWeg"></div>
+  <label for="sLa">Deine Läden (mit Komma getrennt)</label><input id="sLa" placeholder="z. B. Rewe, Lidl, dm" value="${esc(D.set.laeden.join(', '))}">
+  <p class="hint">Im Zettel tippst du an, wo du gerade bist. In Drogerien wie dm oder Rossmann zeigt die App nur Drogerie- und Haushaltssachen. Soll etwas nur in einem bestimmten Laden gekauft werden, stellst du das bei der Sache im Vorrat ein.</p>
+  <label>Weg durch den Laden automatisch lernen</label>${seg('aw',[['1','An'],['0','Aus']],D.set.autoweg?'1':'0')}
+  <p class="hint">Die App merkt sich, in welcher Reihenfolge du im Laden abhakst, getrennt pro Laden. ${Object.keys(D.route).length?'Bisher gelernt: '+Object.entries(D.route).map(([l,r])=>esc(l)+' ('+r.n+'×)').join(', ')+'. <button type="button" class="btn sm" id="sWegReset">Gelerntes vergessen</button>':'Noch nichts gelernt. Klappt ab dem ersten Einkauf, bei dem du im Laden nach und nach abhakst.'}</p>
+  <label>Dein Weg durch den Laden (Startreihenfolge)</label><div class="card wegl" id="sWeg"></div>
   <label for="sH">Link-Helfer (Adresse)</label><input id="sH" type="url" inputmode="url" placeholder="https://rezept-helfer.DEINNAME.workers.dev" value="${esc(meta.helper||'')}">
   <div class="bar"><button class="btn" id="sPing">Link-Helfer prüfen</button></div>
   <label>Sicherung</label><div class="bar"><button class="btn" id="sFile">Als Datei sichern</button><button class="btn" id="sLoad">Aus Datei laden</button></div>
@@ -1115,12 +1142,13 @@ function settings(){
     b.querySelector('#sPaste').onclick=e=>{const a=b.querySelector('#sT');if(a.hidden||e.target.dataset.go!=='1'){a.hidden=false;a.value='';a.focus();e.target.dataset.go='1';e.target.textContent='Einfügen übernehmen';return}
       try{restore(a.value);close();commit();toast('Daten wiederhergestellt.')}catch(x){toast('Das sieht nicht nach einer Sicherung aus.')}};
     b.querySelector('#sUpd').onclick=()=>checkUpdate(true);
+    sure(b.querySelector('#sWegReset'),()=>{D.route={};save();toast('Gelernter Ladenweg vergessen.')});
     b.querySelector('#sPing').onclick=async e=>{const h=b.querySelector('#sH').value.trim();if(!h){toast('Erst die Adresse eintragen.');return}const old=meta.helper;meta.helper=h;e.target.textContent='Prüfe …';const p=await helperPing();meta.helper=old;
       e.target.textContent=p.offline?'❌ Nicht erreichbar – Adresse oder Internet prüfen':p.version<2?'⚠️ Alter Code – bitte neuen Code einspielen':p.ki?'✅ Helfer läuft, KI verbunden':'⚠️ Helfer läuft, aber KI-Bindung fehlt'};
     b.querySelector('#sDemo').onclick=()=>{close();demo()};
     sure(b.querySelector('#sWipe'),()=>{D=blank();close();commit()});
     b.querySelector('#sOk').onclick=()=>{
-      D.set.portionen=+segVal(b,'po')||2;D.set.form=+segVal(b,'fo')||8;
+      D.set.autoweg=segVal(b,'aw')!=='0';D.set.portionen=+segVal(b,'po')||2;D.set.form=+segVal(b,'fo')||8;
       D.set.diet=segVal(b,'di')||'alles';D.set.balance=segVal(b,'ba')!=='0';D.set.reste=+(segVal(b,'rt')??0);
       const lst=id=>b.querySelector(id).value.split(',').map(x=>x.trim()).filter(Boolean);D.set.nope=lst('#sNo');D.set.allerg=lst('#sAl');
       D.set.rhythm=+segVal(b,'rh')||7;D.set.forget=+segVal(b,'fg')||6;D.set.weg=weg;
@@ -1199,7 +1227,7 @@ document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-tab]');
   if(tb){goTab(tb.dataset.tab);return}
   const sc=e.target.closest('[data-scroll]');if(sc){document.getElementById(sc.dataset.scroll)?.scrollIntoView({behavior:'smooth'});return}
-  const zc=e.target.closest('[data-zl]');if(zc){zl=zc.dataset.zl;render();return}
+  const zc=e.target.closest('[data-zl]');if(zc){zl=zc.dataset.zl;LS.set('vk-store',zl);render();return}
   const a=e.target.closest('[data-act]');if(!a)return;
   const id=a.dataset.id,it=D.items.find(i=>i.id===id),le=D.list.find(x=>x.id===id);
   switch(a.dataset.act){
@@ -1213,7 +1241,7 @@ document.addEventListener('click',e=>{
     case 'delnote':D.notes=D.notes.filter(n=>n.id!==id);commit();break;
     case 'edit':editItem(it,false);break;
     case 'minus':useOne(it,false);commit();break;
-    case 'tick':le.done=a.checked;commit();break;
+    case 'tick':le.done=a.checked;le.tickAt=a.checked?Date.now():null;le.tickStore=a.checked&&zl!=='Alle'?zl:null;if(a.checked&&zl==='Alle'&&!D.snooze.storeHint){D.snooze.storeHint=addD(today(),1);setTimeout(()=>toast('Tipp: Oben antippen, in welchem Laden du bist. Dann lerne ich deinen Weg durch den Laden.'),0)}commit();break;
     case 'qm':le.q=Math.max(1,le.q-1);commit();break;
     case 'qp':le.q++;commit();break;
     case 'dellist':D.list=D.list.filter(x=>x.id!==id);commit();break;
