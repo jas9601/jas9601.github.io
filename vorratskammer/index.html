@@ -137,7 +137,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=15;
+const APP_V=16;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -345,7 +345,7 @@ const GROUPS=[['Gemüse',/tomate|paprika|zucchini|brokkoli|spinat|möhre|karotte
  ['Omega-3',/lachs|hering|makrele|sardine|forelle|leinöl|leinsamen|walnuss|chia|rapsöl/]];
 function balance(){
   const names=[];for(const c of D.cooked)if(ago(c.d)<=7)names.push(...c.ing);
-  for(const it of D.items)for(const b of it.buys||[])if(ago(b[0])<=7)names.push(it.name);
+  for(const it of D.items){for(const b of it.buys||[])if(ago(b[0])<=7)names.push(it.name);for(const u of it.uses||[])if(ago(u)<=7)names.push(it.name)}
   if(!names.length)return null;const txt=names.join(' ').toLowerCase();
   let G=GROUPS;if(D.set.diet==='veggie'||D.set.diet==='vegan')G=G.map(([n,re])=>n==='Omega-3'?[n,/leinöl|leinsamen|walnuss|chia|rapsöl|hanf/]:[n,re]);
   if(D.set.diet==='vegan')G=G.map(([n,re])=>n==='Calcium'?[n,/grünkohl|brokkoli|sesam|tofu|mandel|kichererbsen|calcium|haferdrink|sojadrink/]:[n,re]);
@@ -402,7 +402,7 @@ function vHome(){
     h+=`<div class="card"><h2>🍲 Reste-Tag</h2>${rs.length?`<p class="sub">Das sollte diese Woche weg: ${rs.map(x=>esc(x.it.name)).join(', ')}.</p>${best.map(k=>`<div class="note"><p>Passt: <b>${esc(k.r.name)}</b> (rettet ${esc(k.rescue.map(i=>i.name).join(', '))})</p><button class="btn sm" data-act="recipe" data-id="${k.r.id}">Ansehen</button></div>`).join('')}<div class="bar" style="margin-top:10px"><button class="btn ai" data-act="aireste">✨ Rezeptideen dafür</button><button class="btn" data-act="resteok">Erledigt</button></div>`:`<p class="sub">Keine Reste diese Woche. Sauber! 🧹</p><button class="btn sm" data-act="resteok">Ausblenden</button>`}</div>`;
   }
   const bl=D.set.balance&&balance();
-  if(bl){const miss=bl.filter(x=>!x[1]).map(x=>x[0]);h+=`<div class="card"><h2>Ausgewogen diese Woche?</h2><p class="sub">Aus dem, was du gekocht und gekauft hast:</p><div class="grpchips">${bl.map(([n,ok])=>`<span class="${ok?'':'no'}">${ok?'✓':'○'} ${esc(n)}</span>`).join('')}</div>${miss.length?`<p class="hint">Zu kurz gekommen: ${esc(miss.join(', '))}.</p><button class="btn sm ai" data-act="aivorrat" style="margin-top:8px">✨ Rezeptidee dazu</button>`:'<p class="hint">Bunt gemischt, sehr gut! 🥦</p>'}${DIETHINT[D.set.diet]?`<p class="hint">${esc(DIETHINT[D.set.diet])}</p>`:''}</div>`}
+  if(bl){const miss=bl.filter(x=>!x[1]).map(x=>x[0]);h+=`<div class="card"><h2>Ausgewogen diese Woche?</h2><p class="sub">Aus dem, was du gekocht, gekauft und verbraucht hast:</p><div class="grpchips">${bl.map(([n,ok])=>`<span class="${ok?'':'no'}">${ok?'✓':'○'} ${esc(n)}</span>`).join('')}</div>${miss.length?`<p class="hint">Zu kurz gekommen: ${esc(miss.join(', '))}.</p><button class="btn sm ai" data-act="aivorrat" style="margin-top:8px">✨ Rezeptidee dazu</button>`:'<p class="hint">Bunt gemischt, sehr gut! 🥦</p>'}${DIETHINT[D.set.diet]?`<p class="hint">${esc(DIETHINT[D.set.diet])}</p>`:''}</div>`}
   if(D.notes.length)h+=`<div class="card"><h2>Was ich mir gemerkt habe</h2>${D.notes.map(n=>`<div class="note"><p>${esc(n.t)}</p><button class="x" data-act="delnote" data-id="${n.id}" aria-label="Ausblenden">×</button></div>`).join('')}</div>`;
   const w=D.waste.filter(x=>ago(x.d)<=90).length,s=D.saved.filter(x=>ago(x.d)<=90).length;
   if(w||s)h+=`<div class="card row" data-act="bilanz" style="cursor:pointer"><div class="t"><b>Wegwerf-Bilanz</b><small>Letzte 90 Tage: ${w} weggeworfen · ${s} gerettet</small></div><span class="btn sm">Details</span></div>`;
@@ -896,7 +896,7 @@ function kiAnfrage(b){
     lies:j=>({rezepte:(Array.isArray(j.rezepte)?j.rezepte:j.name?[j]:[]).slice(0,1).map(sRez).filter(r=>r.name&&r.zutaten.length)})};
   if(b.modus==='bon')return{modelle:KI_BILD,max:2500,temp:.1,messages:[{role:'system',content:'Du liest deutsche Kassenbons für eine Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"artikel":[{"name":"Milch","menge":2}]}. name: kurzer, allgemeiner deutscher Produktname ohne Marke, Gewicht, Fettgehalt oder Abkürzungen, z. B. "MILSANI H-MILCH 3,5%" → "Milch", "BIO BANANEN" → "Bananen", "GUT&GUENST.SPUELMASCH.TABS" → "Spülmaschinentabs". menge: Anzahl Packungen (bei "2 x" die 2, bei Gewichtsartikeln 1). Ignoriere Pfand, Leergut, Tüten, Rabatte, Summen, Steuern und Zahlungsinfos.'+namen},{role:'user',content:bild('Lies alle gekauften Artikel von diesem Kassenbon.')}],
     lies:j=>({artikel:(Array.isArray(j.artikel)?j.artikel:[]).slice(0,60).map(a=>({name:kz(a&&a.name,40),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1))})).filter(a=>a.name)})};
-  if(b.modus==='text')return{modelle:KI_TEXT,max:1200,temp:.1,messages:[{role:'system',content:'Du übersetzt kurze Notizen über einen Haushaltsvorrat in Aktionen. Antworte ausschließlich mit JSON ohne Erklärtext: {"aktionen":[{"name":"Milch","aktion":"leer","menge":1}]}. Erlaubte Werte für aktion: gekauft (eingekauft, eingeräumt, geholt), leer (aufgebraucht, alle, nichts mehr da), wenig (fast leer, geht zur Neige), verbraucht (eine Packung aufgebraucht, aber noch mehr da), geoeffnet (angebrochen, aufgemacht), weggeworfen (entsorgt, schlecht geworden, abgelaufen), zettel (muss gekauft werden, auf die Liste). name: kurz, ohne Marke, so wie man es auf einen Einkaufszettel schreibt. menge: Anzahl Packungen, sonst 1.'+namen},{role:'user',content:kz(b.text,500)}],
+  if(b.modus==='text')return{modelle:KI_TEXT,max:1200,temp:.1,messages:[{role:'system',content:'Du übersetzt kurze Notizen über einen Haushaltsvorrat in Aktionen. Antworte ausschließlich mit JSON ohne Erklärtext: {"aktionen":[{"name":"Milch","aktion":"leer","menge":1}]}. Erlaubte Werte für aktion: gekauft (eingekauft, eingeräumt, geholt), leer (aufgebraucht, alle, nichts mehr da), wenig (fast leer, geht zur Neige), verbraucht (gegessen, eine Packung aufgebraucht, aber noch mehr da; bei "Brötchen mit Käse gegessen" beide Zutaten einzeln), geoeffnet (angebrochen, aufgemacht), weggeworfen (entsorgt, schlecht geworden, abgelaufen), zettel (muss gekauft werden, auf die Liste). name: kurz, ohne Marke, so wie man es auf einen Einkaufszettel schreibt. menge: Anzahl Packungen, sonst 1.'+namen},{role:'user',content:kz(b.text,500)}],
     lies:j=>({aktionen:(Array.isArray(j.aktionen)?j.aktionen:[]).slice(0,40).map(a=>({name:kz(a&&a.name,40),aktion:String(a&&a.aktion||'').toLowerCase().replace('ö','oe'),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1))})).filter(a=>a.name&&AKT[a.aktion])})};
   throw new Error('Unbekannte KI-Anfrage');
 }
