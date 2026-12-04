@@ -116,6 +116,8 @@ nav .dot{position:absolute;top:8px;left:calc(50% + 6px);background:var(--r);colo
 .timer b{font-size:26px;font-variant-numeric:tabular-nums;flex:1}.timer.done{background:var(--rs);animation:fa .5s infinite alternate}
 .grpchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.grpchips span{font-size:13px;font-weight:600;border-radius:99px;padding:4px 10px;background:var(--gs);color:var(--g)}.grpchips span.no{background:var(--ys);color:var(--y)}
 .ai{border:1px dashed var(--g)}
+.tfloat{position:fixed;right:12px;top:calc(68px + env(safe-area-inset-top));z-index:9;background:var(--y);color:#1a1300;border:0;border-radius:99px;padding:10px 16px;font-weight:800;font-size:16px;box-shadow:0 6px 20px rgb(0 0 0/.25);cursor:pointer;font-variant-numeric:tabular-nums}.tfloat.done{background:var(--r);color:#fff;animation:fa .5s infinite alternate}
+.timer small{font-weight:600;color:var(--mute)}
 .prt{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .wegl .row{padding:6px 0}
 @keyframes up{from{transform:translateY(30px);opacity:0}}@keyframes fa{from{opacity:0}}
@@ -135,7 +137,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=14;
+const APP_V=15;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -435,7 +437,7 @@ function vZettel(){
   return h;
 }
 function vRezepte(){
-  let h=`<button class="btn p w" data-act="import" style="margin-bottom:8px">+ Rezept importieren</button><div class="bar" style="margin-top:0"><button class="btn ai" data-act="aiwish">✨ Rezept wünschen</button><button class="btn ai" data-act="aivorrat">✨ Aus dem Vorrat</button></div>`;
+  let h=`<button class="btn p w" data-act="import" style="margin-bottom:8px">+ Rezept importieren</button><div class="bar" style="margin-top:0"><button class="btn ai" data-act="aiwish">✨ Rezept wünschen</button><button class="btn ai" data-act="aivorrat">✨ Aus dem Vorrat</button></div><button class="btn w" data-act="freecook" style="margin:-4px 0 12px">👩‍🍳 Freies Kochen (ohne Rezept, mit Timern)</button>`;
   if(!D.recipes.length)return h+`<div class="card empty">Noch keine Rezepte. Füg eins ein, dann sag ich dir, was fehlt.</div>`;
   const tags=allTags();
   h+=`<input id="rSearch" placeholder="🔍 Rezept, Zutat oder Sammlung suchen" value="${esc(rq)}" autocomplete="off" style="margin-bottom:8px">`;
@@ -554,7 +556,7 @@ function importRecipe(pre){
     b.querySelector('#rF').onchange=async e=>{const f=e.target.files[0];if(!f)return;close();const busy=aiBusy('Rezept wird gelesen');
       try{const img=await shrink(f);const R=((await askRaw({modus:'foto',bild:img,profil:profil()})).rezepte||[]).filter(x=>x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length);busy();
         if(!R.length)throw new Error('Auf dem Foto habe ich kein Rezept erkannt. Probier es heller und gerader.');const r=fromAI(R[0]);r.quelle='Foto';editRecipe(r,true)}
-      catch(x){busy();toast(x.message)}};
+      catch(x){busy();kiToast(x)}};
     const rL=b.querySelector('#rL');
     const go=u=>{close();fromLink(u)};
     rL.addEventListener('input',()=>{const u=urlIn(rL.value);if(u&&meta.helper)go(u)});
@@ -727,32 +729,98 @@ async function handleCode(code){
 function splitSteps(t){let L=String(t||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
   if(L.length===1&&L[0].length>220){const S=L[0].split(/(?<=[.!])\s+/);L=[];let c='';for(const x of S){if((c+' '+x).length>200&&c){L.push(c);c=x}else c=(c?c+' ':'')+x}if(c)L.push(c)}return L}
 function cookMode(r,f){
-  const S=splitSteps(r.steps);if(!S.length)return;let i=0,lock=null,tm=null,end=0,ac=null;
-  const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
-  const onVis=()=>{if(document.visibilityState==='visible'&&lock!==null)wake()};
+  const S=splitSteps(r.steps);if(!S.length)return;let i=0;
   sheet(`<div id="ck" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>`,(b,close)=>{
-    const box=b.querySelector('#ck');wake();document.addEventListener('visibilitychange',onVis);
-    const tbox=()=>box.querySelector('#tmr');
-    const tick=()=>{const t=tbox();if(!t)return;const left=Math.max(0,Math.round((end-Date.now())/1000));t.querySelector('b').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-      if(left===0&&!t.classList.contains('done')){t.classList.add('done');try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
-        try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();for(let k=0;k<3;k++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.value=.2;o.start(ac.currentTime+k*.5);o.stop(ac.currentTime+k*.5+.3)}}catch(e){}
-        toast('⏰ Timer fertig!')}};
+    const box=b.querySelector('#ck');wakeOn();
     const draw=()=>{
       const st=S[i],m=st.match(/(\d+)\s*(?:[–-]\s*(\d+)\s*)?(Minuten|Min\b|Min\.|Stunden|Std\b|Std\.)/i);
       const mins=m?(+(m[2]||m[1]))*(/^st/i.test(m[3])?60:1):0;
       box.innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2><p class="hint" style="margin:2px 0 4px">Schritt ${i+1} von ${S.length}</p>
         <details><summary class="hint" style="cursor:pointer">Zutaten anzeigen</summary><div class="card" style="margin-top:6px">${r.ing.map(g=>`<div>${esc(scaleMenge(g.menge,f))} ${esc(g.name)}</div>`).join('')}</div></details>
-        ${end?`<div class="timer" id="tmr"><span>⏱</span><b></b><button class="btn sm" id="tStop">Stopp</button></div>`:''}
+        <div id="ftim"></div>
         <div class="cookstep">${esc(st)}</div>
-        ${mins&&!end?`<button class="btn w" id="tGo" style="margin-bottom:10px">⏱ Timer ${mins} Min starten</button>`:''}
+        ${mins?`<button class="btn w" id="tGo" style="margin-bottom:10px">⏱ Timer ${mins} Min starten</button>`:''}
         <div class="cookbar"><button class="btn" id="cPrev" ${i?'':'disabled'}>‹ Zurück</button><button class="btn p" id="cNext">${i<S.length-1?'Weiter ›':'Fertig 🎉'}</button></div>`;
       box.querySelector('#cPrev').onclick=()=>{i--;draw()};
       box.querySelector('#cNext').onclick=()=>{if(i<S.length-1){i++;draw()}else close()};
-      box.querySelector('#tGo')?.addEventListener('click',()=>{end=Date.now()+mins*60000;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}clearInterval(tm);tm=setInterval(tick,500);draw()});
-      box.querySelector('#tStop')?.addEventListener('click',()=>{end=0;clearInterval(tm);draw()});
-      if(end)tick();
+      box.querySelector('#tGo')?.addEventListener('click',()=>timStart(mins,'Schritt '+(i+1)));
+      drawTimers();
     };draw();
-  },()=>{clearInterval(tm);document.removeEventListener('visibilitychange',onVis);try{lock&&lock.release()}catch(e){}lock=null},true);
+  },()=>{wakeOff();setTimeout(drawTimers,0)},true);
+}
+
+/* Timer: laufen weiter, auch wenn das Fenster zu ist (dann als gelbe Blase oben rechts) */
+const TIM=[];let timTick=null,timAC=null,wake=null,wakeN=0;
+async function wakeOn(){wakeN++;try{if(!wake)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+function wakeOff(){wakeN=Math.max(0,wakeN-1);if(!wakeN&&!TIM.length){try{wake&&wake.release()}catch(e){}wake=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(wakeN||TIM.length)){wake=null;try{navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}}});
+function timStart(min,label){
+  if(!(min>0))return;TIM.push({id:uid(),label:label||'',end:Date.now()+min*60000,done:false});
+  try{timAC=timAC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
+  if(!wake)try{navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
+  if(!timTick)timTick=setInterval(timLoop,500);timLoop();
+}
+function timLoop(){
+  const now=Date.now();
+  for(const t of TIM)if(!t.done&&now>=t.end){t.done=true;
+    try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
+    try{for(let k=0;k<3;k++){const o=timAC.createOscillator(),g=timAC.createGain();o.frequency.value=880;o.connect(g);g.connect(timAC.destination);g.gain.value=.25;o.start(timAC.currentTime+k*.5);o.stop(timAC.currentTime+k*.5+.3)}}catch(e){}
+    toast(`⏰ ${t.label||'Timer'} ist fertig!`)}
+  if(!TIM.length){clearInterval(timTick);timTick=null}
+  drawTimers();
+}
+const tLeft=t=>{const s=Math.max(0,Math.round((t.end-Date.now())/1000)),h=Math.floor(s/3600);return(h?h+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)};
+function drawTimers(){
+  const boxes=document.querySelectorAll('#ftim');
+  boxes.forEach(box=>{box.innerHTML=TIM.map(t=>`<div class="timer ${t.done?'done':''}"><span>⏱</span><span style="flex:1"><b>${t.done?'Fertig!':tLeft(t)}</b> <small>${esc(t.label)}</small></span><button class="btn sm" data-tstop="${t.id}">${t.done?'OK':'Stopp'}</button></div>`).join('')});
+  let fb=document.getElementById('tfloat');
+  if(TIM.length&&!boxes.length){
+    if(!fb){fb=document.createElement('button');fb.id='tfloat';fb.className='tfloat';fb.onclick=()=>freeCook();document.body.appendChild(fb)}
+    const nx=[...TIM].sort((a,b)=>(a.done?0:a.end)-(b.done?0:b.end))[0];
+    fb.textContent=`⏱ ${nx.done?'Fertig!':tLeft(nx)}${nx.label?' · '+nx.label:''}${TIM.length>1?' (+'+(TIM.length-1)+')':''}`;fb.classList.toggle('done',TIM.some(t=>t.done));
+  }else if(fb)fb.remove();
+}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-tstop]');if(!x)return;const k=TIM.findIndex(t=>t.id===x.dataset.tstop);if(k>=0)TIM.splice(k,1);if(!TIM.length&&!wakeN){try{wake&&wake.release()}catch(e){}wake=null}drawTimers()});
+
+/* Freies Kochen: ohne Rezept, mit Timern und Verbrauch */
+let FC={name:'',used:{}};
+function freeCook(){
+  if(document.getElementById('fcBox'))return;
+  sheet(`<div id="fcBox"><h2>👩‍🍳 Freies Kochen</h2>
+  <input id="fcN" placeholder="Was gibt's? (optional, z. B. Gemüsepfanne)" value="${esc(FC.name)}">
+  <label>Timer</label><div class="chips" style="flex-wrap:wrap">${[1,3,5,8,10,12,15,20,30,45,60].map(m=>`<button type="button" class="chip" data-tm="${m}">${m} Min</button>`).join('')}</div>
+  <form class="add" id="fcT" style="margin-top:6px"><input id="fcTL" placeholder="Name, z. B. Nudeln"><input id="fcTM" type="number" min="1" inputmode="numeric" placeholder="Min" style="max-width:5.5em;flex:none"><button class="btn p">Start</button></form>
+  <div id="ftim"></div>
+  <label for="fcS">Was verwendest du?</label><input id="fcS" placeholder="Aus dem Vorrat suchen …" autocomplete="off"><div id="fcSug" class="chips" style="flex-wrap:wrap;margin-top:6px"></div>
+  <div id="fcU"></div>
+  <label class="row lrow" style="margin-top:8px"><input type="checkbox" id="fcSave" class="chk"><span class="t">Als Rezept speichern<small>Mit den verwendeten Zutaten, Mengen kannst du später ergänzen.</small></span></label>
+  <div class="bar" style="margin-top:12px"><button class="btn r" id="fcX">Verwerfen</button><button class="btn p" id="fcOk">Fertig gekocht</button></div></div>`,(b,close)=>{
+    wakeOn();drawTimers();
+    const nm=b.querySelector('#fcN');nm.oninput=()=>{FC.name=nm.value};
+    const lbl=()=>b.querySelector('#fcTL').value.trim();
+    b.querySelectorAll('[data-tm]').forEach(x=>x.onclick=()=>{timStart(+x.dataset.tm,lbl());b.querySelector('#fcTL').value=''});
+    b.querySelector('#fcT').onsubmit=e=>{e.preventDefault();const m=+b.querySelector('#fcTM').value;if(!(m>0)){b.querySelector('#fcTM').focus();return}timStart(m,lbl());b.querySelector('#fcTL').value='';b.querySelector('#fcTM').value=''};
+    const S=b.querySelector('#fcS');
+    const sug=()=>{const n=norm(S.value);const L=D.items.filter(it=>!FC.used[it.id]&&!/Bad|Putzen/.test(it.ort)&&(!n||norm(it.name).includes(n))).sort((a,c)=>(a.stand==='leer')-(c.stand==='leer')||a.name.localeCompare(c.name,'de')).slice(0,n?10:8);
+      b.querySelector('#fcSug').innerHTML=L.map(it=>`<button type="button" class="chip" data-add="${it.id}">+ ${esc(it.name)}</button>`).join('')+(n&&!L.length?'<span class="hint">Nicht im Vorrat.</span>':'')};
+    const drawU=()=>{const U=Object.keys(FC.used).map(id=>D.items.find(i=>i.id===id)).filter(Boolean);
+      b.querySelector('#fcU').innerHTML=U.length?`<div class="card">${U.map(it=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">${esc(it.name)}</b><button type="button" class="x" data-rmu="${it.id}" aria-label="Entfernen">×</button></div><p class="hint" style="margin:0 0 6px">Danach noch:</p>${seg('u'+it.id,[['da','Da'],['wenig','Fast leer'],['leer','Leer']],FC.used[it.id])}</div>`).join('')}</div>`:'<p class="hint">Tipp oben an, was du aus dem Vorrat nimmst. Danach sagst du, wie viel noch da ist.</p>';
+      b.querySelectorAll('#fcU .seg').forEach(sg=>sg.addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;sg.querySelectorAll('button').forEach(y=>y.setAttribute('aria-pressed',y===x));FC.used[sg.dataset.seg.slice(1)]=x.dataset.v}))};
+    S.oninput=sug;sug();drawU();
+    b.querySelector('#fcSug').addEventListener('click',e=>{const x=e.target.closest('[data-add]');if(!x)return;const it=D.items.find(i=>i.id===x.dataset.add);FC.used[it.id]=it.stand==='leer'?'da':it.stand;S.value='';sug();drawU()});
+    b.querySelector('#fcU').addEventListener('click',e=>{const x=e.target.closest('[data-rmu]');if(!x)return;delete FC.used[x.dataset.rmu];sug();drawU()});
+    sure(b.querySelector('#fcX'),()=>{FC={name:'',used:{}};close()});
+    b.querySelector('#fcOk').onclick=()=>{
+      const U=Object.entries(FC.used).map(([id,v])=>[D.items.find(i=>i.id===id),v]).filter(x=>x[0]);
+      const name=FC.name.trim()||'Freies Kochen';
+      for(const[it,v]of U)if(v!==it.stand)setStand(it,v,true);
+      let z=0;for(const[it]of U)if(it.stand!=='da'&&sollOf(it)>0&&!onList(it)){addList(it.name,Math.max(1,sollOf(it)-have(it)),it.id,'Soll '+sollOf(it));z++}
+      D.cooked.push({d:today(),name,ing:U.map(x=>x[0].name)});D.cooked=D.cooked.slice(-100);
+      if(b.querySelector('#fcSave').checked&&U.length)D.recipes.unshift({id:uid(),name:FC.name.trim()||'Freies Kochen '+fmt(today()),portionen:'',ing:U.map(x=>({menge:'',name:x[0].name})),steps:'',tags:['Eigene'],quelle:''});
+      FC={name:'',used:{}};close();commit();
+      const low=U.filter(x=>x[0].stand!=='da').length;toast(`Guten Appetit! 🍽️${U.length?` ${U.length} Zutaten eingetragen.`:''}${z?` ${z} wegen Sollbestand auf den Zettel.`:low?` ${low} ${low===1?'ist':'sind'} jetzt fast leer oder leer, siehe „Heute“.`:''}`);
+    };
+  },()=>{wakeOff();setTimeout(drawTimers,0)},true);
 }
 
 /* Angebot: Vorrat aufstocken, ohne das Lernen zu verfälschen */
@@ -776,7 +844,15 @@ const KI_BILD=['@cf/google/gemma-4-26b-a4b-it','@cf/meta/llama-4-scout-17b-16e-i
 const ERN={alles:'keine Einschränkung',pesce:'pescetarisch (kein Fleisch, Fisch ist erlaubt)',veggie:'vegetarisch (kein Fleisch, kein Fisch, keine Gelatine)',vegan:'vegan (keinerlei tierische Produkte: kein Fleisch, kein Fisch, keine Milch, keine Butter, keine Sahne, kein Käse, keine Eier, kein Honig)'};
 const kz=(x,n)=>String(x??'').replace(/[\r\n]+/g,' ').slice(0,n).trim();
 const ls=(a,n,m)=>(Array.isArray(a)?a:[]).map(x=>kz(x,m)).filter(Boolean).slice(0,n);
-const pjson=t=>{try{const a=t.indexOf('{'),e=t.lastIndexOf('}');return JSON.parse(t.slice(a,e+1))}catch(x){return null}};
+/* Robustes JSON-Lesen: Denk-Blöcke, Codezäune, Kommas am Ende, Zeilenumbrüche in Texten und abgeschnittene Antworten */
+function fixJ(t){let o='',ins=false,esc2=false;for(const c of t){if(ins){if(esc2){o+=c;esc2=false;continue}if(c==='\\'){o+=c;esc2=true;continue}if(c==='"'){ins=false;o+=c;continue}if(c==='\n'){o+='\\n';continue}if(c==='\r')continue;if(c==='\t'){o+=' ';continue}o+=c}else{if(c==='"')ins=true;o+=c}}return o.replace(/,\s*([}\]])/g,'$1')}
+function closeJ(t){const st=[];let ins=false,esc2=false;for(const c of t){if(ins){if(esc2)esc2=false;else if(c==='\\')esc2=true;else if(c==='"')ins=false;continue}if(c==='"')ins=true;else if(c==='{'||c==='[')st.push(c==='{'?'}':']');else if(c==='}'||c===']')st.pop()}
+  if(ins)t+='"';t=t.replace(/,\s*$/,'').replace(/,?\s*"[^"]*"\s*:\s*$/,'').replace(/:\s*$/,':null');return t+st.reverse().join('')}
+function pjson(t){t=String(t||'').replace(/<think>[\s\S]*?<\/think>/gi,'').replace(/```(?:json)?/gi,'');const a=t.indexOf('{');if(a<0)return null;const x=t.slice(a),e=x.lastIndexOf('}');
+  for(const c of [x.slice(0,e+1),fixJ(x.slice(0,e+1))])try{return JSON.parse(c)}catch(_){}
+  try{return JSON.parse(closeJ(fixJ(x)))}catch(_){}
+  try{return JSON.parse(closeJ(fixJ(x.slice(0,e+1))))}catch(_){}return null}
+let kiLast={text:'',modell:''};
 const sRez=r=>({name:kz(r&&r.name,120),portionen:parseInt(r&&r.portionen)||'',zutaten:ls(r&&r.zutaten,40,160),schritte:ls(r&&r.schritte,30,600),tipp:kz(r&&r.tipp,300)});
 const REZFORMAT='{"rezepte":[{"name":"...","portionen":2,"zutaten":["200 g Rigatoni","1 Zwiebel, gewürfelt"],"schritte":["...","..."],"tipp":"..."}]}';
 const REZREGELN='Alles auf Deutsch. Jede Zutat als eigener Eintrag im Format "Menge Einheit Zutat" mit metrischen Einheiten oder EL, TL, Prise, Stück; Zusätze wie "gehackt" nach einem Komma. Schritte kurz, klar, in der richtigen Reihenfolge, mit Garzeiten in Minuten. Keine unrealistischen Mengen.';
@@ -801,7 +877,7 @@ function kiAnfrage(b){
     else z.push(`Erstelle 1 Rezept für: ${kz(b.wunsch,200)}`);
     z.push(b.auflaufform?`Portionen: ${port} – das ist eine große Auflaufform, plane die Mengen für eine große, gut gefüllte Form.`:`Portionen: ${port}.`);
     z.push(...profilZeilen(p,true));
-    return{modelle:KI_TEXT,max:n>1?2400:1400,temp:.6,messages:[{role:'system',content:`Du bist ein erfahrener Koch und schreibst Rezepte für eine deutsche Vorrats-App. Antworte ausschließlich mit gültigem JSON, ohne Erklärtext und ohne Markdown. Format: ${REZFORMAT}. Regeln: ${REZREGELN} "tipp" ist ein kurzer Satz, z. B. zu Nährstoffen oder einer Variante.`},{role:'user',content:z.join('\n')}],
+    return{modelle:KI_TEXT,max:n>1?4000:2500,temp:.6,messages:[{role:'system',content:`Du bist ein erfahrener Koch und schreibst Rezepte für eine deutsche Vorrats-App. Antworte ausschließlich mit gültigem JSON, ohne Erklärtext und ohne Markdown. Format: ${REZFORMAT}. Regeln: ${REZREGELN} "tipp" ist ein kurzer Satz, z. B. zu Nährstoffen oder einer Variante.`},{role:'user',content:z.join('\n')}],
       lies:j=>({rezepte:(Array.isArray(j.rezepte)?j.rezepte:j.name?[j]:[]).slice(0,n).map(sRez).filter(r=>r.name&&r.zutaten.length)})};
   }
   if(b.modus==='woche'){
@@ -811,30 +887,42 @@ function kiAnfrage(b){
       bk.length?`Gespeicherte Lieblingsrezepte, die du einplanen darfst (etwa die Hälfte der Tage, wenn passend): ${bk.join(' | ')}. Für ein gespeichertes Rezept nur {"bekannt":"exakter Name"} zurückgeben.`:'',
       'Abwechslung: nicht zweimal hintereinander dasselbe Hauptprodukt (z. B. Nudeln), jeden Tag Gemüse. Unter der Woche eher schnelle Gerichte.',
       `Aufläufe immer für eine große Auflaufform mit ${form} Portionen planen; die Reste reichen für einen weiteren Tag, plane danach einen Tag mit {"rest":true} ein.`,...profilZeilen(p,true)].filter(Boolean);
-    return{modelle:KI_TEXT,max:4500,temp:.7,messages:[{role:'system',content:`Du bist ein Koch und planst Wochen für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"tage":[{"bekannt":"Name"},{"rest":true},{"name":"...","portionen":2,"zutaten":["200 g Nudeln"],"schritte":["..."],"tipp":"..."}]}. Genau ein Eintrag pro Tag in der richtigen Reihenfolge. Neue Rezepte vollständig. Regeln: ${REZREGELN}`},{role:'user',content:z.join('\n')}],
+    return{modelle:KI_TEXT,max:5500,temp:.7,messages:[{role:'system',content:`Du bist ein Koch und planst Wochen für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"tage":[{"bekannt":"Name"},{"rest":true},{"name":"...","portionen":2,"zutaten":["200 g Nudeln"],"schritte":["..."],"tipp":"..."}]}. Genau ein Eintrag pro Tag in der richtigen Reihenfolge. Neue Rezepte vollständig. Regeln: ${REZREGELN}`},{role:'user',content:z.join('\n')}],
       lies:j=>{let rest=null;return{tage:(Array.isArray(j.tage)?j.tage:[]).slice(0,tage).map(t=>{if(!t)return{};if(t.bekannt)return{bekannt:kz(t.bekannt,120)};if(t.rest)return rest?{bekannt:rest}:{};const r=sRez(t);if(!r.name||!r.zutaten.length)return{};if(AUFLAUF.test(r.name))rest=r.name;return r})}}};
   }
-  if(b.modus==='foto')return{modelle:KI_BILD,max:1800,temp:.1,messages:[{role:'system',content:`Du liest Rezepte von Fotos (Kochbuchseite, Zeitschrift, handgeschriebener Zettel) für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: ${REZFORMAT}. Übernimm Titel, Portionen, Zutaten und Schritte so genau wie auf dem Foto, übersetze fremdsprachige Rezepte ins Deutsche, rechne Cups/Ounces in Gramm/Milliliter um. Erfinde nichts dazu; fehlt eine Menge, lass sie weg. Jede Zutat als eigener Eintrag "Menge Einheit Zutat". Steht kein Rezept auf dem Foto, gib {"rezepte":[]} zurück.`},{role:'user',content:bild('Lies das Rezept von diesem Foto.')}],
+  if(b.modus==='foto')return{modelle:KI_BILD,max:2500,temp:.1,messages:[{role:'system',content:`Du liest Rezepte von Fotos (Kochbuchseite, Zeitschrift, handgeschriebener Zettel) für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: ${REZFORMAT}. Übernimm Titel, Portionen, Zutaten und Schritte so genau wie auf dem Foto, übersetze fremdsprachige Rezepte ins Deutsche, rechne Cups/Ounces in Gramm/Milliliter um. Erfinde nichts dazu; fehlt eine Menge, lass sie weg. Jede Zutat als eigener Eintrag "Menge Einheit Zutat". Steht kein Rezept auf dem Foto, gib {"rezepte":[]} zurück.`},{role:'user',content:bild('Lies das Rezept von diesem Foto.')}],
     lies:j=>({rezepte:(Array.isArray(j.rezepte)?j.rezepte:j.name?[j]:[]).slice(0,1).map(sRez).filter(r=>r.name&&r.zutaten.length)})};
-  if(b.modus==='seite')return{modelle:KI_TEXT,max:1800,temp:.1,messages:[{role:'system',content:`Du ziehst ein Rezept aus dem Text einer Webseite für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: ${REZFORMAT}. Übernimm Titel, Portionen, Zutaten und Schritte so genau wie im Text, ignoriere Werbung, Kommentare und Navigation. Übersetze fremdsprachige Rezepte ins Deutsche und rechne Cups/Ounces um. Erfinde nichts. Steht kein Rezept im Text, gib {"rezepte":[]} zurück.`},{role:'user',content:kz(b.text,15000)}],
+  if(b.modus==='seite')return{modelle:KI_TEXT,max:2500,temp:.1,messages:[{role:'system',content:`Du ziehst ein Rezept aus dem Text einer Webseite für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: ${REZFORMAT}. Übernimm Titel, Portionen, Zutaten und Schritte so genau wie im Text, ignoriere Werbung, Kommentare und Navigation. Übersetze fremdsprachige Rezepte ins Deutsche und rechne Cups/Ounces um. Erfinde nichts. Steht kein Rezept im Text, gib {"rezepte":[]} zurück.`},{role:'user',content:kz(b.text,15000)}],
     lies:j=>({rezepte:(Array.isArray(j.rezepte)?j.rezepte:j.name?[j]:[]).slice(0,1).map(sRez).filter(r=>r.name&&r.zutaten.length)})};
-  if(b.modus==='bon')return{modelle:KI_BILD,max:1500,temp:.1,messages:[{role:'system',content:'Du liest deutsche Kassenbons für eine Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"artikel":[{"name":"Milch","menge":2}]}. name: kurzer, allgemeiner deutscher Produktname ohne Marke, Gewicht, Fettgehalt oder Abkürzungen, z. B. "MILSANI H-MILCH 3,5%" → "Milch", "BIO BANANEN" → "Bananen", "GUT&GUENST.SPUELMASCH.TABS" → "Spülmaschinentabs". menge: Anzahl Packungen (bei "2 x" die 2, bei Gewichtsartikeln 1). Ignoriere Pfand, Leergut, Tüten, Rabatte, Summen, Steuern und Zahlungsinfos.'+namen},{role:'user',content:bild('Lies alle gekauften Artikel von diesem Kassenbon.')}],
+  if(b.modus==='bon')return{modelle:KI_BILD,max:2500,temp:.1,messages:[{role:'system',content:'Du liest deutsche Kassenbons für eine Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"artikel":[{"name":"Milch","menge":2}]}. name: kurzer, allgemeiner deutscher Produktname ohne Marke, Gewicht, Fettgehalt oder Abkürzungen, z. B. "MILSANI H-MILCH 3,5%" → "Milch", "BIO BANANEN" → "Bananen", "GUT&GUENST.SPUELMASCH.TABS" → "Spülmaschinentabs". menge: Anzahl Packungen (bei "2 x" die 2, bei Gewichtsartikeln 1). Ignoriere Pfand, Leergut, Tüten, Rabatte, Summen, Steuern und Zahlungsinfos.'+namen},{role:'user',content:bild('Lies alle gekauften Artikel von diesem Kassenbon.')}],
     lies:j=>({artikel:(Array.isArray(j.artikel)?j.artikel:[]).slice(0,60).map(a=>({name:kz(a&&a.name,40),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1))})).filter(a=>a.name)})};
-  if(b.modus==='text')return{modelle:KI_TEXT,max:800,temp:.1,messages:[{role:'system',content:'Du übersetzt kurze Notizen über einen Haushaltsvorrat in Aktionen. Antworte ausschließlich mit JSON ohne Erklärtext: {"aktionen":[{"name":"Milch","aktion":"leer","menge":1}]}. Erlaubte Werte für aktion: gekauft (eingekauft, eingeräumt, geholt), leer (aufgebraucht, alle, nichts mehr da), wenig (fast leer, geht zur Neige), verbraucht (eine Packung aufgebraucht, aber noch mehr da), geoeffnet (angebrochen, aufgemacht), weggeworfen (entsorgt, schlecht geworden, abgelaufen), zettel (muss gekauft werden, auf die Liste). name: kurz, ohne Marke, so wie man es auf einen Einkaufszettel schreibt. menge: Anzahl Packungen, sonst 1.'+namen},{role:'user',content:kz(b.text,500)}],
+  if(b.modus==='text')return{modelle:KI_TEXT,max:1200,temp:.1,messages:[{role:'system',content:'Du übersetzt kurze Notizen über einen Haushaltsvorrat in Aktionen. Antworte ausschließlich mit JSON ohne Erklärtext: {"aktionen":[{"name":"Milch","aktion":"leer","menge":1}]}. Erlaubte Werte für aktion: gekauft (eingekauft, eingeräumt, geholt), leer (aufgebraucht, alle, nichts mehr da), wenig (fast leer, geht zur Neige), verbraucht (eine Packung aufgebraucht, aber noch mehr da), geoeffnet (angebrochen, aufgemacht), weggeworfen (entsorgt, schlecht geworden, abgelaufen), zettel (muss gekauft werden, auf die Liste). name: kurz, ohne Marke, so wie man es auf einen Einkaufszettel schreibt. menge: Anzahl Packungen, sonst 1.'+namen},{role:'user',content:kz(b.text,500)}],
     lies:j=>({aktionen:(Array.isArray(j.aktionen)?j.aktionen:[]).slice(0,40).map(a=>({name:kz(a&&a.name,40),aktion:String(a&&a.aktion||'').toLowerCase().replace('ö','oe'),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1))})).filter(a=>a.name&&AKT[a.aktion])})};
   throw new Error('Unbekannte KI-Anfrage');
 }
-async function askRaw(body){
-  if(!meta.helper)throw new Error('Trag erst den Link-Helfer in den Einstellungen ein.');
-  const k=kiAnfrage(body),c=new AbortController(),t=setTimeout(()=>c.abort(),120000);
-  try{const r=await fetch(meta.helper.replace(/\/+$/,'')+'/ki',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modelle:k.modelle,messages:k.messages,max_tokens:k.max,temperature:k.temp}),signal:c.signal});
+async function kiPost(k,messages,max,temp){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),120000);
+  try{const r=await fetch(meta.helper.replace(/\/+$/,'')+'/ki',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modelle:k.modelle,messages,max_tokens:max,temperature:temp}),signal:c.signal});
     let j={};try{j=await r.json()}catch(e){}
     if(r.status===400&&/Ungültiger Link/.test(j.error||''))throw new Error('Dein Link-Helfer hat noch den alten Code. Bitte einmal den neuen Code einspielen (siehe ⚙️ → Link-Helfer prüfen).');
     if(!r.ok||j.error)throw new Error(j.error||'Die KI hat gerade nicht geantwortet.');
-    const o=pjson(String(j.text||''));if(!o)throw new Error('Die KI hat Kauderwelsch geantwortet. Versuch es nochmal.');
-    return k.lies(o);
+    kiLast={text:String(j.text||''),modell:j.modell||''};return kiLast.text;
   }catch(e){if(e.name==='AbortError')throw new Error('Die KI hat zu lange gebraucht. Versuch es nochmal.');if(e instanceof TypeError)throw new Error('Keine Verbindung zum Link-Helfer. Bist du online?');throw e}finally{clearTimeout(t)}
 }
+class KiErr extends Error{}
+async function askRaw(body){
+  if(!meta.helper)throw new Error('Trag erst den Link-Helfer in den Einstellungen ein.');
+  const k=kiAnfrage(body);
+  let o=pjson(await kiPost(k,k.messages,k.max,k.temp));
+  if(o){const res=k.lies(o);if(Object.values(res).some(v=>Array.isArray(v)&&v.length))return res}
+  // zweiter Versuch: strenger und mit mehr Platz
+  const m2=k.messages.concat([{role:'user',content:'Wichtig: Antworte jetzt NUR mit dem JSON-Objekt im verlangten Format. Kein Text davor oder danach, kein Markdown, keine Erklärungen, halte dich kurz.'}]);
+  o=pjson(await kiPost(k,m2,Math.min(6000,Math.round(k.max*1.8)),.2));
+  if(o)return k.lies(o);
+  throw new KiErr('Die KI hat zweimal kein lesbares Ergebnis geliefert.');
+}
+function kiDetails(){sheet(`<h2>KI-Antwort (für Claude)</h2><p class="hint" style="margin:0 0 8px">Mach einen Screenshot davon und schick ihn mir, dann sehe ich, was schiefläuft.</p><p class="hint">Modell: ${esc(kiLast.modell||'unbekannt')} · Länge: ${kiLast.text.length} Zeichen</p><div class="card" style="white-space:pre-wrap;font-family:monospace;font-size:12px;max-height:55vh;overflow:auto">${esc(kiLast.text.slice(0,1500))}${kiLast.text.length>3000?'\n\n[…]\n\n'+esc(kiLast.text.slice(-1200)):kiLast.text.length>1500?esc(kiLast.text.slice(1500)):''}</div>`)}
+const kiToast=e=>e instanceof KiErr?toast(e.message,'Details',kiDetails):toast(e.message);
 async function helperPing(){if(!meta.helper)return null;try{const r=await fetch(meta.helper.replace(/\/+$/,'')+'/ping');const j=await r.json();return j&&j.ok?j:{version:1}}catch(e){return{offline:true}}}
 const fromAI=x=>({id:uid(),name:String(x.name).slice(0,120),portionen:+x.portionen||'',ing:x.zutaten.map(z=>splitIng(String(z))).filter(g=>g.name),steps:(x.schritte||[]).map(String).join('\n'),tipp:x.tipp?String(x.tipp).slice(0,300):'',quelle:'KI-Rezept'});
 function aiBusy(title){return sheet(`<h2>${esc(title)}</h2><div class="card empty" id="aiW"><p style="font-size:34px;margin:0">🧑‍🍳</p><p>Die KI kocht gerade … das dauert meist 10–30 Sekunden.</p></div>`)}
@@ -851,7 +939,7 @@ function aiWish(){
     const go=async()=>{const w=inp.value.trim();if(!w){inp.focus();return}const p=+segVal(b,'wp')||2;close();
       const busy=aiBusy(w);try{const R=await askAI({modus:'wunsch',wunsch:w,portionen:p,auflaufform:AUFLAUF.test(w)&&p===D.set.form,profil:profil(missingGroups())});busy();
         if(!R.length)throw new Error('Die KI hat kein brauchbares Rezept geliefert. Formulier es nochmal anders.');editRecipe(fromAI(R[0]),true)}
-      catch(e){busy();toast(e.message)}};
+      catch(e){busy();kiToast(e)}};
     b.querySelector('#wGo').onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
   });
 }
@@ -868,7 +956,7 @@ async function aiVorrat(dringendOnly){
       b.querySelectorAll('[data-take]').forEach(x=>x.onclick=()=>{close();editRecipe(L[+x.dataset.take],true)});
       b.querySelector('#vMore').onclick=()=>{close();aiVorrat(dringendOnly)};
     });
-  }catch(e){busy();toast(e.message)}
+  }catch(e){busy();kiToast(e)}
 }
 
 /* Kassenbon und Schnell-Eingabe: KI liest, du prüfst, dann wird übernommen */
@@ -882,7 +970,7 @@ function bon(){
       try{const img=await shrink(f);const j=await askRaw({modus:'bon',bild:img,bekannt:knownNames()});busy();
         const L=(j.artikel||[]).filter(x=>x&&x.name).map(x=>({name:String(x.name),aktion:'gekauft',menge:Math.max(1,parseInt(x.menge)||1)}));
         if(!L.length)throw new Error('Auf dem Foto habe ich keine Artikel erkannt. Probier es heller oder näher.');review(L,'Vom Bon erkannt')}
-      catch(x){busy();toast(x.message)}};
+      catch(x){busy();kiToast(x)}};
   });
 }
 async function quickText(t){
@@ -890,7 +978,7 @@ async function quickText(t){
   try{const j=await askRaw({modus:'text',text:t.slice(0,500),bekannt:knownNames()});busy();
     const L=(j.aktionen||[]).filter(x=>x&&x.name&&AKT[x.aktion]).map(x=>({name:String(x.name),aktion:x.aktion,menge:Math.max(1,parseInt(x.menge)||1)}));
     if(!L.length)throw new Error('Das habe ich nicht verstanden. Z. B.: „Milch leer, 2 Joghurt gekauft“.');review(L,'Verstanden')}
-  catch(x){busy();toast(x.message)}
+  catch(x){busy();kiToast(x)}
 }
 function review(L,title){
   const row=x=>{const it=findItem(x.name)||matchItem(x.name);return `<div class="row rv" style="flex-wrap:wrap"><input type="checkbox" class="chk" checked aria-label="übernehmen"><input class="rvN" value="${esc(it?it.name:x.name)}" style="flex:1 1 9em" aria-label="Name"><input class="rvQ" type="number" min="1" inputmode="numeric" value="${x.menge}" style="width:4.2em;flex:none" aria-label="Menge"><select class="rvA" style="flex:1 1 9em" aria-label="Was ist passiert">${Object.entries(AKT).map(([k,l])=>`<option value="${k}" ${k===x.aktion?'selected':''}>${l}</option>`).join('')}</select><small style="flex-basis:100%;color:var(--mute);padding-left:38px">${it?'im Vorrat':'neu im Vorrat'}</small></div>`};
@@ -947,7 +1035,7 @@ function aiWoche(){
             close2();commit();toast(`${n2} Tage geplant.`,'Fehlendes auf den Zettel',planToList)};
           b2.querySelector('#pMore').onclick=()=>{close2();aiWoche()};
         });
-      }catch(x){busy();toast(x.message)}
+      }catch(x){busy();kiToast(x)}
     };
   });
 }
@@ -1140,6 +1228,7 @@ document.addEventListener('click',e=>{
     case 'backup':backupFile();break;
     case 'aiwish':aiWish();break;
     case 'bon':bon();break;
+    case 'freecook':freeCook();break;
     case 'aiwoche':aiWoche();break;
     case 'rtag':rtag=a.dataset.t;render();break;
     case 'aivorrat':aiVorrat(false);break;
