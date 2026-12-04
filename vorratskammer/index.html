@@ -43,7 +43,9 @@ main{max-width:640px;margin:auto;padding:14px max(4vw,14px) 110px}
 .sub{color:var(--mute);font-size:14px;margin:0 0 6px}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
-.row .t{flex:1}.row .t small{display:block;color:var(--mute);font-size:13px}
+.row .t{flex:1;min-width:0;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}.row .t b{display:block;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;line-height:1.25}.row .t small{display:block;color:var(--mute);font-size:13px}
+.zrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:'c t x' 'c q q';column-gap:10px;row-gap:4px;align-items:center}.zrow .chk{grid-area:c;align-self:start;margin-top:2px}.zrow .t{grid-area:t}.zrow .x{grid-area:x;align-self:start;margin-top:-6px}.zrow .qty{grid-area:q;justify-self:start}
+@media(min-width:430px){.zrow{grid-template-columns:28px minmax(0,1fr) auto auto;grid-template-areas:'c t q x'}.zrow .qty{justify-self:end}.zrow .x{align-self:center;margin-top:0}}
 .row.wr{flex-wrap:wrap}.row.wr .t{flex:1 1 60%}.row.wr .acts{flex:1 1 100%;justify-content:flex-start;padding-left:36px}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .btn{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:600;cursor:pointer;white-space:nowrap}
@@ -137,7 +139,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=16;
+const APP_V=17;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -427,7 +429,7 @@ function vZettel(){
   if(!L.length)return h+`<div class="card empty">Der Zettel ist leer. Ich habe fertig! 🙌</div>`;
   const used=[...new Set(L.filter(e=>!e.done).map(ladenOf))];
   if(used.length>1||zl!=='Alle'){if(zl!=='Alle'&&!used.includes(zl))zl='Alle';h+=`<div class="chips">${['Alle',...D.set.laeden.filter(l=>used.includes(l))].map(l=>`<button class="chip" data-zl="${esc(l)}" aria-pressed="${zl===l}">${esc(l)}${l==='Alle'?'':' '+L.filter(e=>!e.done&&ladenOf(e)===l).length}</button>`).join('')}</div>`}
-  const row=e=>`<div class="row ${e.done?'done':''}"><input type="checkbox" class="chk" data-act="tick" data-id="${e.id}" ${e.done?'checked':''} aria-label="${esc(e.name)} abhaken"><div class="t"><b>${esc(e.name)}</b>${e.src?`<small>${esc(e.src)}</small>`:''}</div><div class="qty"><button data-act="qm" data-id="${e.id}" aria-label="weniger">−</button><b>${e.q}×</b><button data-act="qp" data-id="${e.id}" aria-label="mehr">+</button></div><button class="x" data-act="dellist" data-id="${e.id}" aria-label="Entfernen">×</button></div>`;
+  const row=e=>`<div class="row zrow ${e.done?'done':''}"><input type="checkbox" class="chk" data-act="tick" data-id="${e.id}" ${e.done?'checked':''} aria-label="${esc(e.name)} abhaken"><div class="t"><b>${esc(e.name)}</b>${e.src?`<small>${esc(e.src)}</small>`:''}</div><div class="qty"><button data-act="qm" data-id="${e.id}" aria-label="weniger">−</button><b>${e.q}×</b><button data-act="qp" data-id="${e.id}" aria-label="mehr">+</button></div><button class="x" data-act="dellist" data-id="${e.id}" aria-label="Entfernen">×</button></div>`;
   const open=L.filter(e=>!e.done&&(zl==='Alle'||ladenOf(e)===zl)),done=L.filter(e=>e.done);
   const groups={};open.forEach(e=>{const k=(zl==='Alle'&&used.length>1?ladenOf(e)+' · ':'')+ortOf(e);(groups[k]=groups[k]||[]).push(e)});
   const keys=Object.keys(groups).sort((a,b)=>{const la=a.split(' · '),lb=b.split(' · ');if(la.length>1&&la[0]!==lb[0])return D.set.laeden.indexOf(la[0])-D.set.laeden.indexOf(lb[0]);return wegIdx(la[la.length-1])-wegIdx(lb[lb.length-1])});
