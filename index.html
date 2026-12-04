@@ -91,7 +91,12 @@ button.chip{font:14px Inter,sans-serif}
 .cambar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px calc(20px + env(safe-area-inset-bottom));background:#000}
 .cambtn{all:unset;cursor:pointer;color:#fff;font-size:16px;font-weight:600;padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.14);min-width:56px;text-align:center}
 .camshot{all:unset;cursor:pointer;width:72px;height:72px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px #000,0 0 0 7px #fff}.camshot:active{transform:scale(.92)}
-.wzown{margin-top:10px}.abox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px}.abox p{margin:6px 0}
+.wzown{margin-top:10px}
+.kc em{position:absolute;left:4px;top:3px;font-style:normal;font-size:10px;font-weight:800;min-width:14px;height:14px;line-height:14px;border-radius:7px;background:var(--brass);color:var(--bg);text-align:center;padding:0 2px}.kleg .fae:before{background:var(--brass);border-radius:50%}
+.nlink{display:inline-block;margin:4px 6px 0 0;font-size:12.5px;padding:2px 8px;border-radius:8px;background:var(--bluebg);color:var(--steel);font-weight:600;cursor:pointer}
+.tnote{all:unset;cursor:pointer;display:block;box-sizing:border-box;width:100%;background:var(--card);border-left:4px solid var(--steel);border-radius:8px;padding:10px 12px;margin:0 0 6px;font-size:15px}
+.rgest{background:var(--card);border-radius:12px;padding:10px 12px;margin:4px 0 8px;font-size:14.5px}.rgest.ok{border-left:4px solid #3dd68c}.rgest.bad{border-left:4px solid #ff6b6b}
+.daycard ul{list-style:none;padding:0;margin:4px 0 14px;display:grid;gap:8px}.daycard li{display:grid;grid-template-columns:26px 1fr;gap:6px;font-size:16px;line-height:1.35}.abox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px}.abox p{margin:6px 0}
 .rgv{color:#ff6b6b}.rgn{color:#4db8ff}.rg0{color:#3dd68c}rect.rgv{fill:#ff6b6b}rect.rgn{fill:#4db8ff}rect.rg0{fill:#3dd68c}
 .rgseg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}.rgseg button{all:unset;cursor:pointer;text-align:center;padding:14px 4px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:15px}
 .rgseg button.on.rgv{border-color:#ff6b6b;background:color-mix(in srgb,#ff6b6b 18%,var(--card))}.rgseg button.on.rgn{border-color:#4db8ff;background:color-mix(in srgb,#4db8ff 18%,var(--card))}.rgseg button.on.rg0{border-color:#3dd68c;background:color-mix(in srgb,#3dd68c 18%,var(--card))}
@@ -402,10 +407,22 @@ const ORTE0=[['Werktisch',1],['Wand',1],['Regal',1],['Uhrenbeweger',1],['Mitteli
 const ORTE=ORTE0.map(x=>x[0]),AUFZ=ORTE0.filter(x=>x[1]).map(x=>x[0]);
 function syncOrte(){const l=Array.isArray(S.set.orte)&&S.set.orte.length?S.set.orte:ORTE0.map(([n,a])=>({n,a}));ORTE.length=0;ORTE.push(...l.map(x=>x.n));AUFZ.length=0;AUFZ.push(...l.filter(x=>x.a).map(x=>x.n))}
 const ortSatz=o=>({Werktisch:'auf dem Werktisch',Wand:'an der Wand',Regal:'im Regal',Uhrenbeweger:'im Uhrenbeweger',Mittelinsel:'auf der Mittelinsel',Lampe:'unter der Lampe'})[o]||'bei „'+o+'“';
+const isWT=d=>{try{const z=zDay(d);return z.soll>0&&!['urlaub','krank','uu','abbau'].includes(z.art)}catch(e){const w=wdOf(d);return w>0&&w<6}};
+const wtAdd=(n,from)=>{let d=from||today(),c=0,g=0;while(c<n&&g++<120){d=addDays(d,1);if(isWT(d))c++}return d};
 const amWork=()=>{try{const used=Object.values(Z.t||{}).some(d=>(d.seg||[]).length);if(!used)return true;const d=Z.t[today()];return !!(d&&(d.seg||[]).some(g=>g.a&&!g.b))}catch(e){return true}};
 const regLog=it=>it.reg&&Array.isArray(it.reg.log)?it.reg.log:[];
 const regOn=it=>it.status==='fertig'&&typOf(it)==='gross'&&!(it.reg&&it.reg.done);
 const regPD=(it,i)=>{const e=regLog(it)[i];return e?Math.round((+e.s||0)/Math.max(1,+e.k||1)):0};
+function regEst(it){const L=regLog(it);if(!L.length)return {txt:'Schätzung ab 2 Werten',days:null};
+ const v=L.map((e,i)=>({d:e.d,a:Math.abs(regPD(it,i))}));let st=0;for(let i=v.length-1;i>=0&&v[i].a<60;i--)st++;
+ if(st>=3)return {txt:'3× hintereinander unter 1 Min. – kann abgeschlossen werden',days:0,ok:1};
+ const last=v[v.length-1];if(last.a<60){const r=3-st;return {txt:'geht genau – noch '+r+(r===1?' Tag':' Tage')+' beobachten',days:r}}
+ if(v.length<2)return {txt:'Schätzung ab 2 Werten',days:null};
+ const w=v.slice(-4),x0=parse(w[0].d).getTime()/864e5,xs=w.map(p=>parse(p.d).getTime()/864e5-x0),ys=w.map(p=>p.a),n=w.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;
+ let num=0,den=0;for(let i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)**2}const sl=den?num/den:0;
+ if(sl>=-1)return {txt:'keine Schätzung – Gang wird nicht besser',days:null,bad:1};
+ const dg=Math.max(1,Math.ceil((last.a-59)/(-sl)));return {txt:'noch ca. '+dg+(dg===1?' Tag':' Tage')+' bis genau, dann 3 Tage beobachten',days:dg+3}}
+function regDown(it){const e=regEst(it);let k=okDate(it.erledigt)&&pd(it)>0?addDays(it.erledigt,pd(it)):today();if(e.days!=null){const r=addDays(today(),e.days);if(r>k)k=r}return e.days==null?null:k}
 const regFmt=sec=>{const a=Math.abs(Math.round(sec)),m=Math.floor(a/60),x=a%60;return (sec>0?'+':sec<0?'−':'±')+m+':'+String(x).padStart(2,'0')};
 const regCls=sec=>sec===0?'rg0':sec>0?'rgv':'rgn';
 const aufzOn=it=>it.status==='fertig'&&it.aufzug==='1'&&AUFZ.includes(it.ort);
@@ -493,7 +510,7 @@ let db=null,DL=null;
 
 function openDB(){return new Promise(res=>{try{const r=indexedDB.open('werkbuch',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('items',{keyPath:'id'});d.createObjectStore('meta')};r.onsuccess=()=>{db=r.result;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}})}
 function tx(store,mode,fn){return new Promise((res,rej)=>{try{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}catch(e){rej(e)}})}
-async function put(it){S.items=S.items.filter(x=>x.id!==it.id).concat(it);if(db)try{await tx('items','readwrite',s=>s.put(it))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}}
+async function put(it){S.items=S.items.filter(x=>x.id!==it.id).concat(it);if(db)try{await tx('items','readwrite',s=>s.put(it))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}if(['fertig','benachrichtigt'].includes(it.status)&&typeof nTueteFertig==='function')nTueteFertig(it.tuete)}
 async function del(id){S.items=S.items.filter(x=>x.id!==id);if(db)try{await tx('items','readwrite',s=>s.delete(id))}catch(e){}}
 async function saveSet(){if(db)try{await tx('meta','readwrite',s=>s.put(S.set,'set'))}catch(e){}}
 
@@ -526,6 +543,7 @@ function rems(it){const t=today(),r=[],datum=it.termin==='datum'&&okDate(it.bis)
  if(regOn(it)){const L=regLog(it),la=L[L.length-1];if(la&&la.d===t)r.push(['grau','Gang heute: '+regFmt(regPD(it,L.length-1))+(L.length>1||la.k>1?' /Tag':'')+' ✓','']);else if(amWork())r.push(['gold','Gang ablesen'+(la?' · zuletzt '+regFmt(regPD(it,L.length-1)):''),'reg'])}
  if(aufzOn(it)&&amWork())r.push(it.aufzugDone===t?['grau','Heute schon aufgezogen ✓','']:['gold','Heute aufziehen ('+ortTxt(it)+')','aufzug']);
  if(it.status==='fertig'){let ready=true;
+  if(regOn(it)){ready=false;const e=regEst(it),fr=regDown(it);r.push(['grau','Regulieren: '+e.txt+(fr&&fr>t?' · frühestens runter '+de(fr).slice(0,6):''),''])}
   if(pd(it)>0&&okDate(it.erledigt)){const due=addDays(it.erledigt,pd(it)),d=diff(due,t);if(d>0){ready=false;r.push(['grau',(isRev(it)?'Gangprüfung':(it.work||[]).includes('Akkutausch')?'Laden & Prüfen':'Kontrolle')+': noch '+d+(d===1?' Tag':' Tage')+' (bis '+de(due)+')',''])}}
   const g=it.gruppe?grp(it):[];const gok=g.filter(x=>x.status==='benachrichtigt'||(x.status==='fertig'&&readyAlone(x))).length;
   const gdown=g.filter(x=>x.status==='benachrichtigt').length;
@@ -536,7 +554,7 @@ function rems(it){const t=today(),r=[],datum=it.termin==='datum'&&okDate(it.bis)
  if(it.status==='benachrichtigt'&&(it.fotos||[]).length&&fotoBis(it))r.push(['grau','Fotos werden am '+de(fotoBis(it))+' gelöscht','']);
  if(okDate(it.angenommen)&&diff(t,addMonths(it.angenommen,(+S.set.jahre||5)*12))>=0)r.push(['grau','Aufbewahrungszeit abgelaufen','alt']);
  return r}
-const readyAlone=it=>it.status==='fertig'&&!(pd(it)>0&&okDate(it.erledigt)&&diff(addDays(it.erledigt,pd(it)),today())>0);
+const readyAlone=it=>it.status==='fertig'&&!regOn(it)&&!(pd(it)>0&&okDate(it.erledigt)&&diff(addDays(it.erledigt,pd(it)),today())>0);
 const has=(it,k)=>rems(it).some(r=>r[2]===k);
 
 function card(it){const r=rems(it),fot=(it.fotos||[]).length,w=it.work||[];
@@ -614,7 +632,7 @@ function vForm(){const it=S.edit,isNew=!S.items.some(x=>x.id===it.id);
  ${it._rek?`<div class="fld"><span>Was ist das Problem?</span><div class="chips">${probList(it).map(p=>{const on=(it.problem||[]).includes(p);return `<label class="chip ${on?'on':''}"><input type="checkbox" name="problem" value="${esc(p)}" ${on?'checked':''}>${esc(p)}</label>`}).join('')}</div><div class="addrow"><input id="probadd" type="text" placeholder="Eigene Beschreibung, z. B. nass geworden" autocapitalize="sentences" enterkeyhint="done" autocomplete="off" aria-label="Eigene Fehlerbeschreibung"><button type="button" class="btn" data-act="probadd">+ Dazu</button></div></div>`+rad('kostenlos','Kosten',[['1','Kostenlos (Garantie / Kulanz)'],['','Kostenpflichtig']]):''}
  ${isNew&&!it._rek&&!kvNew?`<div class="fld"><span>Schnellauswahl – füllt Art, Arbeit und Garantie aus</span><div class="chips">${PRESETS.map((p,i)=>`<button type="button" class="chip ${it._preset===i?'on':''}" data-preset="${i}">${esc(p.n)}</button>`).join('')}</div></div>`:''}
  ${rad('termin',kvNew?'Wann soll der KV fertig sein?':'Fertigstellung',TERMIN)}
- <div id="bisw" ${it.termin==='datum'?'':'hidden'}><div class="g2">${f('bis','Fertig bis (Uhr oder KV)','date')}<div class="fld"><span>Schnellwahl</span><div class="chips">${[[1,'Morgen'],[2,'Übermorgen'],[3,'in 3 Tagen'],[8,'in 8 Tagen']].map(([n,t])=>`<button type="button" class="chip" data-plus="${n}">${t}</button>`).join('')}</div></div></div></div>
+ <div id="bisw" ${it.termin==='datum'?'':'hidden'}><div class="g2">${f('bis','Fertig bis (Uhr oder KV)','date')}<div class="fld"><span>Schnellwahl</span><div class="chips">${[[1,'1 Arbeitstag'],[2,'2 Arbeitstage'],[3,'3 Arbeitstage'],[8,'8 Arbeitstage']].map(([n,t])=>`<button type="button" class="chip" data-plus="${n}">${t} · ${de(wtAdd(n)).slice(0,6)}</button>`).join('')}</div></div></div></div>
  ${isNew||it._rek?(it._mode==='kv'?rad('status','Wie weit ist der KV?',[['arbeit','Liegt bei mir'],['kv','KV fertig, unten zum Anrufen']]):rad('status','Wie weit bist du?',[['arbeit','In Arbeit'],['fertig','Fertig ✓'],['benachrichtigt','Schon unten']])):rad('status','Status',STATUS)+(it.teil||it.status==='bestellt'?`<div class="g2">${f('teil','Bestelltes Teil')}${f('bestellt','Bestellt am','date')}</div>`:'')+rad('pruefTage','Kontrolle nach dem Fertigstellen',kOpts(pd(it),'keine'))+'<button type="button" class="linkbtn" data-act="kdays">Andere Dauer …</button>'+(it.status==='fertig'?rad('ort','Wo liegt die Uhr?',ORTE.map(o=>[o,o]))+`<div id="platzw" ${it.ort==='Uhrenbeweger'?'':'hidden'}>${rad('platz','Platz am Uhrenbeweger',Array.from({length:12},(_,i)=>[String(i+1),String(i+1)]))}</div>`+rad('aufzug','Täglich ans Aufziehen erinnern <small>(nicht bei Lampe)</small>',[['1','Ja'],['','Nein']]):'')}</fieldset>
  ${dl('marken',BRANDS.concat(S.items.map(x=>x.marke)))}${dl('akkus',CELLS.concat(S.items.map(x=>x.akkuTyp)))}
  <div id="hist">${hist(it.name,it.id)}</div>
@@ -677,7 +695,7 @@ function vWiz(){const it=S.edit;if(!it)return vStart();const st=wzSteps(it);S.ws
  if(d.t==='multi')body=`<div class="chips">${(d.list||workList(tg).filter(w=>w!=='Kostenvoranschlag'&&w!=='Reklamation')).map(w=>{const on=(tg[d.f]||[]).includes(w);return `<label class="chip ${on?'on':''}"><input type="checkbox" name="wzw" value="${esc(w)}" ${on?'checked':''}>${esc(w)}</label>`}).join('')}</div>${d.txt?`<div class="wzin"><input id="wzin" type="text" autocomplete="off" autocapitalize="sentences" data-nofocus="1" placeholder="Sonstiges, z. B. Ladekabel" value="${esc(tg[d.txt]||'')}" aria-label="Sonstiges"></div>`:''}${k==='work'?'<div class="addrow wzown"><input id="wzown" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" data-nofocus="1" placeholder="Eigene Arbeit, z. B. Zeiger richten" aria-label="Eigene Arbeit"><button type="button" class="btn" data-wz="own">+ Dazu</button></div>':''}
   <div class="wzbtns"><button type="button" class="btn" data-wz="skip">${esc(skL)}</button><button type="button" class="btn primary" data-wz="next">${S.ws===st.length-1?'Speichern ✓':'Weiter'}</button></div>`;
  if(d.t==='pick')body=`<div class="big ${k==='platz'?'pgrid2':''}">${d.o.map(([val,l,s])=>`<button type="button" class="bigbtn ${String(v)===val?'cur':''}" data-wzv="${esc(val)}"><b>${esc(l)}</b>${s?`<span>${esc(s)}</span>`:''}</button>`).join('')}</div>${k==='stand'&&anz===1?'<button type="button" class="linkbtn" data-wz="more">Noch mehr eintragen (Zubehör, Fotos, Notiz …)</button>':''}`;
- if(d.t==='date')body=`<div class="chips">${(d.past?[[0,'Heute'],[-1,'Gestern'],[-2,'Vorgestern'],[-7,'vor 1 Woche']]:[[1,'Morgen'],[2,'Übermorgen'],[3,'in 3 Tagen'],[8,'in 8 Tagen']]).map(([n,x])=>`<button type="button" class="chip ${d.past&&v===addDays(today(),n)?'on':''}" data-wzv="${addDays(today(),n)}">${x} · ${de(addDays(today(),n)).slice(0,6)}</button>`).join('')}</div><div class="wzin"><input id="wzin" type="date" value="${esc(v)}" aria-label="Datum"></div><div class="wzbtns"><button type="button" class="btn primary" data-wz="next">${S.ws===st.length-1?'Speichern ✓':'Weiter'}</button></div>`;
+ if(d.t==='date')body=`<div class="chips">${(d.past?[[0,'Heute'],[-1,'Gestern'],[-2,'Vorgestern'],[-7,'vor 1 Woche']]:[[1,'1 Arbeitstag'],[2,'2 Arbeitstage'],[3,'3 Arbeitstage'],[8,'8 Arbeitstage']]).map(([n,x])=>`<button type="button" class="chip ${d.past&&v===(n>0?wtAdd(n):addDays(today(),n))?'on':''}" data-wzv="${n>0?wtAdd(n):addDays(today(),n)}">${x} · ${de(n>0?wtAdd(n):addDays(today(),n)).slice(0,6)}</button>`).join('')}</div><div class="wzin"><input id="wzin" type="date" value="${esc(v)}" aria-label="Datum"></div><div class="wzbtns"><button type="button" class="btn primary" data-wz="next">${S.ws===st.length-1?'Speichern ✓':'Weiter'}</button></div>`;
  return `<div class="wzhead"><button type="button" class="btn ghost" data-wz="back">‹ Zurück</button><span class="mute">${it._mode==='kv'?'KV':it._mode==='reg'?'Registrieren':'Reparatur'}${it.tuete&&k!=='tuete'?' · Tüte '+esc(it.tuete):''}${anz>1?' · '+anz+' Uhren':''}</span><button type="button" class="btn ghost" data-act="cancel">Abbrechen</button></div>
  <div class="wzbar"><i style="width:${Math.round((S.ws+1)/st.length*100)}%"></i></div><h1 class="wzq">${esc(uq+d.q)}</h1>${body}`}
 function wzNameInfo(n){n=String(n||'').trim().toLowerCase();if(!n)return '';const l=S.items.filter(x=>String(x.name||'').trim().toLowerCase()===n).sort((a,b)=>(b.angenommen||'').localeCompare(a.angenommen||''));if(!l.length)return '';const x=l[0];return `<p class="rem blau">Schon ${l.length}× da · zuletzt ${de(x.angenommen)}, Tüte ${esc(x.tuete||'—')}${x.marke?' · '+esc(x.marke):''}${realWork(x.work).length?' · '+esc(realWork(x.work).join(', ')):''}</p>`}
@@ -723,7 +741,7 @@ function vQuick(it){const m=it._mode==='kv'?'kv':'rep';
  <div class="fld"><span>Marke</span><div class="chips" id="brands">${topBrands().map(b=>`<button type="button" class="chip ${String(it.marke||'').toLowerCase()===b.toLowerCase()?'on':''}" data-brand="${esc(b)}">${esc(b)}</button>`).join('')}</div><input id="f_marke" type="text" value="${esc(it.marke)}" list="marken" autocomplete="off" autocapitalize="words" placeholder="… oder eintippen" aria-label="Marke"></div>
  ${m==='rep'?`<div class="fld"><span>Was ist zu tun? <small>(kannst du auch beim Fertigmachen antippen)</small></span>${chips('work',workList(it).filter(w=>w!=='Kostenvoranschlag'))}</div>`:''}
  <div class="fld"><span>Abholung</span><div class="chips" data-rad="termin"><label class="chip ${tr?'':'on'}"><input type="radio" name="r_termin" value="anruf" ${tr?'':'checked'}>Laden ruft an</label><label class="chip ${tr?'on':''}"><input type="radio" name="r_termin" value="datum" ${tr?'checked':''}>Datum steht drauf</label></div></div>
- <div id="bisw" ${tr?'':'hidden'}><div class="g2">${f('bis','Abholdatum','date')}<div class="fld"><span>Schnellwahl</span><div class="chips">${[[1,'Morgen'],[2,'Übermorgen'],[3,'in 3 Tagen'],[8,'in 8 Tagen']].map(([n,t])=>`<button type="button" class="chip" data-plus="${n}">${t}</button>`).join('')}</div></div></div></div>
+ <div id="bisw" ${tr?'':'hidden'}><div class="g2">${f('bis','Abholdatum','date')}<div class="fld"><span>Schnellwahl</span><div class="chips">${[[1,'1 Arbeitstag'],[2,'2 Arbeitstage'],[3,'3 Arbeitstage'],[8,'8 Arbeitstage']].map(([n,t])=>`<button type="button" class="chip" data-plus="${n}">${t} · ${de(wtAdd(n)).slice(0,6)}</button>`).join('')}</div></div></div></div>
  <details class="fsec" ${more?'open':''}><summary>Mehr <small>– Preis, Modell, Zubehör, Akku, Fotos, Notiz</small></summary>
  <div class="g2">${m==='rep'?`<label class="fld"><span>Preis, falls schon vereinbart (€)</span><input id="f_preis" inputmode="decimal" value="${esc(it._preis||'')}"></label>`:''}${f('modell','Modell / Referenz')}${f('kaliber','Kaliber')}</div>
  <div class="fld"><span>Mit abgegeben</span>${chips('zub',ZUB)}</div>${f('zubText','Sonstiges abgegeben')}
@@ -735,8 +753,8 @@ function vQuick(it){const m=it._mode==='kv'?'kv':'rep';
 function kvBase(it,extra){const b=it.kvaBetrag,txt=String(it.arbeiten||'').trim();const n={...it,kva:'angenommen',...extra};
  if(pnum(b)&&!pnum(it.kvaBis)&&!kSum(it.kosten))n.kosten=[{t:txt||'laut KV',b}];
  if(/revision|werktausch/i.test(txt)){const ws=['Revision','Werktausch'].filter(w=>new RegExp(w,'i').test(txt));n.work=[...new Set((n.work||[]).concat(ws))];autoGar(n)}return n}
-function askDate(msg){return new Promise(res=>{const m=$('#modal');const o=[[1,'Morgen'],[2,'Übermorgen'],[3,'in 3 Tagen'],[8,'in 8 Tagen']];
- m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="chips">${o.map(([n,x])=>`<button type="button" class="chip" data-d="${addDays(today(),n)}">${x} · ${de(addDays(today(),n)).slice(0,6)}</button>`).join('')}</div><div class="wzin"><input id="adate" type="date" aria-label="Datum"></div><div class="actions"><button class="btn ghost" data-c="__x">Abbrechen</button><button class="btn primary" data-c="ok">Weiter</button></div></div>`;m.hidden=false;
+function askDate(msg){return new Promise(res=>{const m=$('#modal');const o=[[1,'1 Arbeitstag'],[2,'2 Arbeitstage'],[3,'3 Arbeitstage'],[8,'8 Arbeitstage']];
+ m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p>${esc(msg)}</p><div class="chips">${o.map(([n,x])=>`<button type="button" class="chip" data-d="${wtAdd(n)}">${x} · ${de(wtAdd(n)).slice(0,6)}</button>`).join('')}</div><div class="wzin"><input id="adate" type="date" aria-label="Datum"></div><div class="actions"><button class="btn ghost" data-c="__x">Abbrechen</button><button class="btn primary" data-c="ok">Weiter</button></div></div>`;m.hidden=false;
  const done=v=>{m.hidden=true;m.innerHTML='';m.onclick=null;res(v)};
  m.onclick=e=>{const d=e.target.closest('[data-d]');if(d){done(d.dataset.d);return}const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='__x'){done(null);return}const v=$('#adate').value;if(!okDate(v)){toast('Bitte ein Datum wählen');return}done(v)}})}
 function pickKVs(tu,l){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p><b>${esc(tu)}: Welche KVs hat der Kunde bestätigt?</b></p><div class="chips kvpick">${l.map((k,i)=>`<label class="chip"><input type="checkbox" name="kvp" value="${i}">${esc((String(k.t||'').trim()||'KV '+(i+1))+(kvP(k)?' · '+kvP(k):''))}</label>`).join('')}</div><div class="actions"><button class="btn ghost" data-c="__x">Abbrechen</button><button class="btn primary" data-c="ok">Weiter</button></div></div>`;m.hidden=false;
@@ -901,7 +919,8 @@ function regSec(it){const L=regLog(it);if(typOf(it)!=='gross'||(!L.length&&it.st
  const sh=L.slice(-14),W=300,H=84,bw=Math.min(28,(W-10)/Math.max(1,sh.length)-4),mx=Math.max(60,...sh.map((e,i)=>Math.abs((+e.s||0)/Math.max(1,+e.k||1))));
  const bars=sh.map((e,i)=>{const v=Math.round((+e.s||0)/Math.max(1,+e.k||1)),h=Math.max(2,Math.abs(v)/mx*(H/2-6)),x=6+i*(bw+4);return `<rect class="${regCls(v)}" x="${x}" y="${v>0?H/2-h:H/2}" width="${bw}" height="${h}" rx="2"/>`}).join('');
  const done=it.reg&&it.reg.done;
- return `<h2>Regulierprotokoll${done?' <small>✓</small>':''}</h2>${L.length?`<svg class="rgchart" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}"/>${bars}</svg><p class="rglegend"><span class="rgv">● geht vor</span> <span class="rgn">● geht nach</span> <span class="rg0">● genau</span></p>
+ const es=!done&&it.status==='fertig'?regEst(it):null,fr=es?regDown(it):null;
+ return `<h2>Regulierprotokoll${done?' <small>✓</small>':''}</h2>${es?`<p class="rgest ${es.ok?'ok':es.bad?'bad':''}">⏳ ${esc(es.txt)}${fr?'<br>Frühestens runter: <b>'+esc(ZWD[wdOf(fr)]+' '+de(fr))+'</b>':''}</p>`:''}${L.length?`<svg class="rgchart" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}"/>${bars}</svg><p class="rglegend"><span class="rgv">● geht vor</span> <span class="rgn">● geht nach</span> <span class="rg0">● genau</span></p>
  <div class="rglist">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>{const v=regPD(it,i);return `<div class="rgrow"><span>${esc(de(e.d).slice(0,6))}</span><b class="${regCls(v)}">${regFmt(v)}${e.k>1?' /Tag':''}</b><span class="mute">${e.k>1?esc(regFmt(e.s))+' in '+e.k+' T.':''}${e.n?(e.k>1?' · ':'')+esc(e.n):''}</span><button type="button" data-regdel="${esc(it.id)}" data-i="${i}" aria-label="Eintrag löschen">✕</button></div>`}).join('')}</div>`:'<p class="mute">Noch keine Werte. Uhr stellen, morgen ablesen und eintragen.</p>'}
  <div class="actions" style="justify-content:flex-start">${it.status==='fertig'&&!done?`<button type="button" class="btn primary" data-reg="${esc(it.id)}">Gang eintragen</button><button type="button" class="btn" data-regend="${esc(it.id)}">Abschließen ✓</button>`:done?`<span class="mute">Abgeschlossen am ${esc(de(done))}</span>${it.status==='fertig'?`<button type="button" class="btn" data-regend="${esc(it.id)}">Wieder aufnehmen</button>`:''}`:''}</div>`}
 function undoTo(old){return async()=>{await put(old);render()}}
@@ -1144,7 +1163,17 @@ async function zStamp(a){const s=today(),d=Z.t[s]=Z.t[s]||{};d.seg=d.seg||[];con
  if(a==='ein'){if(last&&!last.b)return;d.seg.push({a:n,b:''});msg=d.p?'Pause beendet – weiter geht\'s':'Eingestempelt um '+n;d.p=0}
  else if(a==='pause'){if(!last||last.b)return;last.b=n;d.p=1;msg='Pause seit '+n}
  else if(a==='aus'){if(last&&!last.b)last.b=n;d.p=0;msg='Ausgestempelt um '+n+' · heute '+zHM(zDay(s).ist)+' Std.'}
- await saveZ();if(a==='aus'){const ok=await autoBackup();if(ok)msg+=' · Backup ✓';else if(ok===false)msg+=' · Backup fehlgeschlagen'}render();toast(msg)}
+ const first=a==='ein'&&!last;await saveZ();let bk=null;if(a==='aus'){bk=await autoBackup();if(bk)msg+=' · Backup ✓';else if(bk===false)msg+=' · Backup fehlgeschlagen'}render();toast(msg);
+ if(first)dayCard('morgen');else if(a==='aus')dayCard('abend',bk)}
+function dayCard(k,bk){const t=today(),A=S.items,L=[];const tl=l=>l.map(i=>i.tuete||'—').join(', ');
+ if(k==='morgen'){const due=A.filter(i=>has(i,'todo')),az=A.filter(i=>has(i,'aufzug')),rg=A.filter(i=>has(i,'reg')),km=kAm(t),nd=nDueList(),ld=A.filter(i=>has(i,'laden'));
+  if(due.length)L.push(['⌚','Fällig: '+tl(due)]);if(az.length)L.push(['🔑','Aufziehen: '+az.length+(az.length===1?' Uhr':' Uhren')]);if(rg.length)L.push(['⏱','Gang ablesen: '+tl(rg)]);if(ld.length)L.push(['⬇','Nach unten: '+tl(ld)]);
+  km.forEach(x=>L.push(['📅',kTxt(x)]));if(nd.length)L.push(['📝',nd.length+(nd.length===1?' Notiz-Erinnerung':' Notiz-Erinnerungen')]);if(!L.length)L.push(['✨','Nichts Dringendes – freie Bahn.'])}
+ else{const fe=A.filter(i=>i.erledigt===t&&['fertig','benachrichtigt'].includes(i.status)),dn=A.filter(i=>i.laden===t),z=zDay(t),m=wtAdd(1),md=A.filter(i=>i.bis===m&&i.termin==='datum'&&!['fertig','benachrichtigt'].includes(i.status)),mk=kAm(m);
+  L.push(['⏰','Heute '+zHM(z.ist)+' Std. gearbeitet']);if(fe.length)L.push(['✅','Fertig gemacht: '+tl(fe)]);if(dn.length)L.push(['⬇','Runtergegeben: '+tl(dn)]);
+  if(md.length)L.push(['⌚',(m===addDays(t,1)?'Morgen':ZWD[wdOf(m)])+' fällig: '+tl(md)]);mk.forEach(x=>L.push(['📅',(m===addDays(t,1)?'Morgen: ':ZWD[wdOf(m)]+': ')+kTxt(x)]));if(bk)L.push(['💾','Backup gespeichert']);}
+ const m2=$('#modal');if(!m2||!m2.hidden)return;m2.innerHTML=`<div class="box daycard" role="dialog" aria-modal="true"><p><b>${k==='morgen'?(new Date().getHours()<11?'Guten Morgen! ☀️':'Hallo! 👋'):'Feierabend! 🍺'}</b></p><ul>${L.map(([i,x])=>`<li><span>${i}</span>${esc(x)}</li>`).join('')}</ul><div class="actions"><button class="btn primary" data-c="ok">${k==='morgen'?'Los geht’s':'Schönen Feierabend'}</button></div></div>`;
+ m2.hidden=false;m2.onclick=e=>{if(e.target.closest('[data-c]')||e.target===m2){m2.hidden=true;m2.innerHTML='';m2.onclick=null}}}
 function zRange(art){return new Promise(res=>{const m=$('#modal'),t=today(),T={urlaub:'Urlaub eintragen',uu:'Unbezahlten Urlaub eintragen',krank:'Krankheit eintragen',abbau:'Überstunden abbauen',del:'Zeitraum zurücksetzen'}[art];
  m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p><b>${T}</b></p><div class="g2"><label class="fld"><span>Von</span><input id="zvon" type="date" data-nofocus="1" value="${t}"></label><label class="fld"><span>Bis</span><input id="zbis" type="date" data-nofocus="1" value="${t}"></label></div>
  
@@ -1215,21 +1244,23 @@ async function kEditSave(id,d0){const k=id?Z.kal.find(q=>q.id===id):null;if(id&&
 function kDay(s){return new Promise(res=>{const m=$('#modal'),x=zDay(s),l=kAm(s);
  const info=[x.ft,x.art==='tu'?'TU '+zHM(x.tuh):x.art?ZART[x.art]:'',x.plan?'Soll '+zHM(x.soll)+' Std.':'',x.seg.length?x.seg.map(g=>g.a+'–'+(g.b||'…')).join(', '):'',x.ist?zHM(x.ist)+' Std. gearbeitet':'',x.n].filter(Boolean).join(' · ')||(x.soll?'Arbeitstag, Soll '+zHM(x.soll)+' Std.':'frei');
  m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p><b>${ZWD[wdOf(s)]} ${de(s)}</b></p><p class="mute">${esc(info)}</p>
+ ${kFaellig(s).length?`<p class="mute" style="margin:8px 0 4px">Fällig:</p><div class="klist">${kFaellig(s).map(i=>`<button type="button" class="kitem" data-c="u:${esc(i.id)}"><b>⌚ Tüte ${esc(i.tuete||'—')} · ${esc(i.name||'')}</b><span>${esc([i.marke,(i.work||[]).join(', ')].filter(Boolean).join(' · '))} · ${esc((STATUS.find(x=>x[0]===i.status)||['',i.status])[1])}</span></button>`).join('')}</div>`:''}
  ${l.length?`<div class="klist">${l.map(k=>`<button type="button" class="kitem" data-c="e:${k.id}"><b>📅 ${esc(k.text||'Termin')}</b><span>${esc(kZeit(k)||'ganztägig')}</span></button>`).join('')}</div>`:'<p class="mute">Keine Termine.</p>'}
  <div class="choices"><button class="btn" data-c="neu">＋ Termin</button><button class="btn" data-c="tag">Tag bearbeiten</button></div>
  <div class="actions"><button class="btn primary" data-c="__x">Schließen</button></div></div>`;
  m.hidden=false;const done=v=>{m.hidden=true;m.innerHTML='';m.onclick=null;res(v)};
  m.onclick=e=>{const b=e.target.closest('[data-c]');if(!b){if(e.target===m)done(null);return}done(b.dataset.c==='__x'?null:b.dataset.c)}})}
-async function kDayOpen(s){const r=await kDay(s);if(!r)return;if(r==='neu')return kEditSave(null,s);if(r==='tag')return zEditSave(s);if(r.startsWith('e:'))return kEditSave(r.slice(2))}
+async function kDayOpen(s){const r=await kDay(s);if(!r)return;if(r==='neu')return kEditSave(null,s);if(r==='tag')return zEditSave(s);if(r.startsWith('e:'))return kEditSave(r.slice(2));if(r.startsWith('u:'))return fire({open:r.slice(2)})}
+const kFaellig=d=>S.items.filter(i=>i.bis===d&&i.termin==='datum'&&!['benachrichtigt','fertig'].includes(i.status));
 function kGrid(mo){const t=today(),[y,mm]=mo.split('-').map(Number),first=mo+'-01',n=new Date(y,mm,0).getDate(),off=(wdOf(first)+6)%7;
  const KS={urlaub:'U',halb:'½U',tu:'TU',uu:'UU',krank:'K',abbau:'ÜA'};let c='';
  for(let i=0;i<off;i++)c+='<i></i>';
  for(let i=0;i<n;i++){const s=addDays(first,i),x=zDay(s),ks=kAm(s);
   const cls=['kc',x.art==='krank'?'kr':['urlaub','halb'].includes(x.art)?'ur':x.art==='tu'?'tu':x.art==='uu'?'uu':x.art==='abbau'?'ab':x.ft?'ft':x.ist>0?'arb':'',!x.soll&&!x.ist&&!x.art?'we':'',s===t?'heute':'',ks.length?'hk':''].filter(Boolean).join(' ');
-  const sub=x.art?KS[x.art]||'':x.ft?'F':x.ist>0?zHM(x.ist):'';
-  c+=`<button type="button" class="${cls}" data-kday="${s}" aria-label="${ZWD[wdOf(s)]} ${de(s)}${ks.length?', '+ks.length+' Termin'+(ks.length>1?'e':''):''}"><b>${i+1}</b><small>${esc(sub)}</small>${ks.length?'<u></u>':''}</button>`}
+  const sub=x.art?KS[x.art]||'':x.ft?'F':x.ist>0?zHM(x.ist):'';const fl=kFaellig(s);
+  c+=`<button type="button" class="${cls}" data-kday="${s}" aria-label="${ZWD[wdOf(s)]} ${de(s)}${ks.length?', '+ks.length+' Termin'+(ks.length>1?'e':''):''}"><b>${i+1}</b><small>${esc(sub)}</small>${ks.length?'<u></u>':''}${fl.length?`<em>${fl.length}</em>`:''}</button>`}
  return `<div class="kgrid">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<span>${d}</span>`).join('')}${c}</div>
- <div class="kleg"><span class="arb">Arbeit</span><span class="ur">Urlaub</span><span class="kr">Krank</span><span class="ft">Feiertag</span><span class="tm">Termin</span></div>`}
+ <div class="kleg"><span class="arb">Arbeit</span><span class="ur">Urlaub</span><span class="kr">Krank</span><span class="ft">Feiertag</span><span class="tm">Termin</span><span class="fae">Uhren fällig</span></div>`}
 function kNext(){const t=today(),l=Z.kal.filter(k=>k.d>=t).sort((a,b)=>(a.d+(a.von||'')).localeCompare(b.d+(b.von||''))).slice(0,5);if(!l.length)return '';
  return `<h2 class="kh">Nächste Termine</h2><div class="klist">${l.map(k=>`<button type="button" class="kitem" data-kedit="${k.id}"><b>📅 ${esc(k.text||'Termin')}</b><span>${k.d===t?'Heute':k.d===addDays(t,1)?'Morgen':ZWD[wdOf(k.d)]+' '+de(k.d)}${kZeit(k)?' · '+esc(kZeit(k)):''}</span></button>`).join('')}</div>`}
 function kHeute(){const t=today(),m=addDays(t,1),h=kAm(t),mo=kAm(m);if(!h.length&&!mo.length)return '';
@@ -1280,6 +1311,7 @@ function vTuete(){if(S.tedit&&S.edit&&S.edit.id===S.tid)return vTuEdit(S.edit);c
  <p class="tst"><b>${esc(st)}</b></p>${hin?`<div class="thin">${hin}</div>`:''}
 ${it.status==='angenommen'&&act(it,'cont').includes('data-cont')?`<div class="kvbox"><p><b>Registriert</b> – wie geht es weiter?</p><div class="actions" style="justify-content:flex-start">${act(it,'cont')}</div></div>`:''}
  <dl class="tinfo">${rows.map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+ ${nZuTuete(it.tuete).length?`<h2>Notizen</h2>${nZuTuete(it.tuete).map(n=>`<button type="button" class="tnote" data-nedit="${esc(n.id)}">📝 ${esc(String(n.text||'').replace(/#\S+\s?/g,'').trim()||'(leer)')}</button>`).join('')}<p class="mute" style="font-size:13px">Werden gelöscht, sobald die Uhr fertig ist.</p>`:''}
  ${regSec(it)}
  <div class="tfotos">${(it.fotos||[]).map((p,i)=>`<button type="button" class="tpic" data-tpic="${i}"><img src="${esc(p)}" alt="Foto ${i+1}"></button>`).join('')}<label class="camlink"><input type="file" class="tcamin" accept="image/*" capture="environment">📷 ${(it.fotos||[]).length?'Noch ein Foto':'Foto machen'}</label></div>${(it.fotos||[]).length&&fotoBis(it)?`<p class="mute">Fotos werden am ${de(fotoBis(it))} gelöscht.</p>`:''}
  <label class="fld"><span>Angenommen am</span><input id="tang" type="date" value="${esc(okDate(it.angenommen)?it.angenommen:'')}" max="${today()}"></label>
@@ -1354,7 +1386,7 @@ const nTitle=n=>{const l=String(n.text||'').trim().split('\n');return {t:l[0]||'
 const nRemTxt=n=>okDate(n.rem)?(n.rem===today()?'heute':n.rem===addDays(today(),1)?'morgen':ZWD[wdOf(n.rem)]+' '+de(n.rem).slice(0,6))+(n.remT?' '+n.remT:''):'';
 function nCard(n,heute){const {t,r}=nTitle(n),due=nDue(n),ck=n.chk||n.done;
  return `<div class="ncard ${ck?'':'nock'} ${n.done?'ndone':''} ${due?'ndue':''}">${ck?`<button type="button" class="nck" data-nck="${esc(n.id)}" aria-label="${n.done?'Wieder offen':'Abhaken'}">${n.done?'✓':''}</button>`:''}
- <button type="button" class="nbody" data-nedit="${esc(n.id)}"><b>${esc(t)}</b>${r?`<span class="nrest">${esc(r)}</span>`:''}<span class="nmeta">${n.rem?`<span class="${due?'ndueb':''}">⏰ ${esc(nRemTxt(n))}</span> · `:''}${n.done?'erledigt · ':''}geändert ${de(nDay(n)).slice(0,6)} · weg am ${de(nGone(n)).slice(0,6)}</span></button>
+ <button type="button" class="nbody" data-nedit="${esc(n.id)}"><b>${esc(t)}</b>${r?`<span class="nrest">${esc(r)}</span>`:''}${nTags(n).filter(x=>S.items.some(i=>String(i.tuete)===String(x))).map(x=>{const it=tueteAktiv(x)[0]||S.items.filter(i=>String(i.tuete)===String(x)).slice(-1)[0];return `<span class="nlink" data-open="${esc(it.id)}">⌚ Tüte ${esc(x)}</span>`}).join('')}<span class="nmeta">${n.rem?`<span class="${due?'ndueb':''}">⏰ ${esc(nRemTxt(n))}</span> · `:''}${n.done?'erledigt · ':''}geändert ${de(nDay(n)).slice(0,6)} · weg am ${de(nGone(n)).slice(0,6)}</span></button>
  ${heute?`<div class="nacts"><button type="button" class="btn small primary" data-${ck?'nck':'nok'}="${esc(n.id)}">Erledigt ✓</button><button type="button" class="btn small" data-nsnooze="${esc(n.id)}">Morgen wieder</button><button type="button" class="btn small danger" data-ndel="${esc(n.id)}">Löschen</button></div>`:''}</div>`}
 function vNotizen(){nPrune();const l=NT.slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(nDue(b)?1:0)-(nDue(a)?1:0)||String(b.changed||'').localeCompare(String(a.changed||'')));
  const offen=l.filter(n=>!n.done),erl=l.filter(n=>n.done);
@@ -1387,6 +1419,11 @@ async function nOk(id){const n=NT.find(x=>x.id===id);if(!n)return;const old={...
 async function nSnooze(id){const n=NT.find(x=>x.id===id);if(!n)return;const old={...n};n.rem=addDays(today(),1);n.changed=nNow();await saveNT();render();toast('Erinnerung morgen'+(n.remT?' um '+n.remT:'')+' wieder',async()=>{Object.assign(n,old);await saveNT();render()})}
 async function nDel(id){const n=NT.find(x=>x.id===id);if(!n)return;const old=NT.slice();NT=NT.filter(x=>x.id!==id);await saveNT();render();toast('Notiz gelöscht',async()=>{NT=old;await saveNT();render()})}
 let nSig='';
+const nTags=n=>[...new Set((String(n.text||'').match(/#([0-9A-Za-zÄÖÜäöü\-]{1,12})/g)||[]).map(x=>x.slice(1)))];
+const tueteAktiv=nr=>S.items.filter(i=>String(i.tuete)===String(nr)&&!['fertig','benachrichtigt'].includes(i.status));
+const nZuTuete=nr=>NT.filter(n=>!n.done&&nTags(n).some(x=>String(x)===String(nr)));
+async function nTueteFertig(nr){if(!nr||tueteAktiv(nr).length)return;const l=nZuTuete(nr);if(!l.length)return;const old=NT.slice();NT=NT.filter(n=>!l.includes(n));await saveNT();
+ setTimeout(()=>{toast(l.length===1?'Notiz zu Tüte '+nr+' erledigt':l.length+' Notizen zu Tüte '+nr+' erledigt',async()=>{NT=old;await saveNT();render()});render()},2600)}
 
 const PDFW={R:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584,350,556,350,222,556,333,1000,556,556,333,1000,667,333,1000,350,611,350,350,222,222,333,333,350,556,1000,333,1000,500,333,944,350,500,667,278,333,556,556,556,556,260,556,333,737,370,556,584,333,737,333,400,584,333,333,333,556,537,278,333,333,365,556,834,834,834,611,667,667,667,667,667,667,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,500,556,556,556,556,278,278,278,278,556,556,556,556,556,556,556,584,611,556,556,556,556,500,556,500],B:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584,350,556,350,278,556,500,1000,556,556,333,1000,667,333,1000,350,611,350,350,278,278,500,500,350,556,1000,333,1000,556,333,944,350,500,667,278,333,556,556,556,556,280,556,333,737,370,556,584,333,737,333,400,584,333,333,333,611,556,278,333,333,365,556,834,834,834,611,722,722,722,722,722,722,1000,722,667,667,667,667,278,278,278,278,722,722,778,778,778,778,778,584,778,722,722,722,722,667,667,611,556,556,556,556,556,556,889,556,556,556,556,556,278,278,278,278,611,611,611,611,611,611,611,584,611,611,611,611,611,556,611,556]};
 
@@ -1554,7 +1591,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  if(t.closest('[data-ztu]')){const d=today(),z=zDay(d),r=zRest(z);if(r<=0)return;const old=JSON.parse(JSON.stringify(Z.t[d]||{}));Z.t[d]={...(Z.t[d]||{}),art:'tu',tuh:r};await saveZ();render();toast('Rest des Tages ('+zHM(r)+' Std.) als Urlaub eingetragen',async()=>{Z.t[d]=old;await saveZ();render()});return}
  const zg=t.closest('[data-zsig]');if(zg){const v=zg.dataset.zsig;if(v==='off')Z.sigOff=1;else if(v==='on')Z.sigOff=0;else if(v==='std'){Z.sig='';Z.sigOff=0}await saveZ();const y=window.scrollY;render();const d=[...document.querySelectorAll('.zset')];d.forEach(x=>{if(!x.classList.contains('stzl'))x.open=true});window.scrollTo(0,y);return}
  if(t.closest('[data-nnew]')){await nOpen();return}
- const ne=t.closest('[data-nedit]');if(ne){await nOpen(ne.dataset.nedit);return}
+ const ne=t.closest('[data-nedit]');if(ne&&!t.closest('.nlink')){await nOpen(ne.dataset.nedit);return}
  const nc=t.closest('[data-nck]');if(nc){await nToggle(nc.dataset.nck);return}
  const nk=t.closest('[data-nok]');if(nk){await nOk(nk.dataset.nok);return}
  const nd=t.closest('[data-ndel]');if(nd){await nDel(nd.dataset.ndel);return}
@@ -1576,7 +1613,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  const md=t.closest('[data-mode]');if(md){startMode(md.dataset.mode);return}
  const nm=t.closest('[data-name]');if(nm){const i=$('#f_name');if(i){i.value=nm.dataset.name;const hh=$('#hist');if(hh)hh.innerHTML=hist(i.value,S.edit.id)}$('#namesugg').innerHTML='';return}
  const pr=t.closest('[data-preset]');if(pr){const p=PRESETS[+pr.dataset.preset],e=collect();e.art=p.art||e.art;e.work=p.work.slice();e.garantie=p.work.some(w=>GARWORK.includes(w))?'24':'';if(p.kv&&!e.kva)e.kva='erstellen';e._akku=!!p.akku;e._preset=+pr.dataset.preset;S.edit=e;render();const n=$('#f_name');if(n&&!n.value)n.focus();return}
- const pl=t.closest('[data-plus]');if(pl){const b=$('#f_bis');if(b)b.value=addDays(today(),+pl.dataset.plus);return}
+ const pl=t.closest('[data-plus]');if(pl){const b=$('#f_bis');if(b)b.value=wtAdd(+pl.dataset.plus);return}
  const ob=t.closest('[data-bestell]');if(ob){const it=S.items.find(x=>x.id===ob.dataset.bestell);if(it)await orderPart(it);return}
  const td=t.closest('[data-teilda]');if(td){const it=S.items.find(x=>x.id===td.dataset.teilda);if(it)await partHere(it);return}
  const kf=t.closest('[data-kvfertig],[data-kvja],[data-kvnein]');if(kf){const id=kf.dataset.kvfertig||kf.dataset.kvja||kf.dataset.kvnein,it=S.items.find(x=>x.id===id);if(!it)return;let n,msg;
@@ -1592,6 +1629,7 @@ document.addEventListener('click',async e=>{const t=e.target;
   await put({...it,status:'benachrichtigt',laden:today(),erledigt:it.erledigt||today(),geaendert:new Date().toISOString()});S.edit=null;if(S.view==='form')go(['form','rekl','start','wiz','reklwahl'].includes(S.back)?'heute':S.back);else render();
   celebrate('Ab nach unten!','Tüte '+(it.tuete||'')+' · Uhr '+(it.gnr||''),'#c9a6ff');toast('Uhr '+(it.gnr||'')+' aus Tüte '+(it.tuete||'')+' ist unten, '+rest+' bleiben oben',undoTo(it))}return}
  const dn0=t.closest('[data-done]');if(dn0){const it=S.items.find(x=>x.id===dn0.dataset.done);if(it){const g=(it.gruppe?grp(it):[it]).filter(x=>x.status!=='benachrichtigt'),zb=zubAll(it.gruppe?grp(it):[it]);
+  {const rg=g.filter(regOn);if(rg.length&&!await ask('Tüte '+(it.tuete||'—')+': Regulieren ist noch nicht abgeschlossen. Trotzdem runtergeben?','Trotzdem runter','Abbrechen'))return}
   if(zb.length&&!await ask('Tüte '+(it.tuete||'—')+': Ist alles mit dabei? '+zb.join(', '),'Ja, alles dabei','Noch nicht'))return;
   const olds=g.map(x=>({...x}));for(const x of g)await put({...x,status:'benachrichtigt',laden:today(),erledigt:x.erledigt||today(),geaendert:new Date().toISOString()});
   render();celebrate('Ab nach unten!','Tüte '+(it.tuete||'')+(g.length>1?' · '+g.length+' Uhren':''),'#c9a6ff');toast('Tüte '+(it.tuete||'')+': unten'+(g.length>1?' ('+g.length+' Uhren)':''),async()=>{for(const o of olds)await put(o);render()})}return}
