@@ -1109,7 +1109,7 @@ function reopen(it){if(!it)return;if(offen(it)){toast('Diese Uhr ist noch in Arb
  S.edit=n;S.photos=(n.fotos||[]).slice();S.back='heute';go('form');const i=$('#f_tuete');if(i)i.focus()}
 async function cleanFotos(){const t=today();let n=0;for(const it of S.items.slice()){const fb=fotoBis(it);if(it.status==='benachrichtigt'&&(it.fotos||[]).length&&fb&&diff(t,fb)>=0){n+=it.fotos.length;await put({...it,fotos:[]})}}if(n)toast(n+(n>1?' alte Fotos':' altes Foto')+' automatisch gelöscht')}
 
-const Z0={soll:{1:8,2:8,3:8,4:8,5:8,6:0,0:0},urlaub:30,rest:{},start:'',saldo0:0,lohn:0,nb:0,nn:0,firma:'Bernd Fischer Uhren & Schmuck',name:'',sig:'',sigOff:0,exp:{},kal:[],t:{}};
+const Z0={soll:{1:8,2:8,3:8,4:8,5:8,6:0,0:0},urlaub:30,rest:{},start:'',saldo0:0,lohn:0,nb:0,nn:0,firma:'Bernd Fischer Uhren & Schmuck',name:'',sig:'',sigOff:0,exp:{},kal:[],land:'TH',t:{}};
 let Z=JSON.parse(JSON.stringify(Z0));
 async function saveZ(){if(db)try{await tx('meta','readwrite',s=>s.put(Z,'zeit'))}catch(e){}}
 const zMin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(t||''));return m?(+m[1])*60+(+m[2]):null};
@@ -1122,12 +1122,22 @@ const wdOf=s=>parse(s).getDay();
 const ZART={'':'Arbeit',urlaub:'Urlaub',tu:'Teilweise Urlaub',uu:'Unbezahlter Urlaub',krank:'Krank',abbau:'Überstundenabbau',halb:'½ Urlaub'};
 const ZSTD=s=>Math.round((+Z.soll[wdOf(s)]||0)*60);
 const ftCache={};
-function feiertage(y){if(ftCache[y])return ftCache[y];
+const LAENDER=[['BW','Baden-Württemberg'],['BY','Bayern'],['BE','Berlin'],['BB','Brandenburg'],['HB','Bremen'],['HH','Hamburg'],['HE','Hessen'],['MV','Mecklenburg-Vorpommern'],['NI','Niedersachsen'],['NW','Nordrhein-Westfalen'],['RP','Rheinland-Pfalz'],['SL','Saarland'],['SN','Sachsen'],['ST','Sachsen-Anhalt'],['SH','Schleswig-Holstein'],['TH','Thüringen']];
+function feiertage(y){const L=(typeof Z!=='undefined'&&Z.land)||'TH',ck=L+y;if(ftCache[ck])return ftCache[ck];const has=(...l)=>l.includes(L);
  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
  const os=y+'-'+String(mo).padStart(2,'0')+'-'+String(da).padStart(2,'0'),r={};
  r[y+'-01-01']='Neujahr';r[addDays(os,-2)]='Karfreitag';r[addDays(os,1)]='Ostermontag';r[y+'-05-01']='Tag der Arbeit';r[addDays(os,39)]='Christi Himmelfahrt';r[addDays(os,50)]='Pfingstmontag';
- if(y>=2019)r[y+'-09-20']='Weltkindertag';r[y+'-10-03']='Tag der Deutschen Einheit';r[y+'-10-31']='Reformationstag';r[y+'-12-25']='1. Weihnachtstag';r[y+'-12-26']='2. Weihnachtstag';
- return ftCache[y]=r}
+ r[y+'-10-03']='Tag der Deutschen Einheit';r[y+'-12-25']='1. Weihnachtstag';r[y+'-12-26']='2. Weihnachtstag';
+ if(has('BW','BY','ST'))r[y+'-01-06']='Heilige Drei Könige';
+ if(has('BE')&&y>=2019||has('MV')&&y>=2023)r[y+'-03-08']='Internationaler Frauentag';
+ if(has('BB')){r[os]='Ostersonntag';r[addDays(os,49)]='Pfingstsonntag'}
+ if(has('BW','BY','HE','NW','RP','SL'))r[addDays(os,60)]='Fronleichnam';
+ if(has('BY','SL'))r[y+'-08-15']='Mariä Himmelfahrt';
+ if(has('TH')&&y>=2019)r[y+'-09-20']='Weltkindertag';
+ if(has('BB','MV','SN','ST','TH')||(has('HB','HH','NI','SH')&&y>=2018))r[y+'-10-31']='Reformationstag';
+ if(has('BW','BY','NW','RP','SL'))r[y+'-11-01']='Allerheiligen';
+ if(has('SN')){let d=y+'-11-22';while(wdOf(d)!==3)d=addDays(d,-1);r[d]='Buß- und Bettag'}
+ return ftCache[ck]=r}
 function zFt(s){const d=Z.t[s]||{};if(d.ft==='nein')return '';if(d.ft==='ja')return d.ftn||'Feiertag';return feiertage(+s.slice(0,4))[s]||''}
 const zHasPlan=d=>d&&d.sh!=null&&d.sh!==''&&!isNaN(+d.sh);
 function zDay(s){const d=Z.t[s]||{},seg=d.seg||[],ft=zFt(s),plan=zHasPlan(d),soll=plan?Math.round(+d.sh*60):ft?0:Math.round((+Z.soll[wdOf(s)]||0)*60),isT=s===today(),now=zMin(zNow());
@@ -1360,6 +1370,7 @@ function vZeit(){if(!okDate(Z.start)){Z.start=today();saveZ()}
  <div class="g2">${WDL.map(([d,n])=>`<label class="fld"><span>${n} (Std.)</span><input type="text" inputmode="text" autocomplete="off" placeholder="z. B. 8 oder 7:30" id="zs${d}" value="${esc(String(+Z.soll[d]||0).replace('.',','))}" data-nofocus="1"></label>`).join('')}</div>
  <div class="g2"><label class="fld"><span>Urlaubstage pro Jahr</span><input type="number" inputmode="decimal" step="0.5" min="0" id="zsu" value="${esc(String(+Z.urlaub||0))}"></label><label class="fld"><span>Resturlaub aus ${+y-1} (für ${y})</span><input type="number" inputmode="decimal" step="0.5" id="zsr" value="${esc(String(+Z.rest[y]||0))}"></label>
  <label class="fld"><span>Zeiterfassung ab</span><input type="date" id="zsst" value="${esc(Z.start)}"></label><label class="fld"><span>Überstunden davor (z. B. 12:30 oder 12,5; Minusstunden mit -)</span><input type="text" inputmode="text" autocomplete="off" id="zss0" value="${esc((+Z.saldo0||0)?zHM(+Z.saldo0).replace('−','-'):'0')}"></label></div>
+ <label class="fld"><span>Bundesland (für die Feiertage)</span><select id="zland">${LAENDER.map(([k,n])=>`<option value="${k}" ${(Z.land||'TH')===k?'selected':''}>${n}</option>`).join('')}</select></label>
  <div class="fld"><span>Zeitformat</span><div class="chips">${[['hm','5:20 Std. (Stunden:Minuten)'],['dez','5,33 Std. (Dezimal)']].map(([k,l])=>`<button type="button" class="chip ${(Z.fmt||'hm')===k?'on':''}" data-zfmt="${k}">${l}</button>`).join('')}</div></div>
  <h3 style="margin:14px 0 4px">Stundenzettel</h3><div class="g2"><label class="fld"><span>Firma</span><input type="text" id="zsfi" value="${esc(Z.firma||'')}"></label><label class="fld"><span>Name</span><input type="text" id="zsna" value="${esc(Z.name||'')}"></label></div>
  <div class="fld"><span>Unterschrift Arbeitnehmer</span><div class="sigprev">${!Z.sig?'<span class="mute">noch keine Unterschrift gespeichert</span>':Z.sigOff?'<span class="mute">ohne Unterschrift</span>':`<img src="${esc(Z.sig)}" alt="Unterschrift">`}</div><div class="chips">${Z.sig?`<button type="button" class="chip ${Z.sigOff?'':'on'}" data-zsig="on">Mit Unterschrift</button><button type="button" class="chip ${Z.sigOff?'on':''}" data-zsig="off">Ohne</button>`:''}<label class="chip"><input type="file" accept="image/*" id="zsigin" hidden>${Z.sig?'Andere wählen …':'Unterschrift wählen …'}</label>${Z.sig?'<button type="button" class="chip" data-zsig="std">Entfernen</button>':''}</div></div>
@@ -1703,6 +1714,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   Z.sig=c2.toDataURL('image/png');Z.sigOff=0;await saveZ();const y=window.scrollY;render();[...document.querySelectorAll('.zset')].forEach(x=>{if(!x.classList.contains('stzl'))x.open=true});window.scrollTo(0,y);toast('Unterschrift übernommen'+(rot?' (gedreht)':''));return}
  if(t.classList.contains('wzcamin')&&t.files.length&&S.view==='wiz'){wzStore();const it=S.edit,tg=wzT(it,wzSteps(it)[S.ws]);tg.fotos=tg.fotos||[];let n=0;for(const f of t.files){const p=await shrink(f);if(p){tg.fotos.push(p);n++}}render();if(n)toast(tg.fotos.length+(tg.fotos.length===1?' Foto':' Fotos')+' bei dieser Uhr');return}
  if(t.classList.contains('tcamin')&&t.files.length){const it=S.items.find(x=>x.id===S.tid);if(!it)return;const fot=(it.fotos||[]).slice();for(const f of t.files){const p=await shrink(f);if(p)fot.push(p)}await put({...it,fotos:fot,geaendert:new Date().toISOString()});render();toast(fot.length+(fot.length===1?' Foto':' Fotos')+' gespeichert');return}
+ if(t.id==='zland'){const old=Z.land||'TH';Z.land=t.value;for(const k in ftCache)delete ftCache[k];await saveZ();const y=window.scrollY;render();const d=$('.zset:not(.stzl)');if(d)d.open=true;window.scrollTo(0,y);toast('Feiertage jetzt für '+(LAENDER.find(x=>x[0]===Z.land)||['',''])[1],async()=>{Z.land=old;for(const k in ftCache)delete ftCache[k];await saveZ();render()});return}
  if(t.id==='impin'&&t.files[0]){importText(await t.files[0].text())}
 });
 document.addEventListener('keydown',e=>{if(e.target.id==='wzin'&&e.key==='Enter'){e.preventDefault();wzStore();wzNext();return}if(e.target.id==='workadd'&&e.key==='Enter'){e.preventDefault();addWork()}if(e.target.id==='probadd'&&e.key==='Enter'){e.preventDefault();addProb()}if(e.target.id==='ortneu'&&e.key==='Enter'){e.preventDefault();ortAdd()}if(e.target.id==='wzown'&&e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-wz=own]');if(b)b.click()}});
