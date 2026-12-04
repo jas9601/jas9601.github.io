@@ -139,7 +139,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=20;
+const APP_V=21;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1225,8 +1225,8 @@ function recSheet(kind){
 function peopleSheet(){
   sheet(`<h2>👨‍👩‍👧 Familie</h2><p class="hint" style="margin:0 0 8px">Füg Familienmitglieder hinzu, dann kannst du für sie eigene To-dos, Termine, Impfungen und mehr anlegen. Das Geburtsdatum hilft bei passenden Impf- und Vorsorge-Vorschlägen.</p>
   <div class="card" id="pL"></div><form class="add" id="pAdd"><input id="pN" placeholder="Name, z. B. Mama"><button class="btn p">+</button></form>`,(b,close)=>{
-    const draw=()=>{b.querySelector('#pL').innerHTML=D.people.map(p=>`<div class="row" style="flex-wrap:wrap"><input value="${esc(p.name)}" data-pn="${p.id}" style="flex:1 1 8em" aria-label="Name"><input type="date" value="${esc(p.birth||'')}" data-pb="${p.id}" style="flex:1 1 9em" aria-label="Geburtsdatum">${p.id==='me'?'':`<button type="button" class="x" data-pd="${p.id}" aria-label="Entfernen">×</button>`}</div>`).join('')};draw();
-    b.querySelector('#pL').addEventListener('change',e=>{const n=e.target.dataset.pn,bd=e.target.dataset.pb;if(n){const p=D.people.find(x=>x.id===n);p.name=e.target.value.trim()||p.name}if(bd)D.people.find(x=>x.id===bd).birth=e.target.value;save()});
+    const draw=()=>{b.querySelector('#pL').innerHTML=D.people.map(p=>{const a=ageOf(p.id);return `<div class="row" style="flex-wrap:wrap;align-items:flex-end"><div style="flex:1 1 8em"><small class="hint">Name</small><input value="${esc(p.name)}" data-pn="${p.id}" aria-label="Name"></div><div style="flex:1 1 9em"><small class="hint">Geburtsdatum${a!=null?' · '+a+' Jahre':''}</small><input type="date" value="${esc(p.birth||'')}" data-pb="${p.id}" aria-label="Geburtsdatum"></div>${p.id==='me'?'':`<button type="button" class="x" data-pd="${p.id}" aria-label="Entfernen">×</button>`}</div>`}).join('')};draw();
+    b.querySelector('#pL').addEventListener('change',e=>{const n=e.target.dataset.pn,bd=e.target.dataset.pb;if(n){const p=D.people.find(x=>x.id===n);p.name=e.target.value.trim()||p.name}if(bd){D.people.find(x=>x.id===bd).birth=e.target.value;save();draw();toast('Gespeichert. Jetzt passen die Impf- und Vorsorge-Vorschläge zum Alter.');return}save()});
     b.querySelector('#pL').addEventListener('click',e=>{const d=e.target.dataset.pd;if(!d)return;if(e.target.dataset.sure){D.people=D.people.filter(p=>p.id!==d);for(const c of Object.values(COLL))D[c]=D[c].filter(x=>x.person!==d);if(apers===d)apers='Alle';save();draw()}else{e.target.dataset.sure=1;e.target.textContent='?';toast('Nochmal tippen zum Entfernen. Seine Einträge werden mit gelöscht.')}});
     b.querySelector('#pAdd').onsubmit=e=>{e.preventDefault();const n=b.querySelector('#pN').value.trim();if(!n)return;D.people.push({id:uid(),name:n,birth:''});b.querySelector('#pN').value='';save();draw()};
   },()=>commit());
