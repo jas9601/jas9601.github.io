@@ -135,7 +135,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=11;
+const APP_V=12;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -145,7 +145,7 @@ const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 let meta=LS.get('vk-meta',null);
 if(!meta){const id=uid();meta={cur:id,hh:[{id,name:'Mein Haushalt'}],helper:''};LS.set('vk-meta',meta)}
 const saveMeta=()=>LS.set('vk-meta',meta);
-const blankSet=()=>({rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0});
+const blankSet=()=>({rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0,portionen:2,form:8});
 const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},waste:[],saved:[],cooked:[],set:blankSet()});
 let D,tab=LS.get('vk-tab','home'),q='',zl='Alle',rq='',rtag='Alle';
 function load(){
@@ -310,6 +310,10 @@ function ingStatus(g){
   return{s:it.stand==='leer'||!(it.anz>0)?'fehlt':it.stand,it};
 }
 const ICON={da:'✅',wenig:'🟡',fehlt:'❌'};
+const AUFLAUF=/auflauf|al forno|lasagne|gratin|überbacken|moussaka|cannelloni|ofennudel|parmigiana|shepherd|enchilada|ofen-?pasta/i;
+const isAuflauf=r=>AUFLAUF.test(r.name||'')||(r.tags||[]).some(t=>/auflauf/i.test(t));
+const BACKEN=/(?<!pfann)kuchen|torte|muffin|brot\b|brötchen|plätzchen|kekse|cookies|stollen|hefezopf|tarte|brownie|cheesecake|strudel|cupcake|lebkuchen|baiser/i;
+const targetP=r=>BACKEN.test(r.name||'')?+r.portionen:isAuflauf(r)?D.set.form:D.set.portionen;
 const allTags=()=>[...new Set(['Lieblinge','Schnell','Meal-Prep','Gäste',...D.recipes.flatMap(r=>r.tags||[])])].filter(t=>t==='Lieblinge'||t==='Schnell'||t==='Meal-Prep'||t==='Gäste'?D.recipes.some(r=>(r.tags||[]).includes(t)):true);
 const DIETL={alles:'Alles',pesce:'Pescetarisch',veggie:'Vegetarisch',vegan:'Vegan'};
 const MEAT=/fleisch|hack|hähnchen|hühn|huhn|pute|rind|schwein|kalb|speck|schinken|salami|wurst|würstchen|pancetta|guanciale|bacon|lamm|ente|chorizo|gelatine|leberkäse/;
@@ -439,7 +443,7 @@ function vRezepte(){
   h+=`<div class="card"><h2>Wochenplan</h2><p class="sub">Rezepte auf Tage legen, dann alles Fehlende auf einmal auf den Zettel.</p>`;
   for(let i=0;i<7;i++){const d=addD(today(),i),lab=i===0?'Heute':i===1?'Morgen':pd(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
     h+=`<div class="plan"><b>${lab}</b><select data-plan="${d}" aria-label="Rezept für ${lab}"><option value="">—</option>${D.recipes.map(r=>`<option value="${r.id}" ${D.plan[d]===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select></div>`}
-  return h+`<button class="btn w" data-act="plan2list" style="margin-top:8px">Fehlendes für die Woche auf den Zettel</button></div>`;
+  return h+`<div class="bar" style="margin-top:8px"><button class="btn ai" data-act="aiwoche">✨ Woche planen</button><button class="btn" data-act="plan2list">Fehlendes auf den Zettel</button></div></div>`;
 }
 function render(){
   renderNav();
@@ -537,9 +541,14 @@ function importRecipe(pre){
   <button type="button" class="btn p w" id="rClip" style="margin-bottom:4px">Link aus Zwischenablage einfügen</button>
   <label for="rL">Per Link</label><form class="add" id="rLF"><input id="rL" type="url" inputmode="url" placeholder="https://www.chefkoch.de/rezepte/…" value="${esc(urlIn(pre||'')||'')}"><button class="btn p">Laden</button></form>
   ${meta.helper?'':'<p class="hint">Für Links braucht die App den Link-Helfer. Die Adresse trägst du in den Einstellungen ein.</p>'}
+  <label for="rF" class="btn ai w" style="display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:16px;margin-top:14px">📷 Foto vom Kochbuch oder Zettel</label><input id="rF" type="file" accept="image/*" capture="environment" hidden>
   <label for="rT">Oder Text einfügen</label><textarea id="rT" placeholder="Titel&#10;Zutaten&#10;500 g Hackfleisch&#10;1 Zwiebel&#10;…&#10;Zubereitung&#10;…">${esc(urlIn(pre||'')?'':pre||'')}</textarea>
   <p class="hint"><b>Screenshot oder Foto:</b> Bild in Google Lens öffnen → „Text“ → „Alles auswählen“ → „Kopieren“ und hier einfügen.</p>
   <button class="btn p w" id="rGo" style="margin-top:12px">Zutaten erkennen</button>`,(b,close)=>{
+    b.querySelector('#rF').onchange=async e=>{const f=e.target.files[0];if(!f)return;close();const busy=aiBusy('Rezept wird gelesen');
+      try{const img=await shrink(f);const R=((await askRaw({modus:'foto',bild:img,profil:profil()})).rezepte||[]).filter(x=>x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length);busy();
+        if(!R.length)throw new Error('Auf dem Foto habe ich kein Rezept erkannt. Probier es heller und gerader.');const r=fromAI(R[0]);r.quelle='Foto';editRecipe(r,true)}
+      catch(x){busy();toast(x.message)}};
     const rL=b.querySelector('#rL');
     const go=u=>{close();fromLink(u)};
     rL.addEventListener('input',()=>{const u=urlIn(rL.value);if(u&&meta.helper)go(u)});
@@ -577,14 +586,15 @@ function editRecipe(r,isNew){
   });
 }
 function showRecipe(r){
-  let p=+r.portionen||0;
+  let p=+r.portionen?targetP(r):0;
   sheet(`<div id="rv"></div>`,(b,close)=>{
     const box=b.querySelector('#rv');
     const draw=()=>{
       const f=p&&r.portionen?p/r.portionen:1,st=r.ing.map(g=>({g,...ingStatus(g)})),miss=st.filter(x=>x.s==='fehlt');
       const resc=st.filter(x=>x.it&&urgent(x.it)).map(x=>x.it.name);
       box.innerHTML=`<h2>${esc(r.name)}</h2>
-      ${r.portionen?`<div class="prt"><span class="sub" style="margin:0">Portionen</span><div class="qty"><button data-p="-1" aria-label="weniger Portionen">−</button><b>${p}</b><button data-p="1" aria-label="mehr Portionen">+</button></div></div>`:''}
+      ${r.portionen?`<div class="prt"><span class="sub" style="margin:0">${isAuflauf(r)&&p===D.set.form?'Portionen (deine Auflaufform)':'Portionen'}</span><div class="qty"><button data-p="-1" aria-label="weniger Portionen">−</button><b>${p}</b><button data-p="1" aria-label="mehr Portionen">+</button></div></div>`:''}
+      ${r.portionen&&p!==+r.portionen?`<p class="hint" style="margin:0 0 6px">Original für ${r.portionen}, umgerechnet auf ${p}.</p>`:''}
       <p class="sub">${miss.length?`Dir fehlen ${miss.length} von ${st.length} Zutaten.`:'Alles da. Ab an den Herd!'}${resc.length?` Rettet: ${esc(resc.join(', '))}.`:''}</p>
       ${(()=>{const fl=flags(r);return fl.diet.length||fl.nope.length?`<p class="note" style="background:var(--rs)">⚠️ ${fl.diet.length?`Passt nicht zu ${esc(DIETL[D.set.diet].toLowerCase())}: ${esc(fl.diet.join(', '))}. `:''}${fl.nope.length?`Enthält ${esc(fl.nope.join(', '))}.`:''}</p>`:''})()}
       ${r.tipp?`<p class="note">💡 ${esc(r.tipp)}</p>`:''}
@@ -751,7 +761,7 @@ function angebot(it){
 }
 
 /* KI-Rezepte über den Link-Helfer */
-function profil(focus){return{ernaehrung:D.set.diet,nichtMoegen:D.set.nope,allergien:D.set.allerg,ausgewogen:!!D.set.balance,fokus:focus||[]}}
+function profil(focus){return{portionen:D.set.portionen,form:D.set.form,ernaehrung:D.set.diet,nichtMoegen:D.set.nope,allergien:D.set.allerg,ausgewogen:!!D.set.balance,fokus:focus||[]}}
 const missingGroups=()=>{const b=D.set.balance&&balance();return b?b.filter(x=>!x[1]).map(x=>x[0]):[]};
 async function askAI(body){return((await askRaw(body)).rezepte||[]).filter(x=>x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length)}
 async function askRaw(body){
@@ -768,12 +778,15 @@ function aiBusy(title){return sheet(`<h2>${esc(title)}</h2><div class="card empt
 function aiWish(){
   sheet(`<h2>✨ Rezept wünschen</h2>
   <label for="wT">Was möchtest du kochen?</label><input id="wT" placeholder="z. B. Rigatoni al forno" maxlength="200">
-  <label>Portionen</label>${seg('wp',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[6,'6']],2)}
+  <label>Portionen</label>${seg('wp',[...new Set([1,2,3,4,6,D.set.form])].sort((a,b)=>a-b).map(x=>[x,x===D.set.form?x+' (Form)':String(x)]),D.set.portionen)}
+  <p class="hint" id="wHint"></p>
   <p class="hint">Berücksichtigt: ${esc(DIETL[D.set.diet])}${D.set.nope.length?' · mag ich nicht: '+esc(D.set.nope.join(', ')):''}${D.set.allerg.length?' · Allergien: '+esc(D.set.allerg.join(', ')):''}. Ändern unter ⚙️.</p>
   <button class="btn p w" id="wGo" style="margin-top:14px">Rezept erstellen</button>`,(b,close)=>{
-    segBind(b);const inp=b.querySelector('#wT');setTimeout(()=>inp.focus(),100);
+    segBind(b);const inp=b.querySelector('#wT');setTimeout(()=>inp.focus(),100);let touched=false;
+    b.querySelector('[data-seg=wp]').addEventListener('click',()=>{touched=true});
+    inp.addEventListener('input',()=>{if(touched)return;const au=AUFLAUF.test(inp.value);b.querySelectorAll('[data-seg=wp] button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.v===(au?D.set.form:D.set.portionen)));b.querySelector('#wHint').textContent=au?'Auflauf erkannt: gerechnet für deine große Auflaufform.':''});
     const go=async()=>{const w=inp.value.trim();if(!w){inp.focus();return}const p=+segVal(b,'wp')||2;close();
-      const busy=aiBusy(w);try{const R=await askAI({modus:'wunsch',wunsch:w,portionen:p,profil:profil(missingGroups())});busy();
+      const busy=aiBusy(w);try{const R=await askAI({modus:'wunsch',wunsch:w,portionen:p,auflaufform:AUFLAUF.test(w)&&p===D.set.form,profil:profil(missingGroups())});busy();
         if(!R.length)throw new Error('Die KI hat kein brauchbares Rezept geliefert. Formulier es nochmal anders.');editRecipe(fromAI(R[0]),true)}
       catch(e){busy();toast(e.message)}};
     b.querySelector('#wGo').onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
@@ -784,7 +797,7 @@ async function aiVorrat(dringendOnly){
   const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(it=>it.name);
   if(!da.length){toast('Leg erst ein paar Lebensmittel in den Vorrat.');return}
   const busy=aiBusy(dringendOnly?'Reste-Ideen':'Aus dem Vorrat');
-  try{const R=await askAI({modus:'vorrat',vorrat:da.slice(0,80),dringend:dr.slice(0,20),anzahl:3,portionen:2,profil:profil(missingGroups())});busy();
+  try{const R=await askAI({modus:'vorrat',vorrat:da.slice(0,80),dringend:dr.slice(0,20),anzahl:3,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
     if(!R.length)throw new Error('Die KI hatte gerade keine Idee. Versuch es nochmal.');
     const L=R.map(fromAI);
     sheet(`<h2>✨ Vorschläge</h2>${L.map((r,i)=>{const k=rank(r);return `<div class="card"><h2>${esc(r.name)}</h2><p class="sub">${k.pct} % da${k.miss?' · '+k.miss+' fehlen':''}${k.rescue.length?' · rettet '+esc(k.rescue.map(x=>x.name).join(', ')):''}</p>${r.tipp?`<p class="hint">💡 ${esc(r.tipp)}</p>`:''}${flagTags(k.fl)}<button class="btn sm p" data-take="${i}" style="margin-top:8px">Ansehen & speichern</button></div>`}).join('')}
@@ -842,6 +855,40 @@ function review(L,title){
   });
 }
 
+/* Wochenplan von der KI */
+function aiWoche(){
+  sheet(`<h2>✨ Woche planen</h2><p class="hint" style="margin:0 0 6px">Die KI plant Abendessen für die freien Tage. Sie nutzt deinen Vorrat, verbraucht Reste früh, mischt deine gespeicherten Rezepte mit neuen Ideen und achtet auf Abwechslung.</p>
+  <label>Wie viele Tage?</label>${seg('wt',[[3,'3'],[5,'5'],[7,'7']],5)}
+  <label>Ab wann?</label>${seg('wa',[[0,'Heute'],[1,'Morgen']],1)}
+  <p class="hint">${D.set.portionen} Portionen pro Tag, Aufläufe für deine Auflaufform (${D.set.form}). Bereits geplante Tage bleiben, wie sie sind.</p>
+  <button class="btn p w" id="wkGo" style="margin-top:14px">Plan erstellen</button>`,(b,close)=>{
+    segBind(b);
+    b.querySelector('#wkGo').onclick=async()=>{
+      const n=+segVal(b,'wt')||5,a=+segVal(b,'wa');close();
+      const days=[];for(let i=a;i<a+n;i++){const d=addD(today(),i);if(!D.plan[d])days.push(d)}
+      if(!days.length){toast('Die Tage sind schon alle verplant.');return}
+      const busy=aiBusy('Woche wird geplant');
+      try{
+        const da=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)).map(it=>it.name);
+        const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(it=>it.name);
+        const known=D.recipes.filter(r=>{const f=flags(r);return !f.diet.length&&!f.nope.length}).map(r=>r.name).slice(0,60);
+        const j=await askRaw({modus:'woche',tage:days.length,vorrat:da.slice(0,80),dringend:dr.slice(0,20),bekannt:known,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
+        const fresh2={};
+        const T=(j.tage||[]).slice(0,days.length).map((x,i)=>{if(x&&x.bekannt){const k=norm(String(x.bekannt));if(fresh2[k])return{d:days[i],r:fresh2[k],neu:true,rest:true};const r=D.recipes.find(r=>norm(r.name)===k);if(r)return{d:days[i],r,neu:false}}
+          if(x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length){const r=fromAI(x);r.tags=['KI'];if(!r.portionen)r.portionen=isAuflauf(r)?D.set.form:D.set.portionen;fresh2[norm(r.name)]=r;return{d:days[i],r,neu:true}}return null}).filter(Boolean);
+        if(!T.length)throw new Error('Die KI hat gerade keinen Plan geliefert. Versuch es nochmal.');
+        const lab=d=>pd(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
+        sheet(`<h2>Dein Plan</h2><p class="hint" style="margin:0 0 8px">Häkchen weg = Tag bleibt frei. Neue Rezepte werden gespeichert.</p><div class="card">${T.map((t,i)=>{const k=rank(t.r);return `<label class="row lrow"><input type="checkbox" class="chk" data-i="${i}" checked><span class="t"><b>${esc(lab(t.d))}: ${esc(t.r.name)}</b><small>${t.rest?'Reste vom Auflauf 🍲':t.neu?'neu ✨':'aus deinen Rezepten'} · ${k.pct} % da${k.rescue.length?' · rettet '+esc(k.rescue.map(x=>x.name).join(', ')):''}</small>${t.r.tipp?`<small>💡 ${esc(t.r.tipp)}</small>`:''}${flagTags(k.fl)}</span></label>`}).join('')}</div>
+        <button class="btn p w" id="pOk">Übernehmen</button><button class="btn w" id="pMore" style="margin-top:8px">Neuer Vorschlag</button>`,(b2,close2)=>{
+          b2.querySelector('#pOk').onclick=()=>{let n2=0;b2.querySelectorAll('[data-i]:checked').forEach(c=>{const t=T[+c.dataset.i];if(t.neu&&!D.recipes.some(x=>x.id===t.r.id))D.recipes.unshift(t.r);D.plan[t.d]=t.r.id;n2++});
+            close2();commit();toast(`${n2} Tage geplant.`,'Fehlendes auf den Zettel',planToList)};
+          b2.querySelector('#pMore').onclick=()=>{close2();aiWoche()};
+        });
+      }catch(x){busy();toast(x.message)}
+    };
+  });
+}
+
 /* Wegwerf-Bilanz */
 function bilanz(){
   const w=D.waste.filter(x=>ago(x.d)<=90),s=D.saved.filter(x=>ago(x.d)<=90),cnt={};
@@ -883,6 +930,9 @@ function settings(){
   sheet(`<h2>Einstellungen</h2>
   <label>Wie oft gehst du einkaufen?</label>${seg('rh',[[3,'2× pro Woche'],[7,'1× pro Woche'],[14,'alle 2 Wochen']],D.set.rhythm)}
   <label>Sollbestand vergessen, wenn nicht gebraucht seit</label>${seg('fg',[[4,'4 Wo.'],[6,'6 Wo.'],[8,'8 Wo.'],[12,'12 Wo.']],D.set.forget)}
+  <label>Standard-Portionen</label>${seg('po',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],D.set.portionen)}
+  <label>Deine Auflaufform reicht für</label>${seg('fo',[[4,'4'],[6,'6'],[8,'8'],[10,'10'],[12,'12']],D.set.form)}
+  <p class="hint">Rezepte werden automatisch auf deine Portionen umgerechnet, Aufläufe auf deine Auflaufform.</p>
   <label>Ernährung</label>${seg('di',[['alles','Alles'],['pesce','Pescetarisch'],['veggie','Vegetarisch'],['vegan','Vegan']],D.set.diet)}
   <label for="sNo">Mag ich nicht (mit Komma getrennt)</label><input id="sNo" placeholder="z. B. Pilze, Koriander" value="${esc(D.set.nope.join(', '))}">
   <label for="sAl">Allergien / Unverträglichkeiten</label><input id="sAl" placeholder="z. B. Nüsse, Laktose" value="${esc(D.set.allerg.join(', '))}">
@@ -914,6 +964,7 @@ function settings(){
     b.querySelector('#sDemo').onclick=()=>{close();demo()};
     sure(b.querySelector('#sWipe'),()=>{D=blank();close();commit()});
     b.querySelector('#sOk').onclick=()=>{
+      D.set.portionen=+segVal(b,'po')||2;D.set.form=+segVal(b,'fo')||8;
       D.set.diet=segVal(b,'di')||'alles';D.set.balance=segVal(b,'ba')!=='0';D.set.reste=+(segVal(b,'rt')??0);
       const lst=id=>b.querySelector(id).value.split(',').map(x=>x.trim()).filter(Boolean);D.set.nope=lst('#sNo');D.set.allerg=lst('#sAl');
       D.set.rhythm=+segVal(b,'rh')||7;D.set.forget=+segVal(b,'fg')||6;D.set.weg=weg;
@@ -1023,6 +1074,7 @@ document.addEventListener('click',e=>{
     case 'backup':backupFile();break;
     case 'aiwish':aiWish();break;
     case 'bon':bon();break;
+    case 'aiwoche':aiWoche();break;
     case 'rtag':rtag=a.dataset.t;render();break;
     case 'aivorrat':aiVorrat(false);break;
     case 'aireste':aiVorrat(true);break;

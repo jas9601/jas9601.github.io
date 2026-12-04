@@ -121,6 +121,8 @@ async function kiRezept(request, env, antwort) {
   if (body.length > 6_000_000) return antwort({ error: 'Das Foto ist zu groß.' }, 413);
   try { b = JSON.parse(body); } catch { return antwort({ error: 'Ungültige Anfrage' }, 400); }
   if (b.modus === 'bon' || b.modus === 'text') return kiAktionen(b, env, antwort);
+  if (b.modus === 'foto') return kiFoto(b, env, antwort);
+  if (b.modus === 'woche') return kiWoche(b, env, antwort);
   const p = b.profil || {};
   const port = Math.min(12, Math.max(1, parseInt(b.portionen) || 2));
   const anzahl = b.modus === 'vorrat' ? Math.min(3, Math.max(1, parseInt(b.anzahl) || 3)) : 1;
@@ -134,7 +136,7 @@ async function kiRezept(request, env, antwort) {
   } else {
     z.push(`Erstelle 1 Rezept für: ${kurz(b.wunsch, 200)}`);
   }
-  z.push(`Portionen: ${port}.`);
+  z.push(b.auflaufform ? `Portionen: ${port} – das ist eine große Auflaufform, plane die Mengen für eine große, gut gefüllte Form.` : `Portionen: ${port}.`);
   z.push(`Ernährungsweise, strikt einhalten: ${ERN[p.ernaehrung] || ERN.alles}. Widerspricht der Wunsch der Ernährungsweise, mach eine passende Variante und erwähne das im Tipp.`);
   if (nein.length) z.push(`Diese Zutaten mag die Person nicht, niemals verwenden: ${nein.join(', ')}.`);
   if (allerg.length) z.push(`Allergien/Unverträglichkeiten, strikt vermeiden, auch in Spuren und Fertigprodukten: ${allerg.join(', ')}.`);
@@ -212,4 +214,63 @@ async function kiAktionen(b, env, antwort) {
     .map(a => ({ name: kurz(a && a.name, 40), aktion: String(a && a.aktion || '').toLowerCase().replace('ö', 'oe'), menge: Math.min(50, Math.max(1, parseInt(a && a.menge) || 1)) }))
     .filter(a => a.name && AKTIONEN.includes(a.aktion));
   return antwort({ aktionen });
+}
+
+// ---------- Kochbuch-Foto → Rezept ----------
+async function kiFoto(b, env, antwort) {
+  const bild = String(b.bild || '');
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(bild)) return antwort({ error: 'Kein Foto erhalten.' }, 400);
+  const system = 'Du liest Rezepte von Fotos (Kochbuchseite, Zeitschrift, handgeschriebener Zettel) für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: ' +
+    '{"rezepte":[{"name":"...","portionen":4,"zutaten":["200 g Mehl"],"schritte":["..."],"tipp":""}]}. ' +
+    'Übernimm Titel, Portionen, Zutaten und Schritte so genau wie auf dem Foto, übersetze fremdsprachige Rezepte ins Deutsche, rechne Cups/Ounces in Gramm/Milliliter um. ' +
+    'Erfinde nichts dazu; wenn eine Menge fehlt, lass sie weg. Jede Zutat als eigener Eintrag "Menge Einheit Zutat". Steht kein Rezept auf dem Foto, gib {"rezepte":[]} zurück.';
+  const { text, fehler } = await frage(env, BILD_MODELLE, [{ role: 'system', content: system }, { role: 'user', content: [
+    { type: 'text', text: 'Lies das Rezept von diesem Foto.' }, { type: 'image_url', image_url: { url: bild } },
+  ] }], 1800, 0.1);
+  if (!text) return antwort({ error: 'Die KI konnte das Foto gerade nicht lesen. ' + kurz(fehler, 120) }, 502);
+  const j = json(text) || {};
+  const rezepte = (Array.isArray(j.rezepte) ? j.rezepte : j.name ? [j] : []).slice(0, 1).map(sauberRezept).filter(r => r.name && r.zutaten.length);
+  return antwort({ rezepte });
+}
+function sauberRezept(r) {
+  return { name: kurz(r && r.name, 120), portionen: parseInt(r && r.portionen) || '', zutaten: liste(r && r.zutaten, 40, 160), schritte: liste(r && r.schritte, 30, 600), tipp: kurz(r && r.tipp, 300) };
+}
+
+// ---------- Wochenplan ----------
+async function kiWoche(b, env, antwort) {
+  const p = b.profil || {};
+  const tage = Math.min(7, Math.max(1, parseInt(b.tage) || 5));
+  const port = Math.min(12, Math.max(1, parseInt(b.portionen) || 2));
+  const form = Math.min(16, Math.max(2, parseInt(p.form) || 8));
+  const bekannt = liste(b.bekannt, 60, 120), dr = liste(b.dringend, 20, 40);
+  const nein = liste(p.nichtMoegen, 20, 40), allerg = liste(p.allergien, 20, 40), fokus = liste(p.fokus, 8, 30);
+  const z = [
+    `Plane ${tage} Abendessen für ${tage} aufeinanderfolgende Tage, je ${port} Portionen.`,
+    `Vorrat: ${liste(b.vorrat, 80, 40).join(', ') || 'unbekannt'}. Nutze möglichst viel davon, damit wenig eingekauft werden muss.`,
+    dr.length ? `Diese Zutaten müssen bald weg, plane sie in den ersten Tagen ein: ${dr.join(', ')}.` : '',
+    bekannt.length ? `Gespeicherte Lieblingsrezepte, die du einplanen darfst (etwa die Hälfte der Tage, wenn passend): ${bekannt.join(' | ')}. Für ein gespeichertes Rezept nur {"bekannt":"exakter Name"} zurückgeben.` : '',
+    'Abwechslung: nicht zweimal hintereinander dasselbe Hauptprodukt (z. B. Nudeln), Gemüse jeden Tag. Unter der Woche eher schnelle Gerichte.',
+    `Aufläufe immer für eine große Auflaufform mit ${form} Portionen planen; die Reste reichen für weitere Tage, plane danach entsprechend einen Tag mit {"rest":true} ein.`,
+    `Ernährungsweise, strikt einhalten: ${ERN[p.ernaehrung] || ERN.alles}.`,
+    nein.length ? `Niemals verwenden: ${nein.join(', ')}.` : '',
+    allerg.length ? `Allergien/Unverträglichkeiten, strikt vermeiden: ${allerg.join(', ')}.` : '',
+    p.ausgewogen && fokus.length ? `Zuletzt kam zu kurz: ${fokus.join(', ')}. Baue das über die Woche ein.` : '',
+  ].filter(Boolean);
+  const system = 'Du bist ein Koch und planst Wochen für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: ' +
+    '{"tage":[{"bekannt":"Name"},{"name":"...","portionen":2,"zutaten":["200 g Nudeln"],"schritte":["..."],"tipp":"..."}]}. ' +
+    'Genau ein Eintrag pro Tag in der richtigen Reihenfolge. Neue Rezepte vollständig auf Deutsch, jede Zutat "Menge Einheit Zutat", Schritte kurz mit Garzeiten.';
+  const { text, fehler } = await frage(env, MODELLE, [{ role: 'system', content: system }, { role: 'user', content: z.join('\n') }], 4500, 0.7);
+  if (!text) return antwort({ error: 'Die KI ist gerade nicht erreichbar. ' + kurz(fehler, 120) }, 502);
+  const j = json(text) || {};
+  let rest = null;
+  const out = (Array.isArray(j.tage) ? j.tage : []).slice(0, tage).map(t => {
+    if (!t) return null;
+    if (t.bekannt) return { bekannt: kurz(t.bekannt, 120) };
+    if (t.rest) return rest ? { bekannt: rest } : null;
+    const r = sauberRezept(t); if (!r.name || !r.zutaten.length) return null;
+    if (/auflauf|al forno|lasagne|gratin|überbacken/i.test(r.name)) rest = r.name;
+    return r;
+  });
+  if (!out.some(Boolean)) return antwort({ error: 'Die KI hat keinen brauchbaren Plan geliefert. Versuch es nochmal.' }, 502);
+  return antwort({ tage: out.map(x => x || { name: '', zutaten: [] }) });
 }
