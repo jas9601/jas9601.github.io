@@ -170,7 +170,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=37;
+const APP_V=38;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1086,11 +1086,12 @@ function kiAnfrage(b){
     const nutzen=ls(b.nutzen,15,60);
     if(b.modus==='vorrat'&&b.frei){z.push(`Schlage ${n} unterschiedliche, abwechslungsreiche Rezeptideen vor. Der Vorrat spielt keine Rolle, alle Zutaten werden eingekauft.${nutzen.length?' Diese Zutaten sollen vorkommen: '+nutzen.join(', ')+'.':''} Bevorzuge Zutaten, die gerade Saison haben (aktueller Monat: ${['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][new Date().getMonth()]}).`)}
     else if(b.modus==='vorrat'&&nutzen.length){z.push(`Die Person hat folgendes übrig bzw. es muss weg: ${nutzen.join(', ')}. Schlage ${n} unterschiedliche, kulinarisch stimmige Gerichte vor, in denen diese Zutaten eine sinnvolle Hauptrolle spielen. Nicht jede Zutat muss in jedes Gericht, aber jede soll in mindestens einem Vorschlag vorkommen. Passen Zutaten nicht zusammen (z. B. eine süße und eine herzhafte), verteile sie auf verschiedene Gerichte statt sie zu mischen.`);
-      z.push(`Weitere Zutaten aus dem Vorrat, die du nutzen darfst: ${ls(b.vorrat,80,40).join(', ')||'unbekannt'}. Ein paar Zutaten dürfen fehlen, Salz, Pfeffer, Öl und Wasser gelten als vorhanden.`)}
-    else if(b.modus==='vorrat'){z.push(`Schlage ${n} unterschiedliche Rezepte vor, die möglichst viel aus diesem Vorrat verwenden: ${ls(b.vorrat,80,40).join(', ')}.`);
-      const dr=ls(b.dringend,20,40);if(dr.length)z.push(`Diese Zutaten müssen bald weg und sollen bevorzugt verwendet werden, aber nur in Gerichten, zu denen sie passen: ${dr.join(', ')}.`);
+      z.push(`Weitere Zutaten aus dem Vorrat, die du nutzen darfst: ${ls(b.vorrat,80,70).join(', ')||'unbekannt'}. Ein paar Zutaten dürfen fehlen, Salz, Pfeffer, Öl und Wasser gelten als vorhanden.`)}
+    else if(b.modus==='vorrat'){z.push(`Schlage ${n} unterschiedliche Rezepte vor, die möglichst viel aus diesem Vorrat verwenden: ${ls(b.vorrat,80,70).join(', ')}.`);
+      const dr=ls(b.dringend,20,70);if(dr.length)z.push(`Diese Zutaten müssen bald weg und sollen bevorzugt verwendet werden, aber nur in Gerichten, zu denen sie passen: ${dr.join(', ')}.`);
+      const alt=ls(b.alt,8,70);if(alt.length)z.push(`Diese Sachen liegen schon länger ungenutzt im Vorrat. Baue mindestens eine davon in einen Vorschlag ein, wenn es kulinarisch passt: ${alt.join(', ')}.`);
       z.push('Ein paar Zutaten dürfen fehlen, aber möglichst wenige. Salz, Pfeffer, Öl und Wasser gelten als vorhanden.')}
-    else{if(ls(b.vorrat,60,40).length)z.push(`Nutze, wo es passt, Zutaten aus diesem Vorrat: ${ls(b.vorrat,60,40).join(', ')}.`);z.push(`Erstelle 1 Rezept für: ${kz(b.wunsch,200)}. Nennt der Wunsch nur eine Zutat (z. B. "etwas mit Vanillesoße"), wähle ein bekanntes, passendes Gericht, in dem diese Zutat typisch ist.`)}
+    else{if(ls(b.vorrat,60,70).length)z.push(`Nutze, wo es passt, Zutaten aus diesem Vorrat: ${ls(b.vorrat,60,70).join(', ')}.`);z.push(`Erstelle 1 Rezept für: ${kz(b.wunsch,200)}. Nennt der Wunsch nur eine Zutat (z. B. "etwas mit Vanillesoße"), wähle ein bekanntes, passendes Gericht, in dem diese Zutat typisch ist.`)}
     if(ARTEN[b.art])z.push(ARTEN[b.art]);
     z.push(b.auflaufform?`Portionen: ${port} – das ist eine große Auflaufform, plane die Mengen für eine große, gut gefüllte Form.`:`Portionen: ${port}.`);
     z.push(...profilZeilen(p,b.modus==='vorrat'&&!nutzen.length&&!['suess','fruehstueck'].includes(b.art)));
@@ -1099,7 +1100,8 @@ function kiAnfrage(b){
   }
   if(b.modus==='woche'){
     const tage=Math.min(7,Math.max(1,parseInt(b.tage)||5)),port=Math.min(12,Math.max(1,parseInt(b.portionen)||2)),form=Math.min(16,Math.max(2,parseInt(p.form)||8)),bk=ls(b.bekannt,60,120),dr=ls(b.dringend,20,40);
-    const z=[`Plane ${tage} Abendessen für ${tage} aufeinanderfolgende Tage, je ${port} Portionen.`,b.frei?`Der Vorrat spielt keine Rolle, alles wird für die Woche eingekauft. Plane so, dass sich Zutaten zwischen den Tagen überschneiden (z. B. eine Packung Sahne für zwei Gerichte), damit wenig übrig bleibt. Gerne saisonal (aktueller Monat: ${['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][new Date().getMonth()]}).`:`Vorrat: ${ls(b.vorrat,80,40).join(', ')||'unbekannt'}. Nutze möglichst viel davon, damit wenig eingekauft werden muss.`,
+    const z=[`Plane ${tage} Abendessen für ${tage} aufeinanderfolgende Tage, je ${port} Portionen.`,b.frei?`Der Vorrat spielt keine Rolle, alles wird für die Woche eingekauft. Plane so, dass sich Zutaten zwischen den Tagen überschneiden (z. B. eine Packung Sahne für zwei Gerichte), damit wenig übrig bleibt. Gerne saisonal (aktueller Monat: ${['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][new Date().getMonth()]}).`:`Vorrat: ${ls(b.vorrat,80,70).join(', ')||'unbekannt'}. Nutze möglichst viel davon, damit wenig eingekauft werden muss.`,
+      ls(b.alt,8,70).length&&!b.frei?`Diese Sachen liegen schon länger ungenutzt im Vorrat, plane 1–2 davon ein, wo es passt: ${ls(b.alt,8,70).join(', ')}.`:'',
       dr.length&&!b.frei?`Diese Zutaten müssen bald weg, plane sie in den ersten Tagen ein: ${dr.join(', ')}.`:'',
       bk.length?`Gespeicherte Lieblingsrezepte, die du einplanen darfst (etwa die Hälfte der Tage, wenn passend): ${bk.join(' | ')}. Für ein gespeichertes Rezept nur {"bekannt":"exakter Name"} zurückgeben.`:'',
       'Abwechslung: nicht zweimal hintereinander dasselbe Hauptprodukt (z. B. Nudeln), jeden Tag Gemüse. Unter der Woche eher schnelle Gerichte.',
@@ -1163,12 +1165,16 @@ function aiWish(){
     b.querySelector('#wGo').onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
   });
 }
+/* Namen für die KI lesbar machen und Ladenhüter finden */
+const kiName=it=>{const i=(it.ist||[])[0];return i&&!canon(it.name).includes(canon(i))?`${it.name} (${i})`:it.name};
+const zuletztAktiv=it=>Math.max(it.neu||0,it.zuletzt||0,it.gekauft?Date.parse(it.gekauft+'T12:00'):0,...(it.uses||[]).map(d=>Date.parse(d+'T12:00')||0));
+const ladenhueter=()=>D.items.filter(it=>it.stand!=='leer'&&it.anz>0&&lmItem(it)&&!fresh(it)&&Date.now()-zuletztAktiv(it)>42*864e5).sort((a,c)=>zuletztAktiv(a)-zuletztAktiv(c)).map(kiName).slice(0,8);
 async function aiVorrat(dringendOnly,opt={}){
-  const da=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)).map(it=>it.name);
-  const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(it=>it.name);
+  const da=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)).map(kiName);
+  const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(kiName);
   if(!opt.frei&&!da.length&&!(opt.nutzen||[]).length){toast('Leg erst ein paar Lebensmittel in den Vorrat oder sag mir, was du übrig hast.');return}
   const busy=aiBusy(opt.frei?'Freie Rezeptideen':(opt.nutzen||[]).length?'Ideen mit '+opt.nutzen.slice(0,3).join(', '):dringendOnly?'Reste-Ideen':'Aus dem Vorrat');
-  try{const R=await askAI({modus:'vorrat',frei:!!opt.frei,vorrat:opt.frei?[]:da.filter(x=>!(opt.nutzen||[]).includes(x)).slice(0,80),dringend:dr.slice(0,20),nutzen:opt.nutzen||(dringendOnly?dr:[]),art:opt.art||'egal',anzahl:3,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
+  try{const R=await askAI({modus:'vorrat',frei:!!opt.frei,vorrat:opt.frei?[]:da.filter(x=>!(opt.nutzen||[]).includes(x)).slice(0,80),dringend:dr.slice(0,20),alt:opt.frei?[]:ladenhueter(),nutzen:opt.nutzen||(dringendOnly?dr:[]),art:opt.art||'egal',anzahl:3,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
     if(!R.length)throw new Error('Die KI hatte gerade keine Idee. Versuch es nochmal.');
     const L=R.map(fromAI);
     sheet(`<h2>✨ Vorschläge</h2>${L.map((r,i)=>{const k=rank(r);return `<div class="card"><h2>${esc(r.name)}</h2><p class="sub">${k.pct} % da${k.miss?' · '+k.miss+' fehlen':''}${k.rescue.length?' · rettet '+esc(k.rescue.map(x=>x.name).join(', ')):''}</p>${r.tipp?`<p class="hint">💡 ${esc(r.tipp)}</p>`:''}${flagTags(k.fl)}<button class="btn sm p" data-take="${i}" style="margin-top:8px">Ansehen & speichern</button></div>`}).join('')}
@@ -1265,11 +1271,11 @@ function aiWoche(){
       if(!days.length){toast('Die Tage sind schon alle verplant.');return}
       const busy=aiBusy('Woche wird geplant');
       try{
-        const da=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)).map(it=>it.name);
-        const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(it=>it.name);
+        const da=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)).map(kiName);
+        const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(kiName);
         const known=D.recipes.filter(r=>{const f=flags(r);return !f.diet.length&&!f.nope.length}).map(r=>r.name).slice(0,60);
         aiMsg('Schritt 1: Die KI überlegt sich die Gerichte …');
-        const j=await askRaw({modus:'woche',frei,tage:days.length,vorrat:frei?[]:da.slice(0,80),dringend:frei?[]:dr.slice(0,20),bekannt:known,portionen:D.set.portionen,profil:profil(missingGroups())});
+        const j=await askRaw({modus:'woche',frei,tage:days.length,vorrat:frei?[]:da.slice(0,80),dringend:frei?[]:dr.slice(0,20),alt:frei?[]:ladenhueter(),bekannt:known,portionen:D.set.portionen,profil:profil(missingGroups())});
         const plan=(j.tage||[]).slice(0,days.length),neu=[...new Set(plan.filter(x=>x&&x.name).map(x=>x.name))],got={};let fertig=0;
         if(!plan.some(x=>x&&(x.name||x.bekannt)))throw new Error('Die KI hat gerade keinen Plan geliefert. Versuch es nochmal.');
         const msg=()=>aiMsg(`Schritt 2: Die Rezepte werden geschrieben … ${fertig} von ${neu.length} fertig. (${neu.join(', ')})`);msg();
