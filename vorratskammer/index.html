@@ -140,7 +140,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=26;
+const APP_V=27;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -913,7 +913,7 @@ function kiAnfrage(b){
     else if(b.modus==='vorrat'){z.push(`Schlage ${n} unterschiedliche Rezepte vor, die möglichst viel aus diesem Vorrat verwenden: ${ls(b.vorrat,80,40).join(', ')}.`);
       const dr=ls(b.dringend,20,40);if(dr.length)z.push(`Diese Zutaten müssen bald weg und sollen bevorzugt verwendet werden, aber nur in Gerichten, zu denen sie passen: ${dr.join(', ')}.`);
       z.push('Ein paar Zutaten dürfen fehlen, aber möglichst wenige. Salz, Pfeffer, Öl und Wasser gelten als vorhanden.')}
-    else z.push(`Erstelle 1 Rezept für: ${kz(b.wunsch,200)}. Nennt der Wunsch nur eine Zutat (z. B. "etwas mit Vanillesoße"), wähle ein bekanntes, passendes Gericht, in dem diese Zutat typisch ist.`);
+    else{if(ls(b.vorrat,60,40).length)z.push(`Nutze, wo es passt, Zutaten aus diesem Vorrat: ${ls(b.vorrat,60,40).join(', ')}.`);z.push(`Erstelle 1 Rezept für: ${kz(b.wunsch,200)}. Nennt der Wunsch nur eine Zutat (z. B. "etwas mit Vanillesoße"), wähle ein bekanntes, passendes Gericht, in dem diese Zutat typisch ist.`)}
     if(ARTEN[b.art])z.push(ARTEN[b.art]);
     z.push(b.auflaufform?`Portionen: ${port} – das ist eine große Auflaufform, plane die Mengen für eine große, gut gefüllte Form.`:`Portionen: ${port}.`);
     z.push(...profilZeilen(p,b.modus==='vorrat'&&!nutzen.length&&!['suess','fruehstueck'].includes(b.art)));
@@ -927,8 +927,8 @@ function kiAnfrage(b){
       bk.length?`Gespeicherte Lieblingsrezepte, die du einplanen darfst (etwa die Hälfte der Tage, wenn passend): ${bk.join(' | ')}. Für ein gespeichertes Rezept nur {"bekannt":"exakter Name"} zurückgeben.`:'',
       'Abwechslung: nicht zweimal hintereinander dasselbe Hauptprodukt (z. B. Nudeln), jeden Tag Gemüse. Unter der Woche eher schnelle Gerichte.',
       `Aufläufe immer für eine große Auflaufform mit ${form} Portionen planen; die Reste reichen für einen weiteren Tag, plane danach einen Tag mit {"rest":true} ein.`,...profilZeilen(p,true)].filter(Boolean);
-    return{modelle:KI_TEXT,max:5500,temp:.7,messages:[{role:'system',content:`Du bist ein Koch und planst Wochen für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"tage":[{"bekannt":"Name"},{"rest":true},{"name":"...","portionen":2,"zutaten":["200 g Nudeln"],"schritte":["..."],"tipp":"..."}]}. Genau ein Eintrag pro Tag in der richtigen Reihenfolge. Neue Rezepte vollständig. Regeln: ${KOCHREGELN} ${REZREGELN}`},{role:'user',content:z.join('\n')}],
-      lies:j=>{let rest=null;return{tage:(Array.isArray(j.tage)?j.tage:[]).slice(0,tage).map(t=>{if(!t)return{};if(t.bekannt)return{bekannt:kz(t.bekannt,120)};if(t.rest)return rest?{bekannt:rest}:{};const r=sRez(t);if(!r.name||!r.zutaten.length)return{};if(AUFLAUF.test(r.name))rest=r.name;return r})}}};
+    return{modelle:KI_TEXT,max:900,temp:.8,messages:[{role:'system',content:`Du bist ein Koch und planst Wochen für eine deutsche Vorrats-App. ${KOCHREGELN} Antworte ausschließlich mit JSON ohne Erklärtext, nur mit Gerichtsnamen, ohne Rezepte: {"tage":[{"bekannt":"Name eines gespeicherten Rezepts"},{"name":"Kürbissuppe mit Ingwer und Brot"},{"rest":true}]}. Genau ein Eintrag pro Tag in der richtigen Reihenfolge. Namen kurz und konkret, auf Deutsch.`},{role:'user',content:z.join('\n')}],
+      lies:j=>{let rest=null;return{tage:(Array.isArray(j.tage)?j.tage:[]).slice(0,tage).map(t=>{if(!t)return{};if(t.bekannt)return{bekannt:kz(t.bekannt,120)};if(t.rest)return rest?{bekannt:rest,rest:true}:{};const nm=kz(t.name,120);if(!nm)return{};if(AUFLAUF.test(nm))rest=nm;return{name:nm}})}}};
   }
   if(b.modus==='foto')return{modelle:KI_BILD,max:2500,temp:.1,messages:[{role:'system',content:`Du liest Rezepte von Fotos (Kochbuchseite, Zeitschrift, handgeschriebener Zettel) für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: ${REZFORMAT}. Übernimm Titel, Portionen, Zutaten und Schritte so genau wie auf dem Foto, übersetze fremdsprachige Rezepte ins Deutsche, rechne Cups/Ounces in Gramm/Milliliter um. Erfinde nichts dazu; fehlt eine Menge, lass sie weg. Jede Zutat als eigener Eintrag "Menge Einheit Zutat". Steht kein Rezept auf dem Foto, gib {"rezepte":[]} zurück.`},{role:'user',content:bild('Lies das Rezept von diesem Foto.')}],
     lies:j=>({rezepte:(Array.isArray(j.rezepte)?j.rezepte:j.name?[j]:[]).slice(0,1).map(sRez).filter(r=>r.name&&r.zutaten.length)})};
@@ -965,7 +965,8 @@ function kiDetails(){sheet(`<h2>KI-Antwort (für Claude)</h2><p class="hint" sty
 const kiToast=e=>e instanceof KiErr?toast(e.message,'Details',kiDetails):toast(e.message);
 async function helperPing(){if(!meta.helper)return null;try{const r=await fetch(meta.helper.replace(/\/+$/,'')+'/ping');const j=await r.json();return j&&j.ok?j:{version:1}}catch(e){return{offline:true}}}
 const fromAI=x=>({id:uid(),name:String(x.name).slice(0,120),portionen:+x.portionen||'',ing:x.zutaten.map(z=>splitIng(String(z))).filter(g=>g.name),steps:(x.schritte||[]).map(String).join('\n'),tipp:x.tipp?String(x.tipp).slice(0,300):'',quelle:'KI-Rezept'});
-function aiBusy(title){return sheet(`<h2>${esc(title)}</h2><div class="card empty" id="aiW"><p style="font-size:34px;margin:0">🧑‍🍳</p><p>Die KI kocht gerade … das dauert meist 10–30 Sekunden.</p></div>`)}
+function aiBusy(title){return sheet(`<h2>${esc(title)}</h2><div class="card empty" id="aiW"><p style="font-size:34px;margin:0">🧑‍🍳</p><p class="aiMsg">Die KI kocht gerade … das dauert meist 10–30 Sekunden.</p></div>`)}
+const aiMsg=t=>{const x=document.querySelectorAll('.aiMsg');if(x.length)x[x.length-1].textContent=t};
 function aiWish(){
   sheet(`<h2>✨ Rezept wünschen</h2>
   <label for="wT">Was möchtest du kochen?</label><input id="wT" placeholder="z. B. Rigatoni al forno" maxlength="200">
@@ -1085,13 +1086,18 @@ function aiWoche(){
         const da=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)).map(it=>it.name);
         const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(it=>it.name);
         const known=D.recipes.filter(r=>{const f=flags(r);return !f.diet.length&&!f.nope.length}).map(r=>r.name).slice(0,60);
-        const j=await askRaw({modus:'woche',frei,tage:days.length,vorrat:frei?[]:da.slice(0,80),dringend:frei?[]:dr.slice(0,20),bekannt:known,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
-        const fresh2={};
-        const T=(j.tage||[]).slice(0,days.length).map((x,i)=>{if(x&&x.bekannt){const k=norm(String(x.bekannt));if(fresh2[k])return{d:days[i],r:fresh2[k],neu:true,rest:true};const r=D.recipes.find(r=>norm(r.name)===k);if(r)return{d:days[i],r,neu:false}}
-          if(x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length){const r=fromAI(x);r.tags=['KI'];if(!r.portionen)r.portionen=isAuflauf(r)?D.set.form:D.set.portionen;fresh2[norm(r.name)]=r;return{d:days[i],r,neu:true}}return null}).filter(Boolean);
-        if(!T.length)throw new Error('Die KI hat gerade keinen Plan geliefert. Versuch es nochmal.');
+        aiMsg('Schritt 1: Die KI überlegt sich die Gerichte …');
+        const j=await askRaw({modus:'woche',frei,tage:days.length,vorrat:frei?[]:da.slice(0,80),dringend:frei?[]:dr.slice(0,20),bekannt:known,portionen:D.set.portionen,profil:profil(missingGroups())});
+        const plan=(j.tage||[]).slice(0,days.length),neu=[...new Set(plan.filter(x=>x&&x.name).map(x=>x.name))],got={};let fertig=0;
+        if(!plan.some(x=>x&&(x.name||x.bekannt)))throw new Error('Die KI hat gerade keinen Plan geliefert. Versuch es nochmal.');
+        const msg=()=>aiMsg(`Schritt 2: Die Rezepte werden geschrieben … ${fertig} von ${neu.length} fertig. (${neu.join(', ')})`);msg();
+        const one=async nm=>{const au=AUFLAUF.test(nm);for(let t=0;t<2&&!got[nm];t++){try{const R=await askAI({modus:'wunsch',wunsch:nm,portionen:au?D.set.form:D.set.portionen,auflaufform:au,vorrat:frei?[]:da.slice(0,60),profil:profil()});if(R[0]){const r=fromAI(R[0]);r.name=r.name||nm;r.tags=['KI'];if(!r.portionen)r.portionen=au?D.set.form:D.set.portionen;got[nm]=r}}catch(e){}}fertig++;msg()};
+        await Promise.all(neu.map(one));busy();
+        const T=plan.map((x,i)=>{if(!x)return null;if(x.bekannt){if(got[x.bekannt])return{d:days[i],r:got[x.bekannt],neu:true,rest:true};const r=D.recipes.find(r=>norm(r.name)===norm(x.bekannt));if(r)return{d:days[i],r,neu:false};return null}
+          if(x.name)return got[x.name]?{d:days[i],r:got[x.name],neu:true}:{d:days[i],r:{id:uid(),name:x.name,ing:[],steps:'',portionen:''},neu:true,fail:true};return null}).filter(Boolean);
+        if(!T.some(t=>!t.fail))throw new Error('Die KI hat die Rezepte gerade nicht geschafft. Versuch es in ein paar Minuten nochmal.');
         const lab=d=>pd(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'numeric'});
-        sheet(`<h2>Dein Plan</h2><p class="hint" style="margin:0 0 8px">Häkchen weg = Tag bleibt frei. Neue Rezepte werden gespeichert.</p><div class="card">${T.map((t,i)=>{const k=rank(t.r);return `<label class="row lrow"><input type="checkbox" class="chk" data-i="${i}" checked><span class="t"><b>${esc(lab(t.d))}: ${esc(t.r.name)}</b><small>${t.rest?'Reste vom Auflauf 🍲':t.neu?'neu ✨':'aus deinen Rezepten'} · ${k.pct} % da${k.rescue.length?' · rettet '+esc(k.rescue.map(x=>x.name).join(', ')):''}</small>${t.r.tipp?`<small>💡 ${esc(t.r.tipp)}</small>`:''}${flagTags(k.fl)}</span></label>`}).join('')}</div>
+        sheet(`<h2>Dein Plan</h2><p class="hint" style="margin:0 0 8px">Häkchen weg = Tag bleibt frei. Neue Rezepte werden gespeichert.</p><div class="card">${T.map((t,i)=>{const k=rank(t.r);return `<label class="row lrow"><input type="checkbox" class="chk" data-i="${i}" ${t.fail?'':'checked'}><span class="t"><b>${esc(lab(t.d))}: ${esc(t.r.name)}</b><small>${t.fail?'⚠️ Rezept kam nicht an. Später über „Rezept wünschen“ holen · ':''}${t.rest?'Reste vom Auflauf 🍲':t.neu?'neu ✨':'aus deinen Rezepten'} · ${k.pct} % da${k.rescue.length?' · rettet '+esc(k.rescue.map(x=>x.name).join(', ')):''}</small>${t.r.tipp?`<small>💡 ${esc(t.r.tipp)}</small>`:''}${flagTags(k.fl)}</span></label>`}).join('')}</div>
         <button class="btn p w" id="pOk">Übernehmen</button><button class="btn w" id="pMore" style="margin-top:8px">Neuer Vorschlag</button>`,(b2,close2)=>{
           b2.querySelector('#pOk').onclick=()=>{let n2=0;b2.querySelectorAll('[data-i]:checked').forEach(c=>{const t=T[+c.dataset.i];if(t.neu&&!D.recipes.some(x=>x.id===t.r.id))D.recipes.unshift(t.r);D.plan[t.d]=t.r.id;n2++});
             close2();commit();toast(`${n2} Tage geplant.`,'Fehlendes auf den Zettel',planToList)};
