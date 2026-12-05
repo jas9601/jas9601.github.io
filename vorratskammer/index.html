@@ -64,6 +64,7 @@ main{max-width:640px;margin:auto;padding:14px max(4vw,14px) 110px}
 .sub{color:var(--mute);font-size:14px;margin:0 0 6px}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--r);color:#fff;font-size:12px;line-height:18px;text-align:center;margin-left:4px}
+.btn.on{background:var(--gs);border-color:var(--g);color:var(--ink);opacity:1}
 .rbtn{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.rbtn .btn{white-space:nowrap}
 .row:first-child{border-top:0}
 .row .t{flex:1;min-width:0;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}.row .t b{display:block;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;line-height:1.25}.row .t small{display:block;color:var(--mute);font-size:13px}
@@ -170,7 +171,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=39;
+const APP_V=40;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -802,6 +803,7 @@ function neulich(){
     if(D.items.some(i=>lmItem(i)&&((!i.kiDone&&!i.istOk)||(i.kiV||1)<2)))kiEinordnen(false).then(n=>{if(n>0&&box.isConnected)draw()}).catch(()=>{});
   });
 }
+const inL=x=>{const nm=x.it?x.it.name:x.alt;return D.list.find(e=>!e.done&&((x.it&&e.item===x.it.id)||stem(norm(e.name))===stem(norm(nm))))};
 function showRecipe(r){
   let p=+r.portionen?targetP(r):0;
   sheet(`<div id="rv"></div>`,(b,close)=>{
@@ -815,17 +817,17 @@ function showRecipe(r){
       <p class="sub">${miss.length?`Dir fehlen ${miss.length} von ${st.length} Zutaten.`:'Alles da. Ab an den Herd!'}${resc.length?` Rettet: ${esc(resc.join(', '))}.`:''}</p>
       ${(()=>{const fl=flags(r);return fl.diet.length||fl.nope.length?`<p class="note" style="background:var(--rs)">⚠️ ${fl.diet.length?`Passt nicht zu ${esc(DIETL[D.set.diet].toLowerCase())}: ${esc(fl.diet.join(', '))}. `:''}${fl.nope.length?`Enthält ${esc(fl.nope.join(', '))}.`:''}</p>`:''})()}
       ${r.tipp?`<p class="note">💡 ${esc(r.tipp)}</p>`:''}
-      <div class="card">${st.map((x,i)=>`<div class="row"><span class="st">${ICON[x.s]}</span><div class="t"><b>${esc(x.g.name)}</b><small>${esc(scaleMenge(x.g.menge,f))}${x.it?` · im Vorrat: ${esc(x.it.name)}${x.n>1?' (passt)':''}`:(x.n>1?' · keins davon im Vorrat':' · nicht im Vorrat')}</small></div>${x.s!=='da'?`<div class="rbtn">${x.s==='fehlt'&&D.items.length?`<button class="btn sm" data-have="${i}">Hab ich</button>`:''}<button class="btn sm" data-add="${i}">${x.it&&onList(x.it)?'✓ Zettel':'+ Zettel'}</button></div>`:''}</div>`).join('')}</div>
-      ${miss.length?`<button class="btn p w" id="rMiss">Alles Fehlende auf den Zettel</button>`:''}
+      <div class="card">${st.map((x,i)=>`<div class="row"><span class="st">${ICON[x.s]}</span><div class="t"><b>${esc(x.g.name)}</b><small>${esc(scaleMenge(x.g.menge,f))}${x.it?` · im Vorrat: ${esc(x.it.name)}${x.n>1?' (passt)':''}`:x.s==='da'?' · aus dem Hahn':(x.n>1?' · keins davon im Vorrat':' · nicht im Vorrat')}</small></div>${x.s!=='da'?`<div class="rbtn">${x.s==='fehlt'&&D.items.length?`<button class="btn sm" data-have="${i}">Hab ich</button>`:''}${inL(x)?`<button class="btn sm on" data-add="${i}" aria-label="Vom Zettel nehmen">✓ Auf dem Zettel</button>`:`<button class="btn sm" data-add="${i}">+ Zettel</button>`}</div>`:''}</div>`).join('')}</div>
+      ${miss.length?(miss.every(inL)?`<button class="btn w on" disabled>✓ Alles Fehlende steht auf dem Zettel</button>`:`<button class="btn p w" id="rMiss">Alles Fehlende auf den Zettel</button>`):''}
       ${r.steps?`<button class="btn w" id="rMode" style="margin-top:8px">👩‍🍳 Kochmodus</button>`:''}
       <div class="bar" style="margin-top:8px"><button class="btn" id="rCook">Gekocht</button><button class="btn" id="rEdit">Bearbeiten</button></div>
       ${r.steps?`<label>Zubereitung</label><div class="card" style="white-space:pre-wrap">${esc(r.steps)}</div>`:''}
       ${/^https?:\/\//.test(r.quelle||'')?`<p class="hint"><a href="${esc(r.quelle)}" target="_blank" rel="noopener">Original-Rezept öffnen</a></p>`:''}`;
       const add=x=>addList(x.it?x.it.name:x.alt,1,x.it?x.it.id:'','Rezept: '+r.name);
       box.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{p=Math.max(1,p+ +x.dataset.p);draw()});
-      box.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>{add(st[+btn.dataset.add]);commit();draw()});
+      box.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>{const x=st[+btn.dataset.add],e=inL(x),nm=x.it?x.it.name:x.alt;if(e){D.list=D.list.filter(y=>y!==e);toast(nm+' wieder vom Zettel genommen.')}else{add(x);toast(nm+' steht jetzt auf dem Zettel ✓')}commit();draw()});
       box.querySelectorAll('[data-have]').forEach(btn=>btn.onclick=()=>habIch(st[+btn.dataset.have].alt,draw));
-      box.querySelector('#rMiss')?.addEventListener('click',()=>{miss.forEach(add);close();commit();toast(`${miss.length} Zutaten auf dem Zettel.`)});
+      box.querySelector('#rMiss')?.addEventListener('click',()=>{const neu=miss.filter(x=>!inL(x));neu.forEach(add);commit();draw();toast(`${neu.length} Zutat${neu.length===1?'':'en'} auf dem Zettel ✓`)});
       box.querySelector('#rEdit').onclick=()=>{close();editRecipe(r,false)};
       box.querySelector('#rCook').onclick=()=>{close();cooked(r,st.filter(x=>x.it))};
       box.querySelector('#rMode')?.addEventListener('click',()=>cookMode(r,f));
