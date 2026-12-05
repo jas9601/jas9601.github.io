@@ -168,7 +168,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=30;
+const APP_V=31;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -334,12 +334,31 @@ function checkout(){
 const UNITS='g|gr|kg|ml|l|liter|el|tl|essl|teel|prisen?|pck|päckchen|pkg|packung(?:en)?|dosen?|bund|stück|stk|zehen?|becher|tassen?|scheiben?|msp|handvoll|glas|gläser|cl|dl|etwas|n\\.\\s?b|schuss|spritzer|blatt|blätter|zweige?|kopf|knollen?';
 const ingRe=new RegExp('^([\\d.,/½¼¾⅓⅔\\s–-]+)?\\s*(?:('+UNITS+')\\.?)?\\s+(.+)$','i');
 const startIng=new RegExp('^([\\d½¼¾⅓⅔]|('+UNITS+')\\.?\\s)','i');
-function splitIng(l){
-  l=String(l).replace(/\s+/g,' ').replace(/([a-zäöüß])\((n|en|e|er|s)\)/gi,'$1$2').trim();
-  const m=l.match(ingRe);let menge='',rest=l;
-  if(m&&(m[1]||m[2])){menge=((m[1]||'').trim()+' '+(m[2]||'')).trim();rest=m[3]}
-  return{menge,name:rest.split(/,|\(| oder | zum | für /)[0].trim()};
+const DESKR=/^(nach |je nach|zum |für |optional|etwa|ca\.?|evtl|oder |am besten|alternativ|frisch$|gerieben|gehackt|gewürfelt|geschnitten|fein |grob |klein |in |gemahlen|getrocknet|tk$|zimmerwarm|weich|kalt|warm)/i;
+function oneIng(l,first){
+  l=l.trim().replace(/[.;:]+$/,'');const m=l.match(ingRe);let menge='',name=l;
+  if(m&&(m[1]||m[2])){menge=((m[1]||'').trim()+' '+(m[2]||'')).trim();name=m[3]}
+  name=name.split(/ zum | für | nach Belieben| je nach /i)[0].replace(/\s+/g,' ').trim();
+  return{menge,name};
 }
+function splitIngs(l){
+  l=String(l).replace(/\s+/g,' ').replace(/([a-zäöüß])\((n|en|e|er|s)\)/gi,'$1$2').replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
+  if(!l)return[];
+  const out=[];
+  l.split(/\s*,\s*/).forEach((seg,i)=>{
+    if(!seg)return;
+    if(i>0){const nm=oneIng(seg).name;
+      if(!/^[A-ZÄÖÜ]/.test(nm)||DESKR.test(seg))return;}
+    const parts=seg.split(/\s+(?:und|&|sowie)\s+/i);
+    const sub=parts.length>1&&parts.every(x=>/^[A-ZÄÖÜ]/.test(oneIng(x).name))?parts:[seg];
+    sub.forEach(x=>{const g=oneIng(x);if(g.name)out.push(g)});
+  });
+  return out;
+}
+const splitIng=l=>splitIngs(l)[0]||{menge:'',name:''};
+const needSplit=g=>/,|\s(und|&|sowie)\s/i.test(g.name||'');
+const expandIng=a=>(a||[]).flatMap(g=>needSplit(g)?splitIngs(g.name).map((x,i)=>({menge:i?x.menge:(g.menge||x.menge),name:x.name})):[g]);
+(function(){let ch=0;(D.recipes||[]).forEach(r=>{if((r.ing||[]).some(needSplit)){r.ing=expandIng(r.ing);ch=1}});if(ch)save()})();
 function parse(txt){
   const L=txt.split(/\r?\n/).map(s=>s.replace(/^[\s•\-–*·▢☐□]+/,'').trim()).filter(Boolean);
   let name='',ing=[],steps=[],mode=null,portionen='';
@@ -355,7 +374,7 @@ function parse(txt){
     if(!name&&l.length<70){name=l;return}
     if(l.length>70)steps.push(l);
   });
-  return{name:name||'Neues Rezept',portionen,ing:ing.map(splitIng).filter(x=>x.name),steps:steps.join('\n')};
+  return{name:name||'Neues Rezept',portionen,ing:ing.flatMap(splitIngs).filter(x=>x.name),steps:steps.join('\n')};
 }
 const FR={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
 function pnum(s){let t=0;s=s.trim();for(const k in FR)if(s.includes(k)){t+=FR[k];s=s.replace(k,' ').trim()}
@@ -365,10 +384,15 @@ function fnum(x){if(x>=50)x=Math.round(x/5)*5;else if(x>=10)x=Math.round(x);else
 function scaleMenge(m,f){if(f===1||!m)return m;const r=m.match(/^([\d.,½¼¾⅓⅔/ ]+?)(?:\s*[–-]\s*([\d.,½¼¾⅓⅔/ ]+?))?(\s*[^\d.,½¼¾⅓⅔/ –-].*)?$/);
   if(!r)return m;return fnum(pnum(r[1])*f)+(r[2]?'–'+fnum(pnum(r[2])*f):'')+(r[3]||'')}
 function ingStatus(g){
-  if(/^wasser$/i.test(g.name.trim()))return{s:'da',it:null};
-  const it=matchItem(g.name);
-  if(!it)return{s:'fehlt',it:null};
-  return{s:it.stand==='leer'||!(it.anz>0)?'fehlt':it.stand,it};
+  const alts=g.name.split(/\s+oder\s+|\s*\/\s*/i).map(x=>x.trim()).filter(Boolean);
+  const rank={da:3,wenig:2,fehlt:1};let best=null;
+  for(const a of alts.length?alts:[g.name]){
+    let r;
+    if(/^wasser$/i.test(a))r={s:'da',it:null};
+    else{const it=matchItem(a);r=!it?{s:'fehlt',it:null}:{s:it.stand==='leer'||!(it.anz>0)?'fehlt':it.stand,it}}
+    if(!best||rank[r.s]>rank[best.s]||(r.s===best.s&&r.it&&!best.it))best=r;
+  }
+  best.alt=alts[0]||g.name;best.n=alts.length;return best;
 }
 const ICON={da:'✅',wenig:'🟡',fehlt:'❌'};
 const AUFLAUF=/auflauf|al forno|lasagne|gratin|überbacken|moussaka|cannelloni|ofennudel|parmigiana|shepherd|enchilada|ofen-?pasta/i;
@@ -418,7 +442,7 @@ function rank(r){
 function planToList(){
   let n=0;const names=[];
   for(const[d,id]of Object.entries(D.plan)){const r=D.recipes.find(x=>x.id===id);if(!r||d<today())continue;names.push(r.name);
-    for(const x of r.ing.map(g=>({g,...ingStatus(g)})))if(x.s==='fehlt'&&addList(x.it?x.it.name:x.g.name,1,x.it?x.it.id:'','Wochenplan'))n++}
+    for(const x of r.ing.map(g=>({g,...ingStatus(g)})))if(x.s==='fehlt'&&addList(x.it?x.it.name:x.alt,1,x.it?x.it.id:'','Wochenplan'))n++}
   commit();toast(names.length?(n?`${n} Zutaten für ${names.length} Rezepte auf dem Zettel.`:'Für den Plan ist schon alles da oder auf dem Zettel.'):'Plan erst ein paar Rezepte ein.');
 }
 
@@ -616,7 +640,7 @@ async function fromLink(url){
       try{const R=(await askRaw({modus:'seite',text:j.text})).rezepte||[];busy();if(!R.length)throw 0;const rr=fromAI(R[0]);rr.quelle=url;editRecipe(rr,true);return}catch(x){busy();throw 0}}
     if(!j.ingredients||!j.ingredients.length)throw 0;
     document.querySelector('.toast')?.remove();
-    editRecipe({id:uid(),name:j.name||'Rezept',portionen:parseInt(j.yield)||'',ing:j.ingredients.map(splitIng).filter(x=>x.name),steps:(j.steps||[]).join('\n'),quelle:url},true);
+    editRecipe({id:uid(),name:j.name||'Rezept',portionen:parseInt(j.yield)||'',ing:j.ingredients.flatMap(splitIngs).filter(x=>x.name),steps:(j.steps||[]).join('\n'),quelle:url},true);
   }catch(e){toast('Auf der Seite hab ich kein Rezept gefunden. Kopier den Text einfach rein.');importRecipe(url)}
 }
 function importRecipe(pre){
@@ -667,7 +691,7 @@ function editRecipe(r,isNew,blankNew){
     b.querySelector('#eSave').onclick=()=>{
       if(!b.querySelector('#eN').value.trim()){b.querySelector('#eN').focus();toast('Gib dem Rezept noch einen Namen.');return}
       r.name=b.querySelector('#eN').value.trim();r.portionen=+b.querySelector('#eP').value||'';r.steps=b.querySelector('#eS').value;r.quelle=b.querySelector('#eQ').value.trim();
-      r.ing=[...box.children].map(d=>({menge:d.querySelector('.iM').value.trim(),name:d.querySelector('.iN').value.trim()})).filter(g=>g.name);
+      r.ing=expandIng([...box.children].map(d=>({menge:d.querySelector('.iM').value.trim(),name:d.querySelector('.iN').value.trim()})).filter(g=>g.name));
       r.tags=[...new Set([...b.querySelectorAll('#eTags [aria-pressed=true]')].map(c=>c.dataset.tg).concat(b.querySelector('#eTagNew').value.split(',').map(x=>x.trim()).filter(Boolean)))];
       if(!D.recipes.some(x=>x.id===r.id))D.recipes.unshift(r);
       close();commit();showRecipe(r);
@@ -687,13 +711,13 @@ function showRecipe(r){
       <p class="sub">${miss.length?`Dir fehlen ${miss.length} von ${st.length} Zutaten.`:'Alles da. Ab an den Herd!'}${resc.length?` Rettet: ${esc(resc.join(', '))}.`:''}</p>
       ${(()=>{const fl=flags(r);return fl.diet.length||fl.nope.length?`<p class="note" style="background:var(--rs)">⚠️ ${fl.diet.length?`Passt nicht zu ${esc(DIETL[D.set.diet].toLowerCase())}: ${esc(fl.diet.join(', '))}. `:''}${fl.nope.length?`Enthält ${esc(fl.nope.join(', '))}.`:''}</p>`:''})()}
       ${r.tipp?`<p class="note">💡 ${esc(r.tipp)}</p>`:''}
-      <div class="card">${st.map((x,i)=>`<div class="row"><span class="st">${ICON[x.s]}</span><div class="t"><b>${esc(x.g.name)}</b><small>${esc(scaleMenge(x.g.menge,f))}${x.it?` · im Vorrat: ${esc(x.it.name)}`:' · nicht im Vorrat'}</small></div>${x.s!=='da'?`<button class="btn sm" data-add="${i}">${x.it&&onList(x.it)?'✓ Zettel':'+ Zettel'}</button>`:''}</div>`).join('')}</div>
+      <div class="card">${st.map((x,i)=>`<div class="row"><span class="st">${ICON[x.s]}</span><div class="t"><b>${esc(x.g.name)}</b><small>${esc(scaleMenge(x.g.menge,f))}${x.it?` · im Vorrat: ${esc(x.it.name)}${x.n>1?' (passt)':''}`:(x.n>1?' · keins davon im Vorrat':' · nicht im Vorrat')}</small></div>${x.s!=='da'?`<button class="btn sm" data-add="${i}">${x.it&&onList(x.it)?'✓ Zettel':'+ Zettel'}</button>`:''}</div>`).join('')}</div>
       ${miss.length?`<button class="btn p w" id="rMiss">Alles Fehlende auf den Zettel</button>`:''}
       ${r.steps?`<button class="btn w" id="rMode" style="margin-top:8px">👩‍🍳 Kochmodus</button>`:''}
       <div class="bar" style="margin-top:8px"><button class="btn" id="rCook">Gekocht</button><button class="btn" id="rEdit">Bearbeiten</button></div>
       ${r.steps?`<label>Zubereitung</label><div class="card" style="white-space:pre-wrap">${esc(r.steps)}</div>`:''}
       ${/^https?:\/\//.test(r.quelle||'')?`<p class="hint"><a href="${esc(r.quelle)}" target="_blank" rel="noopener">Original-Rezept öffnen</a></p>`:''}`;
-      const add=x=>addList(x.it?x.it.name:x.g.name,1,x.it?x.it.id:'','Rezept: '+r.name);
+      const add=x=>addList(x.it?x.it.name:x.alt,1,x.it?x.it.id:'','Rezept: '+r.name);
       box.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{p=Math.max(1,p+ +x.dataset.p);draw()});
       box.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>{add(st[+btn.dataset.add]);commit();draw()});
       box.querySelector('#rMiss')?.addEventListener('click',()=>{miss.forEach(add);close();commit();toast(`${miss.length} Zutaten auf dem Zettel.`)});
@@ -1012,7 +1036,7 @@ async function askRaw(body){
 function kiDetails(){sheet(`<h2>KI-Antwort (für Claude)</h2><p class="hint" style="margin:0 0 8px">Mach einen Screenshot davon und schick ihn mir, dann sehe ich, was schiefläuft.</p><p class="hint">Modell: ${esc(kiLast.modell||'unbekannt')} · Länge: ${kiLast.text.length} Zeichen</p><div class="card" style="white-space:pre-wrap;font-family:monospace;font-size:12px;max-height:55vh;overflow:auto">${esc(kiLast.text.slice(0,1500))}${kiLast.text.length>3000?'\n\n[…]\n\n'+esc(kiLast.text.slice(-1200)):kiLast.text.length>1500?esc(kiLast.text.slice(1500)):''}</div>`)}
 const kiToast=e=>e instanceof KiErr?toast(e.message,'Details',kiDetails):toast(e.message);
 async function helperPing(){if(!meta.helper)return null;try{const r=await fetch(meta.helper.replace(/\/+$/,'')+'/ping');const j=await r.json();return j&&j.ok?j:{version:1}}catch(e){return{offline:true}}}
-const fromAI=x=>({id:uid(),name:String(x.name).slice(0,120),portionen:+x.portionen||'',ing:x.zutaten.map(z=>splitIng(String(z))).filter(g=>g.name),steps:(x.schritte||[]).map(String).join('\n'),tipp:x.tipp?String(x.tipp).slice(0,300):'',quelle:'KI-Rezept'});
+const fromAI=x=>({id:uid(),name:String(x.name).slice(0,120),portionen:+x.portionen||'',ing:x.zutaten.flatMap(z=>splitIngs(String(z))).filter(g=>g.name),steps:(x.schritte||[]).map(String).join('\n'),tipp:x.tipp?String(x.tipp).slice(0,300):'',quelle:'KI-Rezept'});
 function aiBusy(title){return sheet(`<h2>${esc(title)}</h2><div class="card empty" id="aiW"><p style="font-size:34px;margin:0">🧑‍🍳</p><p class="aiMsg">Die KI kocht gerade … das dauert meist 10–30 Sekunden.</p></div>`)}
 const aiMsg=t=>{const x=document.querySelectorAll('.aiMsg');if(x.length)x[x.length-1].textContent=t};
 function aiWish(){
