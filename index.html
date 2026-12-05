@@ -473,7 +473,7 @@ function fokusList(all){const t=today(),L=S.set.later&&S.set.later.d===t?S.set.l
  pool.sort((a,b)=>due(a).localeCompare(due(b))||rk(a)-rk(b)||String(a.angenommen||'').localeCompare(String(b.angenommen||'')));
  return {next:pool.filter(i=>!L.includes(i.id)),later:pool.filter(i=>L.includes(i.id))}}
 function lcdHeute(all){const t=today(),{next,later}=fokusList(all),f=next[0],best=all.filter(i=>i.status==='bestellt').length;
- const dueTxt=it=>{if(!okDate(it.bis))return '';const d=diff(t,it.bis);return d<0?'▲ '+(-d)+(d===-1?' TAG':' TAGE')+' ÜBERFÄLLIG':d===0?'▲ HEUTE FÄLLIG':d===1?'▲ MORGEN FÄLLIG':'FÄLLIG '+de(it.bis).slice(0,6)};
+ const dueTxt=it=>{if(!okDate(it.bis))return '';const d=diff(it.bis,t);return d<0?'▲ '+(-d)+(d===-1?' TAG':' TAGE')+' ÜBERFÄLLIG':d===0?'▲ HEUTE FÄLLIG':d===1?'▲ MORGEN FÄLLIG':'FÄLLIG '+de(it.bis).slice(0,6)};
  const alarm=all.some(i=>has(i,'todo'));const dd=new Date(),wd=['SO','MO','DI','MI','DO','FR','SA'][dd.getDay()];
  const num=f?String(f.tuete||'—'):'',numeric=/^[0-9 -]{1,8}$/.test(num);
  const cnt=[['reg','REG',all.filter(i=>i.status==='angenommen').length],['offen','ARBEIT',all.filter(i=>i.status==='arbeit').length],['kv','KV',all.filter(i=>i.status==='kv'&&!kvPark(i)).length],['bestellt','BEST',best],['fertig','FERTIG',all.filter(wartet).length]];
@@ -490,7 +490,7 @@ function lcdHeute(all){const t=today(),{next,later}=fokusList(all),f=next[0],bes
 function wbHeute(all){const t=today();
  const C=[['reg','Registriert','var(--fog)',all.filter(i=>i.status==='angenommen'||i.status==='nnb')],['arb','In Arbeit','var(--red)',all.filter(i=>i.status==='arbeit')],['kv','KV offen','var(--brass)',all.filter(i=>i.status==='kv'&&!kvPark(i))],['best','Bestellt','var(--sky)',all.filter(i=>i.status==='bestellt')],['fert','Fertig','var(--steel)',all.filter(wartet)],['ab','Abgeholt','var(--mute)',all.filter(i=>i.status==='benachrichtigt').sort((a,b)=>String(b.laden||'').localeCompare(String(a.laden||''))).slice(0,15)]];
  const due=i=>okDate(i.bis)?i.bis:'9999';C.forEach(c=>c[3].sort(tnCmp));
- const dueTxt=it=>{if(!okDate(it.bis)||it.status==='benachrichtigt')return '';const d=diff(t,it.bis);return d<0?(-d)+(d===-1?' Tag':' Tage')+' überfällig':d===0?'heute fällig':d===1?'morgen fällig':'bis '+de(it.bis).slice(0,6)};
+ const dueTxt=it=>{if(!okDate(it.bis)||it.status==='benachrichtigt')return '';const d=diff(it.bis,t);return d<0?(-d)+(d===-1?' Tag':' Tage')+' überfällig':d===0?'heute fällig':d===1?'morgen fällig':'bis '+de(it.bis).slice(0,6)};
  const wcard=it=>{const a=it.status==='benachrichtigt'?'':act(it,'list'),dt=dueTxt(it),hot=has(it,'todo');
   return `<div class="wcard s-${esc(it.status)}"><button type="button" class="wopen" data-open="${esc(it.id)}"><span class="wtn">${esc(it.tuete||'—')}</span><b>${esc(it.name||'Ohne Namen')}</b><small>${esc([typTxt(it),it.marke].filter(Boolean).join(' · ')||'Uhr')}${(it.work||[]).length?' · '+esc(it.work.join(', ')):''}</small>${it.status==='kv'?(okDate(it.kvLaden)?`<span class="wtag">beim Kunden seit ${esc(de(it.kvLaden).slice(0,6))}</span>`:'<span class="wtag">KV noch abgeben</span>'):it.status==='bestellt'?(it.teil?`<span class="wtag">${esc(it.teil)}</span>`:''):it.status==='nnb'?'<span class="wtag">KV bestätigt</span>':''}${dt?`<span class="wdue ${hot?'hot':''}">${esc(dt)}</span>`:it.status==='benachrichtigt'&&okDate(it.laden)?`<span class="wtag">unten seit ${esc(de(it.laden).slice(0,6))}</span>`:''}</button>${a?`<div class="wact">${a}</div>`:''}</div>`};
  return `<div class="wkp"><button type="button" data-kpi="offen" style="--c:var(--red)"><b>${C[1][3].length}</b><span>in Arbeit</span></button><button type="button" data-kpi="kv" style="--c:var(--brass)"><b>${C[2][3].length}</b><span>KV offen</span></button><button type="button" data-kpi="bestellt" style="--c:var(--sky)"><b>${C[3][3].length}</b><span>bestellt</span></button><button type="button" data-kpi="fertig" style="--c:var(--steel)"><b>${C[4][3].length}</b><span>fertig</span></button></div>
@@ -540,7 +540,7 @@ function rems(it){const t=today(),r=[],datum=it.termin==='datum'&&okDate(it.bis)
   if(it.kvOrt!=='laden'&&!okDate(it.kvLaden))r.push(['blau','KV fertig – an Laden zum Anrufen geben','kv']);
   else{const s=okDate(it.kvLaden)?diff(t,it.kvLaden):-1;if(s>=56)r.push(['grau','KV seit '+Math.floor(s/7)+' Wochen ohne Antwort – geparkt bei „Fertig“','']);else if(s>=14)r.push(['gold','KV seit '+s+' Tagen ohne Antwort – nachhaken?','kvalt']);else r.push(['grau','KV: wartet auf Entscheidung des Kunden',''])}}
  if(it.status==='fertig'&&it.ort)r.push(['blau','Liegt: '+ortTxt(it),'']);
- if(regOn(it)){const L=regLog(it),la=L[L.length-1];if(la&&la.d===t)r.push(['grau','Gang heute: '+regFmt(regPD(it,L.length-1))+(L.length>1||la.k>1?' /Tag':'')+' ✓','']);else if(amWork())r.push(['gold','Gang ablesen'+(la?' · zuletzt '+regFmt(regPD(it,L.length-1)):''),'reg'])}
+ if(regOn(it)){const L=regLog(it),la=L[L.length-1];if(!la&&it.erledigt===t)r.push(['grau','Gang ablesen ab dem nächsten Arbeitstag','']);else if(la&&la.d===t)r.push(['grau','Gang heute: '+regFmt(regPD(it,L.length-1))+(L.length>1||la.k>1?' /Tag':'')+' ✓','']);else if(amWork())r.push(['gold','Gang ablesen'+(la?' · zuletzt '+regFmt(regPD(it,L.length-1)):''),'reg'])}
  if(aufzOn(it)&&amWork())r.push(it.aufzugDone===t?['grau','Heute schon aufgezogen ✓','']:['gold','Heute aufziehen ('+ortTxt(it)+')','aufzug']);
  if(it.status==='fertig'){let ready=true;
   if(regOn(it)){ready=false;const e=regEst(it),fr=regDown(it);r.push(['grau','Regulieren: '+e.txt+(fr&&fr>t?' · frühestens runter '+de(fr).slice(0,6):''),''])}
@@ -899,14 +899,15 @@ const ortList=()=>ORTE.map(n=>({n,a:AUFZ.includes(n)?1:0}));
 async function ortSave(l,msg){S.set.orte=l;syncOrte();await saveSet();const y=window.scrollY;render();window.scrollTo(0,y);if(msg)toast(msg)}
 async function ortAdd(){const i=$('#ortneu'),v=i?i.value.trim():'';if(!v){if(i)i.focus();return}if(ORTE.some(o=>o.toLowerCase()===v.toLowerCase())){toast('„'+v+'“ gibt es schon');return}
  const a=await ask('Uhren '+ortSatz(v).replace('bei „'+v+'“','bei „'+v+'“')+' täglich ans Aufziehen erinnern?','Ja, täglich','Nein');await ortSave(ortList().concat({n:v,a:a?1:0}),'Ort „'+v+'“ hinzugefügt')}
-function regAsk(it){return new Promise(res=>{const m=$('#modal'),L=regLog(it),la=L[L.length-1],t=today(),k0=la?Math.max(1,diff(la.d,t)):1;let sg=1;
+function regAsk(it){return new Promise(res=>{const m=$('#modal'),L=regLog(it),la=L[L.length-1],t=today(),base=la?la.d:okDate(it.erledigt)?it.erledigt:addDays(t,-1),k0=Math.max(1,diff(t,base));let sg=1,kTouched=false;
  m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p>Tüte ${esc(it.tuete||'—')}: Wie geht sie?</p>
  <div class="rgseg"><button type="button" class="rgv on" data-sg="1">Geht vor +</button><button type="button" class="rgn" data-sg="-1">Geht nach −</button><button type="button" class="rg0" data-sg="0">Genau ✓</button></div>
  <div class="rgin" id="rgin"><label class="fld"><span>Minuten</span><input id="rgm" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label><label class="fld"><span>Sekunden</span><input id="rgs" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label></div>
- <div class="g2"><label class="fld"><span>Abgelesen am</span><input id="rgd" type="date" value="${t}" max="${t}"></label><label class="fld"><span>Über wie viele Tage?</span><input id="rgk" type="text" inputmode="numeric" value="${k0}"></label></div>
+ <div class="g2"><label class="fld"><span>Abgelesen am</span><input id="rgd" type="date" value="${t}" max="${t}"></label><label class="fld"><span>Über wie viele Tage?</span><input id="rgk" type="text" inputmode="numeric" value="${k0}"></label></div><p class="mute" style="font-size:13px;margin:-4px 0 10px">Seit ${la?'dem letzten Eintrag':'dem Fertigstellen'} am ${esc(de(base))} – automatisch berechnet.</p>
  <label class="fld"><span>Notiz (optional)</span><input id="rgn" type="text" autocomplete="off" autocapitalize="sentences" placeholder="z. B. Pendellinse 2 Umdrehungen hoch"></label>
  <div class="actions"><button class="btn ghost" data-c="__x">Abbrechen</button><button class="btn primary" data-c="ok">Speichern</button></div></div>`;
  m.hidden=false;const done=v=>{m.hidden=true;m.innerHTML='';m.onclick=null;res(v)};setTimeout(()=>{const i=$('#rgm');if(i)i.focus()},50);
+ $('#rgk').oninput=()=>{kTouched=true};$('#rgd').onchange=()=>{const d=$('#rgd').value;if(!kTouched&&okDate(d))$('#rgk').value=Math.max(1,diff(d,base))};
  m.onclick=e=>{const g=e.target.closest('[data-sg]');if(g){sg=+g.dataset.sg;m.querySelectorAll('[data-sg]').forEach(b=>b.classList.toggle('on',b===g));$('#rgin').hidden=sg===0;return}
   const b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c==='__x'){done(null);return}
   const mi=parseInt(String($('#rgm').value).replace(/\D/g,''))||0,se=parseInt(String($('#rgs').value).replace(/\D/g,''))||0,d=$('#rgd').value,k=Math.max(1,parseInt($('#rgk').value)||1);
