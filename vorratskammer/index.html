@@ -171,7 +171,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=40;
+const APP_V=41;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -293,6 +293,8 @@ function matchItem(name){
 const findItem=name=>{const s=stem(canon(name));return D.items.find(i=>stem(canon(i.name))===s)};
 function guessOrt(n){n=n.toLowerCase();
   if(/tk |tiefkühl|eis$|pommes|fischstäbchen/.test(n))return 'Gefrierfach';
+  if(/kokosmilch|kondensmilch|h-milch|dose|konserve|brühe|fond|passiert|stückig|gehackte tomaten|pizzatomaten/.test(n))return 'Vorratsschrank';
+  if(/crème|creme fra|cremefra|creme double|schmand|saure sahne|sauerrahm|tofu|maultasche|schupfnudel|gnocchi|tortellini|frischhefe|hefewürfel|frische pasta|halloumi|skyr|pudding|hummus/.test(n))return 'Kühlschrank';
   if(/staubsauger|spülmaschine|tabs|spülmittel|waschmittel|weichspüler|müllbeutel|müllsäcke|küchenrolle|schwamm|schwämme|putz|reiniger|entkalker|glanzspüler|regeneriersalz|alufolie|frischhalte|backpapier|gefrierbeutel|batterie|glühbirne|kerze|feuchttücher|wc-|lappen|filter/.test(n))return 'Putzen & Haushalt';
   if(/shampoo|duschgel|seife|zahnpasta|zahnbürste|zahnseide|deo|klopapier|toilettenpapier|taschentücher|rasier|creme|lotion|wattepads|wattestäbchen|tampons|binden|pflaster|spülung|haargel/.test(n))return 'Bad & Drogerie';
   if(/milch|joghurt|käse|gouda|parmesan|emmentaler|cheddar|butter|sahne|wurst|schinken|quark|eier|hack|fleisch|feta|mozzarella|gurken|pesto|aufschnitt/.test(n))return 'Kühlschrank';
@@ -378,7 +380,7 @@ const DESKR=/^(nach |je nach|zum |für |optional|etwa|ca\.?|evtl|oder |am besten
 function oneIng(l,first){
   l=l.trim().replace(/[.;:]+$/,'');const m=l.match(ingRe);let menge='',name=l;
   if(m&&(m[1]||m[2])){menge=((m[1]||'').trim()+' '+(m[2]||'')).trim();name=m[3]}
-  name=name.split(/ zum | für | nach Belieben| je nach /i)[0].replace(/\s+/g,' ').trim();
+  name=name.split(/ zum | für | nach Belieben| je nach /i)[0].replace(/\s+/g,' ').trim().replace(/^(optional|evtl\.?|eventuell|ggf\.?|gegebenenfalls|nach belieben)[:,]?\s+/i,'');
   return{menge,name};
 }
 function splitIngs(l){
@@ -399,6 +401,8 @@ const splitIng=l=>splitIngs(l)[0]||{menge:'',name:''};
 const needSplit=g=>/,|\s(und|&|sowie)\s/i.test(g.name||'');
 const expandIng=a=>(a||[]).flatMap(g=>needSplit(g)?splitIngs(g.name).map((x,i)=>({menge:i?x.menge:(g.menge||x.menge),name:x.name})):[g]);
 D.items.forEach(i=>{if(i.kiDone&&!(i.ist||[]).length&&!i.istOk&&!i.kiTry){delete i.kiDone}});
+D.items.forEach(i=>{if(i.ort==='Obst & Gemüse'&&/brühe|fond|passiert|stückig|gehackte tomaten/i.test(i.name))i.ort='Vorratsschrank'});
+{const opt=/^(optional|evtl\.?|eventuell|ggf\.?|gegebenenfalls|nach belieben)[:,]?\s+/i;(D.recipes||[]).forEach(r=>(r.ing||[]).forEach(g=>{if(opt.test(g.name))g.name=g.name.replace(opt,'')}));D.list.forEach(e=>{if(opt.test(e.name))e.name=e.name.replace(opt,'')})}
 (function(){let ch=0;(D.recipes||[]).forEach(r=>{if((r.ing||[]).some(needSplit)){r.ing=expandIng(r.ing);ch=1}});if(ch)save()})();
 function parse(txt){
   const L=txt.split(/\r?\n/).map(s=>s.replace(/^[\s•\-–*·▢☐□]+/,'').trim()).filter(Boolean);
