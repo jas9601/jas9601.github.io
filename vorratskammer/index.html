@@ -5,7 +5,7 @@
 <title>Vorratskammer</title>
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: freundlich und praktisch, wie ein Zettel an der Kühlschranktür
    IDEA: Vorratsregal und Einkaufszettel in einem
@@ -19,6 +19,27 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,syste
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Design "Kacheln": warmes Hellgrau, Schwarz als Hauptfarbe, große Bausteine */
+:root[data-design=kacheln]{--bg:light-dark(#F3F1EC,#141312);--card:light-dark(#fff,#201E1C);--ink:light-dark(#1E1E1E,#EFEDE8);--mute:light-dark(#6B6760,#A29D94);--line:light-dark(#E6E2DA,#2E2B28);--g:light-dark(#1E1E1E,#EFEDE8);--on:light-dark(#fff,#141312);--gs:light-dark(#E7EFE9,#1E2A22);--r:light-dark(#D6492A,#FF8A6B);--rs:light-dark(#FCE6DF,#3A1F18);--y:light-dark(#9A6A00,#F2C14E);--ys:light-dark(#FBF0D2,#332A12)}
+:root[data-design=kacheln] header{background:var(--bg);color:var(--ink)}
+:root[data-design=kacheln] header h1{font-family:Fraunces,Georgia,serif;font-weight:600}
+:root[data-design=kacheln] .hh{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+:root[data-design=kacheln] .gear{color:var(--ink)}
+:root[data-design=kacheln] .card{border-radius:22px;border-color:transparent}
+:root[data-design=kacheln] .card h2,:root[data-design=kacheln] .sh h2{font-family:Fraunces,Georgia,serif;font-weight:600}
+:root[data-design=kacheln] .btn,:root[data-design=kacheln] input,:root[data-design=kacheln] select,:root[data-design=kacheln] textarea{border-radius:14px}
+/* Design "Graphit und Messing": immer dunkel, goldene Akzente, Serifen-Überschriften */
+:root[data-design=messing]{color-scheme:dark;--bg:#141517;--card:#1D1E21;--ink:#E9E4D8;--mute:#8E8A80;--line:#2C2D31;--g:#C9A86A;--on:#1A160D;--gs:#2A251B;--r:#E08F78;--rs:#2E201C;--y:#D9B36A;--ys:#2B2618}
+:root[data-design=messing] header{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line)}
+:root[data-design=messing] header h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:clamp(20px,5.6vw,24px);color:#E9E4D8}
+:root[data-design=messing] .hh{background:transparent;color:var(--g);border:1px solid #4A4130}
+:root[data-design=messing] .gear,:root[data-design=messing] #backBtn{color:var(--g)}
+:root[data-design=messing] .card h2,:root[data-design=messing] .sh h2,:root[data-design=messing] .grp{font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:21px;letter-spacing:.2px}
+:root[data-design=messing] .grp{color:var(--g)}
+:root[data-design=messing] .stat.r b,:root[data-design=messing] .stat.g b{color:var(--g)}
+:root[data-design=messing] .card{border-color:var(--line)}
+:root[data-design=messing] .today{background:var(--g);color:var(--on)}
+:root[data-design=messing] nav{background:#101113}
 </style></head><body>
 
 <style>
@@ -119,6 +140,13 @@ nav .dot{position:absolute;top:8px;left:calc(50% + 6px);background:var(--r);colo
 .grpchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.grpchips span{font-size:13px;font-weight:600;border-radius:99px;padding:4px 10px;background:var(--gs);color:var(--g)}.grpchips span.no{background:var(--ys);color:var(--y)}
 .ai{border:1px dashed var(--g)}
 .mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.mh{text-align:center;font-size:12px;color:var(--mute);font-weight:700}.md{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:48px;padding:4px 2px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:14px}.md span{font-size:11px;line-height:1;letter-spacing:-1px}.md.td{border-color:var(--g);color:var(--g)}.md.sel{background:var(--g);color:var(--on);border-color:transparent}
+.greet{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:28px;line-height:1.1;margin:4px 2px 12px}
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 14px}
+.tile{border:0;border-radius:22px;padding:14px;text-align:left;cursor:pointer;min-height:100px;display:flex;flex-direction:column;justify-content:space-between;gap:6px;font:inherit}
+.tile .n{font-size:38px;line-height:1;font-weight:800}.tile small{font-size:14px;opacity:.85}
+.tile .tt{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:22px;line-height:1.15}.tile .tm{font-weight:700;font-size:15px;line-height:1.2}
+.t-big{grid-column:span 2;background:var(--ink);color:var(--bg);min-height:110px}.t-r{background:#E9572B;color:#fff}.t-y{background:#F2C14E;color:#3A2A00}.t-w{background:var(--card);color:var(--ink);border:1px solid var(--line)}.t-s{background:#A9C8B5;color:#123524}
+.dz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dz button{border:2px solid var(--line);border-radius:16px;background:var(--card);padding:8px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--ink)}.dz button[aria-pressed=true]{border-color:var(--g)}.dz i{display:block;height:44px;border-radius:10px;margin-bottom:6px}
 .tfloat{position:fixed;right:12px;top:calc(68px + env(safe-area-inset-top));z-index:9;background:var(--y);color:#1a1300;border:0;border-radius:99px;padding:10px 16px;font-weight:800;font-size:16px;box-shadow:0 6px 20px rgb(0 0 0/.25);cursor:pointer;font-variant-numeric:tabular-nums}.tfloat.done{background:var(--r);color:#fff;animation:fa .5s infinite alternate}
 .timer small{font-weight:600;color:var(--mute)}
 .prt{display:flex;align-items:center;gap:8px;margin:0 0 10px}
@@ -140,7 +168,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=28;
+const APP_V=29;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -153,6 +181,12 @@ function storageKB(){let n=0;try{for(let i=0;i<localStorage.length;i++){const k=
 let meta=LS.get('vk-meta',null);
 if(!meta){const id=uid();meta={cur:id,hh:[{id,name:'Mein Haushalt'}],helper:''};LS.set('vk-meta',meta)}
 const saveMeta=()=>LS.set('vk-meta',meta);
+function applyDesign(){const r=document.documentElement,t=meta.theme||'basilikum',m=t==='messing'?'dark':(meta.mode||'auto');
+  if(t==='basilikum')delete r.dataset.design;else r.dataset.design=t;
+  if(!framed){if(m==='auto')delete r.dataset.theme;else r.dataset.theme=m}
+  const dark=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.querySelector('meta[name=theme-color]').content=t==='messing'?'#141517':t==='kacheln'?(dark?'#141312':'#F3F1EC'):(dark?'#0f1411':'#2f6b3f')}
+applyDesign();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyDesign)}catch(e){}
 const blankSet=()=>({rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0,portionen:2,form:8,autoweg:true});
 const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},waste:[],saved:[],cooked:[],route:{},people:[{id:'me',name:'Ich',birth:''}],fristen:[],praxen:[],todos:[],termine:[],impf:[],vorsorge:[],meds:[],gebu:[],vertraege:[],set:blankSet()});
 let D,tab=LS.get('vk-tab','home'),q='',zl=LS.get('vk-store','Alle'),rq='',rtag='Alle';
@@ -407,10 +441,21 @@ function vHome(){
   const wk=wochen(),open=D.list.filter(e=>!e.done).length;
   let h=`<form class="add" id="quick"><input id="quickIn" placeholder="✨ z. B. Milch leer, 2 Joghurt gekauft" autocomplete="off" enterkeyhint="send"><button class="btn p" aria-label="Übernehmen">OK</button></form>`;
   const pr=D.recipes.find(r=>r.id===D.plan[today()]);
-  if(pr){const k=rank(pr);h+=`<button class="card today" data-act="recipe" data-id="${pr.id}" style="width:100%;text-align:left;cursor:pointer"><h2>Heute auf dem Plan: ${esc(pr.name)}</h2><p class="sub">${k.miss?`Dir fehlen noch ${k.miss} Zutaten.`:'Alles da. Ab an den Herd!'}</p></button>`}
+  if(meta.theme==='kacheln'){
+    const hr=new Date().getHours(),gruss=hr<11?'Guten Morgen':hr<17?'Hallo':'Guten Abend',nx=alltagAll().find(x=>inDays(x.date)>=0&&forP(x));
+    const best=pr?null:D.recipes.map(rank).sort((a,b)=>b.score-a.score)[0];
+    h+=`<div class="greet">${gruss}</div><div class="bento">
+      <button class="tile t-big" data-act="${pr?'recipe':best?'recipe':'aiideen'}" data-id="${pr?pr.id:best?best.r.id:''}"><small>${pr?'Heute auf dem Plan':best?'Heute kochen?':'Noch nichts geplant'}</small><span class="tt">${esc(pr?pr.name:best?best.r.name:'Rezeptideen holen ✨')}</span></button>
+      <button class="tile t-r" data-scroll="weg"><span class="n">${weg.length}</span><small>weg damit</small></button>
+      <button class="tile t-y" data-scroll="low"><span class="n">${low.length}</span><small>fast leer</small></button>
+      <button class="tile t-w" data-tab="zettel"><span class="n">${open}</span><small>auf dem Zettel</small></button>
+      <button class="tile t-s" data-tab="alltag">${nx?`<small>${esc(relTxt(nx.date))}</small><span class="tm">${esc(nx.title)}</span>`:'<small>Alltag</small><span class="tm">Alles entspannt</span>'}</button>
+    </div>`;
+  }
+  if(pr&&meta.theme!=='kacheln'){const k=rank(pr);h+=`<button class="card today" data-act="recipe" data-id="${pr.id}" style="width:100%;text-align:left;cursor:pointer"><h2>Heute auf dem Plan: ${esc(pr.name)}</h2><p class="sub">${k.miss?`Dir fehlen noch ${k.miss} Zutaten.`:'Alles da. Ab an den Herd!'}</p></button>`}
   const soon=alltagSoon().slice(0,5);
   if(soon.length)h+=`<div class="card"><h2>📅 Alltag</h2>${soon.map(aRow).join('')}${alltagSoon().length>5?`<button class="btn sm" data-tab="alltag" style="margin-top:8px">Alle ${alltagSoon().length} ansehen</button>`:''}</div>`;
-  h+=`<div class="stats"><button class="stat r" data-scroll="weg"><b>${weg.length}</b><span>Weg damit</span></button><button class="stat y" data-scroll="low"><b>${low.length}</b><span>Fast leer</span></button><button class="stat g" data-tab="zettel"><b>${open}</b><span>Auf dem Zettel</span></button></div>`;
+  if(meta.theme!=='kacheln')h+=`<div class="stats"><button class="stat r" data-scroll="weg"><b>${weg.length}</b><span>Weg damit</span></button><button class="stat y" data-scroll="low"><b>${low.length}</b><span>Fast leer</span></button><button class="stat g" data-tab="zettel"><b>${open}</b><span>Auf dem Zettel</span></button></div>`;
   if(wk.length)h+=`<div class="card"><h2>Wocheneinkauf</h2><p class="sub">${wk.length===1?'1 regelmäßige Sache ist':wk.length+' regelmäßige Sachen sind'} unter dem Sollbestand: ${wk.map(i=>esc(i.name)).join(', ')}.</p><button class="btn p w" data-act="week">Alle auf den Zettel</button></div>`;
   h+=`<div class="card" id="weg"><h2>Sollte langsam weg</h2>`;
   if(!fr.length)h+=`<p class="sub">Nichts drängt. Keine alten Gurken in Sicht.</p>`;
@@ -1426,7 +1471,10 @@ function backupFile(){
 }
 function settings(){
   let weg=[...D.set.weg];
+  const oldT=meta.theme||'basilikum',oldM=meta.mode||'auto';
   sheet(`<h2>Einstellungen</h2>
+  <label>Design</label><div class="dz" id="sDz">${[['basilikum','Basilikum','linear-gradient(90deg,#2f6b3f 0 34%,#f4f6f1 34%)'],['kacheln','Kacheln','linear-gradient(90deg,#1E1E1E 0 34%,#E9572B 34% 56%,#F2C14E 56% 78%,#F3F1EC 78%)'],['messing','Graphit & Messing','linear-gradient(90deg,#141517 0 66%,#C9A86A 66%)']].map(([k,l,bg])=>`<button type="button" data-dz="${k}" aria-pressed="${oldT===k}"><i style="background:${bg}"></i>${l}</button>`).join('')}</div>
+  <label>Hell oder dunkel</label><div id="sModeBox">${seg('mo',[['auto','Wie das Handy'],['light','Hell'],['dark','Dunkel']],oldM)}</div><p class="hint" id="sModeHint"></p>
   <label>Wie oft gehst du einkaufen?</label>${seg('rh',[[3,'2× pro Woche'],[7,'1× pro Woche'],[14,'alle 2 Wochen']],D.set.rhythm)}
   <label>Sollbestand vergessen, wenn nicht gebraucht seit</label>${seg('fg',[[4,'4 Wo.'],[6,'6 Wo.'],[8,'8 Wo.'],[12,'12 Wo.']],D.set.forget)}
   <label>Standard-Portionen</label>${seg('po',[[1,'1'],[2,'2'],[3,'3'],[4,'4']],D.set.portionen)}
@@ -1453,6 +1501,9 @@ function settings(){
   <label>Ausprobieren</label><div class="bar"><button class="btn" id="sDemo">Beispieldaten laden</button><button class="btn r" id="sWipe">Haushalt leeren</button></div>
   <button class="btn p w" id="sOk" style="margin-top:14px">Speichern</button>`,(b,close)=>{
     segBind(b);
+    const modeUI=()=>{const ms=meta.theme==='messing';b.querySelector('#sModeBox').style.opacity=ms?.45:1;b.querySelector('#sModeBox').style.pointerEvents=ms?'none':'';b.querySelector('#sModeHint').textContent=ms?'Graphit & Messing ist immer dunkel.':''};modeUI();
+    b.querySelector('#sDz').addEventListener('click',e=>{const x=e.target.closest('[data-dz]');if(!x)return;b.querySelectorAll('[data-dz]').forEach(y=>y.setAttribute('aria-pressed',y===x));meta.theme=x.dataset.dz;saveMeta();applyDesign();modeUI();render()});
+    b.querySelector('[data-seg=mo]').addEventListener('click',()=>{setTimeout(()=>{meta.mode=segVal(b,'mo')||'auto';saveMeta();applyDesign()},0)});
     const drawWeg=()=>{b.querySelector('#sWeg').innerHTML=weg.map((o,i)=>`<div class="row"><div class="t">${i+1}. ${esc(o)}</div><button type="button" class="x" data-up="${i}" aria-label="${esc(o)} nach oben" ${i?'':'disabled'}>↑</button><button type="button" class="x" data-dn="${i}" aria-label="${esc(o)} nach unten" ${i<weg.length-1?'':'disabled'}>↓</button></div>`).join('')};
     b.querySelector('#sWeg').addEventListener('click',e=>{const u=e.target.dataset.up,d=e.target.dataset.dn;const i=u!==undefined?+u:d!==undefined?+d+1:null;if(i==null||i<1)return;[weg[i-1],weg[i]]=[weg[i],weg[i-1]];drawWeg()});
     drawWeg();
@@ -1474,7 +1525,7 @@ function settings(){
       const lst=id=>b.querySelector(id).value.split(',').map(x=>x.trim()).filter(Boolean);D.set.nope=lst('#sNo');D.set.allerg=lst('#sAl');
       D.set.rhythm=+segVal(b,'rh')||7;D.set.forget=+segVal(b,'fg')||6;D.set.weg=weg;
       const la=b.querySelector('#sLa').value.split(',').map(s=>s.trim()).filter(Boolean);D.set.laeden=la.length?[...new Set(la)]:['Supermarkt'];
-      meta.helper=b.querySelector('#sH').value.trim();saveMeta();close();commit();
+      meta.helper=b.querySelector('#sH').value.trim();meta.mode=segVal(b,'mo')||'auto';saveMeta();applyDesign();close();commit();
     };
   });
 }
