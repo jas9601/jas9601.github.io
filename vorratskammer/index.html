@@ -140,7 +140,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=25;
+const APP_V=26;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -467,8 +467,8 @@ function vZettel(){
   return h;
 }
 function vRezepte(){
-  let h=`<div class="bar" style="margin:0 0 8px"><button class="btn p" data-act="import">+ Rezept importieren</button><button class="btn" data-act="rnew">✍️ Selbst schreiben</button></div><div class="bar" style="margin-top:0"><button class="btn ai" data-act="aiwish">✨ Rezept wünschen</button><button class="btn ai" data-act="aiideen">✨ Rezeptideen</button></div><button class="btn w" data-act="freecook" style="margin:-4px 0 12px">👩‍🍳 Freies Kochen (ohne Rezept, mit Timern)</button>`;
-  if(!D.recipes.length)return h+`<div class="card empty">Noch keine Rezepte. Importier eins oder schreib es selbst, dann sag ich dir, was fehlt.</div>`;
+  let h=`<div class="bar" style="margin:0 0 8px"><button class="btn p" data-act="import">+ Rezept importieren</button><button class="btn" data-act="rnew">✍️ Selbst schreiben</button></div><div class="bar" style="margin-top:0"><button class="btn ai" data-act="aiwish">✨ Rezept wünschen</button><button class="btn ai" data-act="aiideen">✨ Rezeptideen</button></div><div class="bar" style="margin-top:-4px"><button class="btn ai" data-act="aiwoche">📅 Woche planen</button><button class="btn" data-act="freecook">👩‍🍳 Freies Kochen</button></div>`;
+  if(!D.recipes.length)return h+`<div class="card empty">Noch keine Rezepte. Importier eins, schreib es selbst oder lass dir mit „📅 Woche planen“ gleich eine ganze Woche vorschlagen.</div>`;
   const tags=allTags();
   h+=`<input id="rSearch" placeholder="🔍 Rezept, Zutat oder Sammlung suchen" value="${esc(rq)}" autocomplete="off" style="margin-bottom:8px">`;
   if(tags.length)h+=`<div class="chips">${['Alle',...tags].map(t=>`<button class="chip" data-act="rtag" data-t="${esc(t)}" aria-pressed="${rtag===t}">${esc(t)}</button>`).join('')}</div>`;
