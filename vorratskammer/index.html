@@ -63,6 +63,7 @@ main{max-width:640px;margin:auto;padding:14px max(4vw,14px) 110px}
 .card h2{font-size:18px;margin:0 0 2px;line-height:1.25}
 .sub{color:var(--mute);font-size:14px;margin:0 0 6px}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--r);color:#fff;font-size:12px;line-height:18px;text-align:center;margin-left:4px}
 .rbtn{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.rbtn .btn{white-space:nowrap}
 .row:first-child{border-top:0}
 .row .t{flex:1;min-width:0;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}.row .t b{display:block;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;line-height:1.25}.row .t small{display:block;color:var(--mute);font-size:13px}
@@ -169,7 +170,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=35;
+const APP_V=36;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -298,7 +299,7 @@ function guessOrt(n){n=n.toLowerCase();
   if(/apfel|äpfel|banane|tomate|zwiebel|kartoffel|knoblauch|möhre|karotte|paprika|zitrone|gurke|salat|zucchini|obst|gemüse|birne|ingwer/.test(n))return 'Obst & Gemüse';
   return 'Vorratsschrank';
 }
-const newItem=(name,o={})=>Object.assign({id:uid(),name:name.trim(),ort:guessOrt(name),laden:'',anz:0,stand:'leer',gekauft:'',geoeffnet:'',mhd:'',haelt:'',sollFix:'',uses:[],buys:[],codes:[]},o);
+const newItem=(name,o={})=>Object.assign({id:uid(),neu:Date.now(),name:name.trim(),ort:guessOrt(name),laden:'',anz:0,stand:'leer',gekauft:'',geoeffnet:'',mhd:'',haelt:'',sollFix:'',uses:[],buys:[],codes:[]},o);
 const itemOf=e=>D.items.find(i=>i.id===e.item);
 const onList=it=>D.list.some(e=>e.item===it.id);
 const DROG=/drogerie|\bdm\b|rossmann|müller|budni/i,DROGORTE=['Bad & Drogerie','Putzen & Haushalt'];
@@ -357,7 +358,7 @@ function fillWeek(){
   w.forEach(it=>addList(it.name,sollOf(it)-have(it),it.id,'Soll '+sollOf(it)));
   commit();toast(w.length?`${w.length} Sachen für den Wocheneinkauf ergänzt.`:'Alles über Soll. Du bist ready.');
 }
-function stockUp(it,n,angebot){it.anz=have(it)+n;it.stand='da';it.gekauft=today();it.mhd='';it.buys=(it.buys||[]).concat([angebot?[today(),n,1]:[today(),n]]).slice(-40)}
+function stockUp(it,n,angebot){it.zuletzt=Date.now();it.anz=have(it)+n;it.stand='da';it.gekauft=today();it.mhd='';it.buys=(it.buys||[]).concat([angebot?[today(),n,1]:[today(),n]]).slice(-40)}
 function checkout(){
   const done=D.list.filter(e=>e.done);
   if(!done.length){toast('Hak erst ab, was im Wagen liegt.');return}
@@ -544,7 +545,7 @@ function vHome(){
   return h;
 }
 function vVorrat(){
-  let h=`<form class="add" id="addItem"><input id="itemIn" placeholder="Suchen oder neu anlegen …" value="${esc(q)}" autocomplete="off"><button class="btn p" aria-label="Anlegen">+</button></form><div class="bar tools"><button class="btn" data-act="scan">Strichcode</button><button class="btn ai" data-act="bon">Kassenbon</button><button class="btn" data-act="inventur">Inventur</button></div>`;
+  let h=`<form class="add" id="addItem"><input id="itemIn" placeholder="Suchen oder neu anlegen …" value="${esc(q)}" autocomplete="off"><button class="btn p" aria-label="Anlegen">+</button></form><div class="bar tools"><button class="btn" data-act="scan">Strichcode</button><button class="btn ai" data-act="bon">Kassenbon</button><button class="btn" data-act="inventur">Inventur</button><button class="btn" data-act="neulich">🆕 Zuletzt${(()=>{const n=zuPruefen();return n?` <span class="badge">${n}</span>`:''})()}</button></div>`;
   const its=D.items.filter(i=>!q||norm(i.name).includes(norm(q)));
   if(!D.items.length)return h+`<div class="card empty">Dein Vorrat ist noch leer. Tipp oben z. B. „Milch“ oder „Spülmaschinentabs“ ein.</div>`;
   if(!its.length)return h+`<div class="card empty">Kein „${esc(q)}“ im Vorrat. Mit + legst du es an.</div>`;
@@ -761,7 +762,7 @@ async function kiEinordnen(force){
     try{const R=await askRaw({modus:'einordnen',namen:part.map(x=>x.name)});
       const by=new Map(R.p.map(x=>[canon(x.n),x.z]));
       part.forEach((it,j)=>{const z=by.get(canon(it.name))||(R.p[j]&&!by.has(canon(it.name))&&R.p.length===part.length?R.p[j].z:null);
-        if(z&&z.length){it.ist=z;it.kiDone=1;n++}else{it.kiTry=(it.kiTry||0)+1;if(it.kiTry>=2)it.kiDone=1}});
+        if(z&&z.length){it.ist=z;it.kiDone=1;it.kiAt=Date.now();n++}else{it.kiTry=(it.kiTry||0)+1;if(it.kiTry>=2)it.kiDone=1}});
       save();
     }catch(x){err=x}}
     render();
@@ -770,6 +771,36 @@ async function kiEinordnen(force){
   return n;
 }
 const kiOrdnenBald=()=>{clearTimeout(kiOrdnenT);kiOrdnenT=setTimeout(()=>kiEinordnen(false).catch(()=>{}),4000)};
+/* Zuletzt hinzugefügt / eingekauft: KI-Einordnung kontrollieren */
+const lmItem=it=>!/Bad|Putzen/.test(it.ort);
+const wann=it=>Math.max(it.neu||0,it.zuletzt||0,it.gekauft?Date.parse(it.gekauft+'T12:00'):0);
+const zuPruefen=()=>D.items.filter(it=>lmItem(it)&&!it.istOk&&(it.ist||[]).length&&Date.now()-wann(it)<14*864e5).length;
+function neulich(){
+  sheet(`<h2>🆕 Zuletzt hinzugefügt</h2><p class="hint" style="margin:0 0 8px">Alles aus den letzten 14 Tagen, neu angelegt oder eingekauft. Prüf kurz, als was die KI deine Sachen in Rezepten zählt.</p><div id="nlB"></div>`,(b,close)=>{
+    const box=b.querySelector('#nlB');
+    const tag=t=>{const d=ds(new Date(t));return d===today()?'Heute':d===addD(today(),-1)?'Gestern':fmt(d)};
+    const draw=()=>{
+      const L=D.items.filter(it=>Date.now()-wann(it)<14*864e5).sort((a,c)=>wann(c)-wann(a)).slice(0,60);
+      if(!L.length){box.innerHTML='<div class="card empty">In den letzten 14 Tagen ist nichts dazugekommen.</div>';return}
+      const offen=L.filter(it=>lmItem(it)&&!it.istOk&&(it.ist||[]).length);
+      let h=offen.length>1?`<button class="btn w" id="nlAll" style="margin-bottom:8px">✓ Alle ${offen.length} passen</button>`:'';
+      let last='';
+      for(const it of L){const g=tag(wann(it));if(g!==last){if(last)h+='</div>';h+=`<div class="grp">${esc(g)}</div><div class="card">`;last=g}
+        const ist=(it.ist||[]).join(', '),lm=lmItem(it);
+        const info=!lm?'kein Lebensmittel':it.istOk?(ist?`zählt als: ${esc(ist)} · ✍️ geprüft`:'✍️ geprüft'):ist?`zählt als: <span style="font-weight:700">${esc(ist)}</span> · 🧠 KI`:(it.kiDone?'KI wusste nichts dazu':'⏳ KI ordnet gleich ein');
+        h+=`<div class="row" style="flex-wrap:wrap"><div class="t"><b>${esc(it.name)}</b><small>${info}</small></div>${lm?`<div class="rbtn" style="flex-direction:row">${!it.istOk&&ist?`<button class="btn sm" data-ok="${it.id}">✓ Passt</button>`:''}<button class="btn sm" data-ch="${it.id}">Ändern</button></div>`:''}
+          <form class="add" data-f="${it.id}" style="display:none;width:100%;margin-top:6px"><input value="${esc(ist)}" placeholder="z. B. Butter, Margarine"><button class="btn p">OK</button></form></div>`}
+      box.innerHTML=h+'</div>';
+      box.querySelector('#nlAll')?.addEventListener('click',()=>{offen.forEach(it=>it.istOk=1);save();draw();render()});
+      box.querySelectorAll('[data-ok]').forEach(x=>x.onclick=()=>{D.items.find(i=>i.id===x.dataset.ok).istOk=1;save();draw();render()});
+      box.querySelectorAll('[data-ch]').forEach(x=>x.onclick=()=>{const f=box.querySelector(`[data-f="${x.dataset.ch}"]`);f.style.display='flex';f.querySelector('input').focus()});
+      box.querySelectorAll('[data-f]').forEach(f=>f.onsubmit=e=>{e.preventDefault();const it=D.items.find(i=>i.id===f.dataset.f);
+        it.ist=f.querySelector('input').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);it.istOk=1;save();draw();render();toast('Gemerkt.')});
+    };
+    draw();
+    if(D.items.some(i=>lmItem(i)&&!i.kiDone&&!i.istOk))kiEinordnen(false).then(n=>{if(n>0&&box.isConnected)draw()}).catch(()=>{});
+  });
+}
 function showRecipe(r){
   let p=+r.portionen?targetP(r):0;
   sheet(`<div id="rv"></div>`,(b,close)=>{
@@ -1738,6 +1769,7 @@ document.addEventListener('click',e=>{
     case 'backup':backupFile();break;
     case 'aiwish':aiWish();break;
     case 'bon':bon();break;
+    case 'neulich':neulich();break;
     case 'freecook':freeCook();break;
     case 'a-pers':apers=id;render();break;
     case 'a-new':aEdit(a.dataset.k);break;
