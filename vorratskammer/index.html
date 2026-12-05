@@ -168,7 +168,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=32;
+const APP_V=33;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -241,16 +241,19 @@ function learn(){
 /* ---------- Helfer ---------- */
 const norm=s=>s.toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-zäöüß ]/g,' ').replace(/\s+/g,' ').trim();
 const stem=w=>w.replace(/(en|n|e|s)$/,'');
+/* Gleiche Sache, anderer Name (regional & Synonyme) */
+const GLEICH=[[/karotten?|mohrrüben?|gelbe rüben?|rüebli/g,'möhre'],[/porree/g,'lauch'],[/topfen/g,'quark'],[/karfiol/g,'blumenkohl'],[/melanzanis?/g,'aubergine'],[/marillen?/g,'aprikose'],[/zwetsch[gk]en?/g,'pflaume'],[/paradeiser/g,'tomate'],[/erdäpfel|erdapfel|grumbeeren?/g,'kartoffel'],[/semmeln?|schrippen?/g,'brötchen'],[/lauchzwiebeln?/g,'frühlingszwiebel'],[/staubzucker/g,'puderzucker'],[/schlagobers|schlagsahne/g,'sahne'],[/sauerrahm/g,'saure sahne'],[/rote beete|rote rüben?|randen/g,'rote bete'],[/hühnchen|poulet/g,'hähnchen'],[/zucchettis?/g,'zucchini'],[/rapunzel|vogerlsalat|nüsslisalat/g,'feldsalat'],[/ribiseln?/g,'johannisbeere'],[/eierschwammerln?/g,'pfifferling'],[/faschiertes|gehacktes/g,'hackfleisch'],[/kukuruz/g,'mais'],[/fisolen/g,'grüne bohnen'],[/creme fraiche/g,'crème fraîche'],[/kohlsprossen/g,'rosenkohl'],[/weißkraut/g,'weißkohl'],[/rotkraut|blaukraut/g,'rotkohl'],[/paprikaschoten?/g,'paprika'],[/knoblauchzehen?/g,'knoblauch'],[/eiern?\b|^eier$/g,'ei']];
+const canon=s=>{let n=String(s).toLowerCase().replace(/[èéê]/g,'e').replace(/[îï]/g,'i').replace(/[àâ]/g,'a');n=norm(n);for(const[re,to]of GLEICH)n=n.replace(re,to);return n.replace(/crème fraîche/g,'creme fraiche')};
 function matchItem(name){
-  const n=norm(name),ws=n.split(' ').map(stem);let best=null;
+  const n=canon(name),ws=n.split(' ').map(stem);let best=null;
   for(const it of D.items){
-    const m=norm(it.name),st=stem(m);if(!st)continue;
+    const m=canon(it.name),st=stem(m);if(!st)continue;
     if(ws.includes(st)||stem(n)===st||(m.length>=4&&n.includes(m))||(st.length>=5&&ws.some(w=>w.endsWith(st)))||((n.length>=4||n==='öl')&&!n.includes(' ')&&m.endsWith(n)))
-      if(!best||m.length>norm(best.name).length)best=it;
+      if(!best||m.length>canon(best.name).length)best=it;
   }
   return best;
 }
-const findItem=name=>{const s=stem(norm(name));return D.items.find(i=>stem(norm(i.name))===s)};
+const findItem=name=>{const s=stem(canon(name));return D.items.find(i=>stem(canon(i.name))===s)};
 function guessOrt(n){n=n.toLowerCase();
   if(/tk |tiefkühl|eis$|pommes|fischstäbchen/.test(n))return 'Gefrierfach';
   if(/staubsauger|spülmaschine|tabs|spülmittel|waschmittel|weichspüler|müllbeutel|müllsäcke|küchenrolle|schwamm|schwämme|putz|reiniger|entkalker|glanzspüler|regeneriersalz|alufolie|frischhalte|backpapier|gefrierbeutel|batterie|glühbirne|kerze|feuchttücher|wc-|lappen|filter/.test(n))return 'Putzen & Haushalt';
@@ -411,7 +414,7 @@ const SYN=[[/pilz/,/pilz|champignon|pfifferling|shiitake|morchel|kräuterseitlin
  [/laktose|milch/,/milch|sahne|käse|joghurt|quark|butter|schmand|crème fraîche|mascarpone|ricotta|mozzarella|parmesan|feta|kefir/],[/gluten|weizen/,/weizen|mehl|nudel|spaghetti|pasta|rigatoni|penne|brot|brötchen|dinkel|gerste|roggen|couscous|bulgur|semmel|paniermehl|grieß/],
  [/fisch/,/fisch|lachs|thunfisch|hering|forelle|kabeljau|makrele|sardelle|anchovis/],[/meeresfrüchte|garnele/,/garnele|shrimp|scampi|muschel|tintenfisch|krabbe|hummer/],[/ei$|eier/,/\beier?\b|mayonnaise|mayo/],
  [/sellerie/,/sellerie/],[/senf/,/senf/],[/sesam/,/sesam|tahin/],[/soja/,/soja|tofu|tempeh|edamame/],[/koriander/,/koriander/],[/zwiebel/,/zwiebel|schalotte|lauchzwiebel/],[/knoblauch/,/knoblauch/],[/paprika/,/paprika/],[/oliven/,/oliven(?!öl)/]];
-function nopeOf(name){const n=norm(name),l=name.toLowerCase();for(const x of [...D.set.allerg,...D.set.nope]){if(!x)continue;const k=norm(x);if(n.includes(stem(k)))return x;
+function nopeOf(name){const n=canon(name),l=name.toLowerCase();for(const x of [...D.set.allerg,...D.set.nope]){if(!x)continue;const k=canon(x);if(n.includes(stem(k)))return x;
   for(const[key,re]of SYN)if(key.test(k)&&re.test(l)&&!(/laktose|milch/.test(k)&&PLANT.test(l)))return x}return null}
 const altsOf=name=>String(name).split(/\s+oder\s+|\s*\/\s*/i).map(x=>x.trim()).filter(Boolean);
 function flags(r){const d=[],n=[];for(const g of r.ing){const a=altsOf(g.name);if(!a.length)continue;
