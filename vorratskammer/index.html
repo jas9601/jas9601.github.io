@@ -140,7 +140,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=23;
+const APP_V=24;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -467,7 +467,7 @@ function vZettel(){
   return h;
 }
 function vRezepte(){
-  let h=`<div class="bar" style="margin:0 0 8px"><button class="btn p" data-act="import">+ Rezept importieren</button><button class="btn" data-act="rnew">✍️ Selbst schreiben</button></div><div class="bar" style="margin-top:0"><button class="btn ai" data-act="aiwish">✨ Rezept wünschen</button><button class="btn ai" data-act="aivorrat">✨ Aus dem Vorrat</button></div><button class="btn w" data-act="freecook" style="margin:-4px 0 12px">👩‍🍳 Freies Kochen (ohne Rezept, mit Timern)</button>`;
+  let h=`<div class="bar" style="margin:0 0 8px"><button class="btn p" data-act="import">+ Rezept importieren</button><button class="btn" data-act="rnew">✍️ Selbst schreiben</button></div><div class="bar" style="margin-top:0"><button class="btn ai" data-act="aiwish">✨ Rezept wünschen</button><button class="btn ai" data-act="aiideen">✨ Rezeptideen</button></div><button class="btn w" data-act="freecook" style="margin:-4px 0 12px">👩‍🍳 Freies Kochen (ohne Rezept, mit Timern)</button>`;
   if(!D.recipes.length)return h+`<div class="card empty">Noch keine Rezepte. Importier eins oder schreib es selbst, dann sag ich dir, was fehlt.</div>`;
   const tags=allTags();
   h+=`<input id="rSearch" placeholder="🔍 Rezept, Zutat oder Sammlung suchen" value="${esc(rq)}" autocomplete="off" style="margin-bottom:8px">`;
@@ -889,13 +889,15 @@ let kiLast={text:'',modell:''};
 const sRez=r=>({name:kz(r&&r.name,120),portionen:parseInt(r&&r.portionen)||'',zutaten:ls(r&&r.zutaten,40,160),schritte:ls(r&&r.schritte,30,600),tipp:kz(r&&r.tipp,300)});
 const REZFORMAT='{"rezepte":[{"name":"...","portionen":2,"zutaten":["200 g Rigatoni","1 Zwiebel, gewürfelt"],"schritte":["...","..."],"tipp":"..."}]}';
 const REZREGELN='Alles auf Deutsch. Jede Zutat als eigener Eintrag im Format "Menge Einheit Zutat" mit metrischen Einheiten oder EL, TL, Prise, Stück; Zusätze wie "gehackt" nach einem Komma. Schritte kurz, klar, in der richtigen Reihenfolge, mit Garzeiten in Minuten. Keine unrealistischen Mengen.';
+const KOCHREGELN='Schlage nur Gerichte vor, die es wirklich gibt oder die ein guter Koch genau so kochen würde. Zutaten müssen geschmacklich zusammenpassen. Süße Zutaten (z. B. Vanillesoße, Pudding, Marmelade, Schokolade, Sahnepudding, Obstkompott) gehören in Desserts, süße Hauptgerichte (z. B. Kaiserschmarrn, Dampfnudeln, Milchreis, Grießbrei, Arme Ritter) oder Gebäck, niemals in herzhafte Gerichte. Herzhafte Zutaten nie in Desserts.';
+const ARTEN={egal:'',herzhaft:'Nur herzhafte Gerichte.',suess:'Nur Süßes: Desserts, süße Hauptgerichte oder Gebäck.',schnell:'Nur schnelle Gerichte, höchstens 20 Minuten Arbeitszeit.',fruehstueck:'Frühstücks- oder Brunchgerichte.'};
 function profilZeilen(p,mitFokus){
   const z=[`Ernährungsweise, strikt einhalten: ${ERN[p.ernaehrung]||ERN.alles}. Widerspricht ein Wunsch der Ernährungsweise, mach eine passende Variante und erwähne das im Tipp.`];
   const nein=ls(p.nichtMoegen,20,40),al=ls(p.allergien,20,40),fo=ls(p.fokus,8,30);
   if(nein.length)z.push(`Diese Zutaten mag die Person nicht, niemals verwenden (auch keine Unterarten, z. B. bei Pilzen auch keine Champignons): ${nein.join(', ')}.`);
   if(al.length)z.push(`Allergien/Unverträglichkeiten, strikt vermeiden, auch in Spuren und Fertigprodukten: ${al.join(', ')}.`);
-  if(p.ausgewogen){z.push('Achte auf eine ausgewogene Mahlzeit: Gemüse, eine gute Eiweißquelle und Ballaststoffe.');
-    if(mitFokus&&fo.length)z.push(`In letzter Zeit kam zu kurz: ${fo.join(', ')}. Baue davon etwas ein, wenn es passt.`);
+  if(p.ausgewogen){z.push('Bei herzhaften Hauptgerichten auf Ausgewogenheit achten (Gemüse, Eiweiß, Ballaststoffe). Bei Desserts, Süßspeisen, Gebäck und Snacks nicht. Geschmack geht immer vor.');
+    if(mitFokus&&fo.length)z.push(`In letzter Zeit kam zu kurz: ${fo.join(', ')}. Nur einbauen, wenn es ganz natürlich zum Gericht passt, sonst weglassen.`);
     if(p.ernaehrung==='vegan')z.push('Achte besonders auf pflanzliches Eiweiß, Eisen und Calcium.')}
   return z;
 }
@@ -904,13 +906,17 @@ function kiAnfrage(b){
   const bild=t=>[{type:'text',text:t},{type:'image_url',image_url:{url:b.bild}}];
   if(b.modus==='wunsch'||b.modus==='vorrat'){
     const port=Math.min(12,Math.max(1,parseInt(b.portionen)||2)),n=b.modus==='vorrat'?Math.min(3,Math.max(1,parseInt(b.anzahl)||3)):1,z=[];
-    if(b.modus==='vorrat'){z.push(`Schlage ${n} unterschiedliche Rezepte vor, die möglichst viel aus diesem Vorrat verwenden: ${ls(b.vorrat,80,40).join(', ')}.`);
-      const dr=ls(b.dringend,20,40);if(dr.length)z.push(`Diese Zutaten müssen bald weg und sollen bevorzugt verwendet werden: ${dr.join(', ')}.`);
+    const nutzen=ls(b.nutzen,15,60);
+    if(b.modus==='vorrat'&&nutzen.length){z.push(`Die Person hat folgendes übrig bzw. es muss weg: ${nutzen.join(', ')}. Schlage ${n} unterschiedliche, kulinarisch stimmige Gerichte vor, in denen diese Zutaten eine sinnvolle Hauptrolle spielen. Nicht jede Zutat muss in jedes Gericht, aber jede soll in mindestens einem Vorschlag vorkommen. Passen Zutaten nicht zusammen (z. B. eine süße und eine herzhafte), verteile sie auf verschiedene Gerichte statt sie zu mischen.`);
+      z.push(`Weitere Zutaten aus dem Vorrat, die du nutzen darfst: ${ls(b.vorrat,80,40).join(', ')||'unbekannt'}. Ein paar Zutaten dürfen fehlen, Salz, Pfeffer, Öl und Wasser gelten als vorhanden.`)}
+    else if(b.modus==='vorrat'){z.push(`Schlage ${n} unterschiedliche Rezepte vor, die möglichst viel aus diesem Vorrat verwenden: ${ls(b.vorrat,80,40).join(', ')}.`);
+      const dr=ls(b.dringend,20,40);if(dr.length)z.push(`Diese Zutaten müssen bald weg und sollen bevorzugt verwendet werden, aber nur in Gerichten, zu denen sie passen: ${dr.join(', ')}.`);
       z.push('Ein paar Zutaten dürfen fehlen, aber möglichst wenige. Salz, Pfeffer, Öl und Wasser gelten als vorhanden.')}
-    else z.push(`Erstelle 1 Rezept für: ${kz(b.wunsch,200)}`);
+    else z.push(`Erstelle 1 Rezept für: ${kz(b.wunsch,200)}. Nennt der Wunsch nur eine Zutat (z. B. "etwas mit Vanillesoße"), wähle ein bekanntes, passendes Gericht, in dem diese Zutat typisch ist.`);
+    if(ARTEN[b.art])z.push(ARTEN[b.art]);
     z.push(b.auflaufform?`Portionen: ${port} – das ist eine große Auflaufform, plane die Mengen für eine große, gut gefüllte Form.`:`Portionen: ${port}.`);
-    z.push(...profilZeilen(p,true));
-    return{modelle:KI_TEXT,max:n>1?4000:2500,temp:.6,messages:[{role:'system',content:`Du bist ein erfahrener Koch und schreibst Rezepte für eine deutsche Vorrats-App. Antworte ausschließlich mit gültigem JSON, ohne Erklärtext und ohne Markdown. Format: ${REZFORMAT}. Regeln: ${REZREGELN} "tipp" ist ein kurzer Satz, z. B. zu Nährstoffen oder einer Variante.`},{role:'user',content:z.join('\n')}],
+    z.push(...profilZeilen(p,b.modus==='vorrat'&&!nutzen.length&&!['suess','fruehstueck'].includes(b.art)));
+    return{modelle:KI_TEXT,max:n>1?4000:2500,temp:.6,messages:[{role:'system',content:`Du bist ein erfahrener Koch und schreibst Rezepte für eine deutsche Vorrats-App. Antworte ausschließlich mit gültigem JSON, ohne Erklärtext und ohne Markdown. Format: ${REZFORMAT}. Regeln: ${KOCHREGELN} ${REZREGELN} "tipp" ist ein kurzer Satz, z. B. eine Variante oder ein Serviertipp.`},{role:'user',content:z.join('\n')}],
       lies:j=>({rezepte:(Array.isArray(j.rezepte)?j.rezepte:j.name?[j]:[]).slice(0,n).map(sRez).filter(r=>r.name&&r.zutaten.length)})};
   }
   if(b.modus==='woche'){
@@ -920,7 +926,7 @@ function kiAnfrage(b){
       bk.length?`Gespeicherte Lieblingsrezepte, die du einplanen darfst (etwa die Hälfte der Tage, wenn passend): ${bk.join(' | ')}. Für ein gespeichertes Rezept nur {"bekannt":"exakter Name"} zurückgeben.`:'',
       'Abwechslung: nicht zweimal hintereinander dasselbe Hauptprodukt (z. B. Nudeln), jeden Tag Gemüse. Unter der Woche eher schnelle Gerichte.',
       `Aufläufe immer für eine große Auflaufform mit ${form} Portionen planen; die Reste reichen für einen weiteren Tag, plane danach einen Tag mit {"rest":true} ein.`,...profilZeilen(p,true)].filter(Boolean);
-    return{modelle:KI_TEXT,max:5500,temp:.7,messages:[{role:'system',content:`Du bist ein Koch und planst Wochen für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"tage":[{"bekannt":"Name"},{"rest":true},{"name":"...","portionen":2,"zutaten":["200 g Nudeln"],"schritte":["..."],"tipp":"..."}]}. Genau ein Eintrag pro Tag in der richtigen Reihenfolge. Neue Rezepte vollständig. Regeln: ${REZREGELN}`},{role:'user',content:z.join('\n')}],
+    return{modelle:KI_TEXT,max:5500,temp:.7,messages:[{role:'system',content:`Du bist ein Koch und planst Wochen für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"tage":[{"bekannt":"Name"},{"rest":true},{"name":"...","portionen":2,"zutaten":["200 g Nudeln"],"schritte":["..."],"tipp":"..."}]}. Genau ein Eintrag pro Tag in der richtigen Reihenfolge. Neue Rezepte vollständig. Regeln: ${KOCHREGELN} ${REZREGELN}`},{role:'user',content:z.join('\n')}],
       lies:j=>{let rest=null;return{tage:(Array.isArray(j.tage)?j.tage:[]).slice(0,tage).map(t=>{if(!t)return{};if(t.bekannt)return{bekannt:kz(t.bekannt,120)};if(t.rest)return rest?{bekannt:rest}:{};const r=sRez(t);if(!r.name||!r.zutaten.length)return{};if(AUFLAUF.test(r.name))rest=r.name;return r})}}};
   }
   if(b.modus==='foto')return{modelle:KI_BILD,max:2500,temp:.1,messages:[{role:'system',content:`Du liest Rezepte von Fotos (Kochbuchseite, Zeitschrift, handgeschriebener Zettel) für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: ${REZFORMAT}. Übernimm Titel, Portionen, Zutaten und Schritte so genau wie auf dem Foto, übersetze fremdsprachige Rezepte ins Deutsche, rechne Cups/Ounces in Gramm/Milliliter um. Erfinde nichts dazu; fehlt eine Menge, lass sie weg. Jede Zutat als eigener Eintrag "Menge Einheit Zutat". Steht kein Rezept auf dem Foto, gib {"rezepte":[]} zurück.`},{role:'user',content:bild('Lies das Rezept von diesem Foto.')}],
@@ -976,20 +982,40 @@ function aiWish(){
     b.querySelector('#wGo').onclick=go;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}});
   });
 }
-async function aiVorrat(dringendOnly){
+async function aiVorrat(dringendOnly,opt={}){
   const da=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)).map(it=>it.name);
   const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(it=>it.name);
-  if(!da.length){toast('Leg erst ein paar Lebensmittel in den Vorrat.');return}
-  const busy=aiBusy(dringendOnly?'Reste-Ideen':'Aus dem Vorrat');
-  try{const R=await askAI({modus:'vorrat',vorrat:da.slice(0,80),dringend:dr.slice(0,20),anzahl:3,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
+  if(!da.length&&!(opt.nutzen||[]).length){toast('Leg erst ein paar Lebensmittel in den Vorrat oder sag mir, was du übrig hast.');return}
+  const busy=aiBusy((opt.nutzen||[]).length?'Ideen mit '+opt.nutzen.slice(0,3).join(', '):dringendOnly?'Reste-Ideen':'Aus dem Vorrat');
+  try{const R=await askAI({modus:'vorrat',vorrat:da.filter(x=>!(opt.nutzen||[]).includes(x)).slice(0,80),dringend:dr.slice(0,20),nutzen:opt.nutzen||(dringendOnly?dr:[]),art:opt.art||'egal',anzahl:3,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
     if(!R.length)throw new Error('Die KI hatte gerade keine Idee. Versuch es nochmal.');
     const L=R.map(fromAI);
     sheet(`<h2>✨ Vorschläge</h2>${L.map((r,i)=>{const k=rank(r);return `<div class="card"><h2>${esc(r.name)}</h2><p class="sub">${k.pct} % da${k.miss?' · '+k.miss+' fehlen':''}${k.rescue.length?' · rettet '+esc(k.rescue.map(x=>x.name).join(', ')):''}</p>${r.tipp?`<p class="hint">💡 ${esc(r.tipp)}</p>`:''}${flagTags(k.fl)}<button class="btn sm p" data-take="${i}" style="margin-top:8px">Ansehen & speichern</button></div>`}).join('')}
     <button class="btn w" id="vMore">Andere Vorschläge</button>`,(b,close)=>{
       b.querySelectorAll('[data-take]').forEach(x=>x.onclick=()=>{close();editRecipe(L[+x.dataset.take],true)});
-      b.querySelector('#vMore').onclick=()=>{close();aiVorrat(dringendOnly)};
+      b.querySelector('#vMore').onclick=()=>{close();aiVorrat(dringendOnly,opt)};
     });
   }catch(e){busy();kiToast(e)}
+}
+
+/* Rezeptideen: was übrig ist oder weg muss, plus Art des Gerichts */
+function aiIdeen(){
+  const urgent=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(it=>it.name);
+  const sel=new Set(urgent.slice(0,4));
+  sheet(`<h2>✨ Rezeptideen</h2>
+  <label>Was hast du übrig oder was muss weg?</label><div id="iSel" class="chips" style="flex-wrap:wrap"></div>
+  <input id="iS" placeholder="Aus dem Vorrat suchen …" autocomplete="off" style="margin-top:8px"><div id="iSug" class="chips" style="flex-wrap:wrap;margin-top:6px"></div>
+  <label for="iF">Sonst noch was?</label><input id="iF" placeholder="z. B. Vanillesoße, halbe Zucchini (mit Komma)">
+  <label>Was für ein Gericht?</label>${seg('iA',[['egal','Egal'],['herzhaft','Herzhaft'],['suess','Süß'],['schnell','Schnell'],['fruehstueck','Frühstück']],'egal')}
+  <p class="hint">Nichts ausgewählt? Dann kommen einfach Ideen aus deinem ganzen Vorrat.</p>
+  <button class="btn p w" id="iGo" style="margin-top:12px">Ideen holen</button>`,(b,close)=>{
+    segBind(b);const S=b.querySelector('#iS');
+    const draw=()=>{b.querySelector('#iSel').innerHTML=[...sel].map(n=>`<button type="button" class="chip" aria-pressed="true" data-rs="${esc(n)}">${esc(n)} ×</button>`).join('')||'<span class="hint">Noch nichts ausgewählt</span>';
+      const q=norm(S.value);b.querySelector('#iSug').innerHTML=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)&&!sel.has(it.name)&&(!q||norm(it.name).includes(q))).sort((a,c)=>urgent.includes(c.name)-urgent.includes(a.name)||a.name.localeCompare(c.name,'de')).slice(0,q?12:8).map(it=>`<button type="button" class="chip" data-as="${esc(it.name)}">+ ${esc(it.name)}${urgent.includes(it.name)?' ⏳':''}</button>`).join('')};
+    draw();S.oninput=draw;
+    b.addEventListener('click',e=>{const r=e.target.closest('[data-rs]'),a=e.target.closest('[data-as]');if(r){sel.delete(r.dataset.rs);draw()}if(a){sel.add(a.dataset.as);S.value='';draw()}});
+    b.querySelector('#iGo').onclick=()=>{const frei=b.querySelector('#iF').value.split(',').map(x=>x.trim()).filter(Boolean);const nutzen=[...sel,...frei];close();aiVorrat(false,{nutzen,art:segVal(b,'iA')})};
+  });
 }
 
 /* Kassenbon und Schnell-Eingabe: KI liest, du prüfst, dann wird übernommen */
@@ -1563,6 +1589,7 @@ document.addEventListener('click',e=>{
     case 'aiwoche':aiWoche();break;
     case 'rtag':rtag=a.dataset.t;render();break;
     case 'aivorrat':aiVorrat(false);break;
+    case 'aiideen':aiIdeen();break;
     case 'aireste':aiVorrat(true);break;
     case 'resteok':D.snooze.reste=today();commit();break;
   }
