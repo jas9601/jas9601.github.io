@@ -63,6 +63,7 @@ main{max-width:640px;margin:auto;padding:14px max(4vw,14px) 110px}
 .card h2{font-size:18px;margin:0 0 2px;line-height:1.25}
 .sub{color:var(--mute);font-size:14px;margin:0 0 6px}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.rbtn{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.rbtn .btn{white-space:nowrap}
 .row:first-child{border-top:0}
 .row .t{flex:1;min-width:0;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}.row .t b{display:block;overflow-wrap:anywhere;hyphens:auto;-webkit-hyphens:auto;line-height:1.25}.row .t small{display:block;color:var(--mute);font-size:13px}
 .zrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;grid-template-areas:'c t x' 'c q q';column-gap:10px;row-gap:4px;align-items:center}.zrow .chk{grid-area:c;align-self:start;margin-top:2px}.zrow .t{grid-area:t}.zrow .x{grid-area:x;align-self:start;margin-top:-6px}.zrow .qty{grid-area:q;justify-self:start}
@@ -168,7 +169,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=33;
+const APP_V=34;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -242,15 +243,48 @@ function learn(){
 const norm=s=>s.toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-zäöüß ]/g,' ').replace(/\s+/g,' ').trim();
 const stem=w=>w.replace(/(en|n|e|s)$/,'');
 /* Gleiche Sache, anderer Name (regional & Synonyme) */
-const GLEICH=[[/karotten?|mohrrüben?|gelbe rüben?|rüebli/g,'möhre'],[/porree/g,'lauch'],[/topfen/g,'quark'],[/karfiol/g,'blumenkohl'],[/melanzanis?/g,'aubergine'],[/marillen?/g,'aprikose'],[/zwetsch[gk]en?/g,'pflaume'],[/paradeiser/g,'tomate'],[/erdäpfel|erdapfel|grumbeeren?/g,'kartoffel'],[/semmeln?|schrippen?/g,'brötchen'],[/lauchzwiebeln?/g,'frühlingszwiebel'],[/staubzucker/g,'puderzucker'],[/schlagobers|schlagsahne/g,'sahne'],[/sauerrahm/g,'saure sahne'],[/rote beete|rote rüben?|randen/g,'rote bete'],[/hühnchen|poulet/g,'hähnchen'],[/zucchettis?/g,'zucchini'],[/rapunzel|vogerlsalat|nüsslisalat/g,'feldsalat'],[/ribiseln?/g,'johannisbeere'],[/eierschwammerln?/g,'pfifferling'],[/faschiertes|gehacktes/g,'hackfleisch'],[/kukuruz/g,'mais'],[/fisolen/g,'grüne bohnen'],[/creme fraiche/g,'crème fraîche'],[/kohlsprossen/g,'rosenkohl'],[/weißkraut/g,'weißkohl'],[/rotkraut|blaukraut/g,'rotkohl'],[/paprikaschoten?/g,'paprika'],[/knoblauchzehen?/g,'knoblauch'],[/eiern?\b|^eier$/g,'ei']];
-const canon=s=>{let n=String(s).toLowerCase().replace(/[èéê]/g,'e').replace(/[îï]/g,'i').replace(/[àâ]/g,'a');n=norm(n);for(const[re,to]of GLEICH)n=n.replace(re,to);return n.replace(/crème fraîche/g,'creme fraiche')};
+const GLEICH=[[/karotten?|mohrrüben?|gelbe rüben?|rüebli/g,'möhre'],[/porree/g,'lauch'],[/topfen/g,'quark'],[/karfiol/g,'blumenkohl'],[/melanzanis?/g,'aubergine'],[/marillen?/g,'aprikose'],[/zwetsch[gk]en?/g,'pflaume'],[/paradeiser/g,'tomate'],[/erdäpfel|erdapfel|grumbeeren?/g,'kartoffel'],[/semmeln?|schrippen?/g,'brötchen'],[/lauchzwiebeln?/g,'frühlingszwiebel'],[/staubzucker/g,'puderzucker'],[/schlagobers|schlagsahne/g,'sahne'],[/saure sahne|sauerrahm/g,'sauerrahm'],[/cornichons?/g,'gewürzgurke'],[/(passierte|gehackte|stückige) tomaten|tomaten (passiert|gehackt|stückig|in stücken)|dosentomaten|pizzatomaten/g,'dosentomate'],[/körniger frischkäse|cottage cheese/g,'hüttenkäse'],[/rote beete|rote rüben?|randen/g,'rote bete'],[/hühnchen|poulet/g,'hähnchen'],[/zucchettis?/g,'zucchini'],[/rapunzel|vogerlsalat|nüsslisalat/g,'feldsalat'],[/ribiseln?/g,'johannisbeere'],[/eierschwammerln?/g,'pfifferling'],[/faschiertes|gehacktes/g,'hackfleisch'],[/kukuruz/g,'mais'],[/fisolen/g,'grüne bohnen'],[/creme fraiche/g,'crème fraîche'],[/kohlsprossen/g,'rosenkohl'],[/weißkraut/g,'weißkohl'],[/rotkraut|blaukraut/g,'rotkohl'],[/paprikaschoten?/g,'paprika'],[/knoblauchzehen?/g,'knoblauch'],[/eiern?\b|^eier$/g,'ei']];
+const canon=s=>{let n=String(s).toLowerCase().replace(/[èéê]/g,'e').replace(/[îï]/g,'i').replace(/[àâ]/g,'a');n=norm(n);for(const[re,to]of GLEICH)n=n.replace(re,to);return n.replace(/crème fraîche/g,'cremefraiche')};
+/* Zutaten-Abgleich: Kernwörter vergleichen, Oberbegriffe, Gewürz vs. frisch, eigenes Wissen pro Sache (it.ist) */
+const WSTOP=/^(rot|gelb|grün|weiß|schwarz|braun|bio|natur|naturtrüb|extra|nativ|jodiert|gemahlen|gerebelt|granuliert|getrocknet|edelsüß|rosenscharf|scharf|mild|dick|dünn|xxl|xl|mini|klein|groß|frisch|fein|grob|light|vegan|vegetarisch|gerieben|stückig|festkochend|mehligkochend|vorwiegend|weich|lauwarm|warm|kalt|heiß|halbiert|gegart|gekocht|optional|evtl|ca|etwa|spritzer|prise|nr|no|mit|und|oder|der|die|das|den|dem|ein|eine|in|im|aus|für|zum|zur|von|ohne|körnig|italienisch|indisch|indien|griechisch|deutsch|ganz|gehackt|gewürfelt|tk|tiefgekühlt|fett|stück|packung|dose|glas|ungesalzen|gesalzen|zart|fettarm|haltbar|classic|original|premium|feinst|je|nach|belieben|etwas)(e|er|es|en|em|s|n)?$/;
+const kern=x=>canon(x).split(' ').filter(w=>w.length>1&&!WSTOP.test(w));
+const SPICEW=/(pulver|flocken|granulat)$/,PRODUCE=/^(paprika|knoblauch|zwiebel|ingwer|chili|tomate|zitrone|limette|kurkuma)/,SPICEOK=/^(knoblauch|zwiebel|ingwer)/;
+const OBER={nudel:/^(nudel|pasta|penne|maccheroni|makkaroni|spaghetti|fusilli|farfalle|rigatoni|tagliatelle|linguine|tortiglioni|conchiglie|orecchiette|bandnudel|spirelli|hörnchen|eliche|casarecce|pappardelle|fettuccine|bucatini|cavatappi|ditalini|mezze)/,
+ käse:/(reibekäse|pizzakäse|gratinkäse|bergkäse|hartkäse|schnittkäse|gouda|emmentaler|edamer|cheddar|parmesan|grana|pecorino|mozzarella|tilsiter|appenzeller|gruyère|raclettekäse)/,
+ kräuter:/(kräuter|basilikum|oregano|thymian|petersilie|schnittlauch|rosmarin|majoran|dill|salbei|estragon|koriander|provence)/,
+ gemüse:/^(tomate|paprika|zucchini|brokkoli|spinat|möhre|karotte|kohl|gurke|aubergine|lauch|erbse|blumenkohl|kürbis|champignon|mais|fenchel|spargel|mangold|bohne|frühlingszwiebel|sellerie|rote bete)(n|en|e|s)?$/,
+ öl:/öl$/};
+OBER.pasta=OBER.nudel;
+const NICHT={milch:/kokos|butter|kondens|sonnenmilch/,zucker:/vanill|puder|kandis|hagel/,sahne:/sauer/,mehl:/panier/,salz:/kräutersalz|selleriesalz/};
+const VARIANT=/^(cherry|cocktail|kirsch|rispen|strauch|datteln|baby|mini|speise|früh|winter|sommer|bio)$/;
+function wm(w,k){
+  const sw=stem(w),sk=stem(k);if(!sw||!sk)return 0;
+  if(sw===sk)return 3;
+  const ob=OBER[w]||OBER[sw],ni=NICHT[w]||NICHT[sw];if(ob&&ob.test(k))return 2;
+  if(sw!=='käs'&&sw.length>=3&&sk.length>sw.length&&sk.endsWith(sw)&&!(ni&&ni.test(k)))return 2;
+  if(sk.length>=3&&sw.length>sk.length&&sw.endsWith(sk)&&VARIANT.test(sw.slice(0,sw.length-sk.length)))return 2;
+  return 0;
+}
+function ingWords(name){
+  const raw=canon(name),spice=/(pulver|flocken|granulat|gemahlen|getrocknet|gerebelt)/.test(raw);
+  return{spice,ws:kern(name).map(w=>{const m=w.replace(SPICEW,'');return m.length>=3?m:w})};
+}
+const itemSpice=it=>it.ort==='Gewürze'||/(pulver|gemahlen|granuliert|gerebelt|getrocknet|flocken)/.test(canon(it.name));
+function zutatScore(it,I){
+  const sp=itemSpice(it),core=String(it.name).split(/\s+mit\s+/i)[0];
+  const lists=[[kern(core),0],...(it.ist||[]).map(x=>[kern(x),.5])];
+  let best=0,hit=0;
+  for(const w of I.ws){let bw=0;
+    for(const[ks,bonus]of lists)for(const k of ks){let sc=wm(w,k);if(!sc)continue;
+      if(/^gemüs/.test(w)&&sp)continue;
+      if(PRODUCE.test(w)){if(sp&&!I.spice)continue;if(!sp&&I.spice){if(!SPICEOK.test(w))continue;sc=Math.min(sc,1)}}
+      bw=Math.max(bw,sc+bonus)}
+    if(bw){hit++;best=Math.max(best,bw)}}
+  return best?best+hit*.1-kern(core).length*.01:0;
+}
 function matchItem(name){
-  const n=canon(name),ws=n.split(' ').map(stem);let best=null;
-  for(const it of D.items){
-    const m=canon(it.name),st=stem(m);if(!st)continue;
-    if(ws.includes(st)||stem(n)===st||(m.length>=4&&n.includes(m))||(st.length>=5&&ws.some(w=>w.endsWith(st)))||((n.length>=4||n==='öl')&&!n.includes(' ')&&m.endsWith(n)))
-      if(!best||m.length>canon(best.name).length)best=it;
-  }
+  const I=ingWords(name);if(!I.ws.length)return null;let best=null,bs=0;
+  for(const it of D.items){let sc=zutatScore(it,I);if(!sc)continue;if(it.anz>0&&it.stand!=='leer')sc+=.05;if(sc>bs){bs=sc;best=it}}
   return best;
 }
 const findItem=name=>{const s=stem(canon(name));return D.items.find(i=>stem(canon(i.name))===s)};
@@ -294,7 +328,7 @@ function addList(name,q,item,src){
   if(e){e.q=Math.max(e.q,q);if(src&&!e.src)e.src=src;return false}
   D.list.push({id:uid(),name,q:q||1,item:item||'',src:src||'',done:false});return true;
 }
-const commit=()=>{alltagUpdate();learn();save();render()};
+const commit=()=>{alltagUpdate();learn();save();render();if(D.items.some(i=>!i.kiDone&&!i.istOk))kiOrdnenBald()};
 
 /* ---------- Verbrauch ---------- */
 function logUse(it){it.uses=(it.uses||[]).concat(today()).slice(-40)}
@@ -391,7 +425,7 @@ function ingStatus(g){
   const rank={da:3,wenig:2,fehlt:1};let best=null;
   for(const a of alts.length?alts:[g.name]){
     let r;
-    if(/^wasser$/i.test(a))r={s:'da',it:null};
+    if(kern(a).join(' ')==='wasser')r={s:'da',it:null};
     else{const it=matchItem(a);r=!it?{s:'fehlt',it:null}:{s:it.stand==='leer'||!(it.anz>0)?'fehlt':it.stand,it}}
     if(!best||rank[r.s]>rank[best.s]||(r.s===best.s&&r.it&&!best.it))best=r;
   }
@@ -601,6 +635,8 @@ function editItem(it,isNew){
   const R=it.rate?it.rate.toFixed(1).replace('.',','):'';
   sheet(`<h2>${isNew?'Neu im Vorrat':esc(it.name)}</h2>
   <label for="fN">Name</label><input id="fN" value="${esc(it.name)}">
+  <label for="fI">Zählt in Rezepten als</label><input id="fI" placeholder="z. B. Butter, Margarine" value="${esc((it.ist||[]).join(', '))}">
+  <p class="hint">${(it.ist||[]).length&&!it.istOk?'Von der KI eingeordnet. Passt was nicht? Einfach ändern. ':''}Damit erkennen Rezepte z. B. „Alsan-S“ als Butter. Mehrere Begriffe mit Komma trennen.</p>
   <label>Stand</label>${seg('st',[['da','Da'],['wenig','Fast leer'],['leer','Leer']],it.stand)}
   <div class="two"><div><label for="fA">Packungen zu Hause</label><input id="fA" type="number" min="0" inputmode="numeric" value="${it.anz||0}"></div><div><label for="fO">Wo?</label><select id="fO">${ORTE.map(o=>`<option ${o===it.ort?'selected':''}>${esc(o)}</option>`).join('')}</select></div></div>
   <div class="two"><div><label for="fS">Sollbestand</label><input id="fS" type="number" min="0" inputmode="numeric" placeholder="auto${it.soll?' ('+it.soll+')':''}" value="${it.sollFix||''}"></div><div><label for="fL">Laden</label><select id="fL"><option value="">automatisch</option>${D.set.laeden.map(l=>`<option ${l===it.laden?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
@@ -624,7 +660,7 @@ function editItem(it,isNew){
     b.querySelector('#fSave').onclick=()=>{
       const v=id=>b.querySelector(id).value.trim();
       if(!v('#fN'))return;
-      it.name=v('#fN');it.ort=v('#fO');it.laden=v('#fL');it.anz=Math.max(0,+v('#fA')||0);it.gekauft=v('#fG');it.mhd=v('#fM');it.geoeffnet=v('#fOf');it.haelt=v('#fH');it.sollFix=v('#fS');
+      {const ni=v('#fI').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);if(ni.join()!==(it.ist||[]).join()){it.ist=ni;it.istOk=1}}it.name=v('#fN');it.ort=v('#fO');it.laden=v('#fL');it.anz=Math.max(0,+v('#fA')||0);it.gekauft=v('#fG');it.mhd=v('#fM');it.geoeffnet=v('#fOf');it.haelt=v('#fH');it.sollFix=v('#fS');
       const st=segVal(b,'st');
       if(isNew){D.items.push(it);it.stand=st;if(st==='da'&&!it.anz)it.anz=1;if(st==='leer')it.anz=0}
       else if(st!==it.stand)setStand(it,st);
@@ -704,6 +740,30 @@ function editRecipe(r,isNew,blankNew){
     };
   });
 }
+function habIch(zutat,done){
+  const nm=String(zutat).split(/\s+/).filter(w=>{const n=norm(w);return n.length>1&&!WSTOP.test(n)&&!/^[\d½¼¾⅓⅔]/.test(w)}).join(' ').replace(/^[^A-Za-zÄÖÜäöüß]+/,'')||zutat;
+  sheet(`<h2>Was davon ist „${esc(nm)}“?</h2><p class="hint" style="margin:0 0 8px">Tipp die Sache aus deinem Vorrat an. Ich merke mir das für alle Rezepte.</p><input id="hS" placeholder="Suchen …"><div class="card" id="hL" style="margin-top:8px"></div>`,(b,close)=>{
+    const L=b.querySelector('#hL'),S=b.querySelector('#hS');
+    const draw=()=>{const q=S.value.trim().toLowerCase();L.innerHTML=[...D.items].filter(i=>!/Bad|Putzen/.test(i.ort)&&(!q||i.name.toLowerCase().includes(q))).sort((a,c)=>a.name.localeCompare(c.name,'de')).map(i=>`<button type="button" class="row" data-h="${i.id}" style="width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit"><div class="t"><b>${esc(i.name)}</b><small>${esc(i.ort)}${i.stand==='leer'?' · leer':''}</small></div></button>`).join('')||'<p class="hint">Nichts gefunden.</p>'};
+    S.oninput=draw;draw();
+    L.onclick=e=>{const x=e.target.closest('[data-h]');if(!x)return;const it=D.items.find(i=>i.id===x.dataset.h);
+      it.ist=[...new Set([...(it.ist||[]),nm])];it.istOk=1;close();commit();done&&done();toast(`Gemerkt: ${it.name} zählt als ${nm}.`)};
+  });
+}
+let kiOrdnenBusy=false,kiOrdnenT=0;
+async function kiEinordnen(force){
+  if(kiOrdnenBusy||!meta.helper||!navigator.onLine)return -1;
+  const todo=D.items.filter(i=>!i.istOk&&!/Bad|Putzen/.test(i.ort)&&(force||!i.kiDone)).slice(0,60);
+  if(!todo.length)return 0;
+  kiOrdnenBusy=true;let n=0;
+  try{const R=await askRaw({modus:'einordnen',namen:todo.map(i=>i.name)});
+    const by=new Map(R.p.map(x=>[canon(x.n),x.z]));
+    for(const it of todo){const z=by.get(canon(it.name));if(z){it.ist=z;n++}it.kiDone=1}
+    save();render();
+  }finally{kiOrdnenBusy=false}
+  return n;
+}
+const kiOrdnenBald=()=>{clearTimeout(kiOrdnenT);kiOrdnenT=setTimeout(()=>kiEinordnen(false).catch(()=>{}),4000)};
 function showRecipe(r){
   let p=+r.portionen?targetP(r):0;
   sheet(`<div id="rv"></div>`,(b,close)=>{
@@ -717,7 +777,7 @@ function showRecipe(r){
       <p class="sub">${miss.length?`Dir fehlen ${miss.length} von ${st.length} Zutaten.`:'Alles da. Ab an den Herd!'}${resc.length?` Rettet: ${esc(resc.join(', '))}.`:''}</p>
       ${(()=>{const fl=flags(r);return fl.diet.length||fl.nope.length?`<p class="note" style="background:var(--rs)">⚠️ ${fl.diet.length?`Passt nicht zu ${esc(DIETL[D.set.diet].toLowerCase())}: ${esc(fl.diet.join(', '))}. `:''}${fl.nope.length?`Enthält ${esc(fl.nope.join(', '))}.`:''}</p>`:''})()}
       ${r.tipp?`<p class="note">💡 ${esc(r.tipp)}</p>`:''}
-      <div class="card">${st.map((x,i)=>`<div class="row"><span class="st">${ICON[x.s]}</span><div class="t"><b>${esc(x.g.name)}</b><small>${esc(scaleMenge(x.g.menge,f))}${x.it?` · im Vorrat: ${esc(x.it.name)}${x.n>1?' (passt)':''}`:(x.n>1?' · keins davon im Vorrat':' · nicht im Vorrat')}</small></div>${x.s!=='da'?`<button class="btn sm" data-add="${i}">${x.it&&onList(x.it)?'✓ Zettel':'+ Zettel'}</button>`:''}</div>`).join('')}</div>
+      <div class="card">${st.map((x,i)=>`<div class="row"><span class="st">${ICON[x.s]}</span><div class="t"><b>${esc(x.g.name)}</b><small>${esc(scaleMenge(x.g.menge,f))}${x.it?` · im Vorrat: ${esc(x.it.name)}${x.n>1?' (passt)':''}`:(x.n>1?' · keins davon im Vorrat':' · nicht im Vorrat')}</small></div>${x.s!=='da'?`<div class="rbtn">${x.s==='fehlt'&&D.items.length?`<button class="btn sm" data-have="${i}">Hab ich</button>`:''}<button class="btn sm" data-add="${i}">${x.it&&onList(x.it)?'✓ Zettel':'+ Zettel'}</button></div>`:''}</div>`).join('')}</div>
       ${miss.length?`<button class="btn p w" id="rMiss">Alles Fehlende auf den Zettel</button>`:''}
       ${r.steps?`<button class="btn w" id="rMode" style="margin-top:8px">👩‍🍳 Kochmodus</button>`:''}
       <div class="bar" style="margin-top:8px"><button class="btn" id="rCook">Gekocht</button><button class="btn" id="rEdit">Bearbeiten</button></div>
@@ -726,6 +786,7 @@ function showRecipe(r){
       const add=x=>addList(x.it?x.it.name:x.alt,1,x.it?x.it.id:'','Rezept: '+r.name);
       box.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{p=Math.max(1,p+ +x.dataset.p);draw()});
       box.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>{add(st[+btn.dataset.add]);commit();draw()});
+      box.querySelectorAll('[data-have]').forEach(btn=>btn.onclick=()=>habIch(st[+btn.dataset.have].alt,draw));
       box.querySelector('#rMiss')?.addEventListener('click',()=>{miss.forEach(add);close();commit();toast(`${miss.length} Zutaten auf dem Zettel.`)});
       box.querySelector('#rEdit').onclick=()=>{close();editRecipe(r,false)};
       box.querySelector('#rCook').onclick=()=>{close();cooked(r,st.filter(x=>x.it))};
@@ -1016,6 +1077,8 @@ function kiAnfrage(b){
     lies:j=>({artikel:(Array.isArray(j.artikel)?j.artikel:[]).slice(0,60).map(a=>({name:kz(a&&a.name,40),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1))})).filter(a=>a.name)})};
   if(b.modus==='text')return{modelle:KI_TEXT,max:1200,temp:.1,messages:[{role:'system',content:'Du übersetzt kurze Notizen über einen Haushaltsvorrat in Aktionen. Antworte ausschließlich mit JSON ohne Erklärtext: {"aktionen":[{"name":"Milch","aktion":"leer","menge":1}]}. Erlaubte Werte für aktion: gekauft (eingekauft, eingeräumt, geholt), leer (aufgebraucht, alle, nichts mehr da), wenig (fast leer, geht zur Neige), verbraucht (gegessen, eine Packung aufgebraucht, aber noch mehr da; bei "Brötchen mit Käse gegessen" beide Zutaten einzeln), geoeffnet (angebrochen, aufgemacht), weggeworfen (entsorgt, schlecht geworden, abgelaufen), zettel (muss gekauft werden, auf die Liste). name: kurz, ohne Marke, so wie man es auf einen Einkaufszettel schreibt. menge: Anzahl Packungen, sonst 1.'+namen},{role:'user',content:kz(b.text,500)}],
     lies:j=>({aktionen:(Array.isArray(j.aktionen)?j.aktionen:[]).slice(0,40).map(a=>({name:kz(a&&a.name,40),aktion:String(a&&a.aktion||'').toLowerCase().replace('ö','oe'),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1))})).filter(a=>a.name&&AKT[a.aktion])})};
+  if(b.modus==='einordnen')return{modelle:KI_TEXT,max:2500,temp:.1,messages:[{role:'system',content:'Du ordnest Produkte aus einem deutschen Haushaltsvorrat ein, damit eine Rezept-App sie erkennt. Antworte ausschließlich mit JSON ohne Erklärtext: {"p":[{"n":"Alsan-S","z":["Margarine","Butter"]}]}. Für jedes Produkt (oft mit Marke, Sorte, Nummer oder Gewicht vom Strichcode) nennst du 1 bis 3 allgemeine Zutatenbegriffe, so wie sie in deutschen Rezepten stehen, für die man das Produkt beim Kochen wirklich verwenden kann. Der erste Begriff sagt, was es eigentlich ist. Beispiele: "Barilla Penne Rigate Nº73" → ["Penne","Nudeln"]; "No Milk Hafer 3,5% Fett" → ["Haferdrink","Milch"]; "Alsan-S" → ["Margarine","Butter"]; "Gratin-&Pizzakäse" → ["Reibekäse","geriebener Käse"]; "Jodiertes Meersalz" → ["Salz"]; "Tomaten passiert" → ["passierte Tomaten"]; "Paprika edelsüß" (Gewürz) → ["Paprikapulver"]. Fertiggerichte, Brotaufstriche und Snacks bekommen nur ihren eigenen Begriff. Nenne keinen Begriff, für den das Produkt kein echter Ersatz ist (Rapsöl mit Buttergeschmack ist Öl, keine Butter). Übernimm "n" exakt so, wie es dir gegeben wird.'},{role:'user',content:'Produkte:\n'+ls(b.namen,60,80).join('\n')}],
+    lies:j=>({p:(Array.isArray(j.p)?j.p:[]).map(x=>({n:kz(x&&x.n,80),z:ls(x&&x.z,3,40)})).filter(x=>x.n&&x.z.length)})};
   throw new Error('Unbekannte KI-Anfrage');
 }
 async function kiPost(k,messages,max,temp){
@@ -1528,7 +1591,8 @@ function settings(){
   <p class="hint">Die App merkt sich, in welcher Reihenfolge du im Laden abhakst, getrennt pro Laden. ${Object.keys(D.route).length?'Bisher gelernt: '+Object.entries(D.route).map(([l,r])=>esc(l)+' ('+r.n+'×)').join(', ')+'. <button type="button" class="btn sm" id="sWegReset">Gelerntes vergessen</button>':'Noch nichts gelernt. Klappt ab dem ersten Einkauf, bei dem du im Laden nach und nach abhakst.'}</p>
   <label>Dein Weg durch den Laden (Startreihenfolge)</label><div class="card wegl" id="sWeg"></div>
   <label for="sH">Link-Helfer (Adresse)</label><input id="sH" type="url" inputmode="url" placeholder="https://rezept-helfer.DEINNAME.workers.dev" value="${esc(meta.helper||'')}">
-  <div class="bar"><button class="btn" id="sPing">Link-Helfer prüfen</button></div>
+  <div class="bar"><button class="btn" id="sPing">Link-Helfer prüfen</button><button class="btn" id="sOrd">🧠 Vorrat neu einordnen</button></div>
+  <p class="hint">Die KI schaut sich die Namen deiner Sachen an (z. B. vom Strichcode) und merkt sich, als was sie in Rezepten zählen. Passiert bei neuen Sachen automatisch. Was du selbst einträgst, bleibt.</p>
   <label>Sicherung</label><div class="bar"><button class="btn" id="sFile">Als Datei sichern</button><button class="btn" id="sLoad">Aus Datei laden</button></div>
   <div class="bar"><button class="btn" id="sCopy">Daten kopieren</button><button class="btn" id="sPaste">Daten einfügen</button></div>
   <input type="file" id="sIn" accept="application/json,.json" hidden><textarea id="sT" hidden placeholder="Gesicherte Daten hier einfügen"></textarea>
@@ -1554,6 +1618,7 @@ function settings(){
     b.querySelector('#sPing').onclick=async e=>{const h=b.querySelector('#sH').value.trim();if(!h){toast('Erst die Adresse eintragen.');return}const old=meta.helper;meta.helper=h;e.target.textContent='Prüfe …';const p=await helperPing();meta.helper=old;
       e.target.textContent=p.offline?'❌ Nicht erreichbar – Adresse oder Internet prüfen':p.version<2?'⚠️ Alter Code – bitte neuen Code einspielen':p.ki?'✅ Helfer läuft, KI verbunden':'⚠️ Helfer läuft, aber KI-Bindung fehlt'};
     b.querySelector('#sDemo').onclick=()=>{close();demo()};
+    b.querySelector('#sOrd').onclick=async e=>{if(!meta.helper){toast('Erst den Link-Helfer eintragen.');return}e.target.textContent='Ordne ein …';try{const n=await kiEinordnen(true);e.target.textContent=n<0?'Gerade beschäftigt':`✅ ${n} Sachen eingeordnet`}catch(x){e.target.textContent='🧠 Vorrat neu einordnen';kiToast(x)}};
     sure(b.querySelector('#sWipe'),()=>{D=blank();close();commit()});
     b.querySelector('#sOk').onclick=()=>{
       D.set.autoweg=segVal(b,'aw')!=='0';D.set.portionen=+segVal(b,'po')||2;D.set.form=+segVal(b,'fo')||8;
