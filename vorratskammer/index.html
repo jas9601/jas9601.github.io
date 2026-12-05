@@ -170,7 +170,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=38;
+const APP_V=39;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -205,14 +205,14 @@ load();
 /* ---------- Haltbarkeit: grobe Faustregeln [Tage ab Kauf, Tage ab Öffnen] ---------- */
 const HALT=[[/hack|hähnchen|huhn|pute|fisch|lachs|geschnetzel|garnele/,2,1],[/hafermilch|sojamilch|mandelmilch|haferdrink/,180,5],[/milch|sahne|schmand|buttermilch|kefir/,10,4],[/frischkäse|mozzarella|feta|ricotta|mascarpone|hüttenkäse/,14,5],[/joghurt|quark|skyr|pudding/,14,4],[/parmesan|pecorino|grana/,60,30],[/käse|gouda|emmentaler|cheddar|bergkäse|edamer|butterkäse/,30,14],[/tofu|hummus/,14,4],[/wurst|schinken|salami|aufschnitt|speck|pancetta|bacon/,14,5],[/brot|brötchen|toast|wraps|tortilla/,5,5],[/salat|spinat|rucola|kräuter|petersilie|basilikum|schnittlauch|koriander/,5,3],[/beeren|erdbeer|himbeer|heidelbeer/,4,2],[/pilze|champignon/,5,3],[/eier|^ei$/,25,25],[/butter|margarine/,40,21],[/gurke|oliven(?!öl)|kapern|eingelegt|rote bete|sauerkraut|jalapeño/,365,30],[/marmelade|konfitüre|nutella|honig|aufstrich/,365,60],[/senf|ketchup|mayo|remoulade|grillsoße|bbq/,365,60],[/sojasoße|sojasauce|essig|worcester/,730,365],[/pesto|tomatenmark|kokosmilch|passierte|tomaten.*dose|dosentomaten|soße|sauce/,365,5],[/mais|bohnen|kichererbsen|linsen.*dose|thunfisch|konserve|dose/,730,3],[/saft|smoothie/,30,5],[/wein|sekt/,730,3],[/kaffee/,365,30],[/brühe|fond/,365,180],[/öl\b|olivenöl|rapsöl/,365,180],[/mehl|zucker|reis|nudeln|spaghetti|pasta|haferflocken|müsli|grieß|linsen|backpulver|hefe/,365,120]];
 const ORTOFFEN={'Kühlschrank':5,'Vorratsschrank':90,'Gewürze':365,'Getränke':5};
-function limits(it){if(/Bad|Putzen/.test(it.ort))return{k:null,o:+it.haelt||null};const n=it.name.toLowerCase();let k=null,o=null;for(const[re,a,b]of HALT)if(re.test(n)){k=a;o=b;break}if(o==null)o=ORTOFFEN[it.ort]||null;if(+it.haelt>0)o=+it.haelt;return{k,o}}
+function limits(it){if(/Bad|Putzen/.test(it.ort))return{k:null,o:+it.haelt||null};const n=it.name.toLowerCase();let k=null,o=null;if(it.ort!=='Gewürze')for(const[re,a,b]of HALT)if(re.test(n)){k=a;o=b;break}if(+it.kiHalt>0)k=+it.kiHalt;if(+it.kiOffen>0)o=+it.kiOffen;if(o==null)o=ORTOFFEN[it.ort]||null;if(+it.haelt>0)o=+it.haelt;return{k,o}}
 const autoOffen=it=>limits(Object.assign({},it,{haelt:''})).o;
 function fresh(it){
   if(!(it.anz>0)||it.stand==='leer')return null;
   const c=[],{k,o}=limits(it);
   if(it.mhd)c.push([it.mhd,'MHD '+fmt(it.mhd)]);
   if(it.geoeffnet&&o)c.push([addD(it.geoeffnet,o),'geöffnet '+vor(ago(it.geoeffnet))]);
-  if(it.gekauft&&k)c.push([addD(it.gekauft,k),'gekauft '+vor(ago(it.gekauft))]);
+  if(it.gekauft&&k&&!it.mhd)c.push([addD(it.gekauft,k),'gekauft '+vor(ago(it.gekauft))+', geschätzt']);
   if(!c.length)return null;
   c.sort((a,b)=>a[0]<b[0]?-1:1);
   return{left:-ago(c[0][0]),why:c[0][1]};
@@ -330,7 +330,7 @@ function addList(name,q,item,src){
   if(e){e.q=Math.max(e.q,q);if(src&&!e.src)e.src=src;return false}
   D.list.push({id:uid(),name,q:q||1,item:item||'',src:src||'',done:false});return true;
 }
-const commit=()=>{alltagUpdate();learn();save();render();if(D.items.some(i=>!i.kiDone&&!i.istOk))kiOrdnenBald()};
+const commit=()=>{alltagUpdate();learn();save();render();if(D.items.some(i=>!/Bad|Putzen/.test(i.ort)&&((!i.kiDone&&!i.istOk)||(i.kiV||1)<2)))kiOrdnenBald()};
 
 /* ---------- Verbrauch ---------- */
 function logUse(it){it.uses=(it.uses||[]).concat(today()).slice(-40)}
@@ -646,7 +646,7 @@ function editItem(it,isNew){
   <p class="hint">${it.regel?`Gelernt: etwa ${R}× pro Woche, also ${it.soll} pro Einkauf.`:'Noch kein Muster erkannt. Ab dem dritten Kauf oder Verbrauch in 8 Wochen rechne ich mit.'} Sollbestand leer lassen heißt: ich lerne selbst.</p>
   <div class="two"><div><label for="fG">Gekauft am</label><input id="fG" type="date" value="${it.gekauft||''}"></div><div><label for="fM">MHD (optional)</label><input id="fM" type="date" value="${it.mhd||''}"></div></div>
   <div class="two"><div><label for="fOf">Geöffnet am</label><input id="fOf" type="date" value="${it.geoeffnet||''}"></div><div><label for="fH">Hält offen (Tage)</label><input id="fH" type="number" min="0" inputmode="numeric" placeholder="auto${autoOffen(it)?' ('+autoOffen(it)+')':''}" value="${it.haelt||''}"></div></div>
-  <p class="hint" id="fHint"></p>
+  <p class="hint" id="fHint"></p>${(()=>{const {k}=limits(it);if(!k||it.mhd||/Bad|Putzen/.test(it.ort))return '';const b=it.gekauft?addD(it.gekauft,k):'';return `<p class="hint">Ungeöffnet ca. ${k>=60?Math.round(k/30)+' Monate':k+' Tage'} haltbar${b?`, also etwa bis ${fmt(b)}${pd(b).getFullYear()!==pd(today()).getFullYear()?' '+pd(b).getFullYear():''}`:''} (${+it.kiHalt>0?'von der KI geschätzt':'Faustregel'}). Trägst du das echte MHD ein, gilt das.</p>`})()}
   <button type="button" class="btn sm" id="fOpen" style="margin-top:8px">Heute geöffnet</button>
   ${(it.codes||[]).length?`<p class="hint">Strichcode${it.codes.length>1?'s':''}: ${it.codes.map(esc).join(', ')} <button type="button" class="btn sm" id="fNoCode">entfernen</button></p>`:''}
   ${isNew?'':'<button type="button" class="btn w" id="fDeal" style="margin-top:12px">🏷️ Im Angebot – Vorrat aufstocken</button>'}
@@ -756,14 +756,14 @@ function habIch(zutat,done){
 let kiOrdnenBusy=false,kiOrdnenT=0;
 async function kiEinordnen(force){
   if(kiOrdnenBusy||!meta.helper||!navigator.onLine)return -1;
-  const todo=D.items.filter(i=>!i.istOk&&!/Bad|Putzen/.test(i.ort)&&(force||!i.kiDone)).slice(0,60);
+  const todo=D.items.filter(i=>!/Bad|Putzen/.test(i.ort)&&(force||(!i.istOk&&!i.kiDone)||(i.kiV||1)<2)).slice(0,60);
   if(!todo.length)return 0;
   kiOrdnenBusy=true;let n=0,err=null;
   try{for(let i=0;i<todo.length;i+=12){const part=todo.slice(i,i+12);
     try{const R=await askRaw({modus:'einordnen',namen:part.map(x=>x.name)});
-      const by=new Map(R.p.map(x=>[canon(x.n),x.z]));
-      part.forEach((it,j)=>{const z=by.get(canon(it.name))||(R.p[j]&&!by.has(canon(it.name))&&R.p.length===part.length?R.p[j].z:null);
-        if(z&&z.length){it.ist=z;it.kiDone=1;it.kiAt=Date.now();n++}else{it.kiTry=(it.kiTry||0)+1;if(it.kiTry>=2)it.kiDone=1}});
+      const by=new Map(R.p.map(x=>[canon(x.n),x]));
+      part.forEach((it,j)=>{const x=by.get(canon(it.name))||(R.p.length===part.length&&!by.has(canon(it.name))?R.p[j]:null);
+        if(x&&x.z.length){if(!it.istOk){it.ist=x.z;it.kiAt=Date.now()}if(x.h)it.kiHalt=x.h;if(x.o)it.kiOffen=x.o;it.kiDone=1;it.kiV=2;n++}else{it.kiTry=(it.kiTry||0)+1;if(it.kiTry>=2){it.kiDone=1;it.kiV=2}}});
       save();
     }catch(x){err=x}}
     render();
@@ -799,7 +799,7 @@ function neulich(){
         it.ist=f.querySelector('input').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);it.istOk=1;save();draw();render();toast('Gemerkt.')});
     };
     draw();
-    if(D.items.some(i=>lmItem(i)&&!i.kiDone&&!i.istOk))kiEinordnen(false).then(n=>{if(n>0&&box.isConnected)draw()}).catch(()=>{});
+    if(D.items.some(i=>lmItem(i)&&((!i.kiDone&&!i.istOk)||(i.kiV||1)<2)))kiEinordnen(false).then(n=>{if(n>0&&box.isConnected)draw()}).catch(()=>{});
   });
 }
 function showRecipe(r){
@@ -1117,8 +1117,8 @@ function kiAnfrage(b){
     lies:j=>({artikel:(Array.isArray(j.artikel)?j.artikel:[]).slice(0,60).map(a=>({name:kz(a&&a.name,40),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1))})).filter(a=>a.name)})};
   if(b.modus==='text')return{modelle:KI_TEXT,max:1200,temp:.1,messages:[{role:'system',content:'Du übersetzt kurze Notizen über einen Haushaltsvorrat in Aktionen. Antworte ausschließlich mit JSON ohne Erklärtext: {"aktionen":[{"name":"Milch","aktion":"leer","menge":1}]}. Erlaubte Werte für aktion: gekauft (eingekauft, eingeräumt, geholt), leer (aufgebraucht, alle, nichts mehr da), wenig (fast leer, geht zur Neige), verbraucht (gegessen, eine Packung aufgebraucht, aber noch mehr da; bei "Brötchen mit Käse gegessen" beide Zutaten einzeln), geoeffnet (angebrochen, aufgemacht), weggeworfen (entsorgt, schlecht geworden, abgelaufen), zettel (muss gekauft werden, auf die Liste). name: kurz, ohne Marke, so wie man es auf einen Einkaufszettel schreibt. menge: Anzahl Packungen, sonst 1.'+namen},{role:'user',content:kz(b.text,500)}],
     lies:j=>({aktionen:(Array.isArray(j.aktionen)?j.aktionen:[]).slice(0,40).map(a=>({name:kz(a&&a.name,40),aktion:String(a&&a.aktion||'').toLowerCase().replace('ö','oe'),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1))})).filter(a=>a.name&&AKT[a.aktion])})};
-  if(b.modus==='einordnen')return{modelle:KI_TEXT,max:2500,temp:.1,messages:[{role:'system',content:'Du ordnest Produkte aus einem deutschen Haushaltsvorrat ein, damit eine Rezept-App sie erkennt. Antworte ausschließlich mit JSON ohne Erklärtext: {"p":[{"n":"Alsan-S","z":["Margarine","Butter"]}]}. Für jedes Produkt (oft mit Marke, Sorte, Nummer oder Gewicht vom Strichcode) nennst du 1 bis 3 allgemeine Zutatenbegriffe, so wie sie in deutschen Rezepten stehen, für die man das Produkt beim Kochen wirklich verwenden kann. Der erste Begriff sagt, was es eigentlich ist. Beispiele: "Barilla Penne Rigate Nº73" → ["Penne","Nudeln"]; "No Milk Hafer 3,5% Fett" → ["Haferdrink","Milch"]; "Alsan-S" → ["Margarine","Butter"]; "Gratin-&Pizzakäse" → ["Reibekäse","geriebener Käse"]; "Jodiertes Meersalz" → ["Salz"]; "Tomaten passiert" → ["passierte Tomaten"]; "Paprika edelsüß" (Gewürz) → ["Paprikapulver"]. Vegane oder vegetarische Alternativen bekommen den Begriff des Originals dazu, z. B. veganer Reibekäse → ["veganer Reibekäse","geriebener Käse"]. Spätzle, Lasagneplatten, Gnocchi und Schupfnudeln sind keine "Nudeln" im Rezeptsinn. Keine Sammelbegriffe wie "Gemüse", "Teigwaren" oder "Hülsenfrüchte". Fertiggerichte, Brotaufstriche und Snacks bekommen nur ihren eigenen Begriff. Nenne keinen Begriff, für den das Produkt kein echter Ersatz ist (Rapsöl mit Buttergeschmack ist Öl, keine Butter). Übernimm "n" exakt so, wie es dir gegeben wird.'},{role:'user',content:'Produkte:\n'+ls(b.namen,60,80).join('\n')}],
-    lies:j=>({p:(Array.isArray(j.p)?j.p:[]).map(x=>({n:kz(x&&x.n,80),z:ls(x&&x.z,3,40)})).filter(x=>x.n&&x.z.length)})};
+  if(b.modus==='einordnen')return{modelle:KI_TEXT,max:3000,temp:.1,messages:[{role:'system',content:'Du ordnest Produkte aus einem deutschen Haushaltsvorrat ein, damit eine Rezept-App sie erkennt. Antworte ausschließlich mit JSON ohne Erklärtext: {"p":[{"n":"Alsan-S","z":["Margarine","Butter"],"h":60,"o":30}]}. "h": wie viele Tage das Produkt ab dem Einkauf ungeöffnet typischerweise haltbar ist (typisches Mindesthaltbarkeitsdatum bei Kauf in Deutschland, gekühlte Produkte im Kühlschrank; z. B. Frischmilch 10, H-Milch 120, getrocknete Nudeln 540, Joghurt 21, Gewürze 720, Paprika frisch 7, Kartoffeln 30). "o": wie viele Tage es nach dem Öffnen noch gut ist (bei frischem Obst und Gemüse gleich wie "h"). Für jedes Produkt (oft mit Marke, Sorte, Nummer oder Gewicht vom Strichcode) nennst du 1 bis 3 allgemeine Zutatenbegriffe, so wie sie in deutschen Rezepten stehen, für die man das Produkt beim Kochen wirklich verwenden kann. Der erste Begriff sagt, was es eigentlich ist. Beispiele: "Barilla Penne Rigate Nº73" → ["Penne","Nudeln"]; "No Milk Hafer 3,5% Fett" → ["Haferdrink","Milch"]; "Alsan-S" → ["Margarine","Butter"]; "Gratin-&Pizzakäse" → ["Reibekäse","geriebener Käse"]; "Jodiertes Meersalz" → ["Salz"]; "Tomaten passiert" → ["passierte Tomaten"]; "Paprika edelsüß" (Gewürz) → ["Paprikapulver"]. Vegane oder vegetarische Alternativen bekommen den Begriff des Originals dazu, z. B. veganer Reibekäse → ["veganer Reibekäse","geriebener Käse"]. Spätzle, Lasagneplatten, Gnocchi und Schupfnudeln sind keine "Nudeln" im Rezeptsinn. Keine Sammelbegriffe wie "Gemüse", "Teigwaren" oder "Hülsenfrüchte". Fertiggerichte, Brotaufstriche und Snacks bekommen nur ihren eigenen Begriff. Nenne keinen Begriff, für den das Produkt kein echter Ersatz ist (Rapsöl mit Buttergeschmack ist Öl, keine Butter). Übernimm "n" exakt so, wie es dir gegeben wird.'},{role:'user',content:'Produkte:\n'+ls(b.namen,60,80).join('\n')}],
+    lies:j=>({p:(Array.isArray(j.p)?j.p:[]).map(x=>{const d=v=>{v=parseInt(v);return v>0?Math.min(1095,v):0};return{n:kz(x&&x.n,80),z:ls(x&&x.z,3,40),h:d(x&&x.h),o:d(x&&x.o)}}).filter(x=>x.n&&x.z.length)})};
   throw new Error('Unbekannte KI-Anfrage');
 }
 async function kiPost(k,messages,max,temp){
