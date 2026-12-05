@@ -169,7 +169,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=34;
+const APP_V=35;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -395,6 +395,7 @@ function splitIngs(l){
 const splitIng=l=>splitIngs(l)[0]||{menge:'',name:''};
 const needSplit=g=>/,|\s(und|&|sowie)\s/i.test(g.name||'');
 const expandIng=a=>(a||[]).flatMap(g=>needSplit(g)?splitIngs(g.name).map((x,i)=>({menge:i?x.menge:(g.menge||x.menge),name:x.name})):[g]);
+D.items.forEach(i=>{if(i.kiDone&&!(i.ist||[]).length&&!i.istOk&&!i.kiTry){delete i.kiDone}});
 (function(){let ch=0;(D.recipes||[]).forEach(r=>{if((r.ing||[]).some(needSplit)){r.ing=expandIng(r.ing);ch=1}});if(ch)save()})();
 function parse(txt){
   const L=txt.split(/\r?\n/).map(s=>s.replace(/^[\s•\-–*·▢☐□]+/,'').trim()).filter(Boolean);
@@ -755,12 +756,17 @@ async function kiEinordnen(force){
   if(kiOrdnenBusy||!meta.helper||!navigator.onLine)return -1;
   const todo=D.items.filter(i=>!i.istOk&&!/Bad|Putzen/.test(i.ort)&&(force||!i.kiDone)).slice(0,60);
   if(!todo.length)return 0;
-  kiOrdnenBusy=true;let n=0;
-  try{const R=await askRaw({modus:'einordnen',namen:todo.map(i=>i.name)});
-    const by=new Map(R.p.map(x=>[canon(x.n),x.z]));
-    for(const it of todo){const z=by.get(canon(it.name));if(z){it.ist=z;n++}it.kiDone=1}
-    save();render();
+  kiOrdnenBusy=true;let n=0,err=null;
+  try{for(let i=0;i<todo.length;i+=12){const part=todo.slice(i,i+12);
+    try{const R=await askRaw({modus:'einordnen',namen:part.map(x=>x.name)});
+      const by=new Map(R.p.map(x=>[canon(x.n),x.z]));
+      part.forEach((it,j)=>{const z=by.get(canon(it.name))||(R.p[j]&&!by.has(canon(it.name))&&R.p.length===part.length?R.p[j].z:null);
+        if(z&&z.length){it.ist=z;it.kiDone=1;n++}else{it.kiTry=(it.kiTry||0)+1;if(it.kiTry>=2)it.kiDone=1}});
+      save();
+    }catch(x){err=x}}
+    render();
   }finally{kiOrdnenBusy=false}
+  if(!n&&err)throw err;
   return n;
 }
 const kiOrdnenBald=()=>{clearTimeout(kiOrdnenT);kiOrdnenT=setTimeout(()=>kiEinordnen(false).catch(()=>{}),4000)};
