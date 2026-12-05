@@ -140,7 +140,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=24;
+const APP_V=25;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -907,7 +907,8 @@ function kiAnfrage(b){
   if(b.modus==='wunsch'||b.modus==='vorrat'){
     const port=Math.min(12,Math.max(1,parseInt(b.portionen)||2)),n=b.modus==='vorrat'?Math.min(3,Math.max(1,parseInt(b.anzahl)||3)):1,z=[];
     const nutzen=ls(b.nutzen,15,60);
-    if(b.modus==='vorrat'&&nutzen.length){z.push(`Die Person hat folgendes übrig bzw. es muss weg: ${nutzen.join(', ')}. Schlage ${n} unterschiedliche, kulinarisch stimmige Gerichte vor, in denen diese Zutaten eine sinnvolle Hauptrolle spielen. Nicht jede Zutat muss in jedes Gericht, aber jede soll in mindestens einem Vorschlag vorkommen. Passen Zutaten nicht zusammen (z. B. eine süße und eine herzhafte), verteile sie auf verschiedene Gerichte statt sie zu mischen.`);
+    if(b.modus==='vorrat'&&b.frei){z.push(`Schlage ${n} unterschiedliche, abwechslungsreiche Rezeptideen vor. Der Vorrat spielt keine Rolle, alle Zutaten werden eingekauft.${nutzen.length?' Diese Zutaten sollen vorkommen: '+nutzen.join(', ')+'.':''} Bevorzuge Zutaten, die gerade Saison haben (aktueller Monat: ${['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][new Date().getMonth()]}).`)}
+    else if(b.modus==='vorrat'&&nutzen.length){z.push(`Die Person hat folgendes übrig bzw. es muss weg: ${nutzen.join(', ')}. Schlage ${n} unterschiedliche, kulinarisch stimmige Gerichte vor, in denen diese Zutaten eine sinnvolle Hauptrolle spielen. Nicht jede Zutat muss in jedes Gericht, aber jede soll in mindestens einem Vorschlag vorkommen. Passen Zutaten nicht zusammen (z. B. eine süße und eine herzhafte), verteile sie auf verschiedene Gerichte statt sie zu mischen.`);
       z.push(`Weitere Zutaten aus dem Vorrat, die du nutzen darfst: ${ls(b.vorrat,80,40).join(', ')||'unbekannt'}. Ein paar Zutaten dürfen fehlen, Salz, Pfeffer, Öl und Wasser gelten als vorhanden.`)}
     else if(b.modus==='vorrat'){z.push(`Schlage ${n} unterschiedliche Rezepte vor, die möglichst viel aus diesem Vorrat verwenden: ${ls(b.vorrat,80,40).join(', ')}.`);
       const dr=ls(b.dringend,20,40);if(dr.length)z.push(`Diese Zutaten müssen bald weg und sollen bevorzugt verwendet werden, aber nur in Gerichten, zu denen sie passen: ${dr.join(', ')}.`);
@@ -921,8 +922,8 @@ function kiAnfrage(b){
   }
   if(b.modus==='woche'){
     const tage=Math.min(7,Math.max(1,parseInt(b.tage)||5)),port=Math.min(12,Math.max(1,parseInt(b.portionen)||2)),form=Math.min(16,Math.max(2,parseInt(p.form)||8)),bk=ls(b.bekannt,60,120),dr=ls(b.dringend,20,40);
-    const z=[`Plane ${tage} Abendessen für ${tage} aufeinanderfolgende Tage, je ${port} Portionen.`,`Vorrat: ${ls(b.vorrat,80,40).join(', ')||'unbekannt'}. Nutze möglichst viel davon, damit wenig eingekauft werden muss.`,
-      dr.length?`Diese Zutaten müssen bald weg, plane sie in den ersten Tagen ein: ${dr.join(', ')}.`:'',
+    const z=[`Plane ${tage} Abendessen für ${tage} aufeinanderfolgende Tage, je ${port} Portionen.`,b.frei?`Der Vorrat spielt keine Rolle, alles wird für die Woche eingekauft. Plane so, dass sich Zutaten zwischen den Tagen überschneiden (z. B. eine Packung Sahne für zwei Gerichte), damit wenig übrig bleibt. Gerne saisonal (aktueller Monat: ${['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][new Date().getMonth()]}).`:`Vorrat: ${ls(b.vorrat,80,40).join(', ')||'unbekannt'}. Nutze möglichst viel davon, damit wenig eingekauft werden muss.`,
+      dr.length&&!b.frei?`Diese Zutaten müssen bald weg, plane sie in den ersten Tagen ein: ${dr.join(', ')}.`:'',
       bk.length?`Gespeicherte Lieblingsrezepte, die du einplanen darfst (etwa die Hälfte der Tage, wenn passend): ${bk.join(' | ')}. Für ein gespeichertes Rezept nur {"bekannt":"exakter Name"} zurückgeben.`:'',
       'Abwechslung: nicht zweimal hintereinander dasselbe Hauptprodukt (z. B. Nudeln), jeden Tag Gemüse. Unter der Woche eher schnelle Gerichte.',
       `Aufläufe immer für eine große Auflaufform mit ${form} Portionen planen; die Reste reichen für einen weiteren Tag, plane danach einen Tag mit {"rest":true} ein.`,...profilZeilen(p,true)].filter(Boolean);
@@ -985,9 +986,9 @@ function aiWish(){
 async function aiVorrat(dringendOnly,opt={}){
   const da=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)).map(it=>it.name);
   const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(it=>it.name);
-  if(!da.length&&!(opt.nutzen||[]).length){toast('Leg erst ein paar Lebensmittel in den Vorrat oder sag mir, was du übrig hast.');return}
-  const busy=aiBusy((opt.nutzen||[]).length?'Ideen mit '+opt.nutzen.slice(0,3).join(', '):dringendOnly?'Reste-Ideen':'Aus dem Vorrat');
-  try{const R=await askAI({modus:'vorrat',vorrat:da.filter(x=>!(opt.nutzen||[]).includes(x)).slice(0,80),dringend:dr.slice(0,20),nutzen:opt.nutzen||(dringendOnly?dr:[]),art:opt.art||'egal',anzahl:3,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
+  if(!opt.frei&&!da.length&&!(opt.nutzen||[]).length){toast('Leg erst ein paar Lebensmittel in den Vorrat oder sag mir, was du übrig hast.');return}
+  const busy=aiBusy(opt.frei?'Freie Rezeptideen':(opt.nutzen||[]).length?'Ideen mit '+opt.nutzen.slice(0,3).join(', '):dringendOnly?'Reste-Ideen':'Aus dem Vorrat');
+  try{const R=await askAI({modus:'vorrat',frei:!!opt.frei,vorrat:opt.frei?[]:da.filter(x=>!(opt.nutzen||[]).includes(x)).slice(0,80),dringend:dr.slice(0,20),nutzen:opt.nutzen||(dringendOnly?dr:[]),art:opt.art||'egal',anzahl:3,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
     if(!R.length)throw new Error('Die KI hatte gerade keine Idee. Versuch es nochmal.');
     const L=R.map(fromAI);
     sheet(`<h2>✨ Vorschläge</h2>${L.map((r,i)=>{const k=rank(r);return `<div class="card"><h2>${esc(r.name)}</h2><p class="sub">${k.pct} % da${k.miss?' · '+k.miss+' fehlen':''}${k.rescue.length?' · rettet '+esc(k.rescue.map(x=>x.name).join(', ')):''}</p>${r.tipp?`<p class="hint">💡 ${esc(r.tipp)}</p>`:''}${flagTags(k.fl)}<button class="btn sm p" data-take="${i}" style="margin-top:8px">Ansehen & speichern</button></div>`}).join('')}
@@ -1006,15 +1007,16 @@ function aiIdeen(){
   <label>Was hast du übrig oder was muss weg?</label><div id="iSel" class="chips" style="flex-wrap:wrap"></div>
   <input id="iS" placeholder="Aus dem Vorrat suchen …" autocomplete="off" style="margin-top:8px"><div id="iSug" class="chips" style="flex-wrap:wrap;margin-top:6px"></div>
   <label for="iF">Sonst noch was?</label><input id="iF" placeholder="z. B. Vanillesoße, halbe Zucchini (mit Komma)">
+  <label>Vorrat berücksichtigen?</label>${seg('iV',[['1','Ja, aus dem Vorrat'],['0','Nein, freie Ideen']],'1')}
   <label>Was für ein Gericht?</label>${seg('iA',[['egal','Egal'],['herzhaft','Herzhaft'],['suess','Süß'],['schnell','Schnell'],['fruehstueck','Frühstück']],'egal')}
-  <p class="hint">Nichts ausgewählt? Dann kommen einfach Ideen aus deinem ganzen Vorrat.</p>
+  <p class="hint">Nichts ausgewählt? Dann kommen Ideen aus deinem ganzen Vorrat, oder bei „freie Ideen“ ganz ohne Vorrat.</p>
   <button class="btn p w" id="iGo" style="margin-top:12px">Ideen holen</button>`,(b,close)=>{
     segBind(b);const S=b.querySelector('#iS');
     const draw=()=>{b.querySelector('#iSel').innerHTML=[...sel].map(n=>`<button type="button" class="chip" aria-pressed="true" data-rs="${esc(n)}">${esc(n)} ×</button>`).join('')||'<span class="hint">Noch nichts ausgewählt</span>';
       const q=norm(S.value);b.querySelector('#iSug').innerHTML=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)&&!sel.has(it.name)&&(!q||norm(it.name).includes(q))).sort((a,c)=>urgent.includes(c.name)-urgent.includes(a.name)||a.name.localeCompare(c.name,'de')).slice(0,q?12:8).map(it=>`<button type="button" class="chip" data-as="${esc(it.name)}">+ ${esc(it.name)}${urgent.includes(it.name)?' ⏳':''}</button>`).join('')};
     draw();S.oninput=draw;
     b.addEventListener('click',e=>{const r=e.target.closest('[data-rs]'),a=e.target.closest('[data-as]');if(r){sel.delete(r.dataset.rs);draw()}if(a){sel.add(a.dataset.as);S.value='';draw()}});
-    b.querySelector('#iGo').onclick=()=>{const frei=b.querySelector('#iF').value.split(',').map(x=>x.trim()).filter(Boolean);const nutzen=[...sel,...frei];close();aiVorrat(false,{nutzen,art:segVal(b,'iA')})};
+    b.querySelector('#iGo').onclick=()=>{const frei=b.querySelector('#iF').value.split(',').map(x=>x.trim()).filter(Boolean);const nutzen=[...sel,...frei];close();aiVorrat(false,{nutzen,art:segVal(b,'iA'),frei:segVal(b,'iV')==='0'})};
   });
 }
 
@@ -1070,11 +1072,12 @@ function aiWoche(){
   sheet(`<h2>✨ Woche planen</h2><p class="hint" style="margin:0 0 6px">Die KI plant Abendessen für die freien Tage. Sie nutzt deinen Vorrat, verbraucht Reste früh, mischt deine gespeicherten Rezepte mit neuen Ideen und achtet auf Abwechslung.</p>
   <label>Wie viele Tage?</label>${seg('wt',[[3,'3'],[5,'5'],[7,'7']],5)}
   <label>Ab wann?</label>${seg('wa',[[0,'Heute'],[1,'Morgen']],1)}
+  <label>Vorrat berücksichtigen?</label>${seg('wv',[['1','Ja'],['0','Nein, alles neu einkaufen']],'1')}
   <p class="hint">${D.set.portionen} Portionen pro Tag, Aufläufe für deine Auflaufform (${D.set.form}). Bereits geplante Tage bleiben, wie sie sind.</p>
   <button class="btn p w" id="wkGo" style="margin-top:14px">Plan erstellen</button>`,(b,close)=>{
     segBind(b);
     b.querySelector('#wkGo').onclick=async()=>{
-      const n=+segVal(b,'wt')||5,a=+segVal(b,'wa');close();
+      const n=+segVal(b,'wt')||5,a=+segVal(b,'wa'),frei=segVal(b,'wv')==='0';close();
       const days=[];for(let i=a;i<a+n;i++){const d=addD(today(),i);if(!D.plan[d])days.push(d)}
       if(!days.length){toast('Die Tage sind schon alle verplant.');return}
       const busy=aiBusy('Woche wird geplant');
@@ -1082,7 +1085,7 @@ function aiWoche(){
         const da=D.items.filter(it=>it.stand!=='leer'&&!/Bad|Putzen/.test(it.ort)).map(it=>it.name);
         const dr=D.items.filter(it=>{const f=fresh(it);return f&&f.left<=7&&f.left>=-7}).map(it=>it.name);
         const known=D.recipes.filter(r=>{const f=flags(r);return !f.diet.length&&!f.nope.length}).map(r=>r.name).slice(0,60);
-        const j=await askRaw({modus:'woche',tage:days.length,vorrat:da.slice(0,80),dringend:dr.slice(0,20),bekannt:known,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
+        const j=await askRaw({modus:'woche',frei,tage:days.length,vorrat:frei?[]:da.slice(0,80),dringend:frei?[]:dr.slice(0,20),bekannt:known,portionen:D.set.portionen,profil:profil(missingGroups())});busy();
         const fresh2={};
         const T=(j.tage||[]).slice(0,days.length).map((x,i)=>{if(x&&x.bekannt){const k=norm(String(x.bekannt));if(fresh2[k])return{d:days[i],r:fresh2[k],neu:true,rest:true};const r=D.recipes.find(r=>norm(r.name)===k);if(r)return{d:days[i],r,neu:false}}
           if(x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length){const r=fromAI(x);r.tags=['KI'];if(!r.portionen)r.portionen=isAuflauf(r)?D.set.form:D.set.portionen;fresh2[norm(r.name)]=r;return{d:days[i],r,neu:true}}return null}).filter(Boolean);
