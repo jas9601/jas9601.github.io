@@ -168,7 +168,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=31;
+const APP_V=32;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -363,7 +363,7 @@ function parse(txt){
   const L=txt.split(/\r?\n/).map(s=>s.replace(/^[\s•\-–*·▢☐□]+/,'').trim()).filter(Boolean);
   let name='',ing=[],steps=[],mode=null,portionen='';
   L.forEach(l=>{
-    const lo=l.toLowerCase(),pm=lo.match(/(\d+)\s*(portion|person)/);
+    const lo=l.toLowerCase().replace(/^[^a-zäöüß0-9]+/,''),pm=lo.match(/(\d+)\s*(portion|person)/);
     if(pm&&!portionen){portionen=+pm[1];if(l.length<30)return}
     if(/^zutaten\b/.test(lo)){mode='i';return}
     if(/^(zubereitung|anleitung|so geht|arbeitsschritte|schritte|zubereitungsschritte)\b/.test(lo)){mode='s';return}
@@ -401,11 +401,11 @@ const BACKEN=/(?<!pfann)kuchen|torte|muffin|brot\b|brötchen|plätzchen|kekse|co
 const targetP=r=>BACKEN.test(r.name||'')?+r.portionen:isAuflauf(r)?D.set.form:D.set.portionen;
 const allTags=()=>[...new Set(['Lieblinge','Schnell','Meal-Prep','Gäste',...D.recipes.flatMap(r=>r.tags||[])])].filter(t=>t==='Lieblinge'||t==='Schnell'||t==='Meal-Prep'||t==='Gäste'?D.recipes.some(r=>(r.tags||[]).includes(t)):true);
 const DIETL={alles:'Alles',pesce:'Pescetarisch',veggie:'Vegetarisch',vegan:'Vegan'};
-const MEAT=/fleisch|hack|hähnchen|hühn|huhn|pute|rind|schwein|kalb|speck|schinken|salami|wurst|würstchen|pancetta|guanciale|bacon|lamm|ente|chorizo|gelatine|leberkäse/;
+const MEAT=/fleisch|(?<!ge)hack(?!t)|hähnchen|hühn|huhn|pute|rind|schwein|kalb|speck|schinken|salami|wurst|würstchen|pancetta|guanciale|bacon|lamm|(?:^|\s)ente|chorizo|gelatine|leberkäse/;
 const FISH=/fisch|lachs|thunfisch|garnele|shrimp|sardelle|anchovis|hering|forelle|muschel|tintenfisch|kabeljau|makrele|scampi/;
 const ANIMAL=/milch|butter|käse|joghurt|quark|sahne|schmand|crème fraîche|creme fraiche|\beier?\b|honig|parmesan|pecorino|mozzarella|feta|ricotta|mascarpone|kefir|skyr|ghee/;
 const PLANT=/hafer|soja|mandel|reis|kokos|cashew|erbsen|pflanz|vegan|nuss|erdnuss/;
-function dietBad(name){const n=name.toLowerCase(),d=D.set.diet;if(d==='alles'||/vegan|veggie/.test(n))return false;
+function dietBad(name){const n=name.toLowerCase(),d=D.set.diet;if(d==='alles'||/vegan|veggie|vegetari|pflanzlich|soja|tofu|seitan/.test(n))return false;
   if(MEAT.test(n))return true;if((d==='veggie'||d==='vegan')&&FISH.test(n))return true;return d==='vegan'&&ANIMAL.test(n)&&!PLANT.test(n)}
 const SYN=[[/pilz/,/pilz|champignon|pfifferling|shiitake|morchel|kräuterseitling|trüffel/],[/nuss|nüsse/,/nuss|nüsse|mandel|cashew|pistazie|pekan|macadamia|haselnuss|walnuss|marzipan|nougat/],[/erdnuss/,/erdnuss/],
  [/laktose|milch/,/milch|sahne|käse|joghurt|quark|butter|schmand|crème fraîche|mascarpone|ricotta|mozzarella|parmesan|feta|kefir/],[/gluten|weizen/,/weizen|mehl|nudel|spaghetti|pasta|rigatoni|penne|brot|brötchen|dinkel|gerste|roggen|couscous|bulgur|semmel|paniermehl|grieß/],
@@ -413,7 +413,10 @@ const SYN=[[/pilz/,/pilz|champignon|pfifferling|shiitake|morchel|kräuterseitlin
  [/sellerie/,/sellerie/],[/senf/,/senf/],[/sesam/,/sesam|tahin/],[/soja/,/soja|tofu|tempeh|edamame/],[/koriander/,/koriander/],[/zwiebel/,/zwiebel|schalotte|lauchzwiebel/],[/knoblauch/,/knoblauch/],[/paprika/,/paprika/],[/oliven/,/oliven(?!öl)/]];
 function nopeOf(name){const n=norm(name),l=name.toLowerCase();for(const x of [...D.set.allerg,...D.set.nope]){if(!x)continue;const k=norm(x);if(n.includes(stem(k)))return x;
   for(const[key,re]of SYN)if(key.test(k)&&re.test(l)&&!(/laktose|milch/.test(k)&&PLANT.test(l)))return x}return null}
-function flags(r){const d=[],n=[];for(const g of r.ing){if(dietBad(g.name))d.push(g.name);const x=nopeOf(g.name);if(x&&!n.includes(x))n.push(x)}return{diet:d,nope:n}}
+const altsOf=name=>String(name).split(/\s+oder\s+|\s*\/\s*/i).map(x=>x.trim()).filter(Boolean);
+function flags(r){const d=[],n=[];for(const g of r.ing){const a=altsOf(g.name);if(!a.length)continue;
+  if(a.every(dietBad))d.push(g.name);
+  const xs=a.map(nopeOf);if(xs.every(Boolean)&&!n.includes(xs[0]))n.push(xs[0])}return{diet:d,nope:n}}
 const flagTags=f=>(f.diet.length?`<span class="tag">nicht ${esc(DIETL[D.set.diet].toLowerCase())}</span> `:'')+f.nope.map(x=>`<span class="tag">enthält ${esc(x)}</span> `).join('');
 /* Lebensmittelgruppen für den Blick auf ausgewogene Ernährung */
 const GROUPS=[['Gemüse',/tomate|paprika|zucchini|brokkoli|spinat|möhre|karotte|kohl|salat|gurke|aubergine|lauch|erbsen|blumenkohl|kürbis|pilz|champignon|mais|rote bete|sellerie|fenchel|spargel|rucola|mangold|bohnen/],
