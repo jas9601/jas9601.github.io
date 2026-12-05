@@ -140,7 +140,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=22;
+const APP_V=23;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -211,7 +211,7 @@ function matchItem(name){
   const n=norm(name),ws=n.split(' ').map(stem);let best=null;
   for(const it of D.items){
     const m=norm(it.name),st=stem(m);if(!st)continue;
-    if(ws.includes(st)||stem(n)===st||(m.length>=4&&n.includes(m))||(st.length>=5&&ws.some(w=>w.endsWith(st))))
+    if(ws.includes(st)||stem(n)===st||(m.length>=4&&n.includes(m))||(st.length>=5&&ws.some(w=>w.endsWith(st)))||((n.length>=4||n==='öl')&&!n.includes(' ')&&m.endsWith(n)))
       if(!best||m.length>norm(best.name).length)best=it;
   }
   return best;
@@ -467,8 +467,8 @@ function vZettel(){
   return h;
 }
 function vRezepte(){
-  let h=`<button class="btn p w" data-act="import" style="margin-bottom:8px">+ Rezept importieren</button><div class="bar" style="margin-top:0"><button class="btn ai" data-act="aiwish">✨ Rezept wünschen</button><button class="btn ai" data-act="aivorrat">✨ Aus dem Vorrat</button></div><button class="btn w" data-act="freecook" style="margin:-4px 0 12px">👩‍🍳 Freies Kochen (ohne Rezept, mit Timern)</button>`;
-  if(!D.recipes.length)return h+`<div class="card empty">Noch keine Rezepte. Füg eins ein, dann sag ich dir, was fehlt.</div>`;
+  let h=`<div class="bar" style="margin:0 0 8px"><button class="btn p" data-act="import">+ Rezept importieren</button><button class="btn" data-act="rnew">✍️ Selbst schreiben</button></div><div class="bar" style="margin-top:0"><button class="btn ai" data-act="aiwish">✨ Rezept wünschen</button><button class="btn ai" data-act="aivorrat">✨ Aus dem Vorrat</button></div><button class="btn w" data-act="freecook" style="margin:-4px 0 12px">👩‍🍳 Freies Kochen (ohne Rezept, mit Timern)</button>`;
+  if(!D.recipes.length)return h+`<div class="card empty">Noch keine Rezepte. Importier eins oder schreib es selbst, dann sag ich dir, was fehlt.</div>`;
   const tags=allTags();
   h+=`<input id="rSearch" placeholder="🔍 Rezept, Zutat oder Sammlung suchen" value="${esc(rq)}" autocomplete="off" style="margin-bottom:8px">`;
   if(tags.length)h+=`<div class="chips">${['Alle',...tags].map(t=>`<button class="chip" data-act="rtag" data-t="${esc(t)}" aria-pressed="${rtag===t}">${esc(t)}</button>`).join('')}</div>`;
@@ -598,13 +598,14 @@ function importRecipe(pre){
       editRecipe(Object.assign({id:uid()},parse(t)),true)};
   });
 }
-function editRecipe(r,isNew){
-  const rowH=g=>`<div class="ingr"><input class="iM" value="${esc(g.menge)}" placeholder="Menge" aria-label="Menge"><input class="iN" value="${esc(g.name)}" placeholder="Zutat" aria-label="Zutat"><button type="button" class="x" data-rm aria-label="Zutat entfernen">×</button></div>`;
-  sheet(`<h2>${isNew?'Erkannt – passt das?':'Rezept bearbeiten'}</h2>
-  <div class="two" style="grid-template-columns:minmax(0,1fr) 6.5em"><div><label for="eN">Name</label><input id="eN" value="${esc(r.name)}"></div><div><label for="eP">Portionen</label><input id="eP" type="number" min="1" inputmode="numeric" value="${esc(r.portionen||'')}"></div></div>
+function editRecipe(r,isNew,blankNew){
+  const rowH=g=>`<div class="ingr"><input class="iM" value="${esc(g.menge)}" placeholder="200 g" aria-label="Menge"><input class="iN" value="${esc(g.name)}" placeholder="Zutat" aria-label="Zutat" enterkeyhint="next"><button type="button" class="x" data-rm aria-label="Zutat entfernen">×</button></div>`;
+  sheet(`<h2>${blankNew?'✍️ Neues Rezept':isNew?'Erkannt – passt das?':'Rezept bearbeiten'}</h2>
+  <div class="two" style="grid-template-columns:minmax(0,1fr) 6.5em"><div><label for="eN">Name</label><input id="eN" value="${esc(r.name)}" placeholder="z. B. Omas Kartoffelsalat"></div><div><label for="eP">Portionen</label><input id="eP" type="number" min="1" inputmode="numeric" value="${esc(r.portionen||'')}"></div></div>
   <label>Zutaten (${r.ing.length})</label><div id="eI">${r.ing.map(rowH).join('')}</div>
   <button type="button" class="btn sm" id="eAdd">+ Zutat</button>
-  <label for="eS">Zubereitung</label><textarea id="eS">${esc(r.steps)}</textarea>
+  <label for="eS">Zubereitung</label><textarea id="eS" placeholder="Jeden Schritt in eine neue Zeile, z. B.&#10;Kartoffeln 20 Minuten kochen.&#10;Pellen und in Scheiben schneiden.">${esc(r.steps)}</textarea>
+  ${blankNew?'<p class="hint">Tipp: Jeder Schritt in eine eigene Zeile, dann zeigt der Kochmodus ihn einzeln. Steht eine Zeit drin wie „20 Minuten“, gibt es dort einen Timer.</p>':''}
   <label>Sammlungen</label><div class="chips" id="eTags" style="flex-wrap:wrap">${[...new Set(['Lieblinge','Schnell','Meal-Prep','Gäste',...D.recipes.flatMap(x=>x.tags||[]),...(r.tags||[])])].map(t=>`<button type="button" class="chip" data-tg="${esc(t)}" aria-pressed="${(r.tags||[]).includes(t)}">${esc(t)}</button>`).join('')}</div>
   <input id="eTagNew" placeholder="Neue Sammlung, z. B. Sonntagsessen" style="margin-top:6px">
   <label for="eQ">Quelle (Link)</label><input id="eQ" type="url" value="${esc(r.quelle||'')}">
@@ -612,10 +613,12 @@ function editRecipe(r,isNew){
     const box=b.querySelector('#eI');
     box.addEventListener('click',e=>{if(e.target.dataset.rm!==undefined)e.target.parentElement.remove()});
     b.querySelector('#eTags').addEventListener('click',e=>{const c=e.target.closest('[data-tg]');if(c)c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')});
-    b.querySelector('#eAdd').onclick=()=>{box.insertAdjacentHTML('beforeend',rowH({menge:'',name:''}));box.lastElementChild.querySelector('.iN').focus()};
+    b.querySelector('#eAdd').onclick=()=>{box.insertAdjacentHTML('beforeend',rowH({menge:'',name:''}));box.lastElementChild.querySelector('.iM').focus()};
+    box.addEventListener('keydown',ev=>{if(ev.key!=='Enter')return;ev.preventDefault();const row=ev.target.closest('.ingr');if(ev.target.classList.contains('iM')){row.querySelector('.iN').focus();return}if(row===box.lastElementChild)b.querySelector('#eAdd').click();else row.nextElementSibling.querySelector('.iM').focus()});
     sure(b.querySelector('#eDel'),()=>{D.recipes=D.recipes.filter(x=>x.id!==r.id);for(const k in D.plan)if(D.plan[k]===r.id)delete D.plan[k];close();commit()});
     b.querySelector('#eSave').onclick=()=>{
-      r.name=b.querySelector('#eN').value.trim()||'Rezept';r.portionen=+b.querySelector('#eP').value||'';r.steps=b.querySelector('#eS').value;r.quelle=b.querySelector('#eQ').value.trim();
+      if(!b.querySelector('#eN').value.trim()){b.querySelector('#eN').focus();toast('Gib dem Rezept noch einen Namen.');return}
+      r.name=b.querySelector('#eN').value.trim();r.portionen=+b.querySelector('#eP').value||'';r.steps=b.querySelector('#eS').value;r.quelle=b.querySelector('#eQ').value.trim();
       r.ing=[...box.children].map(d=>({menge:d.querySelector('.iM').value.trim(),name:d.querySelector('.iN').value.trim()})).filter(g=>g.name);
       r.tags=[...new Set([...b.querySelectorAll('#eTags [aria-pressed=true]')].map(c=>c.dataset.tg).concat(b.querySelector('#eTagNew').value.split(',').map(x=>x.trim()).filter(Boolean)))];
       if(!D.recipes.some(x=>x.id===r.id))D.recipes.unshift(r);
@@ -1533,6 +1536,7 @@ document.addEventListener('click',e=>{
       const t=Object.entries(by).map(([l,v])=>(Object.keys(by).length>1?l+':\n':'')+v.join('\n')).join('\n\n');
       copyText(t).then(ok=>toast(ok?'Zettel kopiert.':'Kopieren ging hier nicht.'));break}
     case 'import':importRecipe();break;
+    case 'rnew':editRecipe({id:uid(),name:'',portionen:D.set.portionen,ing:[{menge:'',name:''},{menge:'',name:''},{menge:'',name:''}],steps:'',tags:[]},true,true);break;
     case 'recipe':showRecipe(D.recipes.find(r=>r.id===id));break;
     case 'plan2list':planToList();break;
     case 'scan':scan();break;
