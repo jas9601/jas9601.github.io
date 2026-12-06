@@ -183,7 +183,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=61;
+const APP_V=62;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -204,7 +204,7 @@ function applyDesign(){const r=document.documentElement,t=meta.theme||'basilikum
 applyDesign();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyDesign)}catch(e){}
 const blankSet=()=>({lunchT:null,rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0,portionen:2,form:8,autoweg:true});
 const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},lunch:{},planX:{},fertig:[],swap:{},series:[],waste:[],saved:[],cooked:[],route:{},people:[{id:'me',name:'Ich',birth:''}],fristen:[],praxen:[],todos:[],termine:[],impf:[],vorsorge:[],meds:[],gebu:[],vertraege:[],set:blankSet()});
-let D,tab=LS.get('vk-tab','home'),q='',zl=LS.get('vk-store','Alle'),rq='',rtag='Alle';
+let D,tab=LS.get('vk-tab','home'),q='',zl=LS.get('vk-store','Alle'),rq='',rtag='Alle',rOpen=false;
 function load(){
   D=Object.assign(blank(),LS.get('vk-h-'+meta.cur,{}));
   D.set=Object.assign(blankSet(),D.set);
@@ -753,7 +753,7 @@ function vRezepte(){
   if(tags.length)h+=`<div class="chips">${['Alle',...tags].map(t=>`<button class="chip" data-act="rtag" data-t="${esc(t)}" aria-pressed="${rtag===t}">${esc(t)}</button>`).join('')}</div>`;
   const nq=norm(rq);
   const R=D.recipes.filter(r=>(rtag==='Alle'||(r.tags||[]).includes(rtag))&&(!nq||norm([r.name,...r.ing.map(g=>g.name),...(r.tags||[])].join(' ')).includes(nq))).map(rank).sort((a,b)=>b.score-a.score);
-  h+=`<div class="card"><h2>${rq||rtag!=='Alle'?R.length+' Treffer':'Was koche ich heute?'}</h2><p class="sub">${R.length?'Oben steht, wofür du am meisten da hast und was etwas rettet.':'Nichts gefunden. Probier ein anderes Wort.'}</p>`+R.map(k=>`<div class="row" data-act="recipe" data-id="${k.r.id}" style="cursor:pointer"><div class="t"><b>${k.r.like>0?'👍 ':k.r.like<0?'👎 ':''}${esc(k.r.name)}</b><small>${k.pct} % da${k.miss?` · <span style="color:var(--r)">${k.miss} fehlen</span>`:''}</small>${k.rescue.length?`<span class="tag g">rettet ${k.rescue.map(i=>esc(i.name)).join(', ')}</span> `:''}${flagTags(k.fl)}${(k.r.tags||[]).map(t=>`<span class="tag g">${esc(t)}</span> `).join('')}</div><span class="st">${k.miss?'🛒':'🍳'}</span></div>`).join('')+`</div>`;
+  h+=`<div class="card"><h2>${rq||rtag!=='Alle'?R.length+' Treffer':'Was koche ich heute?'}</h2><p class="sub">${R.length?'Oben steht, wofür du am meisten da hast und was etwas rettet.':'Nichts gefunden. Probier ein anderes Wort.'}</p>`+(rOpen||rq||rtag!=='Alle'?R:R.slice(0,3)).map(k=>`<div class="row" data-act="recipe" data-id="${k.r.id}" style="cursor:pointer"><div class="t"><b>${k.r.like>0?'👍 ':k.r.like<0?'👎 ':''}${esc(k.r.name)}</b><small>${k.pct} % da${k.miss?` · <span style="color:var(--r)">${k.miss} fehlen</span>`:''}</small>${k.rescue.length?`<span class="tag g">rettet ${k.rescue.map(i=>esc(i.name)).join(', ')}</span> `:''}${flagTags(k.fl)}${(k.r.tags||[]).map(t=>`<span class="tag g">${esc(t)}</span> `).join('')}</div><span class="st">${k.miss?'🛒':'🍳'}</span></div>`).join('')+(!rq&&rtag==='Alle'&&R.length>3?`<button class="btn w" data-act="ropen" style="margin-top:8px">${rOpen?'▴ Zuklappen':`▾ Alle ${R.length} Rezepte zeigen`}</button>`:'')+`</div>`;
   h+=`<div class="card" id="wplan"><h2>Wochenplan</h2><p class="sub">Immer die nächsten 7 Tage. 🥡 Mittag zum Mitnehmen, 🌙 Abendessen.</p>`;
   const opts=(sel)=>`<option value="">—</option>${D.recipes.map(r=>`<option value="${r.id}" ${sel===r.id?'selected':''}>${r.like>0?'👍 ':''}${esc(r.name)}</option>`).join('')}`;
   let frei=0;const SIM=planSim(),SB0=serBatches();
@@ -2167,6 +2167,7 @@ document.addEventListener('click',e=>{
     default:if(/^a-/.test(a.dataset.act))aAction(a.dataset.act,a.dataset.k,id);break;
     case 'aiwoche':aiWoche();break;
     case 'rtag':rtag=a.dataset.t;render();break;
+    case 'ropen':rOpen=!rOpen;render();if(!rOpen)document.querySelector('[data-act=ropen]')?.scrollIntoView({block:'center'});break;
     case 'aivorrat':aiVorrat(false);break;
     case 'aiideen':aiIdeen();break;
     case 'aireste':aiVorrat(true);break;
