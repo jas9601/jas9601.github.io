@@ -178,7 +178,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=54;
+const APP_V=55;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -198,7 +198,7 @@ function applyDesign(){const r=document.documentElement,t=meta.theme||'basilikum
   document.querySelector('meta[name=theme-color]').content=t==='messing'?'#141517':t==='kacheln'?(dark?'#141312':'#F3F1EC'):(dark?'#0f1411':'#2f6b3f')}
 applyDesign();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyDesign)}catch(e){}
 const blankSet=()=>({lunchT:null,rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0,portionen:2,form:8,autoweg:true});
-const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},lunch:{},planX:{},fertig:[],swap:{},waste:[],saved:[],cooked:[],route:{},people:[{id:'me',name:'Ich',birth:''}],fristen:[],praxen:[],todos:[],termine:[],impf:[],vorsorge:[],meds:[],gebu:[],vertraege:[],set:blankSet()});
+const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},lunch:{},planX:{},fertig:[],swap:{},series:[],waste:[],saved:[],cooked:[],route:{},people:[{id:'me',name:'Ich',birth:''}],fristen:[],praxen:[],todos:[],termine:[],impf:[],vorsorge:[],meds:[],gebu:[],vertraege:[],set:blankSet()});
 let D,tab=LS.get('vk-tab','home'),q='',zl=LS.get('vk-store','Alle'),rq='',rtag='Alle';
 function load(){
   D=Object.assign(blank(),LS.get('vk-h-'+meta.cur,{}));
@@ -566,14 +566,24 @@ function heuteCard(){const t=today(),dr=recOf(D.plan[t]),l=lunchOf(t);if(!dr&&!l
   const line=(ic,lab,r,p)=>{const k=rank(r),fo=fertigOf(r);return `<div class="row wr"><span class="st">${ic}</span><div class="t" data-act="recipe" data-id="${r.id}" style="cursor:pointer"><small>${lab}</small><b>${esc(rn(r))}</b><small>${fo?`🍲 fertig: noch ${fo.n} ${fo.u}`:k.miss?`fehlt: ${k.miss} Zutat${k.miss===1?'':'en'}`:'alles da ✅'}</small></div><div class="acts"><button class="btn sm" data-act="recipe" data-id="${r.id}">📖 Öffnen</button>${fo?'':`<button class="btn sm p" data-act="cooknow" data-id="${r.id}" data-p="${p}">👩‍🍳 Kochen</button>`}</div></div>`};
   return `<div class="card"><h2>🍽️ Heute auf dem Plan</h2>${l?line('🥡','Mittag',l.r,l.p):''}${dr?line('🌙','Abend',dr,dinnerP(t,dr)):''}</div>`}
 const lunchP=()=>+(D.set.lunchT&&D.set.lunchT.p)||1;
+const monOf=d=>{const x=pd(d).getDay();return addD(d,-((x+6)%7))};
+const serOn=(se,d)=>!se.off&&recOf(se.r)&&se.days.includes(pd(d).getDay())&&(se.weekly||monOf(d)===se.week);
+const serP=(se)=>{const r=recOf(se.r),k=stueck(r);return k?se.n/k.n:se.n};
+function serBatches(){const out=[];for(const se of D.series){if(se.off||!recOf(se.r))continue;
+  for(let w=0;w<2;w++){const mon=addD(monOf(today()),7*w);if(!se.weekly&&se.week!==mon)continue;const ds=[0,1,2,3,4,5,6].map(i=>addD(mon,i)).filter(d=>d>=today()&&serOn(se,d)&&!(D.lunch[d]&&D.lunch[d].sid!==se.id&&D.lunch[d].r!==undefined));if(!ds.length)continue;
+    const first=ds[0];let prep=addD(first,-1);if(se.prep!=null&&se.prep!==''){for(let i=1;i<=7;i++){const c=addD(first,-i);if(pd(c).getDay()===+se.prep){prep=c;break}}}
+    out.push({se,r:recOf(se.r),days:ds,first,prep,total:se.n*ds.length})}}return out}
 function lunchOf(d){
   const m=D.lunch[d];if(m)return m.r&&recOf(m.r)?{r:recOf(m.r),p:+m.p||lunchP(),src:'fest'}:null;
   const v=addD(d,-1);if(D.planX[v]&&D.planX[v].dbl&&recOf(D.plan[v]))return{r:recOf(D.plan[v]),p:lunchP(),src:'rest'};
+  const se=D.series.find(x=>serOn(x,d));if(se)return{r:recOf(se.r),p:serP(se),src:'serie',sid:se.id};
   const T=D.set.lunchT;if(T&&recOf(T.r)&&(T.days||[]).includes(pd(d).getDay()))return{r:recOf(T.r),p:+T.p||1,src:'vorlage'};
   return null;
 }
 const dinnerP=(d,r)=>targetP(r)+(D.planX[d]&&D.planX[d].dbl?lunchP():0);
-const stueck=r=>{const m=String(r.name).match(/(\d+)\s*(Stück|Stk|Wraps|Brötchen|Muffins|Stücke)/i);return m&&+r.portionen?{n:+m[1]/+r.portionen,u:m[2]}:null};
+const stueck=r=>{if(+r.stk>0)return{n:+r.stk/(+r.portionen||+r.stk),u:'Stück'};const m=String(r.name).match(/(\d+)\s*(Stück|Stk|Wraps|Brötchen|Muffins|Stücke)/i);return m&&+r.portionen?{n:+m[1]/+r.portionen,u:m[2]}:null};
+function migLunchT(){if(D.set.lunchT&&D.set.lunchT.r&&recOf(D.set.lunchT.r)){const T=D.set.lunchT,r=recOf(T.r),k=stueck(r);D.series=D.series||[];D.series.push({id:uid(),r:T.r,n:k?Math.round(k.n*(+T.p||1)):(+T.p||1),days:T.days||[1,2,3,4,5],weekly:true,prep:null});D.set.lunchT=null;save()}}
+migLunchT();
 const pTxt=(r,p)=>{const s=stueck(r);return s?`${Math.round(s.n*p*10)/10} ${s.u}`:`${p} Portion${p==1?'':'en'}`};
 const FR={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
 function parseQ(m){m=String(m||'').trim();const x=m.match(/^(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])?(?:\s*[–-]\s*(\d+(?:[.,]\d+)?)\s*([½¼¾⅓⅔])?)?\s*(.*)$/);
@@ -621,8 +631,10 @@ function prepToday(){const t=today(),m=addD(t,1),L=[];
   if(lt&&lt.src!=='rest'&&fertigOf(lt.r)==null)prepOf(lt.r).filter(x=>x.w==='heute'&&!x.kann).forEach(x=>line(x,`🥡 ${rn(lt.r)}: `));
   if(dr&&D.planX[t]&&D.planX[t].dbl)L.push(`🥡 Heute Abend ${pTxt(dr,lunchP())} extra für morgen Mittag einpacken.`);
   if(dm)prepOf(dm).filter(x=>x.w==='vortag').forEach(x=>line(x,`Für morgen (${rn(dm)}): `));
-  if(lm&&lm.src!=='rest'&&!(lt&&lt.r.id===lm.r.id))L.push(`🥡 Morgen Mittag: ${rn(lm.r)} (${pTxt(lm.r,lm.p)}). ${fertigOf(lm.r)?`Im Fertigen Essen sind noch ${fertigOf(lm.r).n} ${fertigOf(lm.r).u}.`:'Heute vorbereiten?'}`);
-  if(lm&&!fertigOf(lm.r))prepOf(lm.r).filter(x=>x.w==='vortag').forEach(x=>line(x,`Für morgen Mittag: `));
+  for(const b of serBatches()){if(!(t>=b.prep&&t<b.first))continue;const k=stueck(b.r),u=k?(k.u==='Stück'?'Stück':k.u):'Portionen',fo=fertigOf(b.r);const rng=b.days.length>1?`${WT[pd(b.days[0]).getDay()]}–${WT[pd(b.days[b.days.length-1]).getDay()]}`:WT[pd(b.days[0]).getDay()];
+    if(fo&&fo.n>=b.total)L.push(`🥡 ${rn(b.r)} für ${rng}: Im Fertigen Essen sind noch ${fo.n} ${fo.u}, das reicht.`);else L.push({t:`🥡 Heute ${b.total} ${u} ${rn(b.r)} vorbereiten (für ${rng}).`,rid:b.r.id,p:k?b.total/k.n:b.total})}
+  if(lm&&lm.src!=='rest'&&lm.src!=='serie'&&!(lt&&lt.r.id===lm.r.id))L.push(`🥡 Morgen Mittag: ${rn(lm.r)} (${pTxt(lm.r,lm.p)}). ${fertigOf(lm.r)?`Im Fertigen Essen sind noch ${fertigOf(lm.r).n} ${fertigOf(lm.r).u}.`:'Heute vorbereiten?'}`);
+  if(lm&&!fertigOf(lm.r)&&!(lt&&lt.r.id===lm.r.id))prepOf(lm.r).filter(x=>x.w==='vortag').forEach(x=>line(x,`Für morgen Mittag: `));
   return L}
 
 /* ---------- Oberfläche ---------- */
@@ -659,7 +671,7 @@ function vHome(){
   h+=selfCheck();
   if(D.fertig.length||D.recipes.length)h+=fertigCard();
   h+=wasteCard();
-  {const P=prepToday();if(P.length)h+=`<div class="card"><h2>⏰ Vorbereiten</h2>${P.map(x=>`<p class="sub" style="margin:4px 0">${esc(x)}</p>`).join('')}<button class="btn sm" data-tab="rezepte" style="margin-top:6px">Zum Wochenplan</button></div>`}
+  {const P=prepToday();if(P.length)h+=`<div class="card"><h2>⏰ Vorbereiten</h2>${P.map(x=>typeof x==='string'?`<p class="sub" style="margin:4px 0">${esc(x)}</p>`:`<div class="row wr"><div class="t"><b>${esc(x.t)}</b></div><div class="acts"><button class="btn sm" data-act="recipe" data-id="${x.rid}">📖 Öffnen</button><button class="btn sm p" data-act="cooknow" data-id="${x.rid}" data-p="${x.p}">👩‍🍳 Kochen</button></div></div>`).join('')}<button class="btn sm" data-tab="rezepte" style="margin-top:6px">Zum Wochenplan</button></div>`}
   const soon=alltagSoon().slice(0,5);
   if(soon.length)h+=`<div class="card"><h2>📅 Alltag</h2>${soon.map(aRow).join('')}${alltagSoon().length>5?`<button class="btn sm" data-tab="alltag" style="margin-top:8px">Alle ${alltagSoon().length} ansehen</button>`:''}</div>`;
   if(meta.theme!=='kacheln')h+=`<div class="stats"><button class="stat r" data-scroll="weg"><b>${weg.length}</b><span>Weg damit</span></button><button class="stat y" data-scroll="low"><b>${low.length}</b><span>Fast leer</span></button><button class="stat g" data-tab="zettel"><b>${open}</b><span>Auf dem Zettel</span></button></div>`;
@@ -733,10 +745,11 @@ function vRezepte(){
   for(let i=0;i<7;i++){const d=addD(today(),i),lab=i===0?'Heute':i===1?'Morgen':WT[pd(d).getDay()]+' '+pd(d).getDate()+'.';
     const r=recOf(D.plan[d]),l=lunchOf(d),dbl=D.planX[d]&&D.planX[d].dbl;if(!r)frei++;
     h+=`<div class="pday"><div class="pdl">${esc(lab)}</div>
-      <div class="pslot"><span class="pic" title="Mittag">🥡</span>${l&&l.src==='rest'?`<div class="prest">Rest von gestern: <b>${esc(rn(l.r))}</b></div><button class="btn sm" data-act="recipe" data-id="${l.r.id}" aria-label="Rezept öffnen">📖</button><button class="x" data-act="lunchoff" data-d="${d}" aria-label="Kein Mittag">×</button>`:`<select data-lunch="${d}" aria-label="Mittag ${esc(lab)}">${opts(l?l.r.id:'')}</select>${l?`<small class="pp">${esc(pTxt(l.r,l.p))}</small><button class="btn sm" data-act="recipe" data-id="${l.r.id}" aria-label="Rezept öffnen">📖</button>`:`<button class="btn sm" data-act="fill" data-d="${d}" data-k="mittag" aria-label="Mittag vorschlagen lassen">✨</button>`}`}</div>
+      <div class="pslot"><span class="pic" title="Mittag">🥡</span>${l&&l.src==='rest'?`<div class="prest">Rest von gestern: <b>${esc(rn(l.r))}</b></div><button class="btn sm" data-act="recipe" data-id="${l.r.id}" aria-label="Rezept öffnen">📖</button><button class="x" data-act="lunchoff" data-d="${d}" aria-label="Kein Mittag">×</button>`:`<select data-lunch="${d}" aria-label="Mittag ${esc(lab)}">${opts(l?l.r.id:'')}</select>${l?`<small class="pp">${l.src==='serie'?'🔁 ':''}${esc(pTxt(l.r,l.p))}</small><button class="btn sm" data-act="recipe" data-id="${l.r.id}" aria-label="Rezept öffnen">📖</button>`:`<button class="btn sm" data-act="fill" data-d="${d}" data-k="mittag" aria-label="Mittag vorschlagen lassen">✨</button>`}`}</div>
       <div class="pslot"><span class="pic" title="Abend">🌙</span><select data-plan="${d}" aria-label="Abendessen ${esc(lab)}">${opts(D.plan[d]||'')}</select>${r?`<button class="btn sm" data-act="recipe" data-id="${r.id}" aria-label="Rezept öffnen">📖</button>`:''}${r?`<button class="btn sm ${dbl?'on':''}" data-act="dbl" data-d="${d}" aria-pressed="${!!dbl}" title="Extra Portion für morgen Mittag">${dbl?'✓ +Mittag':'+Mittag'}</button>`:`<button class="btn sm" data-act="fill" data-d="${d}" data-k="abend" aria-label="Abendessen vorschlagen lassen">✨</button>`}</div>${SIM.warn[d]?`<small class="pwarn">⚠️ fehlt: ${esc([...new Set(SIM.warn[d])].slice(0,4).join(', '))}${SIM.warn[d].length>4?' …':''}</small>`:''}</div>`}
   const T=D.set.lunchT;
-  return h+`<p class="hint">🥡 Vorlage: ${T&&recOf(T.r)?`${esc(recOf(T.r).name)}, ${esc(pTxt(recOf(T.r),+T.p||1))} an ${T.days.map(x=>WT[x]).join(', ')}`:'keine'} · <button class="lnk" data-act="lunchset">ändern</button> · „+Mittag“ kocht abends eine Portion mehr für den nächsten Tag.</p>
+  const SB=serBatches();
+  return h+`<label style="margin-top:12px">🥡 Meal-Prep-Serien</label>${D.series.length?D.series.map(se=>{const r=recOf(se.r);if(!r)return '';const b=SB.find(x=>x.se===se),k=stueck(r);return `<div class="row"><div class="t"><b>${esc(rn(r))}</b><small>${se.off?'⏸ pausiert · ':''}${se.n} ${k?'Stück':'Portion'+(se.n==1?'':'en')} pro Tag · ${se.days.slice().sort((a,c)=>((a+6)%7)-((c+6)%7)).map(x=>WT[x]).join(', ')} · ${se.weekly?'jede Woche':'nur Woche ab '+fmt(se.week)}${b?` · ${b.total} machen am ${WT[pd(b.prep).getDay()]} ${pd(b.prep).getDate()}.`:''}</small></div><button class="btn sm" data-act="serie" data-id="${se.id}">Ändern</button></div>`}).join(''):'<p class="hint" style="margin:0">Z. B. Mo–Do je 2 Wraps: Die App sagt dir am Vortag, dass du 8 machen solltest.</p>'}<button class="btn sm" data-act="serie" style="margin-top:6px">+ Meal-Prep-Serie</button><p class="hint">„+Mittag“ beim Abendessen kocht eine Portion mehr für den nächsten Tag.</p>
   <div class="bar" style="margin-top:8px">${frei?`<button class="btn ai" data-act="aiwoche">✨ ${frei} freie Abende füllen</button>`:''}<button class="btn" data-act="plan2list">Fehlendes mit Mengen auf den Zettel</button></div></div>`;
 }
 function render(){
@@ -873,6 +886,7 @@ function editRecipe(r,isNew,blankNew){
   const rowH=g=>`<div class="ingr"><input class="iM" value="${esc(g.menge)}" placeholder="200 g" aria-label="Menge"><input class="iN" value="${esc(g.name)}" placeholder="Zutat" aria-label="Zutat" enterkeyhint="next"><button type="button" class="x" data-rm aria-label="Zutat entfernen">×</button></div>`;
   sheet(`<h2>${blankNew?'✍️ Neues Rezept':isNew?'Erkannt – passt das?':'Rezept bearbeiten'}</h2>
   <div class="two" style="grid-template-columns:minmax(0,1fr) 6.5em"><div><label for="eN">Name</label><input id="eN" value="${esc(r.name)}" placeholder="z. B. Omas Kartoffelsalat"></div><div><label for="eP">Portionen</label><input id="eP" type="number" min="1" inputmode="numeric" value="${esc(r.portionen||'')}"></div></div>
+  <label for="eK">Ergibt Stück <small style="font-weight:400;color:var(--mute)">(optional, z. B. 8 Wraps oder 6 Sandwiches)</small></label><input id="eK" type="number" min="1" inputmode="numeric" value="${esc(r.stk||'')}" placeholder="leer lassen, wenn nicht stückweise">
   <label>Zutaten (${r.ing.length})</label><div id="eI">${r.ing.map(rowH).join('')}</div>
   <button type="button" class="btn sm" id="eAdd">+ Zutat</button>
   <label for="eS">Zubereitung</label><textarea id="eS" placeholder="Jeden Schritt in eine neue Zeile, z. B.&#10;Kartoffeln 20 Minuten kochen.&#10;Pellen und in Scheiben schneiden.">${esc(r.steps)}</textarea>
@@ -889,7 +903,7 @@ function editRecipe(r,isNew,blankNew){
     sure(b.querySelector('#eDel'),()=>{D.recipes=D.recipes.filter(x=>x.id!==r.id);for(const k in D.plan)if(D.plan[k]===r.id)delete D.plan[k];close();commit()});
     b.querySelector('#eSave').onclick=()=>{
       if(!b.querySelector('#eN').value.trim()){b.querySelector('#eN').focus();toast('Gib dem Rezept noch einen Namen.');return}
-      r.name=b.querySelector('#eN').value.trim();r.portionen=+b.querySelector('#eP').value||'';r.steps=b.querySelector('#eS').value;r.quelle=b.querySelector('#eQ').value.trim();
+      r.name=b.querySelector('#eN').value.trim();r.portionen=+b.querySelector('#eP').value||'';{const k=+b.querySelector('#eK').value;if(k>0)r.stk=k;else delete r.stk}r.steps=b.querySelector('#eS').value;r.quelle=b.querySelector('#eQ').value.trim();
       r.ing=expandIng([...box.children].map(d=>({menge:d.querySelector('.iM').value.trim(),name:d.querySelector('.iN').value.trim()})).filter(g=>g.name));
       r.tags=[...new Set([...b.querySelectorAll('#eTags [aria-pressed=true]')].map(c=>c.dataset.tg).concat(b.querySelector('#eTagNew').value.split(',').map(x=>x.trim()).filter(Boolean)))];
       if(!D.recipes.some(x=>x.id===r.id))D.recipes.unshift(r);
@@ -1009,6 +1023,25 @@ function zaehlSheet(it){let pu=it.pu||'stk';
       close();commit();toast(pu&&n>0?`${it.name}: ${pu==='stk'?n+' Stück':fmtQ(n,pu)} pro Packung. Gemerkt ✓`:`${it.name} zählt jetzt pauschal.`)}})}
 function selfCheck(){const F=frage(),f=F[0];if(!f)return '';
   return `<div class="card"><h2>❓ Kurze Frage${F.length>1?` <small style="font-weight:400;color:var(--mute)">(noch ${F.length-1} danach)</small>`:''}</h2><p class="sub" style="margin:0 0 8px">${f.t}</p><div class="acts" style="justify-content:flex-start">${f.b.map(([l,v],i)=>`<button class="btn sm ${i===0?'p':''}" data-act="qans" data-id="${f.it.id}" data-v="${v}">${esc(l)}</button>`).join('')}<button class="btn sm" data-act="zaehl" data-id="${f.it.id}">✏️ Selbst eingeben</button><button class="btn sm" data-act="qlater" data-id="${f.it.id}">Später</button></div></div>`}
+function serieEdit(se){const neu=!se;se=se||{id:uid(),r:'',n:2,days:[1,2,3,4],weekly:true,prep:null,week:monOf(addD(today(),(8-pd(today()).getDay())%7||7))};
+  const L=[...D.recipes].sort((a,c)=>((c.tags||[]).includes('Meal-Prep')?1:0)-((a.tags||[]).includes('Meal-Prep')?1:0)||(stueck(c)?1:0)-(stueck(a)?1:0));
+  sheet(`<h2>🥡 Meal-Prep-Serie</h2><label for="seR">Rezept</label><select id="seR"><option value="">— wählen —</option>${L.map(r=>`<option value="${r.id}" ${se.r===r.id?'selected':''}>${(r.tags||[]).includes('Meal-Prep')?'🥡 ':''}${esc(r.name)}</option>`).join('')}</select>
+  <label id="seNl">Pro Tag</label>${seg('seN',[[1,'1'],[2,'2'],[3,'3'],[4,'4'],[6,'6']],se.n)}
+  <label>An welchen Tagen?</label><div class="chips" id="seD">${[1,2,3,4,5,6,0].map(x=>`<button type="button" class="chip" data-wd="${x}" aria-pressed="${se.days.includes(x)}">${WT[x]}</button>`).join('')}</div>
+  <label>Wie oft?</label>${seg('seW',[['1','Jede Woche'],['this','Nur diese Woche'],['next','Nur nächste Woche']],se.weekly?'1':se.week===monOf(today())?'this':'next')}
+  <label>Vorbereiten am</label>${seg('seV',[['','Tag vorher'],...[6,0,1,2,3,4,5].map(x=>[String(x),WT[x]])],se.prep==null?'':String(se.prep))}
+  <p class="note" id="seS"></p>
+  <div class="bar" style="margin-top:12px">${neu?'':`<button class="btn" id="seOff">${se.off?'▶ Fortsetzen':'⏸ Pausieren'}</button><button class="btn r" id="seDel">Löschen</button>`}<button class="btn p" id="seOk">Speichern</button></div>`,(b,close)=>{segBind(b);
+    const read=()=>{const r=recOf(b.querySelector('#seR').value),w=segVal(b,'seW');return{r,n:+segVal(b,'seN')||1,days:[...b.querySelectorAll('[data-wd][aria-pressed=true]')].map(c=>+c.dataset.wd),weekly:w==='1',week:w==='this'?monOf(today()):monOf(addD(monOf(today()),7)),prep:segVal(b,'seV')===''?null:+segVal(b,'seV')}};
+    const sum=()=>{const x=read(),k=x.r&&stueck(x.r);b.querySelector('#seNl').textContent=x.r&&!k?'Portionen pro Tag':'Stück pro Tag';
+      if(!x.r||!x.days.length){b.querySelector('#seS').textContent='Rezept und Tage wählen.';return}const ds=x.days.slice().sort((a,c)=>((a+6)%7)-((c+6)%7)),tot=x.n*ds.length,f=ds[0],pv=x.prep==null?(f+6)%7:x.prep;
+      b.querySelector('#seS').innerHTML=`Ergibt <b>${tot} ${k?'Stück':tot==1?'Portion':'Portionen'}</b> pro Woche → vorbereiten am <b>${WT[pv]}</b>.${x.r&&!k?' Tipp: Trag im Rezept „Ergibt Stück“ ein, dann rechnet die App in Stück.':''}`};
+    b.querySelector('#seR').onchange=sum;b.addEventListener('click',()=>setTimeout(sum,0));
+    b.querySelector('#seD').onclick=e=>{const c=e.target.closest('[data-wd]');if(c)c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')};sum();
+    b.querySelector('#seOk').onclick=()=>{const x=read();if(!x.r||!x.days.length){toast('Bitte Rezept und Tage wählen.');return}Object.assign(se,{r:x.r.id,n:x.n,days:x.days,weekly:x.weekly,week:x.week,prep:x.prep});if(neu)D.series.push(se);close();commit();toast('Serie gespeichert 🥡')};
+    b.querySelector('#seDel')?.addEventListener('click',()=>{D.series=D.series.filter(x=>x!==se);close();commit()});
+    b.querySelector('#seOff')?.addEventListener('click',()=>{se.off=!se.off;close();commit()});
+  })}
 function lunchSet(){const T=D.set.lunchT||{r:'',p:1,days:[1,2,3,4,5]};
   sheet(`<h2>🥡 Mittag zum Mitnehmen</h2><p class="hint" style="margin:0 0 8px">Was nimmst du regelmäßig mit? Das trägt die App an den gewählten Tagen automatisch als Mittag ein und rechnet es beim Einkauf mit.</p>
   <label for="lsR">Rezept</label><select id="lsR"><option value="">— keine Vorlage —</option>${D.recipes.map(r=>`<option value="${r.id}" ${T.r===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>
@@ -2092,7 +2125,8 @@ document.addEventListener('click',e=>{
     case 'bilanz':bilanz();break;
     case 'dbl':{const d=a.dataset.d;D.planX[d]={...(D.planX[d]||{}),dbl:!(D.planX[d]&&D.planX[d].dbl)};const n=addD(d,1);if(D.planX[d].dbl&&D.lunch[n]&&!D.lunch[n].r)delete D.lunch[n];save();render();break}
     case 'lunchoff':D.lunch[a.dataset.d]={r:''};save();render();break;
-    case 'lunchset':lunchSet();break;
+    case 'lunchset':serieEdit(null);break;
+    case 'serie':serieEdit(a.dataset.id?D.series.find(x=>x.id===a.dataset.id):null);break;
     case 'fill':fillSlot(a.dataset.d,a.dataset.k);break;
     case 'scan':scan();break;
     case 'inventur':inventur();break;
