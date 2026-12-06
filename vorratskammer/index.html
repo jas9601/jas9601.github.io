@@ -179,7 +179,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=58;
+const APP_V=59;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -398,7 +398,8 @@ function needIn(g,f,it){if(!qOn(it))return null;const q=parseQ(scaleMenge(g.meng
   const liq=it.pu==='ml';
   if(/^(prise|prisen|msp|etwas|schuss|spritzer|n\. ?b)/.test(u))return 0;
   if(/^zehen?$/.test(u)||/zehe/.test(g.name.toLowerCase())&&!u){if(it.pu==='stk')return /knoblauch/i.test(it.name+' '+(it.ist||[]).join(' '))&&it.pg<=3?n/10:n;return n*5}
-  if(!u||/^(stück|stk|knollen?|kopf)$/.test(u)){if(it.pu==='stk')return n;return kw?n*STKG[kw]:null}
+  const sm=/kirsch|cherry|cocktail|kleine|mini|snack|datteltomate|strauch/i.test(g.name)?.15:1;
+  if(!u||/^(stück|stk|knollen?|kopf)$/.test(u)){if(it.pu==='stk')return n;return kw?n*STKG[kw]*sm:null}
   if(/^(g|gr)$/.test(u))return it.pu==='stk'?(kw?n/STKG[kw]:null):n;
   if(u==='kg')return it.pu==='stk'?(kw?n*1000/STKG[kw]:null):n*1000;
   if(/^(ml)$/.test(u))return it.pu==='stk'?null:n;
@@ -571,11 +572,11 @@ const monOf=d=>{const x=pd(d).getDay();return addD(d,-((x+6)%7))};
 const serOn=(se,d)=>!se.off&&recOf(se.r)&&se.days.includes(pd(d).getDay())&&(se.weekly||monOf(d)===se.week);
 const serP=(se)=>{const r=recOf(se.r),k=stueck(r);return k?se.n/k.n:se.n};
 function serBatches(){const out=[];for(const se of D.series){if(se.off||!recOf(se.r))continue;
-  for(let w=0;w<2;w++){const mon=addD(monOf(today()),7*w);if(!se.weekly&&se.week!==mon)continue;const ds=[0,1,2,3,4,5,6].map(i=>addD(mon,i)).filter(d=>d>=today()&&serOn(se,d)&&!(D.lunch[d]&&D.lunch[d].sid!==se.id&&D.lunch[d].r!==undefined));if(!ds.length)continue;
+  for(let w=0;w<2;w++){const mon=addD(monOf(today()),7*w);if(!se.weekly&&se.week!==mon)continue;const ds=[0,1,2,3,4,5,6].map(i=>addD(mon,i)).filter(d=>d>=today()&&serOn(se,d)&&!(D.lunch[d]&&D.lunch[d].r!==se.r));if(!ds.length)continue;
     const first=ds[0];let prep=addD(first,-1);if(se.prep!=null&&se.prep!==''){for(let i=1;i<=7;i++){const c=addD(first,-i);if(pd(c).getDay()===+se.prep){prep=c;break}}}
     out.push({se,r:recOf(se.r),days:ds,first,prep,total:se.n*ds.length})}}return out}
 function lunchOf(d){
-  const m=D.lunch[d];if(m)return m.r&&recOf(m.r)?{r:recOf(m.r),p:+m.p||lunchP(),src:'fest'}:null;
+  const m=D.lunch[d],se0=D.series.find(x=>serOn(x,d));if(m&&!(se0&&m.r===se0.r))return m.r&&recOf(m.r)?{r:recOf(m.r),p:+m.p||lunchP(),src:'fest'}:null;
   const v=addD(d,-1);if(D.planX[v]&&D.planX[v].dbl&&recOf(D.plan[v]))return{r:recOf(D.plan[v]),p:lunchP(),src:'rest'};
   const se=D.series.find(x=>serOn(x,d));if(se)return{r:recOf(se.r),p:serP(se),src:'serie',sid:se.id};
   const T=D.set.lunchT;if(T&&recOf(T.r)&&(T.days||[]).includes(pd(d).getDay()))return{r:recOf(T.r),p:+T.p||1,src:'vorlage'};
@@ -585,6 +586,12 @@ const dinnerP=(d,r)=>targetP(r)+(D.planX[d]&&D.planX[d].dbl?lunchP():0);
 const stueck=r=>{if(+r.stk>0)return{n:+r.stk/(+r.portionen||+r.stk),u:'Stück'};const m=String(r.name).match(/(\d+)\s*(Stück|Stk|Wraps|Brötchen|Muffins|Stücke)/i);return m&&+r.portionen?{n:+m[1]/+r.portionen,u:m[2]}:null};
 function migLunchT(){if(D.set.lunchT&&D.set.lunchT.r&&recOf(D.set.lunchT.r)){const T=D.set.lunchT,r=recOf(T.r),k=stueck(r);D.series=D.series||[];D.series.push({id:uid(),r:T.r,n:k?Math.round(k.n*(+T.p||1)):(+T.p||1),days:T.days||[1,2,3,4,5],weekly:true,prep:null});D.set.lunchT=null;save()}}
 migLunchT();
+(function(){let ch=0;
+  for(const d in D.lunch){const se=D.series.find(x=>serOn(x,d));if(se&&D.lunch[d].r===se.r){delete D.lunch[d];ch=1}}
+  for(const it of D.items){
+    if(+it.pg>0&&it.menge!=null&&it.anz>1&&Math.ceil(it.menge/it.pg-0.001)<it.anz&&it.stand!=='leer'){it.menge=(it.anz-1)*it.pg+it.menge;ch=1}
+    if(it.ort==='Gewürze'&&!it.pgOk&&+it.pg>=100&&!/salz|zucker/i.test(it.name)){it.pg=0;it.pu='';delete it.menge;it.kiV=3;ch=1}}
+  if(ch)save()})();
 const pTxt=(r,p)=>{const s=stueck(r);return s?`${Math.round(s.n*p*10)/10} ${s.u}`:`${p} Portion${p==1?'':'en'}`};
 const FR={'½':.5,'¼':.25,'¾':.75,'⅓':1/3,'⅔':2/3};
 function parseQ(m){m=String(m||'').trim();const x=m.match(/^(\d+(?:[.,]\d+)?)?\s*([½¼¾⅓⅔])?(?:\s*[–-]\s*(\d+(?:[.,]\d+)?)\s*([½¼¾⅓⅔])?)?\s*(.*)$/);
@@ -833,7 +840,7 @@ function editItem(it,isNew){
       const v=id=>b.querySelector(id).value.trim();
       if(!v('#fN'))return;
       {const ni=v('#fI').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);if(ni.join()!==(it.ist||[]).join()){it.ist=ni;it.istOk=1}}{const pg=+v('#fPg'),pu=v('#fPu');if(pg>0&&pu){if(+it.pg!==pg||it.pu!==pu){if(it.pu&&it.pu!==pu)delete it.menge;it.pg=pg;it.pu=pu;it.pgOk=1}}else if(!pu||!(pg>0)){if(it.pg||it.pu)it.pgOk=1;it.pg=0;it.pu='';delete it.menge}}
-      it.eingefroren=v('#fO')==='Gefrierfach'?(v('#fEz')||it.eingefroren||today()):'';it.name=v('#fN');it.ort=v('#fO');it.laden=v('#fL');it.anz=Math.max(0,+v('#fA')||0);it.gekauft=v('#fG');it.mhd=v('#fM');it.geoeffnet=v('#fOf');it.haelt=v('#fH');it.sollFix=v('#fS');
+      it.eingefroren=v('#fO')==='Gefrierfach'?(v('#fEz')||it.eingefroren||today()):'';it.name=v('#fN');it.ort=v('#fO');it.laden=v('#fL');{const a0=it.anz||0,q0=qNow(it),a1=Math.max(0,+v('#fA')||0);it.anz=a1;if(q0!=null&&a1!==a0&&+it.pg>0){it.menge=Math.max(0,q0+(a1-a0)*it.pg);it.mAt=Date.now()}}it.gekauft=v('#fG');it.mhd=v('#fM');it.geoeffnet=v('#fOf');it.haelt=v('#fH');it.sollFix=v('#fS');
       const qm=b.querySelector('#fQm');const qmv=qm&&qm.value!==''?+qm.value:null;
       const st=segVal(b,'st');
       if(isNew){D.items.push(it);it.stand=st;if(st==='da'&&!it.anz)it.anz=1;if(st==='leer')it.anz=0}
