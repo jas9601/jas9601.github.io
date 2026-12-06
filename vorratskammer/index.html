@@ -179,7 +179,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=57;
+const APP_V=58;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -594,7 +594,10 @@ function sumMengen(parts){parts=parts.filter(Boolean);if(!parts.length)return ''
   return parts.join(' + ')}
 function planMeals(){const out=[];for(let i=0;i<7;i++){const d=addD(today(),i),lab=i===0?'heute':i===1?'morgen':WT[pd(d).getDay()];
   const r=recOf(D.plan[d]);if(r)out.push({d,lab,r,f:r.portionen?dinnerP(d,r)/+r.portionen:1,k:'abend'});
-  const l=lunchOf(d);if(l&&l.src!=='rest')out.push({d,lab:lab+' mittags',r:l.r,f:l.r.portionen?l.p/+l.r.portionen:1,k:'mittag'})}return out}
+  const l=lunchOf(d);if(l&&l.src!=='rest'&&l.src!=='serie')out.push({d,lab:lab+' mittags',r:l.r,f:l.r.portionen?l.p/+l.r.portionen:1,k:'mittag'})}
+  for(const b of serBatches()){const d=b.prep<today()?today():b.prep;if(d>addD(today(),6))continue;const i=Math.round((pd(d)-pd(today()))/864e5),lab=(i===0?'heute':i===1?'morgen':WT[pd(d).getDay()])+' Meal-Prep';
+    out.push({d,lab,r:b.r,f:b.r.portionen?b.days.length*serP(b.se)/+b.r.portionen:1,k:'mittag',prep:1})}
+  return out.sort((a,c)=>a.d<c.d?-1:a.d>c.d?1:0)}
 function planSim(){
   const stock={},fert={},warn={},M=new Map(),tot={};for(const f of D.fertig)fert[f.r]=(fert[f.r]||0)+f.n;
   const meals=planMeals().sort((a,c)=>a.d<c.d?-1:a.d>c.d?1:a.k==='mittag'?-1:1);
