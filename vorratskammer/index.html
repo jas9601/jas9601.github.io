@@ -184,7 +184,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=64;
+const APP_V=65;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -873,7 +873,7 @@ function vZettel(){
   const L=D.list,wk=wochen();
   let h=`<form class="add" id="addList"><input id="listIn" placeholder="Was brauchst du? z. B. 3 Milch" autocomplete="off"><button type="button" class="btn" data-act="mic" data-t="listIn" aria-label="Sprechen">🎤</button><button class="btn p" aria-label="Hinzufügen">+</button></form>`;
   h+=`<div class="bar">${wk.length?`<button class="btn" data-act="week">Wocheneinkauf auffüllen (${wk.length})</button>`:''}${L.length?`<button class="btn" data-act="copy">Zettel kopieren</button>`:''}</div>`;
-  {const S=shopSuggestions();if(S.length)h+=`<div class="card"><h2>💡 Vorschläge</h2>${S.map(x=>sgHtml(x,false)).join('')}<button class="lnk" data-act="basics" style="margin-top:6px">🧺 Grundausstattung bearbeiten</button></div>`}
+  {const S=shopSuggestions(),hid=Object.keys(D.snooze).filter(k=>k.startsWith('sg:')&&snoozed(k)).length;if(S.length||hid)h+=`<div class="card"><h2>💡 Vorschläge</h2>${S.map(x=>sgHtml(x,false)).join('')||'<p class="sub">Gerade nichts Neues.</p>'}<div class="acts" style="justify-content:flex-start;margin-top:6px"><button class="lnk" data-act="basics">🧺 Grundausstattung bearbeiten</button>${hid?`<button class="lnk" data-act="sgback">👁 ${hid} ausgeblendete wieder zeigen</button>`:''}</div></div>`}
   if(!L.length)return h+`<div class="card empty">Der Zettel ist leer. Ich habe fertig! 🙌</div>`;
   if(zl!=='Alle'&&!D.set.laeden.includes(zl))zl='Alle';
   /* Wo kaufst du gerade ein? */
@@ -2285,7 +2285,8 @@ document.addEventListener('click',e=>{
     case 'ffrz':{const f=D.fertig.find(x=>x.id===a.dataset.id);D.items.push(newItem(`${f.name} (${String(f.n).replace('.',',')} ${f.u})`,{ort:'Gefrierfach',stand:'da',anz:1,gekauft:today(),eingefroren:today(),istOk:1,kiDone:1,kiV:2,ist:[f.name]}));D.fertig=D.fertig.filter(x=>x!==f);commit();toast('Ab ins Gefrierfach ❄️ Ich erinnere dich in ca. 3 Monaten.');break}
     case 'fadd':fertigAdd();break;
     case 'sgadd':{const n=a.dataset.n,it=findItem(n)||matchItem(n);addList(it&&canon(it.name).includes(canon(n).split(' ')[0])?it.name:n,1,it?it.id:'','Vorschlag');commit();toast(n+' steht auf dem Zettel ✓');break}
-    case 'sgx':D.snooze['sg:'+a.dataset.k]=addD(today(),/^(bas|basw)$/.test(a.dataset.k)?7:14);save();render();break;
+    case 'sgx':{const k='sg:'+a.dataset.k;D.snooze[k]=addD(today(),/^(bas|basw)$/.test(a.dataset.k)?7:14);save();render();toast('Ausgeblendet.','Rückgängig',()=>{delete D.snooze[k];save();render()});break}
+    case 'sgback':for(const k of Object.keys(D.snooze))if(k.startsWith('sg:'))delete D.snooze[k];save();render();toast('Alle Vorschläge sind wieder da.');break;
     case 'tk':tkAct(a.dataset.v);break;
     case 'basics':basicsEdit();break;
     case 'mic':micGo(a);break;
