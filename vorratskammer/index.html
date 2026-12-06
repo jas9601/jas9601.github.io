@@ -177,7 +177,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=46;
+const APP_V=47;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -2126,6 +2126,7 @@ async function checkUpdate(manual){
 if(new URLSearchParams(location.search).has('u'))history.replaceState(history.state,'',location.pathname);
 setTimeout(()=>checkUpdate(false),1500);
 setTimeout(()=>autoBackup(false),2500);
+setTimeout(()=>{if(D.items.some(i=>!/Bad|Putzen/.test(i.ort)&&((!i.kiDone&&!i.istOk)||(i.kiV||1)<3)))kiEinordnen(false).catch(()=>{})},3500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 }
 </script>
