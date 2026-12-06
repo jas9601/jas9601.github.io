@@ -175,7 +175,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=43;
+const APP_V=44;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -195,7 +195,7 @@ function applyDesign(){const r=document.documentElement,t=meta.theme||'basilikum
   document.querySelector('meta[name=theme-color]').content=t==='messing'?'#141517':t==='kacheln'?(dark?'#141312':'#F3F1EC'):(dark?'#0f1411':'#2f6b3f')}
 applyDesign();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyDesign)}catch(e){}
 const blankSet=()=>({lunchT:null,rhythm:7,forget:6,laeden:['Supermarkt','Drogerie'],weg:[...ORTE],diet:'alles',nope:[],allerg:[],balance:true,reste:0,portionen:2,form:8,autoweg:true});
-const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},lunch:{},planX:{},fertig:[],waste:[],saved:[],cooked:[],route:{},people:[{id:'me',name:'Ich',birth:''}],fristen:[],praxen:[],todos:[],termine:[],impf:[],vorsorge:[],meds:[],gebu:[],vertraege:[],set:blankSet()});
+const blank=()=>({items:[],list:[],recipes:[],notes:[],snooze:{},plan:{},lunch:{},planX:{},fertig:[],swap:{},waste:[],saved:[],cooked:[],route:{},people:[{id:'me',name:'Ich',birth:''}],fristen:[],praxen:[],todos:[],termine:[],impf:[],vorsorge:[],meds:[],gebu:[],vertraege:[],set:blankSet()});
 let D,tab=LS.get('vk-tab','home'),q='',zl=LS.get('vk-store','Alle'),rq='',rtag='Alle';
 function load(){
   D=Object.assign(blank(),LS.get('vk-h-'+meta.cur,{}));
@@ -204,6 +204,7 @@ function load(){
   D.items.forEach(i=>{if(i.ort==='Drogerie')i.ort='Bad & Drogerie'});
   for(const k in D.plan)if(k<today())delete D.plan[k];
   for(const o of [D.lunch,D.planX])for(const k in o)if(k<addD(today(),-1))delete o[k];
+  for(const k in (D.swap||{}))if(D.swap[k].d<today())delete D.swap[k];
 }
 const save=()=>LS.set('vk-h-'+meta.cur,D);
 load();
@@ -488,7 +489,7 @@ function balance(){
 }
 const DIETHINT={vegan:'Vegan: Vitamin B12 bekommst du nur über Ergänzungen oder angereicherte Produkte. Eisen, Jod, Calcium und Omega-3 im Blick behalten.',veggie:'Vegetarisch: Eisen (Hülsenfrüchte, Vollkorn, dazu Vitamin C) und B12 (Milchprodukte, Eier) im Blick behalten.'};
 function rank(r){
-  const st=r.ing.map(ingStatus),n=st.length||1;
+  const st=ingsOf(r).map(stOf),n=st.length||1;
   const hv=st.filter(x=>x.s==='da').length+st.filter(x=>x.s==='wenig').length*.7;
   const rescue=[...new Set(st.filter(x=>x.it&&urgent(x.it)).map(x=>x.it))];
   const fl=flags(r);
@@ -497,6 +498,11 @@ function rank(r){
 /* ---------- Wochenplan: Mittag & Abend, Mengen, Vorbereitung ---------- */
 const WT=['So','Mo','Di','Mi','Do','Fr','Sa'];
 const recOf=id=>D.recipes.find(r=>r.id===id);
+const swapOf=r=>{const w=D.swap&&D.swap[r.id];return w&&w.d===today()?w.m:null};
+const ingsOf=r=>{const m=swapOf(r);return m?r.ing.map(g=>{const x=m[g.name];if(!x)return g;const weg=/^weglassen/i.test(x.name);return{...g,name:weg?g.name:x.name,menge:weg?'':(x.menge||g.menge),orig:g.name,weg}}):r.ing};
+const stOf=g=>g.weg?{s:'da',it:null,alt:g.name,n:1}:ingStatus(g);
+function swapSteps(r,t){const m=swapOf(r);if(!m)return t;for(const[o,x]of Object.entries(m)){if(/^weglassen/i.test(x.name))continue;let w=String(o).trim().split(/\s+/).pop().toLowerCase().replace(/[^a-zäöüß]/g,'');if(w.length>5)w=w.replace(/(en|n|e|s)$/,'');if(w.length<3)continue;
+  t=t.replace(new RegExp('(?<![a-zäöüßA-ZÄÖÜ])['+w[0].toUpperCase()+w[0]+']'+w.slice(1)+'[a-zäöüß]*','g'),mm=>`${x.name} (statt ${mm})`)}return t}
 const rn=r=>String(r.name).replace(/\s*\(\s*\d+\s*(Stück|Stk|Wraps|Brötchen|Muffins|Stücke)[^)]*\)/i,'').replace(/\s*\(für [^)]*\)/i,'');
 const fertigOf=r=>D.fertig.find(f=>f.r===r.id&&f.n>0);
 const fTage=f=>ago(f.d);
@@ -878,9 +884,9 @@ function neulich(){
     if(D.items.some(i=>lmItem(i)&&((!i.kiDone&&!i.istOk)||(i.kiV||1)<2)))kiEinordnen(false).then(n=>{if(n>0&&box.isConnected)draw()}).catch(()=>{});
   });
 }
-async function ersatz(r,g){const busy=aiBusy('Ersatz für '+g.name);
+async function ersatz(r,g,done){g={...g,name:g.orig||g.name};const busy=aiBusy('Ersatz für '+g.name);
   try{const R=await askRaw({modus:'ersatz',rezept:r.name,zutat:[g.menge,g.name].filter(Boolean).join(' '),vorrat:D.items.filter(it=>it.stand!=='leer'&&lmItem(it)).map(kiName).slice(0,80),profil:profil()});busy();
-    sheet(`<h2>🔄 Statt ${esc(g.name)}</h2><p class="hint" style="margin:0 0 8px">Für ${esc(r.name)}</p><div class="card">${R.ersatz.map(x=>{const it=/^weglassen/i.test(x.name)?null:matchItem(x.name),da=it&&it.stand!=='leer'&&it.anz>0;return `<div class="row"><span class="st">${/^weglassen/i.test(x.name)?'🚫':da?'✅':'🛒'}</span><div class="t"><b>${esc(x.name)}${x.menge?' · '+esc(x.menge):''}</b><small>${esc(x.hinweis)}${da?` · im Vorrat: ${esc(it.name)}`:''}</small></div></div>`}).join('')||'<p class="hint">Dazu fiel der KI nichts Gutes ein.</p>'}</div>`);
+    sheet(`<h2>🔄 Statt ${esc(g.name)}</h2><p class="hint" style="margin:0 0 8px">Für ${esc(r.name)}</p><div class="card">${R.ersatz.map(x=>{const it=/^weglassen/i.test(x.name)?null:matchItem(x.name),da=it&&it.stand!=='leer'&&it.anz>0;return `<div class="row"><span class="st">${/^weglassen/i.test(x.name)?'🚫':da?'✅':'🛒'}</span><div class="t"><b>${esc(x.name)}${x.menge?' · '+esc(x.menge):''}</b><small>${esc(x.hinweis)}${da?` · im Vorrat: ${esc(it.name)}`:''}</small></div><button class="btn sm p" data-take="${esc(x.name)}" data-mg="${esc(x.menge)}">Für heute</button></div>`}).join('')||'<p class="hint">Dazu fiel der KI nichts Gutes ein.</p>'}</div>`,(b,close)=>{b.querySelectorAll('[data-take]').forEach(x=>x.onclick=()=>{D.swap=D.swap||{};const w=D.swap[r.id]&&D.swap[r.id].d===today()?D.swap[r.id]:(D.swap[r.id]={d:today(),m:{}});w.m[g.name]={name:x.dataset.take,menge:x.dataset.mg};save();close();render();done&&done();toast(/^weglassen/i.test(x.dataset.take)?`${g.name} lässt du heute weg.`:`Heute mit ${x.dataset.take} statt ${g.name} ✓`)})});
   }catch(x){busy();kiToast(x)}}
 function bilanz(){let per='30';
   sheet(`<h2>📊 Deine Bilanz</h2>${seg('bp',[['30','30 Tage'],['365','Dieses Jahr'],['all','Alles']],'30')}<div id="bB"></div>`,(b)=>{segBind(b);
@@ -934,7 +940,7 @@ function showRecipe(r){
   sheet(`<div id="rv"></div>`,(b,close)=>{
     const box=b.querySelector('#rv');
     const draw=()=>{
-      const f=p&&r.portionen?p/r.portionen:1,st=r.ing.map(g=>({g,...ingStatus(g)})),miss=st.filter(x=>x.s==='fehlt');
+      const f=p&&r.portionen?p/r.portionen:1,st=ingsOf(r).map(g=>({g,...stOf(g)})),miss=st.filter(x=>x.s==='fehlt');
       const resc=st.filter(x=>x.it&&urgent(x.it)).map(x=>x.it.name);
       box.innerHTML=`<h2>${esc(r.name)}</h2>
       ${r.portionen?`<div class="prt"><span class="sub" style="margin:0">${isAuflauf(r)&&p===D.set.form?'Portionen (deine Auflaufform)':'Portionen'}</span><div class="qty"><button data-p="-1" aria-label="weniger Portionen">−</button><b>${p}</b><button data-p="1" aria-label="mehr Portionen">+</button></div></div>`:''}
@@ -942,7 +948,7 @@ function showRecipe(r){
       <p class="sub">${miss.length?`Dir fehlen ${miss.length} von ${st.length} Zutaten.`:'Alles da. Ab an den Herd!'}${resc.length?` Rettet: ${esc(resc.join(', '))}.`:''}</p>
       ${(()=>{const fl=flags(r);return fl.diet.length||fl.nope.length?`<p class="note" style="background:var(--rs)">⚠️ ${fl.diet.length?`Passt nicht zu ${esc(DIETL[D.set.diet].toLowerCase())}: ${esc(fl.diet.join(', '))}. `:''}${fl.nope.length?`Enthält ${esc(fl.nope.join(', '))}.`:''}</p>`:''})()}
       ${r.tipp?`<p class="note">💡 ${esc(r.tipp)}</p>`:''}
-      <div class="card">${st.map((x,i)=>`<div class="row"><span class="st">${ICON[x.s]}</span><div class="t"><b>${esc(x.g.name)}</b><small>${esc(scaleMenge(x.g.menge,f))}${x.it?` · im Vorrat: ${esc(x.it.name)}${x.n>1?' (passt)':''}`:x.s==='da'?' · aus dem Hahn':(x.n>1?' · keins davon im Vorrat':' · nicht im Vorrat')}</small></div>${x.s!=='da'?`<div class="rbtn">${x.s==='fehlt'&&D.items.length?`<button class="btn sm" data-have="${i}">Hab ich</button><button class="btn sm" data-ers="${i}">🔄 Ersatz</button>`:''}${inL(x)?`<button class="btn sm on" data-add="${i}" aria-label="Vom Zettel nehmen">✓ Auf dem Zettel</button>`:`<button class="btn sm" data-add="${i}">+ Zettel</button>`}</div>`:''}</div>`).join('')}</div>
+      ${swapOf(r)?`<p class="note">🔄 Für heute getauscht. Das gespeicherte Rezept bleibt, wie es ist.</p>`:''}<div class="card">${st.map((x,i)=>`<div class="row"><span class="st">${x.g.orig?'🔄':ICON[x.s]}</span><div class="t"><b>${x.g.weg?`<s>${esc(x.g.orig)}</s>`:esc(x.g.name)}</b>${x.g.orig?`<small>${x.g.weg?'heute weggelassen':`statt ${esc(x.g.orig)}${x.s==='fehlt'?' · ❌ nicht im Vorrat':''}`} · <button class="lnk" data-unsw="${i}">rückgängig</button></small>`:''}<small>${esc(scaleMenge(x.g.menge,f))}${x.it?` · im Vorrat: ${esc(x.it.name)}${x.n>1?' (passt)':''}`:x.s==='da'?' · aus dem Hahn':(x.n>1?' · keins davon im Vorrat':' · nicht im Vorrat')}</small></div>${x.s!=='da'?`<div class="rbtn">${x.s==='fehlt'&&D.items.length?`<button class="btn sm" data-have="${i}">Hab ich</button><button class="btn sm" data-ers="${i}">🔄 Ersatz</button>`:''}${inL(x)?`<button class="btn sm on" data-add="${i}" aria-label="Vom Zettel nehmen">✓ Auf dem Zettel</button>`:`<button class="btn sm" data-add="${i}">+ Zettel</button>`}</div>`:''}</div>`).join('')}</div>
       ${miss.length?(miss.every(inL)?`<button class="btn w on" disabled>✓ Alles Fehlende steht auf dem Zettel</button>`:`<button class="btn p w" id="rMiss">Alles Fehlende auf den Zettel</button>`):''}
       ${r.steps?`<button class="btn w" id="rMode" style="margin-top:8px">👩‍🍳 Kochmodus</button>`:''}
       <div class="bar" style="margin-top:8px"><button class="btn" id="rCook">Gekocht</button><button class="btn" id="rEdit">Bearbeiten</button></div>
@@ -951,7 +957,8 @@ function showRecipe(r){
       const add=x=>addList(x.it?x.it.name:x.alt,1,x.it?x.it.id:'','Rezept: '+r.name);
       box.querySelectorAll('[data-p]').forEach(x=>x.onclick=()=>{p=Math.max(1,p+ +x.dataset.p);draw()});
       box.querySelectorAll('[data-add]').forEach(btn=>btn.onclick=()=>{const x=st[+btn.dataset.add],e=inL(x),nm=x.it?x.it.name:x.alt;if(e){D.list=D.list.filter(y=>y!==e);toast(nm+' wieder vom Zettel genommen.')}else{add(x);toast(nm+' steht jetzt auf dem Zettel ✓')}commit();draw()});
-      box.querySelectorAll('[data-ers]').forEach(btn=>btn.onclick=()=>ersatz(r,st[+btn.dataset.ers].g));
+      box.querySelectorAll('[data-ers]').forEach(btn=>btn.onclick=()=>ersatz(r,st[+btn.dataset.ers].g,draw));
+      box.querySelectorAll('[data-unsw]').forEach(btn=>btn.onclick=()=>{const g=st[+btn.dataset.unsw].g,m=swapOf(r);if(m){delete m[g.orig];if(!Object.keys(m).length)delete D.swap[r.id]}save();render();draw()});
       box.querySelectorAll('[data-have]').forEach(btn=>btn.onclick=()=>habIch(st[+btn.dataset.have].alt,draw));
       box.querySelector('#rMiss')?.addEventListener('click',()=>{const neu=miss.filter(x=>!inL(x));neu.forEach(add);commit();draw();toast(`${neu.length} Zutat${neu.length===1?'':'en'} auf dem Zettel ✓`)});
       box.querySelector('#rEdit').onclick=()=>{close();editRecipe(r,false)};
@@ -962,6 +969,7 @@ function showRecipe(r){
   });
 }
 function cooked(r,used,pp){
+  if(D.swap&&D.swap[r.id])delete D.swap[r.id];
   pp=+pp||+r.portionen||D.set.portionen;const stk=stueck(r),menge=stk?Math.round(stk.n*pp):pp,unit=stk?stk.u:'Portionen';
   D.cooked.push({d:today(),name:r.name,ing:r.ing.map(g=>g.name),rescued:used.filter(x=>x.it&&urgent(x.it)).map(x=>x.it.name)});D.cooked=D.cooked.slice(-300);save();
   used=[...new Map(used.map(x=>[x.it.id,x])).values()];
@@ -1094,17 +1102,17 @@ function cookMode(r,f,pp){
   sheet(`<div id="ck" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>`,(b,close)=>{
     const box=b.querySelector('#ck');wakeOn();
     const draw=()=>{
-      const st=S[i],m=st.match(/(\d+)\s*(?:[–-]\s*(\d+)\s*)?(Minuten|Min\b|Min\.|Stunden|Std\b|Std\.)/i);
+      const st=swapSteps(r,S[i]),m=st.match(/(\d+)\s*(?:[–-]\s*(\d+)\s*)?(Minuten|Min\b|Min\.|Stunden|Std\b|Std\.)/i);
       const mins=m?(+(m[2]||m[1]))*(/^st/i.test(m[3])?60:1):0;
       box.innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2><p class="hint" style="margin:2px 0 4px">Schritt ${i+1} von ${S.length}</p>
-        <details><summary class="hint" style="cursor:pointer">Zutaten anzeigen</summary><div class="card" style="margin-top:6px">${r.ing.map(g=>`<div>${esc(scaleMenge(g.menge,f))} ${esc(g.name)}</div>`).join('')}</div></details>
+        <details><summary class="hint" style="cursor:pointer">Zutaten anzeigen</summary><div class="card" style="margin-top:6px">${ingsOf(r).filter(g=>!g.weg).map(g=>`<div>${esc(scaleMenge(g.menge,f))} ${esc(g.name)}${g.orig?` <small>(statt ${esc(g.orig)})</small>`:''}</div>`).join('')}</div></details>
         <div id="ftim"></div>
         <div class="cookstep">${esc(st)}</div>
         ${mins?`<button class="btn w" id="tGo" style="margin-bottom:10px">⏱ Timer ${mins} Min starten</button>`:''}
         <div class="ckbar"><button class="btn sm ${VO.tts?'on':''}" id="vTts">🔊 Vorlesen${VO.tts?' an':''}</button><button class="btn sm ${VO.stt?'on':''}" id="vStt">🎤 Sprachsteuerung${VO.stt?' an':''}</button></div><div class="voice" id="vMsg">${VO.stt?'Sag „weiter“, „zurück“, „nochmal“ oder „Timer starten“.':''}</div>
         <div class="cookbar"><button class="btn" id="cPrev" ${i?'':'disabled'}>‹ Zurück</button><button class="btn p" id="cNext">${i<S.length-1?'Weiter ›':'Fertig 🎉'}</button></div>`;
       box.querySelector('#cPrev').onclick=()=>{i--;draw()};
-      box.querySelector('#cNext').onclick=()=>{if(i<S.length-1){i++;draw()}else{close();cooked(r,r.ing.map(g=>({g,...ingStatus(g)})).filter(x=>x.it),pp||+r.portionen||D.set.portionen)}};
+      box.querySelector('#cNext').onclick=()=>{if(i<S.length-1){i++;draw()}else{close();cooked(r,ingsOf(r).map(g=>({g,...stOf(g)})).filter(x=>x.it),pp||+r.portionen||D.set.portionen)}};
       box.querySelector('#tGo')?.addEventListener('click',()=>timStart(mins,'Schritt '+(i+1)));
       VO.cmd={next:()=>box.querySelector('#cNext').click(),prev:()=>{if(i)box.querySelector('#cPrev').click()},again:()=>say(st),timer:()=>{if(mins){timStart(mins,'Schritt '+(i+1));say('Timer '+mins+' Minuten läuft.')}else say('In diesem Schritt gibt es keinen Timer.')}};
       box.querySelector('#vTts').onclick=()=>{VO.tts=!VO.tts;LS.set('vk-voice',{tts:VO.tts});if(!VO.tts)try{speechSynthesis.cancel()}catch(e){}draw()};
