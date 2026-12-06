@@ -178,7 +178,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=49;
+const APP_V=50;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -343,20 +343,21 @@ function addList(name,q,item,src){
   if(e){e.q=Math.max(e.q,q);if(src&&!e.src)e.src=src;return false}
   D.list.push({id:uid(),name,q:q||1,item:item||'',src:src||'',done:false});return true;
 }
-const commit=()=>{alltagUpdate();learn();save();render();if(D.items.some(i=>!/Bad|Putzen/.test(i.ort)&&((!i.kiDone&&!i.istOk)||(i.kiV||1)<3)))kiOrdnenBald()};
+const commit=()=>{alltagUpdate();learn();save();render();if(D.items.some(i=>!/Bad|Putzen/.test(i.ort)&&kiNeed(i)))kiOrdnenBald()};
 
 /* ---------- Verbrauch ---------- */
 function logUse(it){it.uses=(it.uses||[]).concat(today()).slice(-40)}
 function useOne(it,thrown,quiet){
   if(!thrown)logUse(it);
   if(qOn(it)){const m=qNow(it);qSet(it,Math.max(0,(Math.ceil(m/it.pg-0.001)-1)*it.pg),!thrown)}else{
-  it.anz=Math.max(0,(it.anz||0)-1);it.geoeffnet='';
+  it.anz=Math.max(0,(it.anz||0)-1);it.geoeffnet='';it.lvl=it.anz>0?1:null;
   if(it.anz===0)it.stand='leer'}
   if(!quiet)lowCheck(it);
 }
 function setStand(it,s,quiet){
   if(s==='leer'){if(it.stand!=='leer')logUse(it);if(qOn(it))qSet(it,0,true);it.anz=0;it.geoeffnet=''}
   else if(!(it.anz>0))it.anz=1;
+  if(!qOn(it)){if(s==='leer')it.lvl=null;else if(s==='wenig')it.lvl=Math.min(lvlNow(it)||.2,.2);else if(lvlNow(it)<.3)it.lvl=1}
   if(qOn(it)&&s!=='leer'){const m=qNow(it);if(s==='wenig')qSet(it,Math.min(m||it.pg*.2,it.pg*.2),true);else if(s==='da'&&m<it.pg*.25)qSet(it,it.pg,false)}
   it.stand=s;if(!quiet)lowCheck(it);
 }
@@ -376,7 +377,7 @@ function fillWeek(){
 }
 /* ---------- Mengen: Stück, Gramm, Milliliter ---------- */
 const PAUSCHAL=it=>it.ort==='Gewürze'||/Bad|Putzen/.test(it.ort)||/salz|pfeffer|essig|\böl\b|öl$|brühe|backpulver|hefe|vanillezucker|gewürz|senf|ketchup|soße|sauce|honig/i.test(it.name);
-const qOn=it=>+it.pg>0&&!!it.pu&&!PAUSCHAL(it);
+const qOn=it=>+it.pg>0&&!!it.pu;
 const fmtQ=(v,u)=>{v=Math.max(0,v);if(u==='stk')return `${String(Math.round(v*10)/10).replace('.',',')} Stück`;if(v>=1000)return `${String(Math.round(v/100)/10).replace('.',',')} ${u==='ml'?'l':'kg'}`;return `${Math.round(v)} ${u}`};
 const qNow=it=>{if(!qOn(it))return null;if(it.stand==='leer'||!(it.anz>0))return 0;let m=it.menge!=null?+it.menge:(it.anz||0)*it.pg*(it.stand==='wenig'?.25:1);
   if(+it.side>0&&it.mAt)m-=it.side*Math.max(0,(Date.now()-it.mAt)/864e5);return Math.max(0,m)};
@@ -384,6 +385,10 @@ function qSet(it,v,user){if(!qOn(it))return;v=Math.max(0,v);
   if(user){const est=qNow(it),days=it.mAt?(Date.now()-it.mAt)/864e5:0;if(est!=null&&est-v>it.pg*.1&&days>=1){const r=(est-v)/days;it.side=+((it.side?it.side*.6+r*.4:r*.5).toFixed(2))}}
   it.menge=Math.round(v*10)/10;it.mAt=Date.now();it.mOk=Date.now();
   if(v<=0.001){it.anz=0;it.stand='leer';it.geoeffnet=''}else{it.anz=Math.max(1,Math.ceil(v/it.pg-0.001));it.stand=v<it.pg*.25&&it.anz<=1?'wenig':'da'}}
+const lvlNow=it=>it.stand==='leer'||!(it.anz>0)?0:it.lvl!=null?+it.lvl:it.stand==='wenig'?.25:1;
+const lvlTxt=v=>v>=.9?'voll':v>=.65?'ca. ¾':v>=.4?'ca. ½':v>.15?'ca. ¼':v>0?'fast leer':'leer';
+const lvlLab=(it,v)=>it.anz>1?(v>=.9?'alle voll':`angebrochene: ${lvlTxt(v)}`):lvlTxt(v);
+function lvlSet(it,v){v=Math.max(0,Math.min(1,v));if(v<=0.02){useOne(it,false);it.lvl=it.anz>0?1:null;return}it.lvl=Math.round(v*100)/100;if(!(it.anz>0))it.anz=1;it.stand=v<=.25&&it.anz<=1?'wenig':'da'}
 const reichtTage=it=>{const m=qNow(it);return m!=null&&+it.side>0?m/it.side:null};
 /* Rezept-Menge in die Einheit der Sache umrechnen */
 const STKG={paprika:150,zwiebel:100,kartoffel:150,tomate:100,möhre:80,karotte:80,ei:60,knoblauch:5,zucchini:200,gurke:400,apfel:150,zitrone:100,banane:120,aubergine:300,lauch:200,süßkartoffel:250,avocado:200,mozzarella:125};
@@ -408,7 +413,7 @@ const pgGuess=name=>{const n=canon(name);for(const[re,pg,pu]of PGTPL)if(re.test(
 function parseSize(t){t=String(t||'').toLowerCase().replace(',','.');let m=t.match(/(\d+)\s*x\s*(\d+(?:\.\d+)?)\s*(kg|g|ml|l|cl)/);let mult=1;if(m){mult=+m[1];t=m[2]+' '+m[3]}
   m=t.match(/(\d+(?:\.\d+)?)\s*(kg|g|ml|l|cl|stück|stk|er\b)/);if(!m){m=t.match(/(\d+)er/);return m?{pg:+m[1],pu:'stk'}:null}
   let v=+m[1]*mult,u=m[2];if(u==='kg'){v*=1000;u='g'}else if(u==='l'){v*=1000;u='ml'}else if(u==='cl'){v*=10;u='ml'}else if(/stück|stk|er/.test(u))u='stk';return v>0?{pg:Math.round(v),pu:u}:null}
-function stockUp(it,n,angebot){it.zuletzt=Date.now();const q0=qOn(it)?qNow(it):null;it.anz=have(it)+n;it.stand='da';if(q0!=null){it.menge=q0+n*it.pg;it.mAt=Date.now();it.mOk=Date.now()}it.gekauft=today();it.mhd='';it.buys=(it.buys||[]).concat([angebot?[today(),n,1]:[today(),n]]).slice(-40)}
+function stockUp(it,n,angebot){it.zuletzt=Date.now();if(!qOn(it)&&(it.stand==='leer'||!(it.anz>0)))it.lvl=1;const q0=qOn(it)?qNow(it):null;it.anz=have(it)+n;it.stand='da';if(q0!=null){it.menge=q0+n*it.pg;it.mAt=Date.now();it.mOk=Date.now()}it.gekauft=today();it.mhd='';it.buys=(it.buys||[]).concat([angebot?[today(),n,1]:[today(),n]]).slice(-40)}
 function checkout(){
   const done=D.list.filter(e=>e.done);
   if(!done.length){toast('Hak erst ab, was im Wagen liegt.');return}
@@ -679,7 +684,7 @@ function vVorrat(){
   if(!its.length)return h+`<div class="card empty">Kein „${esc(q)}“ im Vorrat. Mit + legst du es an.</div>`;
   for(const o of [...D.set.weg]){
     const g=its.filter(i=>i.ort===o).sort((a,b)=>a.name.localeCompare(b.name,'de'));if(!g.length)continue;
-    h+=`<div class="grp">${esc(o)}</div><div class="card">`+g.map(it=>{const f=fresh(it);const q=qNow(it),rt=reichtTage(it);return `<div class="row" ${q!=null?'style="flex-wrap:wrap"':''}><div class="t" data-act="edit" data-id="${it.id}" style="cursor:pointer"><b>${esc(it.name)}</b><small>${[q!=null?`<span id="fl-${it.id}">${fmtQ(q,it.pu)}</span>`:'',rt!=null&&rt<14?`reicht ca. ${Math.max(0,Math.round(rt))} Tag${Math.round(rt)===1?'':'e'}`:'',it.ort==='Gefrierfach'&&it.eingefroren?'❄️ eingefroren '+vor(ago(it.eingefroren)):'',sollOf(it)?'Soll '+sollOf(it):'',it.geoeffnet?'offen seit '+ago(it.geoeffnet)+' T.':'',f&&f.left<0?'🗑️ drüber':f&&f.left<=2?'⏳ bald':'',onList(it)?'auf dem Zettel':''].filter(Boolean).join(' · ')||'&nbsp;'}</small></div>${pill(it)}<button class="btn sm" data-act="minus" data-id="${it.id}" aria-label="Eins verbraucht" ${it.stand==='leer'?'disabled':''}>${q!=null&&it.pu!=='stk'?'−1 Pck':'−1'}</button>${q!=null?`<input type="range" class="fill" data-fill="${it.id}" min="0" max="${Math.max(it.pg,Math.ceil(q/it.pg-0.001)*it.pg)}" step="${it.pu==='stk'?1:Math.max(1,Math.round(it.pg/20))}" value="${Math.round(q)}" aria-label="Füllstand ${esc(it.name)}">`:''}</div>`}).join('')+`</div>`;
+    h+=`<div class="grp">${esc(o)}</div><div class="card">`+g.map(it=>{const f=fresh(it);const q=qNow(it),rt=reichtTage(it),lv=q==null&&it.stand!=='leer'&&it.anz>0?lvlNow(it):null;return `<div class="row" ${q!=null||lv!=null?'style="flex-wrap:wrap"':''}><div class="t" data-act="edit" data-id="${it.id}" style="cursor:pointer"><b>${esc(it.name)}</b><small>${[q!=null?`<span id="fl-${it.id}">${fmtQ(q,it.pu)}</span>`:lv!=null?`<span id="fl-${it.id}">${lvlLab(it,lv)}</span>`:'',rt!=null&&rt<14?`reicht ca. ${Math.max(0,Math.round(rt))} Tag${Math.round(rt)===1?'':'e'}`:'',it.ort==='Gefrierfach'&&it.eingefroren?'❄️ eingefroren '+vor(ago(it.eingefroren)):'',sollOf(it)?'Soll '+sollOf(it):'',it.geoeffnet?'offen seit '+ago(it.geoeffnet)+' T.':'',f&&f.left<0?'🗑️ drüber':f&&f.left<=2?'⏳ bald':'',onList(it)?'auf dem Zettel':''].filter(Boolean).join(' · ')||'&nbsp;'}</small></div>${pill(it)}<button class="btn sm" data-act="minus" data-id="${it.id}" aria-label="Eins verbraucht" ${it.stand==='leer'?'disabled':''}>${q!=null&&it.pu!=='stk'?'−1 Pck':'−1'}</button>${q!=null?`<input type="range" class="fill" data-fill="${it.id}" min="0" max="${Math.max(it.pg,Math.ceil(q/it.pg-0.001)*it.pg)}" step="${it.pu==='stk'?1:Math.max(1,Math.round(it.pg/20))}" value="${Math.round(q)}" aria-label="Füllstand ${esc(it.name)}">`:lv!=null?`<input type="range" class="fill" data-lvl="${it.id}" min="0" max="100" step="5" value="${Math.round(lv*100)}" aria-label="Füllstand ${esc(it.name)}">`:''}</div>`}).join('')+`</div>`;
   }
   return h;
 }
@@ -894,20 +899,21 @@ function habIch(zutat,done){
       it.ist=[...new Set([...(it.ist||[]),nm])];it.istOk=1;close();commit();done&&done();toast(`Gemerkt: ${it.name} zählt als ${nm}.`)};
   });
 }
+const kiNeed=i=>(!i.kiDone&&!i.istOk)||(i.kiV||1)<3||(!(+i.pg>0)&&!i.pgOk&&(i.kiV||1)<4);
 let kiOrdnenBusy=false,kiOrdnenT=0,kiBgT=0,kiBgInfo='';
 function kiBgShow(i,n){const b=document.getElementById('kiBg');if(!b)return;clearTimeout(kiBgT);kiBgInfo=`Die KI ordnet gerade deinen Vorrat ein: Packungsgröße, Haltbarkeit und als was es in Rezepten zählt. ${Math.min(i,n)} von ${n} erledigt.`;b.innerHTML=`<span class="sp">🧠</span> ${Math.min(i,n)}/${n}`;b.hidden=false}
 function kiBgDone(k,n,err){const b=document.getElementById('kiBg');if(!b)return;kiBgInfo=k?`Fertig: ${k} von ${n} Sachen eingeordnet.`:err?'Die KI war gerade nicht erreichbar. Ich versuche es später nochmal.':'Nichts Neues einzuordnen.';b.innerHTML=k?'🧠 fertig ✓':err?'🧠 später nochmal':'🧠 ✓';clearTimeout(kiBgT);kiBgT=setTimeout(()=>{b.hidden=true},k?4000:2500)}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#kiBg'))toast(kiBgInfo)});
 async function kiEinordnen(force){
   if(kiOrdnenBusy||!meta.helper||!navigator.onLine)return -1;
-  const todo=D.items.filter(i=>!/Bad|Putzen/.test(i.ort)&&(force||(!i.istOk&&!i.kiDone)||(i.kiV||1)<3)).slice(0,60);
+  const todo=D.items.filter(i=>!/Bad|Putzen/.test(i.ort)&&(force||kiNeed(i))).slice(0,60);
   if(!todo.length)return 0;
   kiOrdnenBusy=true;let n=0,err=null;kiBgShow(0,todo.length);
   try{for(let i=0;i<todo.length;i+=12){const part=todo.slice(i,i+12);kiBgShow(i,todo.length);
     try{const R=await askRaw({modus:'einordnen',namen:part.map(x=>x.name)});
       const by=new Map(R.p.map(x=>[canon(x.n),x]));
       part.forEach((it,j)=>{const x=by.get(canon(it.name))||(R.p.length===part.length&&!by.has(canon(it.name))?R.p[j]:null);
-        if(x&&x.z.length){if(!it.istOk){it.ist=x.z;it.kiAt=Date.now()}if(x.h)it.kiHalt=x.h;if(x.o)it.kiOffen=x.o;if(x.pg&&x.pu&&!it.pgOk){if(it.pu&&it.pu!==x.pu&&it.menge!=null)delete it.menge;it.pg=x.pg;it.pu=x.pu}it.kiDone=1;it.kiV=3;n++}else{it.kiTry=(it.kiTry||0)+1;if(it.kiTry>=2){it.kiDone=1;it.kiV=3}}});
+        if(x&&x.z.length){if(!it.istOk){it.ist=x.z;it.kiAt=Date.now()}if(x.h)it.kiHalt=x.h;if(x.o)it.kiOffen=x.o;if(x.pg&&x.pu&&!it.pgOk){if(it.pu&&it.pu!==x.pu&&it.menge!=null)delete it.menge;it.pg=x.pg;it.pu=x.pu}it.kiDone=1;it.kiV=4;n++}else{it.kiTry=(it.kiTry||0)+1;if(it.kiTry>=2){it.kiDone=1;it.kiV=4}}});
       save();
     }catch(x){err=x}}
     render();
@@ -943,7 +949,7 @@ function neulich(){
         it.ist=f.querySelector('input').value.split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);it.istOk=1;save();draw();render();toast('Gemerkt.')});
     };
     draw();
-    if(D.items.some(i=>lmItem(i)&&((!i.kiDone&&!i.istOk)||(i.kiV||1)<3)))kiEinordnen(false).then(n=>{if(n>0&&box.isConnected)draw()}).catch(()=>{});
+    if(D.items.some(i=>lmItem(i)&&kiNeed(i)))kiEinordnen(false).then(n=>{if(n>0&&box.isConnected)draw()}).catch(()=>{});
   });
 }
 async function ersatz(r,g,done){g={...g,name:g.orig||g.name};const busy=aiBusy('Ersatz für '+g.name);
@@ -1378,7 +1384,7 @@ function kiAnfrage(b){
     lies:j=>({artikel:(Array.isArray(j.artikel)?j.artikel:[]).slice(0,60).map(a=>({name:kz(a&&a.name,40),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1)),groesse:kz(a&&a.groesse,20)})).filter(a=>a.name)})};
   if(b.modus==='text')return{modelle:KI_TEXT,max:1200,temp:.1,messages:[{role:'system',content:'Du übersetzt kurze Notizen über einen Haushaltsvorrat in Aktionen. Antworte ausschließlich mit JSON ohne Erklärtext: {"aktionen":[{"name":"Milch","aktion":"leer","menge":1}]}. Erlaubte Werte für aktion: gekauft (eingekauft, eingeräumt, geholt), leer (aufgebraucht, alle, nichts mehr da), wenig (fast leer, geht zur Neige), verbraucht (gegessen, eine Packung aufgebraucht, aber noch mehr da; bei "Brötchen mit Käse gegessen" beide Zutaten einzeln), geoeffnet (angebrochen, aufgemacht), weggeworfen (entsorgt, schlecht geworden, abgelaufen), zettel (muss gekauft werden, auf die Liste). name: kurz, ohne Marke, so wie man es auf einen Einkaufszettel schreibt. menge: Anzahl Packungen, sonst 1.'+namen},{role:'user',content:kz(b.text,500)}],
     lies:j=>({aktionen:(Array.isArray(j.aktionen)?j.aktionen:[]).slice(0,40).map(a=>({name:kz(a&&a.name,40),aktion:String(a&&a.aktion||'').toLowerCase().replace('ö','oe'),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1))})).filter(a=>a.name&&AKT[a.aktion])})};
-  if(b.modus==='einordnen')return{modelle:KI_TEXT,max:3000,temp:.1,messages:[{role:'system',content:'Du ordnest Produkte aus einem deutschen Haushaltsvorrat ein, damit eine Rezept-App sie erkennt. Antworte ausschließlich mit JSON ohne Erklärtext: {"p":[{"n":"Alsan-S","z":["Margarine","Butter"],"h":60,"o":30,"pg":250,"pu":"g"}]}. "pg"/"pu": typische Packungsgröße und Einheit ("g", "ml" oder "stk"); zählbares in "stk" (Eier-Packung z. B. 10, eine einzelne Paprika oder Gurke 1); Obst und Gemüse, das meist im Beutel oder Netz gekauft wird (Kartoffeln, Zwiebeln, Karotten, Äpfel, Tomaten, Knoblauch), als ganze Packung in "g" (z. B. Kartoffeln 2000, Zwiebeln 1000, Knoblauch-Netz 250); Gewürze, Öl, Salz und Putzmittel ohne pg. "h": wie viele Tage das Produkt ab dem Einkauf ungeöffnet typischerweise haltbar ist (typisches Mindesthaltbarkeitsdatum bei Kauf in Deutschland, gekühlte Produkte im Kühlschrank; z. B. Frischmilch 10, H-Milch 120, getrocknete Nudeln 540, Joghurt 21, Gewürze 720, Paprika frisch 7, Kartoffeln 30). "o": wie viele Tage es nach dem Öffnen noch gut ist (bei frischem Obst und Gemüse gleich wie "h"). Für jedes Produkt (oft mit Marke, Sorte, Nummer oder Gewicht vom Strichcode) nennst du 1 bis 3 allgemeine Zutatenbegriffe, so wie sie in deutschen Rezepten stehen, für die man das Produkt beim Kochen wirklich verwenden kann. Der erste Begriff sagt, was es eigentlich ist. Beispiele: "Barilla Penne Rigate Nº73" → ["Penne","Nudeln"]; "No Milk Hafer 3,5% Fett" → ["Haferdrink","Milch"]; "Alsan-S" → ["Margarine","Butter"]; "Gratin-&Pizzakäse" → ["Reibekäse","geriebener Käse"]; "Jodiertes Meersalz" → ["Salz"]; "Tomaten passiert" → ["passierte Tomaten"]; "Paprika edelsüß" (Gewürz) → ["Paprikapulver"]. Vegane oder vegetarische Alternativen bekommen den Begriff des Originals dazu, z. B. veganer Reibekäse → ["veganer Reibekäse","geriebener Käse"]. Spätzle, Lasagneplatten, Gnocchi und Schupfnudeln sind keine "Nudeln" im Rezeptsinn. Keine Sammelbegriffe wie "Gemüse", "Teigwaren" oder "Hülsenfrüchte". Fertiggerichte, Brotaufstriche und Snacks bekommen nur ihren eigenen Begriff. Nenne keinen Begriff, für den das Produkt kein echter Ersatz ist (Rapsöl mit Buttergeschmack ist Öl, keine Butter). Übernimm "n" exakt so, wie es dir gegeben wird.'},{role:'user',content:'Produkte:\n'+ls(b.namen,60,80).join('\n')}],
+  if(b.modus==='einordnen')return{modelle:KI_TEXT,max:3000,temp:.1,messages:[{role:'system',content:'Du ordnest Produkte aus einem deutschen Haushaltsvorrat ein, damit eine Rezept-App sie erkennt. Antworte ausschließlich mit JSON ohne Erklärtext: {"p":[{"n":"Alsan-S","z":["Margarine","Butter"],"h":60,"o":30,"pg":250,"pu":"g"}]}. "pg"/"pu": typische Packungsgröße und Einheit ("g", "ml" oder "stk"); zählbares in "stk" (Eier-Packung z. B. 10, eine einzelne Paprika oder Gurke 1); Obst und Gemüse, das meist im Beutel oder Netz gekauft wird (Kartoffeln, Zwiebeln, Karotten, Äpfel, Tomaten, Knoblauch), als ganze Packung in "g" (z. B. Kartoffeln 2000, Zwiebeln 1000, Knoblauch-Netz 250); Auch Gewürze (z. B. 50 g), Öl (750 ml), Ketchup (500 ml), Senf, Brühe, Gläser mit Eingelegtem (z. B. Cornichons 330 g) bekommen ihre typische Packungsgröße; nur Putz- und Drogerieartikel ohne pg. "h": wie viele Tage das Produkt ab dem Einkauf ungeöffnet typischerweise haltbar ist (typisches Mindesthaltbarkeitsdatum bei Kauf in Deutschland, gekühlte Produkte im Kühlschrank; z. B. Frischmilch 10, H-Milch 120, getrocknete Nudeln 540, Joghurt 21, Gewürze 720, Paprika frisch 7, Kartoffeln 30). "o": wie viele Tage es nach dem Öffnen noch gut ist (bei frischem Obst und Gemüse gleich wie "h"). Für jedes Produkt (oft mit Marke, Sorte, Nummer oder Gewicht vom Strichcode) nennst du 1 bis 3 allgemeine Zutatenbegriffe, so wie sie in deutschen Rezepten stehen, für die man das Produkt beim Kochen wirklich verwenden kann. Der erste Begriff sagt, was es eigentlich ist. Beispiele: "Barilla Penne Rigate Nº73" → ["Penne","Nudeln"]; "No Milk Hafer 3,5% Fett" → ["Haferdrink","Milch"]; "Alsan-S" → ["Margarine","Butter"]; "Gratin-&Pizzakäse" → ["Reibekäse","geriebener Käse"]; "Jodiertes Meersalz" → ["Salz"]; "Tomaten passiert" → ["passierte Tomaten"]; "Paprika edelsüß" (Gewürz) → ["Paprikapulver"]. Vegane oder vegetarische Alternativen bekommen den Begriff des Originals dazu, z. B. veganer Reibekäse → ["veganer Reibekäse","geriebener Käse"]. Spätzle, Lasagneplatten, Gnocchi und Schupfnudeln sind keine "Nudeln" im Rezeptsinn. Keine Sammelbegriffe wie "Gemüse", "Teigwaren" oder "Hülsenfrüchte". Fertiggerichte, Brotaufstriche und Snacks bekommen nur ihren eigenen Begriff. Nenne keinen Begriff, für den das Produkt kein echter Ersatz ist (Rapsöl mit Buttergeschmack ist Öl, keine Butter). Übernimm "n" exakt so, wie es dir gegeben wird.'},{role:'user',content:'Produkte:\n'+ls(b.namen,60,80).join('\n')}],
     lies:j=>({p:(Array.isArray(j.p)?j.p:[]).map(x=>{const d=v=>{v=parseInt(v);return v>0?Math.min(1095,v):0};return{n:kz(x&&x.n,80),z:ls(x&&x.z,3,40),h:d(x&&x.h),o:d(x&&x.o),pg:Math.min(20000,Math.max(0,parseFloat(x&&x.pg)||0)),pu:['g','ml','stk'].includes(String(x&&x.pu).toLowerCase())?String(x.pu).toLowerCase():''}}).filter(x=>x.n&&x.z.length)})};
   if(b.modus==='ersatz')return{modelle:KI_TEXT,max:900,temp:.3,messages:[{role:'system',content:`Du bist ein erfahrener Koch und hilfst in einer deutschen Vorrats-App, wenn eine Zutat fehlt. Antworte ausschließlich mit JSON ohne Erklärtext: {"ersatz":[{"name":"Schmand","menge":"150 g","hinweis":"etwas fester, schmeckt ähnlich"}]}. Nenne bis zu 3 Möglichkeiten, die im genannten Rezept wirklich funktionieren, die besten zuerst. Bevorzuge Sachen aus dem Vorrat. Kann man die Zutat einfach weglassen, nenne das als {"name":"Weglassen","menge":"","hinweis":"…"}. Halte dich an die Ernährungsform. "hinweis" ist ein kurzer Satz.`},{role:'user',content:`Rezept: ${kz(b.rezept,120)}\nFehlende Zutat: ${kz(b.zutat,80)}\nVorrat: ${ls(b.vorrat,80,70).join(', ')}\n${profilZeilen(b.profil||{},false).join(' ')}`}],
     lies:j=>({ersatz:(Array.isArray(j.ersatz)?j.ersatz:[]).slice(0,3).map(x=>({name:kz(x&&x.name,60),menge:kz(x&&x.menge,40),hinweis:kz(x&&x.hinweis,160)})).filter(x=>x.name)})};
@@ -2100,8 +2106,8 @@ document.addEventListener('click',e=>{
     case 'resteok':D.snooze.reste=today();commit();break;
   }
 });
-document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.fill;if(!f)return;const it=D.items.find(i=>i.id===f),l=document.getElementById('fl-'+f);if(it&&l)l.textContent=fmtQ(+e.target.value,it.pu)});
-document.addEventListener('change',e=>{const f=e.target.dataset&&e.target.dataset.fill;if(f){const it=D.items.find(i=>i.id===f);if(it){const v=+e.target.value;if(v<qNow(it))logUse(it);qSet(it,v,true);lowCheck(it);commit()}return}const p=e.target.dataset.plan,l=e.target.dataset.lunch;if(l!==undefined){D.lunch[l]={r:e.target.value,p:lunchP()};save();render();return}if(p===undefined)return;if(e.target.value)D.plan[p]=e.target.value;else{delete D.plan[p];delete D.planX[p]}save();render()});
+document.addEventListener('input',e=>{const lv=e.target.dataset&&e.target.dataset.lvl;if(lv){const it=D.items.find(i=>i.id===lv),l=document.getElementById('fl-'+lv);if(it&&l)l.textContent=lvlLab(it,+e.target.value/100);return}const f=e.target.dataset&&e.target.dataset.fill;if(!f)return;const it=D.items.find(i=>i.id===f),l=document.getElementById('fl-'+f);if(it&&l)l.textContent=fmtQ(+e.target.value,it.pu)});
+document.addEventListener('change',e=>{const lv=e.target.dataset&&e.target.dataset.lvl;if(lv){const it=D.items.find(i=>i.id===lv);if(it){lvlSet(it,+e.target.value/100);lowCheck(it);commit()}return}const f=e.target.dataset&&e.target.dataset.fill;if(f){const it=D.items.find(i=>i.id===f);if(it){const v=+e.target.value;if(v<qNow(it))logUse(it);qSet(it,v,true);lowCheck(it);commit()}return}const p=e.target.dataset.plan,l=e.target.dataset.lunch;if(l!==undefined){D.lunch[l]={r:e.target.value,p:lunchP()};save();render();return}if(p===undefined)return;if(e.target.value)D.plan[p]=e.target.value;else{delete D.plan[p];delete D.planX[p]}save();render()});
 document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='addItem'){
@@ -2140,7 +2146,7 @@ async function checkUpdate(manual){
 if(new URLSearchParams(location.search).has('u'))history.replaceState(history.state,'',location.pathname);
 setTimeout(()=>checkUpdate(false),1500);
 setTimeout(()=>autoBackup(false),2500);
-setTimeout(()=>{if(D.items.some(i=>!/Bad|Putzen/.test(i.ort)&&((!i.kiDone&&!i.istOk)||(i.kiV||1)<3)))kiEinordnen(false).catch(()=>{})},3500);
+setTimeout(()=>{if(D.items.some(i=>!/Bad|Putzen/.test(i.ort)&&kiNeed(i)))kiEinordnen(false).catch(()=>{})},3500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 }
 </script>
