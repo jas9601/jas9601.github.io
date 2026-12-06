@@ -72,6 +72,7 @@ main{max-width:640px;margin:auto;padding:14px max(4vw,14px) 110px}
 .fill::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;pointer-events:auto;width:26px;height:26px;margin-top:-10px;border-radius:50%;background:var(--g);border:3px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:grab}
 .fill::-moz-range-thumb{pointer-events:auto;width:24px;height:24px;border-radius:50%;background:var(--g);border:3px solid var(--card)}
 .fill::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}.qneed{font-size:12px}
+.sg{padding:8px 0;border-top:1px solid var(--line)}.sg:first-of-type{border-top:0}.sgt{display:flex;gap:10px;align-items:flex-start}.sgt>span{font-size:20px;line-height:1.2}.sgt>div{flex:1;min-width:0;font-size:15px}.sgt .x{margin-left:auto}
 .ckrow{margin:10px 0 4px}.card.today .row{align-items:center}.ckbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.voice{font-size:13px;color:var(--mute);min-height:1.2em}.ckrow .seg{margin-top:4px}
 .rbtn{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.rbtn .btn{white-space:nowrap}
 .row:first-child{border-top:0}
@@ -183,7 +184,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=62;
+const APP_V=63;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -210,6 +211,8 @@ function load(){
   D.set=Object.assign(blankSet(),D.set);
   for(const o of ORTE)if(!D.set.weg.includes(o))D.set.weg.push(o);
   D.items.forEach(i=>{if(i.ort==='Drogerie')i.ort='Bad & Drogerie'});
+  {const y=addD(today(),-1);if(D.plan[y]&&!(D.cooked||[]).some(c=>c.d===y)&&!(D.askCook&&D.askCook.d===y))D.askCook={d:y,r:D.plan[y]}}
+  if(D.askCook&&D.askCook.d<addD(today(),-2))delete D.askCook;
   for(const k in D.plan)if(k<today())delete D.plan[k];
   for(const o of [D.lunch,D.planX])for(const k in o)if(k<addD(today(),-1))delete o[k];
   for(const k in (D.swap||{}))if(D.swap[k].d<today())delete D.swap[k];
@@ -260,7 +263,7 @@ function learn(){
 const norm=s=>s.toLowerCase().replace(/\(.*?\)/g,' ').replace(/[^a-zäöüß ]/g,' ').replace(/\s+/g,' ').trim();
 const stem=w=>w.replace(/(en|n|e|s)$/,'');
 /* Gleiche Sache, anderer Name (regional & Synonyme) */
-const GLEICH=[[/karotten?|mohrrüben?|gelbe rüben?|rüebli/g,'möhre'],[/porree/g,'lauch'],[/topfen/g,'quark'],[/karfiol/g,'blumenkohl'],[/melanzanis?/g,'aubergine'],[/marillen?/g,'aprikose'],[/zwetsch[gk]en?/g,'pflaume'],[/paradeiser/g,'tomate'],[/erdäpfel|erdapfel|grumbeeren?/g,'kartoffel'],[/semmeln?|schrippen?/g,'brötchen'],[/lauchzwiebeln?/g,'frühlingszwiebel'],[/staubzucker/g,'puderzucker'],[/schlagobers|schlagsahne/g,'sahne'],[/saure sahne|sauerrahm/g,'sauerrahm'],[/cornichons?/g,'gewürzgurke'],[/(passierte|gehackte|stückige) tomaten|tomaten (passiert|gehackt|stückig|in stücken)|dosentomaten|pizzatomaten/g,'dosentomate'],[/körniger frischkäse|cottage cheese/g,'hüttenkäse'],[/rote beete|rote rüben?|randen/g,'rote bete'],[/hühnchen|poulet/g,'hähnchen'],[/zucchettis?/g,'zucchini'],[/rapunzel|vogerlsalat|nüsslisalat/g,'feldsalat'],[/ribiseln?/g,'johannisbeere'],[/eierschwammerln?/g,'pfifferling'],[/faschiertes|gehacktes/g,'hackfleisch'],[/kukuruz/g,'mais'],[/fisolen/g,'grüne bohnen'],[/creme fraiche/g,'crème fraîche'],[/kohlsprossen/g,'rosenkohl'],[/weißkraut/g,'weißkohl'],[/rotkraut|blaukraut/g,'rotkohl'],[/paprikaschoten?/g,'paprika'],[/knoblauchzehen?/g,'knoblauch'],[/eiern?\b|^eier$/g,'ei']];
+const GLEICH=[[/karotten?|mohrrüben?|gelbe rüben?|rüebli/g,'möhre'],[/porree/g,'lauch'],[/topfen/g,'quark'],[/karfiol/g,'blumenkohl'],[/melanzanis?/g,'aubergine'],[/marillen?/g,'aprikose'],[/zwetsch[gk]en?/g,'pflaume'],[/paradeiser/g,'tomate'],[/erdäpfel|erdapfel|grumbeeren?/g,'kartoffel'],[/semmeln?|schrippen?/g,'brötchen'],[/lauchzwiebeln?/g,'frühlingszwiebel'],[/staubzucker/g,'puderzucker'],[/schlagobers|schlagsahne/g,'sahne'],[/saure sahne|sauerrahm/g,'sauerrahm'],[/cornichons?/g,'gewürzgurke'],[/(passierte|gehackte|stückige) tomaten|tomaten (passiert|gehackt|stückig|in stücken)|dosentomaten|pizzatomaten/g,'dosentomate'],[/körniger frischkäse|cottage cheese/g,'hüttenkäse'],[/rote beete|rote rüben?|randen/g,'rote bete'],[/hühnchen|poulet/g,'hähnchen'],[/zucchettis?/g,'zucchini'],[/rapunzel|vogerlsalat|nüsslisalat/g,'feldsalat'],[/ribiseln?/g,'johannisbeere'],[/eierschwammerln?/g,'pfifferling'],[/faschiertes|gehacktes/g,'hackfleisch'],[/kukuruz/g,'mais'],[/fisolen/g,'grüne bohnen'],[/creme fraiche/g,'crème fraîche'],[/kohlsprossen/g,'rosenkohl'],[/vanillinzucker/g,'vanillezucker'],[/weißkraut/g,'weißkohl'],[/rotkraut|blaukraut/g,'rotkohl'],[/paprikaschoten?/g,'paprika'],[/knoblauchzehen?/g,'knoblauch'],[/eiern?\b|^eier$/g,'ei']];
 const canon=s=>{let n=String(s).toLowerCase().replace(/[èéê]/g,'e').replace(/[îï]/g,'i').replace(/[àâ]/g,'a');n=norm(n);for(const[re,to]of GLEICH)n=n.replace(re,to);return n.replace(/crème fraîche/g,'cremefraiche')};
 /* Zutaten-Abgleich: Kernwörter vergleichen, Oberbegriffe, Gewürz vs. frisch, eigenes Wissen pro Sache (it.ist) */
 const WSTOP=/^(rot|gelb|grün|weiß|schwarz|braun|bio|natur|naturtrüb|extra|nativ|jodiert|gemahlen|gerebelt|granuliert|getrocknet|edelsüß|rosenscharf|scharf|mild|dick|dünn|xxl|xl|mini|klein|groß|frisch|fein|grob|light|vegan|vegetarisch|gerieben|stückig|festkochend|mehligkochend|vorwiegend|weich|lauwarm|warm|kalt|heiß|halbiert|gegart|gekocht|optional|evtl|ca|etwa|spritzer|prise|nr|no|mit|und|oder|der|die|das|den|dem|ein|eine|in|im|aus|für|zum|zur|von|ohne|körnig|italienisch|indisch|indien|griechisch|deutsch|ganz|gehackt|gewürfelt|tk|tiefgekühlt|fett|stück|packung|dose|glas|ungesalzen|gesalzen|zart|fettarm|haltbar|classic|original|premium|feinst|je|nach|belieben|etwas)(e|er|es|en|em|s|n)?$/;
@@ -423,7 +426,7 @@ function stockUp(it,n,angebot){it.zuletzt=Date.now();if(!qOn(it)&&(it.stand==='l
 function checkout(){
   const done=D.list.filter(e=>e.done);
   if(!done.length){toast('Hak erst ab, was im Wagen liegt.');return}
-  learnRoute(done);
+  learnRoute(done);D.shopLog=(D.shopLog||[]).concat(today()).slice(-80);
   const ask=[];for(const e of done){let it=itemOf(e)||findItem(e.name);if(!it){it=newItem(e.name);D.items.push(it)}stockUp(it,e.q,e.angebot);if(!(+it.pg>0)&&!it.pgAsk&&!PAUSCHAL(it)&&lmItem(it))ask.push(it)}
   if(ask.length)setTimeout(()=>sizeAsk(ask),400);
   D.list=D.list.filter(e=>!e.done);zl='Alle';LS.set('vk-store',zl);
@@ -663,6 +666,84 @@ function renderNav(){
 }
 const pill=it=>`<span class="pill ${it.stand}">${it.stand==='da'&&it.anz>1?it.anz+'× da':STAND[it.stand]}</span>`;
 
+/* ---------- Kaufvorschläge, Rhythmus & Tageskarte ---------- */
+const BASICS_DEF=['Mehl','Zucker','Nudeln','Reis','Couscous oder Bulgur','Linsen','passierte Tomaten','Tomatenmark','Kichererbsen oder Bohnen','Mais','Pesto','Kokosmilch','Milch','Butter','geriebener Käse','Salz','Pfeffer','Paprikapulver','Oregano oder Italienische Kräuter','Gemüsebrühe','Öl','Essig','Senf','Sojasoße','Zwiebeln','Knoblauch','Kartoffeln','Backpulver','Trockenhefe','Vanillezucker','Spülmittel','Spülmaschinentabs','Waschmittel','Klopapier','Küchenrolle','Müllbeutel','Schwämme','Allzweckreiniger','Zahnpasta','Duschgel','Shampoo','Deo','Taschentücher'];
+const basics=()=>D.set.basics||BASICS_DEF;
+const okFood=n=>!nopeOf(n)&&!dietBad(n);
+const inStock=it=>it&&it.stand!=='leer'&&it.anz>0;
+function basicFind(b){let best=null;const rk=i=>i.stand==='da'&&i.anz>0?3:inStock(i)?2:1;for(const a of String(b).split(/\s+oder\s+/i)){const I=ingWords(a);const C=[findItem(a),...D.items.filter(i=>zutatScore(i,I)>=2)].filter(Boolean);for(const it of C)if(!best||rk(it)>rk(best))best=it}return best}
+const GRP=[['obst','Obst',/apfel|äpfel|banane|birne|orange|mandarine|clementine|kiwi|beere|traube|mango|ananas|pfirsich|nektarine|pflaume|melone|obst/,['Äpfel','Bananen','Mandarinen'],1],
+ ['gemuese','Gemüse',/paprika(?!pulver)|möhre|karotte|tomate(?!nmark)|gurke|zucchini|spinat|brokkoli|salat|kohl|lauch|erbse|mais|aubergine|champignon|pilz|fenchel|sellerie|rote bete|kürbis|gemüse|rucola|radieschen|spargel/,['Paprika','Karotten','Feldsalat'],2],
+ ['huelsen','Hülsenfrüchte',/linse|kichererbse|bohne|hummus|tofu|soja|tempeh|edamame/,['Kichererbsen','Rote Linsen','Kidneybohnen'],1],
+ ['vollkorn','Vollkorn',/vollkorn|haferflocken|dinkel|bulgur|quinoa|naturreis|hirse|roggen/,['Vollkornnudeln','Bulgur','Vollkornbrot'],1],
+ ['eiweiss','Eiweißquellen',/tofu|tempeh|seitan|(^|\s)eie?r?(\s|$)|hüttenkäse|körniger frischkäse|quark|skyr|linse|kichererbse|bohne|feta|halloumi|hackfleisch|soja|joghurt/,['Tofu','Skyr','Hüttenkäse'],2],
+ ['milch','Milchprodukte & Alternativen',/milch|joghurt|käse|quark|skyr|haferdrink|sojadrink|kefir|sahne/,['Joghurt','Haferdrink'],1]];
+function recentFood(days){const out=[];for(const c of D.cooked)if(ago(c.d)<=days)out.push(...(c.ing||[]),c.name);
+  for(const it of D.items)for(const b of it.buys||[])if(ago(b[0])<=days)out.push(it.name,...(it.ist||[]));return out.map(canon)}
+function balanceHints(){if(D.set.balance===false)return[];const F=recentFood(14),cookN=D.cooked.filter(c=>ago(c.d)<=14).length;if(cookN<2&&F.length<12)return[];
+  const out=[];for(const[k,t,re,tip,min]of GRP){const n=F.filter(x=>re.test(x)).length;if(n<min){const tips=tip.filter(okFood).filter(x=>!inStock(findItem(x)||matchItem(x)));if(!tips.length)continue;
+    out.push({k:'bal:'+k,p:k==='obst'||k==='eiweiss'?62:55,ic:k==='obst'?'🍎':k==='gemuese'?'🥦':k==='huelsen'?'🫘':k==='vollkorn'?'🌾':k==='eiweiss'?'💪':'🥛',t:`${k==='eiweiss'&&D.set.diet!=='alles'?'Vegetarisch gut versorgt: ':''}In den letzten 2 Wochen ${n?'wenig':'kaum'} ${t}. Wie wär's mit:`,items:tips})}}return out}
+const BASES=[['Nudeln',/nudel|pasta|spaghetti|penne|maccheroni|lasagne|fusilli/],['Kartoffeln',/kartoffel/],['Reis',/reis(?!ig)/],['Couscous oder Bulgur',/couscous|bulgur/],['Brot',/brot|baguette|brötchen|tortilla|wrap/],['Hülsenfrüchte',/linse|kichererbse|bohne/]];
+function varietyHint(){const C=D.cooked.filter(c=>ago(c.d)<=21);if(C.length<4)return null;const txt=C.map(c=>canon([c.name,...(c.ing||[])].join(' ')));
+  const miss=BASES.filter(([n,re])=>!txt.some(t=>re.test(t)));if(!miss.length||miss.length>=BASES.length-1)return null;
+  for(const[n,re]of miss){const r=D.recipes.find(r=>!(r.like<0)&&re.test(canon(r.name+' '+r.ing.map(g=>g.name).join(' '))));if(r)return{k:'var:'+n,p:45,ic:'🔄',t:`Seit 3 Wochen ${/^(Reis|Brot|Couscous)/.test(n)?'kein':'keine'} ${n}. Mal wieder <b>${esc(rn(r))}</b>?`,acts:[['📖 Ansehen','recipe',r.id]]}}return null}
+function unlockHint(){const miss=[];for(const r of D.recipes){if(r.like<0)continue;const f=flags(r);if(f.diet.length||f.nope.length)continue;
+    const m=[...new Set(ingsOf(r).filter(g=>!g.weg).map(g=>({g,s:stOf(g)})).filter(x=>x.s.s==='fehlt').map(x=>x.s.alt||x.g.name))];if(m.length&&m.length<=2)miss.push({r,m})}
+  if(miss.length<2)return null;const fq={};for(const x of miss)for(const n of x.m)fq[n]=(fq[n]||0)+1;const cand=Object.keys(fq).sort((a,c)=>fq[c]-fq[a]).slice(0,8);
+  let best=null;const test=set=>{const ok=miss.filter(x=>x.m.every(n=>set.includes(n)));const sc=ok.length-set.length*.3;if(ok.length>=2&&(!best||sc>best.sc))best={sc,set,ok}};
+  for(let i=0;i<cand.length;i++){test([cand[i]]);for(let j=i+1;j<cand.length;j++)test([cand[i],cand[j]])}
+  if(!best)return null;return{k:'unl:'+best.set.join('+'),p:58,ic:'🔓',t:`Mit ${best.set.map(esc).join(' + ')} kannst du ${best.ok.length} deiner Rezepte kochen: ${best.ok.slice(0,4).map(x=>esc(rn(x.r))).join(', ')}.`,items:best.set}}
+const SAISON={0:['Äpfel','Birnen','Feldsalat','Grünkohl','Lauch','Pastinaken','Rote Bete','Rotkohl'],1:['Äpfel','Birnen','Feldsalat','Grünkohl','Lauch','Rote Bete','Rotkohl'],2:['Äpfel','Bärlauch','Feldsalat','Lauch','Möhren','Rote Bete'],3:['Bärlauch','Rhabarber','Radieschen','Spinat','Spargel'],4:['Spargel','Rhabarber','Erdbeeren','Radieschen','Kohlrabi','Spinat'],5:['Erdbeeren','Spargel','Kirschen','Zucchini','Kohlrabi','Erbsen'],6:['Kirschen','Heidelbeeren','Zucchini','Tomaten','Gurken','Bohnen'],7:['Tomaten','Paprika','Zucchini','Pflaumen','Mais','Brombeeren'],8:['Äpfel','Pflaumen','Kürbis','Tomaten','Paprika','Birnen'],9:['Äpfel','Birnen','Kürbis','Trauben','Rote Bete','Pilze'],10:['Äpfel','Birnen','Grünkohl','Feldsalat','Kürbis','Rosenkohl'],11:['Äpfel','Birnen','Feldsalat','Grünkohl','Rotkohl','Rosenkohl','Mandarinen']};
+function seasonHint(){const L=(SAISON[pd(today()).getMonth()]||[]).filter(okFood).filter(x=>!inStock(findItem(x)||matchItem(x))).slice(0,4);return L.length?{k:'sai:'+today().slice(0,7),p:30,ic:'🌱',t:'Gerade Saison, also frisch und günstig:',items:L}:null}
+function basicsHints(){const out=[];for(const b of basics()){const it=basicFind(b),n=String(b).split(/\s+oder\s+/i)[0];
+    if(!it){if(!D.list.some(e=>!e.done&&stem(norm(e.name))===stem(norm(n))))out.push({n,it,w:'neu',b})}
+    else if(!inStock(it)){if(!onList(it))out.push({n,it,w:'leer'})}
+    else if(it.stand==='wenig'&&!onList(it))out.push({n,it,w:'wenig'})
+    else if(/milch|drink/i.test(n+' '+it.name)&&it.anz<=1&&it.geoeffnet&&!onList(it))out.push({n,it,w:'offen'})}
+  return out}
+function rhythmOf(it){const ds=[...new Set((it.buys||[]).map(b=>b[0]))].sort();if(ds.length<3)return null;const iv=[];for(let i=1;i<ds.length;i++)iv.push((pd(ds[i])-pd(ds[i-1]))/864e5);iv.sort((a,c)=>a-c);
+  const m=iv[Math.floor(iv.length/2)]*(+it.rhF||1);return m>=5?{m:Math.round(m),since:ago(ds[ds.length-1])}:null}
+function dueQs(){const out=[];for(const it of D.items){if(it.stand!=='da'||onList(it)||snoozed('rh:'+it.id))continue;const r=rhythmOf(it);if(!r||r.since<r.m*.9)continue;
+  out.push({k:'rh:'+it.id,p:70,ic:'⏳',t:`<b>${esc(it.name)}</b> hast du zuletzt ${vor(r.since)} gekauft, sonst etwa alle ${r.m} Tage. Noch genug da?`,acts:[['Reicht noch','tk','rh-ok:'+it.id],['Fast leer','tk','rh-low:'+it.id],['Leer','tk','rh-out:'+it.id]]})}return out}
+function shopSuggestions(){const S=[...balanceHints()];const v=varietyHint();if(v)S.push(v);const u=unlockHint();if(u)S.push(u);
+  const B=basicsHints().filter(x=>!snoozed('bas:'+x.n));if(B.length){const leer=B.filter(x=>x.w==='leer'),wen=B.filter(x=>x.w==='wenig'),off=B.filter(x=>x.w==='offen');
+    if(leer.length)S.push({k:'bas',p:66,ic:'🧺',t:'Grundausstattung, das fehlt gerade:',items:leer.map(x=>x.n)});
+    const neu=B.filter(x=>x.w==='neu');if(neu.length)S.push({k:'basn',p:48,ic:'🧺',t:`Grundausstattung, die kennt die App noch nicht. Antippen und sagen, ob's da ist:`,ask:neu.map(x=>x.n)});
+    if(wen.length)S.push({k:'basw',p:52,ic:'🧺',t:'Grundausstattung, fast leer:',items:wen.map(x=>x.it?x.it.name:x.n)});
+    for(const x of off)S.push({k:'baso:'+x.n,p:40,ic:'🥛',t:`${esc(x.it.name)}: nur noch die offene Packung. Eine auf Vorrat?`,items:[x.it.name]})}
+  const se=seasonHint();if(se)S.push(se);
+  return S.filter(x=>!snoozed('sg:'+x.k)).map(x=>({...x,items:(x.items||[]).filter(n=>!D.list.some(e=>!e.done&&stem(norm(e.name))===stem(norm(n))))})).filter(x=>x.acts||x.items.length||(x.ask&&x.ask.length)).sort((a,c)=>c.p-a.p)}
+function sgHtml(x,home){return `<div class="sg"><div class="sgt"><span>${x.ic}</span><div>${x.t}${x.items&&x.items.length?`<div class="acts" style="justify-content:flex-start;margin-top:6px">${x.items.map(n=>`<button class="btn sm" data-act="sgadd" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>`:''}${x.ask&&x.ask.length?`<div class="acts" style="justify-content:flex-start;margin-top:6px">${x.ask.map(n=>`<button class="btn sm" data-act="basask" data-n="${esc(n)}">${esc(n)}?</button>`).join('')}</div>`:''}${x.acts?`<div class="acts" style="justify-content:flex-start;margin-top:6px">${x.acts.map(([l,a,v],i)=>`<button class="btn sm ${i===0&&home?'p':''}" data-act="${a}" ${a==='tk'?`data-v="${esc(v)}"`:a==='recipe'?`data-id="${esc(v)}"`:''}>${l}</button>`).join('')}</div>`:''}</div><button class="x" data-act="sgx" data-k="${esc(x.k)}" aria-label="Nicht jetzt">×</button></div></div>`}
+/* Tageskarte */
+function tageskarte(){const T=[],t=today(),hr=new Date().getHours(),wk=monOf(t);
+  if(D.askCook&&recOf(D.askCook.r)&&!snoozed('ck:'+D.askCook.d)){const r=recOf(D.askCook.r);T.push({k:'ck:'+D.askCook.d,p:100,ic:'🍽️',t:`Gestern stand <b>${esc(rn(r))}</b> auf dem Plan. Hast du's gekocht?`,acts:[['Ja ✓','tk','ck-y:'+D.askCook.d],['Fiel aus','tk','ck-n:'+D.askCook.d]]})}
+  const dr=recOf(D.plan[t]);if(dr&&hr>=18&&!D.cooked.some(c=>c.d===t&&c.name===dr.name)&&!snoozed('ck:'+t))T.push({k:'ck:'+t,p:100,ic:'🍽️',t:`Hast du heute <b>${esc(rn(dr))}</b> gekocht?`,acts:[['Ja ✓','tk','ck-y:'+t],['Auf morgen','tk','ck-m:'+t],['Fiel aus','tk','ck-n:'+t]]});
+  for(const f of D.fertig){const a=fTage(f);if(a>=2&&f.n>0&&!snoozed('rs:'+f.id))T.push({k:'rs:'+f.id,p:90,ic:'🍲',t:`Seit ${a} Tagen: noch ${String(f.n).replace('.',',')} ${esc(f.u)} <b>${esc(f.name)}</b>. Heute Reste?`,acts:[...(recOf(f.r)?[['Heute Abend','tk','rs-a:'+f.id],['Morgen Mittag','tk','rs-m:'+f.id]]:[]),['Weg damit','tk','rs-w:'+f.id]]})}
+  T.push(...dueQs());
+  const log=D.shopLog||[];if(log.length>=3){const m=addD(t,1),wd=pd(m).getDay(),c=log.filter(d=>pd(d).getDay()===wd).length,open=D.list.filter(e=>!e.done).length;
+    if(c>=2&&c/log.length>=.35&&!snoozed('shop:'+m))T.push({k:'shop:'+m,p:60,ic:'🛒',t:`Morgen ist meistens Einkaufstag. ${open?`${open} Sache${open===1?'':'n'} auf dem Zettel.`:'Der Zettel ist noch leer.'} Soll der Wochenplan mit drauf?`,acts:[['Plan dazunehmen','tk','shop-p:'+m],['Zum Zettel','tk','shop-z:'+m]]})}
+  if([5,6,0].includes(pd(t).getDay())&&!snoozed('wp:'+wk)){let fr=0;for(let i=1;i<=7;i++)if(!D.plan[addD(t,i)])fr++;if(fr>=3)T.push({k:'wp:'+wk,p:50,ic:'📅',t:`Für die nächsten Tage sind noch ${fr} Abende frei. Jetzt planen?`,acts:[['✨ Planen','tk','wp-go:'+wk]]})}
+  shopSuggestions().slice(0,2).forEach(x=>T.push({...x,p:Math.min(x.p,58)}));
+  {const C=D.items.filter(it=>it.stand==='da'&&!snoozed('sp:'+it.id)&&Date.now()-zuletztAktiv(it)>28*864e5&&!(qOn(it)&&it.menge!=null)).sort((a,c)=>zuletztAktiv(a)-zuletztAktiv(c));const it=C[0];
+    if(it&&!snoozed('sp:day'))T.push({k:'sp:'+it.id,p:30,ic:'🔎',t:`Hast du noch <b>${esc(it.name)}</b>? Lange nichts davon gehört.`,acts:[['Ja, ist da','tk','sp-y:'+it.id],['Fast leer','tk','sp-l:'+it.id],['Nein, alle','tk','sp-n:'+it.id]]})}
+  if(meta.helper&&!snoozed('neu:'+wk))T.push({k:'neu:'+wk,p:20,ic:'✨',t:'Lust auf was Neues? Ich such dir ein Rezept, das zu deinem Geschmack und Vorrat passt.',acts:[['✨ Zeig mir was','tk','neu-go:'+wk]]});
+  return T.filter(x=>!snoozed('sg:'+x.k)).sort((a,c)=>c.p-a.p)}
+function tkCard(){const T=tageskarte();if(!T.length)return '';return `<div class="card"><h2>✨ Was steht an?${T.length>3?` <small style="font-weight:400;color:var(--mute)">(${T.length-3} weitere)</small>`:''}</h2>${T.slice(0,3).map(x=>sgHtml(x,true)).join('')}</div>`}
+function tkAct(v){const[k,id]=v.split(/:(.*)/s);const it=D.items.find(i=>i.id===id);
+  if(k==='ck-y'){D.snooze['ck:'+id]=addD(today(),3);const r=recOf(id===today()?D.plan[today()]:(D.askCook&&D.askCook.r));if(id!==today())delete D.askCook;save();if(r){const st=qCheck(ingsOf(r).map(g=>({g,...stOf(g)})),1).filter(x=>x.it);cooked(r,st,id===today()?dinnerP(today(),r):+r.portionen)}render();return}
+  if(k==='ck-n'){D.snooze['ck:'+id]=addD(today(),3);if(id!==today())delete D.askCook;commit();toast('Okay, notiert.');return}
+  if(k==='ck-m'){const r=D.plan[today()],m=addD(today(),1);if(D.plan[m]){const x=D.plan[m];D.plan[m]=r;D.plan[addD(today(),2)]=D.plan[addD(today(),2)]||x}else D.plan[m]=r;delete D.plan[today()];D.snooze['ck:'+today()]=addD(today(),2);commit();toast('Auf morgen verschoben.');return}
+  if(k.startsWith('rs-')){const f=D.fertig.find(x=>x.id===id);if(!f){render();return}if(k==='rs-a'){D.plan[today()]=f.r;toast('Heute Abend gibt’s Reste. 🍲')}else if(k==='rs-m'){D.lunch[addD(today(),1)]={r:f.r,p:lunchP(),at:Date.now()};toast('Morgen Mittag eingeplant.')}else{D.waste.push({d:today(),name:f.name});D.fertig=D.fertig.filter(x=>x!==f);toast('Weg damit. Passiert.')}D.snooze['rs:'+id]=addD(today(),1);commit();return}
+  if(k.startsWith('rh-')&&it){if(k==='rh-ok'){const r=rhythmOf(it);D.snooze['rh:'+id]=addD(today(),Math.max(3,Math.round((r?r.m:14)*.35)));it.rhF=Math.min(3,(+it.rhF||1)*1.1)}else{setStand(it,k==='rh-low'?'wenig':'leer',true);addList(it.name,1,it.id,'Rhythmus');it.rhF=Math.max(.5,(+it.rhF||1)*.97)}commit();return}
+  if(k.startsWith('sp-')&&it){D.snooze['sp:day']=addD(today(),1);if(k==='sp-y'){it.zuletzt=Date.now();D.snooze['sp:'+id]=addD(today(),45)}else setStand(it,k==='sp-l'?'wenig':'leer');commit();return}
+  if(k==='shop-p'){D.snooze['shop:'+id]=addD(today(),3);planToList();return}
+  if(k==='shop-z'){D.snooze['shop:'+id]=addD(today(),3);save();tab='zettel';LS.set('vk-tab',tab);render();return}
+  if(k==='wp-go'){D.snooze['wp:'+id]=addD(today(),7);save();render();aiWoche();return}
+  if(k==='neu-go'){D.snooze['neu:'+id]=addD(today(),7);save();render();aiVorrat(false,{});return}
+}
+function basicsEdit(){sheet(`<h2>🧺 Grundausstattung</h2><p class="hint" style="margin:0 0 8px">Das sollte immer da sein. Eine Sache pro Zeile, Alternativen mit „oder“, z. B. „Kichererbsen oder Bohnen“.</p><textarea id="baT" rows="14" style="width:100%">${esc(basics().join('\n'))}</textarea><div class="bar" style="margin-top:10px"><button class="btn" id="baR">Standard</button><button class="btn p" id="baOk">Speichern</button></div>`,(b,close)=>{
+  b.querySelector('#baR').onclick=()=>{b.querySelector('#baT').value=BASICS_DEF.join('\n')};
+  b.querySelector('#baOk').onclick=()=>{D.set.basics=b.querySelector('#baT').value.split('\n').map(x=>x.trim()).filter(Boolean);close();commit();toast('Grundausstattung gespeichert 🧺')}})}
 function vHome(){
   if(!D.items.length&&!D.recipes.length&&!alltagSoon().length)return `<div class="card empty"><h2>Noch leer hier</h2><p>Leg im Tab „Vorrat“ los oder schau dir erst an, wie es mit Beispieldaten aussieht.</p><button class="btn p" data-act="demo">Beispieldaten laden</button></div>`;
   const fr=D.items.map(it=>({it,f:fresh(it)})).filter(x=>x.f&&x.f.left<=2&&!snoozed(x.it.id+':f')).sort((a,b)=>a.f.left-b.f.left);
@@ -683,6 +764,7 @@ function vHome(){
     </div>`;
   }
   h+=heuteCard();
+  h+=tkCard();
   h+=selfCheck();
   if(D.fertig.length||D.recipes.length)h+=fertigCard();
   h+=wasteCard();
@@ -727,6 +809,7 @@ function vZettel(){
   const L=D.list,wk=wochen();
   let h=`<form class="add" id="addList"><input id="listIn" placeholder="Was brauchst du? z. B. 3 Milch" autocomplete="off"><button class="btn p" aria-label="Hinzufügen">+</button></form>`;
   h+=`<div class="bar">${wk.length?`<button class="btn" data-act="week">Wocheneinkauf auffüllen (${wk.length})</button>`:''}${L.length?`<button class="btn" data-act="copy">Zettel kopieren</button>`:''}</div>`;
+  {const S=shopSuggestions();if(S.length)h+=`<div class="card"><h2>💡 Vorschläge</h2>${S.map(x=>sgHtml(x,false)).join('')}<button class="lnk" data-act="basics" style="margin-top:6px">🧺 Grundausstattung bearbeiten</button></div>`}
   if(!L.length)return h+`<div class="card empty">Der Zettel ist leer. Ich habe fertig! 🙌</div>`;
   if(zl!=='Alle'&&!D.set.laeden.includes(zl))zl='Alle';
   /* Wo kaufst du gerade ein? */
@@ -1984,7 +2067,7 @@ function settings(){
   <p class="hint">Die App merkt sich, in welcher Reihenfolge du im Laden abhakst, getrennt pro Laden. ${Object.keys(D.route).length?'Bisher gelernt: '+Object.entries(D.route).map(([l,r])=>esc(l)+' ('+r.n+'×)').join(', ')+'. <button type="button" class="btn sm" id="sWegReset">Gelerntes vergessen</button>':'Noch nichts gelernt. Klappt ab dem ersten Einkauf, bei dem du im Laden nach und nach abhakst.'}</p>
   <label>Dein Weg durch den Laden (Startreihenfolge)</label><div class="card wegl" id="sWeg"></div>
   <label for="sH">Link-Helfer (Adresse)</label><input id="sH" type="url" inputmode="url" placeholder="https://rezept-helfer.DEINNAME.workers.dev" value="${esc(meta.helper||'')}">
-  <div class="bar"><button class="btn" id="sPing">Link-Helfer prüfen</button><button class="btn" id="sOrd">🧠 Vorrat neu einordnen</button></div>
+  <div class="bar"><button class="btn" id="sPing">Link-Helfer prüfen</button><button class="btn" id="sOrd">🧠 Vorrat neu einordnen</button><button class="btn" id="sBas">🧺 Grundausstattung</button></div>
   <p class="hint">Die KI schaut sich die Namen deiner Sachen an (z. B. vom Strichcode) und merkt sich, als was sie in Rezepten zählen. Passiert bei neuen Sachen automatisch. Was du selbst einträgst, bleibt.</p>
   <label>Auto-Backup</label><div class="card" style="margin:0 0 8px">${!abOK()?'<p class="hint" style="margin:0">Geht in diesem Browser leider nicht.</p>':meta.abName?`<p class="sub" style="margin:0 0 6px">Speichert einmal am Tag beim Öffnen und nach jedem Einkauf in <b>${esc(meta.abName)}</b>${meta.abLast?` · zuletzt ${esc(fmt(meta.abLast.slice(0,10)))} ${esc(new Date(meta.abLast).toTimeString().slice(0,5))}`:''}.</p><div class="bar" style="margin:0"><button class="btn sm" id="abNow">Jetzt speichern</button><button class="btn sm" id="abNew">Andere Datei</button><button class="btn sm r" id="abOff">Ausschalten</button></div>`:'<p class="sub" style="margin:0 0 6px">Einmal eine Datei wählen, z. B. auf der SD-Karte. Dann speichert die App beim Öffnen und nach jedem Einkauf automatisch dorthin.</p><button class="btn p" id="abNew">Einrichten …</button>'}</div>
   <label>Sicherung</label><div class="bar"><button class="btn" id="sFile">Als Datei sichern</button><button class="btn" id="sLoad">Aus Datei laden</button></div>
@@ -2015,6 +2098,7 @@ function settings(){
     b.querySelector('#sPing').onclick=async e=>{const h=b.querySelector('#sH').value.trim();if(!h){toast('Erst die Adresse eintragen.');return}const old=meta.helper;meta.helper=h;e.target.textContent='Prüfe …';const p=await helperPing();meta.helper=old;
       e.target.textContent=p.offline?'❌ Nicht erreichbar – Adresse oder Internet prüfen':p.version<2?'⚠️ Alter Code – bitte neuen Code einspielen':p.ki?'✅ Helfer läuft, KI verbunden':'⚠️ Helfer läuft, aber KI-Bindung fehlt'};
     b.querySelector('#sDemo').onclick=()=>{close();demo()};
+    b.querySelector('#sBas').onclick=()=>{close();basicsEdit()};
     b.querySelector('#sOrd').onclick=async e=>{if(!meta.helper){toast('Erst den Link-Helfer eintragen.');return}e.target.textContent='Ordne ein …';try{const n=await kiEinordnen(true);e.target.textContent=n<0?'Gerade beschäftigt':`✅ ${n} Sachen eingeordnet`}catch(x){e.target.textContent='🧠 Vorrat neu einordnen';kiToast(x)}};
     sure(b.querySelector('#sWipe'),()=>{D=blank();close();commit()});
     b.querySelector('#sOk').onclick=()=>{
@@ -2128,6 +2212,14 @@ document.addEventListener('click',e=>{
     case 'fdel':D.fertig=D.fertig.filter(x=>x.id!==a.dataset.id);save();render();break;
     case 'ffrz':{const f=D.fertig.find(x=>x.id===a.dataset.id);D.items.push(newItem(`${f.name} (${String(f.n).replace('.',',')} ${f.u})`,{ort:'Gefrierfach',stand:'da',anz:1,gekauft:today(),eingefroren:today(),istOk:1,kiDone:1,kiV:2,ist:[f.name]}));D.fertig=D.fertig.filter(x=>x!==f);commit();toast('Ab ins Gefrierfach ❄️ Ich erinnere dich in ca. 3 Monaten.');break}
     case 'fadd':fertigAdd();break;
+    case 'sgadd':{const n=a.dataset.n,it=findItem(n)||matchItem(n);addList(it&&canon(it.name).includes(canon(n).split(' ')[0])?it.name:n,1,it?it.id:'','Vorschlag');commit();toast(n+' steht auf dem Zettel ✓');break}
+    case 'sgx':D.snooze['sg:'+a.dataset.k]=addD(today(),/^(bas|basw)$/.test(a.dataset.k)?7:14);save();render();break;
+    case 'tk':tkAct(a.dataset.v);break;
+    case 'basics':basicsEdit();break;
+    case 'basask':{const n=a.dataset.n;sheet(`<h2>🧺 ${esc(n)}</h2><p class="sub">Hast du das gerade zu Hause?</p><div class="acts" style="justify-content:flex-start"><button class="btn p" id="bY">✓ Hab ich</button><button class="btn" id="bZ">Auf den Zettel</button><button class="btn" id="bN">Brauch ich nicht</button></div>`,(b,close)=>{
+      b.querySelector('#bY').onclick=()=>{const it=newItem(n,{ort:guessOrt(n),stand:'da',anz:1});D.items.push(it);close();commit();toast(n+' ist jetzt im Vorrat.')};
+      b.querySelector('#bZ').onclick=()=>{addList(n,1,'','Grundausstattung');close();commit();toast(n+' steht auf dem Zettel ✓')};
+      b.querySelector('#bN').onclick=()=>{D.set.basics=basics().filter(x=>String(x).split(/\s+oder\s+/i)[0]!==n);close();commit();toast(n+' ist raus aus der Grundausstattung.')}});break}
     case 'qok':{const it=D.items.find(i=>i.id===a.dataset.id);qSet(it,qNow(it),false);save();render();toast('Danke! 👍');break}
     case 'zaehl':zaehlSheet(D.items.find(i=>i.id===a.dataset.id));break;
     case 'qlater':D.snooze['q:'+a.dataset.id]=addD(today(),3);save();render();break;
