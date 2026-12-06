@@ -577,19 +577,19 @@ function planMeals(){const out=[];for(let i=0;i<7;i++){const d=addD(today(),i),l
   const r=recOf(D.plan[d]);if(r)out.push({d,lab,r,f:r.portionen?dinnerP(d,r)/+r.portionen:1,k:'abend'});
   const l=lunchOf(d);if(l&&l.src!=='rest')out.push({d,lab:lab+' mittags',r:l.r,f:l.r.portionen?l.p/+l.r.portionen:1,k:'mittag'})}return out}
 function planSim(){
-  const stock={},fert={},warn={},M=new Map();for(const f of D.fertig)fert[f.r]=(fert[f.r]||0)+f.n;
+  const stock={},fert={},warn={},M=new Map(),tot={};for(const f of D.fertig)fert[f.r]=(fert[f.r]||0)+f.n;
   const meals=planMeals().sort((a,c)=>a.d<c.d?-1:a.d>c.d?1:a.k==='mittag'?-1:1);
   for(const m of meals){
     const fu=stueck(m.r)?stueck(m.r).n*m.f*(+m.r.portionen||1):m.f*(+m.r.portionen||1);
     if(fert[m.r.id]>=fu-1e-6){fert[m.r.id]-=fu;continue}
     for(const g of ingsOf(m.r)){if(g.weg)continue;const s0=ingStatus(g),it=s0.it;let nd=it?needIn(g,m.f,it):null;
       const key=it?it.id:stem(canon(s0.alt||g.name));
-      if(it&&nd!=null){const pool=poolFor(it,g.name);for(const i of pool)if(!(i.id in stock))stock[i.id]=qNow(i)||0;let rest=nd;for(const i of pool){const t=Math.min(stock[i.id],rest);stock[i.id]-=t;rest-=t;if(rest<=1e-6)break}if(rest<=1e-6)continue;
+      if(it&&nd!=null){tot[key]=(tot[key]||0)+nd;const pool=poolFor(it,g.name);for(const i of pool)if(!(i.id in stock))stock[i.id]=qNow(i)||0;let rest=nd;for(const i of pool){const t=Math.min(stock[i.id],rest);stock[i.id]-=t;rest-=t;if(rest<=1e-6)break}if(rest<=1e-6)continue;
         const sh=rest;(warn[m.d]=warn[m.d]||[]).push(`${fmtQ(sh,it.pu)} ${it.name}`);
-        const e=M.get(key)||{name:it.name,it,qty:0,need:0,have:pool.reduce((a,i)=>a+(qNow(i)||0),0),parts:[],tage:[]};e.qty+=sh;e.need+=nd;if(!e.tage.includes(m.lab))e.tage.push(m.lab);M.set(key,e);continue}
+        const e=M.get(key)||{name:it.name,it,qty:0,need:0,have:pool.reduce((a,i)=>a+(qNow(i)||0),0),parts:[],tage:[]};e.qty+=sh;if(!e.tage.includes(m.lab))e.tage.push(m.lab);M.set(key,e);continue}
       if(s0.s!=='fehlt')continue;(warn[m.d]=warn[m.d]||[]).push(s0.it?s0.it.name:s0.alt);
       const e=M.get(key)||{name:s0.it?s0.it.name:s0.alt,it:s0.it,parts:[],tage:[]};e.parts.push(scaleMenge(g.menge,m.f));if(!e.tage.includes(m.lab))e.tage.push(m.lab);M.set(key,e)}}
-  return{warn,needs:[...M.values()].map(e=>{if(e.qty!=null){const pk=Math.max(1,Math.ceil(e.qty/e.it.pg-0.02));return{...e,q:pk,mg:`${e.it.pu==='stk'&&e.it.pg===1?pk+' Stück':pk+'× '+fmtQ(e.it.pg,e.it.pu)} · brauchst ${fmtQ(e.need,e.it.pu)}, hast ${fmtQ(e.have,e.it.pu)}`}}return{...e,q:1,mg:sumMengen(e.parts)}})}}
+  return{warn,needs:[...M.values()].map(e=>{if(e.qty!=null){const pk=Math.max(1,Math.ceil(e.qty/e.it.pg-0.02));return{...e,q:pk,mg:`${e.it.pu==='stk'&&e.it.pg===1?pk+' Stück':pk+'× '+fmtQ(e.it.pg,e.it.pu)} · brauchst ${fmtQ(tot[e.it.id]||e.qty,e.it.pu)}, hast ${fmtQ(e.have,e.it.pu)}`}}return{...e,q:1,mg:sumMengen(e.parts)}})}}
 function planNeeds(){return planSim().needs}
 function planToList(){
   const N=planNeeds(),meals=planMeals();let n=0;
