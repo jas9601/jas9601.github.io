@@ -87,7 +87,7 @@ main{max-width:640px;margin:auto;padding:14px max(4vw,14px) 110px}
 input,select,textarea{min-height:44px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;font-size:16px;width:100%}
 textarea{min-height:140px;resize:vertical}
 .grp{font-size:14px;font-weight:800;color:var(--g);margin:16px 2px 6px}
-.note{background:var(--gs);border-radius:14px;padding:10px 12px;margin:8px 0 0;font-size:15px;display:flex;gap:8px;align-items:flex-start}
+.note{background:var(--gs);border-radius:14px;padding:10px 12px;margin:8px 0 0;font-size:15px;display:block}
 .note p{margin:0;flex:1}
 .x{border:0;background:none;width:36px;height:36px;border-radius:10px;cursor:pointer;color:var(--mute);font-size:20px;flex:none}
 .chk{width:28px;height:28px;flex:none;accent-color:var(--g)}
@@ -98,7 +98,7 @@ textarea{min-height:140px;resize:vertical}
 .st{font-size:20px;width:26px;text-align:center;flex:none}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}.bar .btn{flex:1;white-space:normal;line-height:1.2;padding:6px 10px;overflow-wrap:anywhere}
 .tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tools .btn{font-size:14px;padding:6px 4px;hyphens:auto}
-.chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding-bottom:2px}
 .chip{flex:none;min-height:38px;border-radius:99px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--g);color:var(--on);border-color:transparent}
 .tag{font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--rs);color:var(--r);white-space:nowrap}
@@ -128,7 +128,7 @@ nav .dot{position:absolute;top:8px;left:calc(50% + 6px);background:var(--r);colo
 .sh label{display:block;font-size:14px;font-weight:600;color:var(--mute);margin:12px 0 4px}
 .sh label.lrow{display:flex;margin:0;color:inherit;font-weight:400;font-size:16px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
-.seg button{flex:1;min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;white-space:normal;line-height:1.2;padding:6px 10px;overflow-wrap:anywhere}
+.seg button{flex:1 1 auto;min-height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;white-space:normal;line-height:1.2;padding:6px 10px;overflow-wrap:normal;word-break:normal;hyphens:manual}
 .seg button[aria-pressed=true]{background:var(--g);color:var(--on);border-color:transparent}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .toast{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;display:flex;gap:10px;align-items:center;width:min(92vw,560px);box-shadow:0 8px 30px rgb(0 0 0/.25);animation:up .2s}
@@ -178,7 +178,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=55;
+const APP_V=56;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1035,7 +1035,7 @@ function serieEdit(se){const neu=!se;se=se||{id:uid(),r:'',n:2,days:[1,2,3,4],we
     const read=()=>{const r=recOf(b.querySelector('#seR').value),w=segVal(b,'seW');return{r,n:+segVal(b,'seN')||1,days:[...b.querySelectorAll('[data-wd][aria-pressed=true]')].map(c=>+c.dataset.wd),weekly:w==='1',week:w==='this'?monOf(today()):monOf(addD(monOf(today()),7)),prep:segVal(b,'seV')===''?null:+segVal(b,'seV')}};
     const sum=()=>{const x=read(),k=x.r&&stueck(x.r);b.querySelector('#seNl').textContent=x.r&&!k?'Portionen pro Tag':'Stück pro Tag';
       if(!x.r||!x.days.length){b.querySelector('#seS').textContent='Rezept und Tage wählen.';return}const ds=x.days.slice().sort((a,c)=>((a+6)%7)-((c+6)%7)),tot=x.n*ds.length,f=ds[0],pv=x.prep==null?(f+6)%7:x.prep;
-      b.querySelector('#seS').innerHTML=`Ergibt <b>${tot} ${k?'Stück':tot==1?'Portion':'Portionen'}</b> pro Woche → vorbereiten am <b>${WT[pv]}</b>.${x.r&&!k?' Tipp: Trag im Rezept „Ergibt Stück“ ein, dann rechnet die App in Stück.':''}`};
+      b.querySelector('#seS').innerHTML=`<span>Ergibt <b>${tot} ${k?'Stück':tot==1?'Portion':'Portionen'}</b> pro Woche → vorbereiten am <b>${WT[pv]}</b>.${x.r&&!k?' Tipp: Trag im Rezept „Ergibt Stück“ ein, dann rechnet die App in Stück.':''}</span>`};
     b.querySelector('#seR').onchange=sum;b.addEventListener('click',()=>setTimeout(sum,0));
     b.querySelector('#seD').onclick=e=>{const c=e.target.closest('[data-wd]');if(c)c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')};sum();
     b.querySelector('#seOk').onclick=()=>{const x=read();if(!x.r||!x.days.length){toast('Bitte Rezept und Tage wählen.');return}Object.assign(se,{r:x.r.id,n:x.n,days:x.days,weekly:x.weekly,week:x.week,prep:x.prep});if(neu)D.series.push(se);close();commit();toast('Serie gespeichert 🥡')};
