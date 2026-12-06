@@ -179,7 +179,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=59;
+const APP_V=60;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -587,7 +587,7 @@ const stueck=r=>{if(+r.stk>0)return{n:+r.stk/(+r.portionen||+r.stk),u:'Stück'};
 function migLunchT(){if(D.set.lunchT&&D.set.lunchT.r&&recOf(D.set.lunchT.r)){const T=D.set.lunchT,r=recOf(T.r),k=stueck(r);D.series=D.series||[];D.series.push({id:uid(),r:T.r,n:k?Math.round(k.n*(+T.p||1)):(+T.p||1),days:T.days||[1,2,3,4,5],weekly:true,prep:null});D.set.lunchT=null;save()}}
 migLunchT();
 (function(){let ch=0;
-  for(const d in D.lunch){const se=D.series.find(x=>serOn(x,d));if(se&&D.lunch[d].r===se.r){delete D.lunch[d];ch=1}}
+  for(const d in D.lunch){const se=D.series.find(x=>serOn(x,d));if(se&&(D.lunch[d].r===se.r||!D.lunch[d].at)){delete D.lunch[d];ch=1}}
   for(const it of D.items){
     if(+it.pg>0&&it.menge!=null&&it.anz>1&&Math.ceil(it.menge/it.pg-0.001)<it.anz&&it.stand!=='leer'){it.menge=(it.anz-1)*it.pg+it.menge;ch=1}
     if(it.ort==='Gewürze'&&!it.pgOk&&+it.pg>=100&&!/salz|zucker/i.test(it.name)){it.pg=0;it.pu='';delete it.menge;it.kiV=3;ch=1}}
@@ -1050,9 +1050,9 @@ function serieEdit(se){const neu=!se;se=se||{id:uid(),r:'',n:2,days:[1,2,3,4],we
       b.querySelector('#seS').innerHTML=`<span>Ergibt <b>${tot} ${k?'Stück':tot==1?'Portion':'Portionen'}</b> pro Woche → vorbereiten am <b>${WT[pv]}</b>.${x.r&&!k?' Tipp: Trag im Rezept „Ergibt Stück“ ein, dann rechnet die App in Stück.':''}</span>`};
     b.querySelector('#seR').onchange=sum;b.addEventListener('click',()=>setTimeout(sum,0));
     b.querySelector('#seD').onclick=e=>{const c=e.target.closest('[data-wd]');if(c)c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')!=='true')};sum();
-    b.querySelector('#seOk').onclick=()=>{const x=read();if(!x.r||!x.days.length){toast('Bitte Rezept und Tage wählen.');return}Object.assign(se,{r:x.r.id,n:x.n,days:x.days,weekly:x.weekly,week:x.week,prep:x.prep});if(neu)D.series.push(se);close();commit();toast('Serie gespeichert 🥡')};
+    b.querySelector('#seOk').onclick=()=>{const x=read();if(!x.r||!x.days.length){toast('Bitte Rezept und Tage wählen.');return}Object.assign(se,{r:x.r.id,n:x.n,days:x.days,weekly:x.weekly,week:x.week,prep:x.prep,off:false});if(neu)D.series.push(se);for(let i=0;i<21;i++){const d=addD(today(),i);if(serOn(se,d))delete D.lunch[d]}close();commit();toast('Serie gespeichert 🥡')};
     b.querySelector('#seDel')?.addEventListener('click',()=>{D.series=D.series.filter(x=>x!==se);close();commit()});
-    b.querySelector('#seOff')?.addEventListener('click',()=>{se.off=!se.off;close();commit()});
+    b.querySelector('#seOff')?.addEventListener('click',()=>{se.off=!se.off;if(!se.off)for(let i=0;i<21;i++){const d=addD(today(),i);if(serOn(se,d))delete D.lunch[d]}close();commit()});
   })}
 function lunchSet(){const T=D.set.lunchT||{r:'',p:1,days:[1,2,3,4,5]};
   sheet(`<h2>🥡 Mittag zum Mitnehmen</h2><p class="hint" style="margin:0 0 8px">Was nimmst du regelmäßig mit? Das trägt die App an den gewählten Tagen automatisch als Mittag ein und rechnet es beim Einkauf mit.</p>
@@ -1069,7 +1069,7 @@ function lunchSet(){const T=D.set.lunchT||{r:'',p:1,days:[1,2,3,4,5]};
 function fillSlot(d,k){
   const lab=d===today()?'heute':d===addD(today(),1)?'morgen':WT[pd(d).getDay()];const mit=k==='mittag';
   const geplant=[];for(let i=-2;i<9;i++){const x=addD(d,i);const r=recOf(D.plan[x]);if(r)geplant.push(r.id);const l=lunchOf(x);if(l)geplant.push(l.r.id)}
-  const put=r=>{if(mit)D.lunch[d]={r:r.id,p:lunchP()};else D.plan[d]=r.id};
+  const put=r=>{if(mit)D.lunch[d]={r:r.id,p:lunchP(),at:Date.now()};else D.plan[d]=r.id};
   const mine=D.recipes.filter(r=>!(r.like<0)&&!geplant.includes(r.id)&&!(mit&&isAuflauf(r))).map(rank).filter(x=>!x.fl.diet.length&&!x.fl.nope.length).sort((a,c)=>c.score-a.score).slice(0,5);
   sheet(`<h2>${mit?'🥡 Mittag':'🌙 Abendessen'} ${esc(lab)}</h2>
   ${mine.length?`<label>Aus deinen Rezepten (passt am besten zum Vorrat)</label><div class="card">${mine.map(x=>`<button type="button" class="row" data-pick="${x.r.id}" style="width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;cursor:pointer"><div class="t"><b>${x.r.like>0?'👍 ':''}${esc(x.r.name)}</b><small>${x.pct} % da${x.rescue.length?' · rettet '+esc(x.rescue.map(i=>i.name).join(', ')):''}</small></div></button>`).join('')}</div>`:''}
@@ -2136,7 +2136,7 @@ document.addEventListener('click',e=>{
     case 'wless':{const it=D.items.find(i=>i.id===a.dataset.id);if(it&&sollOf(it)>0){it.sollFix=String(Math.max(0,sollOf(it)-1));toast(`${it.name}: Sollbestand jetzt ${it.sollFix}.`)}else toast('Notiert. Ich lege es dir nicht mehr automatisch auf den Zettel.');if(it&&!(sollOf(it)>0))it.sollFix='0';D.snooze['w:'+a.dataset.k]=addD(today(),90);commit();break}
     case 'bilanz':bilanz();break;
     case 'dbl':{const d=a.dataset.d;D.planX[d]={...(D.planX[d]||{}),dbl:!(D.planX[d]&&D.planX[d].dbl)};const n=addD(d,1);if(D.planX[d].dbl&&D.lunch[n]&&!D.lunch[n].r)delete D.lunch[n];save();render();break}
-    case 'lunchoff':D.lunch[a.dataset.d]={r:''};save();render();break;
+    case 'lunchoff':D.lunch[a.dataset.d]={r:'',at:Date.now()};save();render();break;
     case 'lunchset':serieEdit(null);break;
     case 'serie':serieEdit(a.dataset.id?D.series.find(x=>x.id===a.dataset.id):null);break;
     case 'fill':fillSlot(a.dataset.d,a.dataset.k);break;
@@ -2170,7 +2170,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('input',e=>{const lv=e.target.dataset&&e.target.dataset.lvl;if(lv){const it=D.items.find(i=>i.id===lv),l=document.getElementById('fl-'+lv);if(it&&l)l.textContent=lvlLab(it,+e.target.value/100);return}const f=e.target.dataset&&e.target.dataset.fill;if(!f)return;const it=D.items.find(i=>i.id===f),l=document.getElementById('fl-'+f);if(it&&l)l.textContent=fmtQ(+e.target.value,it.pu)});
-document.addEventListener('change',e=>{if(e.target.dataset&&(e.target.dataset.plan!==undefined||e.target.dataset.lunch!==undefined)){clearTimeout(prepT);prepT=setTimeout(kiPrep,4000)}const lv=e.target.dataset&&e.target.dataset.lvl;if(lv){const it=D.items.find(i=>i.id===lv);if(it){lvlSet(it,+e.target.value/100);lowCheck(it);commit()}return}const f=e.target.dataset&&e.target.dataset.fill;if(f){const it=D.items.find(i=>i.id===f);if(it){const v=+e.target.value;if(v<qNow(it))logUse(it);qSet(it,v,true);lowCheck(it);commit()}return}const p=e.target.dataset.plan,l=e.target.dataset.lunch;if(l!==undefined){D.lunch[l]={r:e.target.value,p:lunchP()};save();render();return}if(p===undefined)return;if(e.target.value)D.plan[p]=e.target.value;else{delete D.plan[p];delete D.planX[p]}save();render()});
+document.addEventListener('change',e=>{if(e.target.dataset&&(e.target.dataset.plan!==undefined||e.target.dataset.lunch!==undefined)){clearTimeout(prepT);prepT=setTimeout(kiPrep,4000)}const lv=e.target.dataset&&e.target.dataset.lvl;if(lv){const it=D.items.find(i=>i.id===lv);if(it){lvlSet(it,+e.target.value/100);lowCheck(it);commit()}return}const f=e.target.dataset&&e.target.dataset.fill;if(f){const it=D.items.find(i=>i.id===f);if(it){const v=+e.target.value;if(v<qNow(it))logUse(it);qSet(it,v,true);lowCheck(it);commit()}return}const p=e.target.dataset.plan,l=e.target.dataset.lunch;if(l!==undefined){D.lunch[l]={r:e.target.value,p:lunchP(),at:Date.now()};save();render();return}if(p===undefined)return;if(e.target.value)D.plan[p]=e.target.value;else{delete D.plan[p];delete D.planX[p]}save();render()});
 document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='addItem'){
