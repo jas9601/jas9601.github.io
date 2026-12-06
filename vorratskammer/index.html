@@ -178,7 +178,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=52;
+const APP_V=53;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1923,7 +1923,7 @@ function settings(){
   <label for="sH">Link-Helfer (Adresse)</label><input id="sH" type="url" inputmode="url" placeholder="https://rezept-helfer.DEINNAME.workers.dev" value="${esc(meta.helper||'')}">
   <div class="bar"><button class="btn" id="sPing">Link-Helfer prüfen</button><button class="btn" id="sOrd">🧠 Vorrat neu einordnen</button></div>
   <p class="hint">Die KI schaut sich die Namen deiner Sachen an (z. B. vom Strichcode) und merkt sich, als was sie in Rezepten zählen. Passiert bei neuen Sachen automatisch. Was du selbst einträgst, bleibt.</p>
-  <label>Auto-Backup</label><div class="card" style="margin:0 0 8px">${!abOK()?'<p class="hint" style="margin:0">Geht in diesem Browser leider nicht.</p>':meta.abName?`<p class="sub" style="margin:0 0 6px">Speichert beim Öffnen der App und nach jedem Einkauf in <b>${esc(meta.abName)}</b>${meta.abLast?` · zuletzt ${esc(fmt(meta.abLast.slice(0,10)))} ${esc(new Date(meta.abLast).toTimeString().slice(0,5))}`:''}.</p><div class="bar" style="margin:0"><button class="btn sm" id="abNow">Jetzt speichern</button><button class="btn sm" id="abNew">Andere Datei</button><button class="btn sm r" id="abOff">Ausschalten</button></div>`:'<p class="sub" style="margin:0 0 6px">Einmal eine Datei wählen, z. B. auf der SD-Karte. Dann speichert die App beim Öffnen und nach jedem Einkauf automatisch dorthin.</p><button class="btn p" id="abNew">Einrichten …</button>'}</div>
+  <label>Auto-Backup</label><div class="card" style="margin:0 0 8px">${!abOK()?'<p class="hint" style="margin:0">Geht in diesem Browser leider nicht.</p>':meta.abName?`<p class="sub" style="margin:0 0 6px">Speichert einmal am Tag beim Öffnen und nach jedem Einkauf in <b>${esc(meta.abName)}</b>${meta.abLast?` · zuletzt ${esc(fmt(meta.abLast.slice(0,10)))} ${esc(new Date(meta.abLast).toTimeString().slice(0,5))}`:''}.</p><div class="bar" style="margin:0"><button class="btn sm" id="abNow">Jetzt speichern</button><button class="btn sm" id="abNew">Andere Datei</button><button class="btn sm r" id="abOff">Ausschalten</button></div>`:'<p class="sub" style="margin:0 0 6px">Einmal eine Datei wählen, z. B. auf der SD-Karte. Dann speichert die App beim Öffnen und nach jedem Einkauf automatisch dorthin.</p><button class="btn p" id="abNew">Einrichten …</button>'}</div>
   <label>Sicherung</label><div class="bar"><button class="btn" id="sFile">Als Datei sichern</button><button class="btn" id="sLoad">Aus Datei laden</button></div>
   <div class="bar"><button class="btn" id="sCopy">Daten kopieren</button><button class="btn" id="sPaste">Daten einfügen</button></div>
   <input type="file" id="sIn" accept="application/json,.json" hidden><textarea id="sT" hidden placeholder="Gesicherte Daten hier einfügen"></textarea>
@@ -2148,7 +2148,7 @@ async function checkUpdate(manual){
 }
 if(new URLSearchParams(location.search).has('u'))history.replaceState(history.state,'',location.pathname);
 setTimeout(()=>checkUpdate(false),1500);
-setTimeout(()=>autoBackup(false),2500);
+setTimeout(()=>{if(!meta.abLast||meta.abLast.slice(0,10)<today()||Date.now()-Date.parse(meta.abLast)>20*3600e3)autoBackup(false)},2500);
 setTimeout(()=>{if(D.items.some(i=>!/Bad|Putzen/.test(i.ort)&&kiNeed(i)))kiEinordnen(false).catch(()=>{})},3500);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate(false)});
 }
