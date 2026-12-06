@@ -184,7 +184,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=69;
+const APP_V=70;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1002,7 +1002,7 @@ function editItem(it,isNew){
   <div class="two"><div><label for="fA">Packungen zu Hause</label><input id="fA" type="number" min="0" inputmode="numeric" value="${it.anz||0}"></div><div><label for="fO">Wo?</label><select id="fO">${ORTE.map(o=>`<option ${o===it.ort?'selected':''}>${esc(o)}</option>`).join('')}</select></div></div>
   <div class="two"><div><label for="fS">Sollbestand</label><input id="fS" type="number" min="0" inputmode="numeric" placeholder="auto${it.soll?' ('+it.soll+')':''}" value="${it.sollFix||''}"></div><div><label for="fL">Laden</label><select id="fL"><option value="">automatisch</option>${D.set.laeden.map(l=>`<option ${l===it.laden?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
   <p class="hint">${it.regel?`Gelernt: etwa ${R}× pro Woche, also ${it.soll} pro Einkauf.`:'Noch kein Muster erkannt. Ab dem dritten Kauf oder Verbrauch in 8 Wochen rechne ich mit.'} Sollbestand leer lassen heißt: ich lerne selbst.</p>
-  <div class="two"><div><label for="fG">Gekauft am</label><input id="fG" type="date" value="${it.gekauft||''}"></div><div><label for="fM">MHD (optional)</label><input id="fM" type="date" value="${it.mhd||''}"></div></div>
+  <div class="two"><div><label for="fG">Gekauft am</label><input id="fG" type="date" value="${it.gekauft||''}"></div><div><label for="fM">MHD (optional)</label><input id="fM" type="date" value="${it.mhd||''}"></div></div><button type="button" class="btn sm" id="fMhdF" style="margin-top:6px">📷 MHD fotografieren</button>
   <div class="two"><div><label for="fPg">Packungsgröße</label><input id="fPg" type="number" min="0" step="any" inputmode="decimal" placeholder="z. B. 1000" value="${+it.pg>0?it.pg:''}"></div><div><label for="fPu">Einheit</label><select id="fPu">${[['','pauschal'],['stk','Stück'],['g','g'],['ml','ml']].map(([v,l])=>`<option value="${v}" ${(it.pu||'')===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
   ${qOn(it)?`<label for="fQm">Gerade da (gesamt)</label><input id="fQm" type="number" min="0" step="any" inputmode="decimal" value="${Math.round(qNow(it)*10)/10}"><p class="hint">${it.side>0?`Gelernt: Nebenbei verbrauchst du ca. ${fmtQ(it.side,it.pu)} pro Tag. `:''}Die App zieht beim Kochen automatisch ab.</p>`:'<p class="hint">Mit Packungsgröße rechnet die App in Stück, Gramm oder Milliliter und zieht beim Kochen automatisch ab. Für Gewürze, Öl & Co. einfach leer lassen.</p>'}
   <div id="fEzBox" style="display:${it.ort==='Gefrierfach'?'block':'none'}"><label for="fEz">❄️ Eingefroren am</label><input id="fEz" type="date" value="${it.eingefroren||''}"><p class="hint">Die App erinnert dich nach ca. 3 Monaten.</p></div>
@@ -1014,6 +1014,7 @@ function editItem(it,isNew){
   <div class="bar" style="margin-top:16px">${isNew?'':`<button class="btn r" id="fDel">Löschen</button>${it.stand!=='leer'?'<button class="btn r" id="fWaste">Weggeworfen</button>':''}`}<button class="btn p" id="fSave">Speichern</button></div>`,(b,close)=>{
     segBind(b);
     b.querySelector('#fOpen').onclick=()=>{b.querySelector('#fOf').value=today()};
+    b.querySelector('#fMhdF').onclick=()=>mhdFoto(d=>{const m=document.querySelector('#fM');if(m){m.value=d;toast('MHD '+fmt(d)+' erkannt ✓ Jetzt noch speichern.')}else mhdSet(it,d)});
     const hint=()=>{const t={...it,name:b.querySelector('#fN').value,ort:b.querySelector('#fO').value,haelt:''},a=autoOffen(t),h=b.querySelector('#fH');
       h.placeholder='auto'+(a?' ('+a+')':'');b.querySelector('#fHint').textContent=h.value?`Hält offen: eigene Angabe, ${h.value} Tage.`:a?`Hält offen: automatisch geschätzt, ca. ${a} Tage nach dem Öffnen. Feld leer lassen = auto.`:'Hält offen: keine Schätzung, z. B. bei Haushaltssachen. Bei Bedarf selbst eintragen.'};
     ['#fN','#fO','#fH'].forEach(k=>b.querySelector(k).addEventListener('input',hint));hint();
@@ -1402,8 +1403,9 @@ async function handleCode(code){
   const known=D.items.find(i=>(i.codes||[]).includes(code));
   if(known){
     sheet(`<h2>${esc(known.name)}</h2><p class="hint">${STAND[known.stand]}${known.anz?' · '+known.anz+' Packung'+(known.anz>1?'en':''):''}</p>
-    <div class="bar" style="margin-top:14px"><button class="btn p" id="kIn">+1 eingeräumt</button><button class="btn" id="kOut" ${known.stand==='leer'?'disabled':''}>🗑️ Packung leer</button></div><button class="btn w" id="kEd">Bearbeiten</button>`,(b,close)=>{
-      b.querySelector('#kIn').onclick=()=>{stockUp(known,1);D.list=D.list.filter(e=>e.item!==known.id);close();commit();toast(known.name+' eingeräumt.')};
+    <div class="bar" style="margin-top:14px"><button class="btn p" id="kIn">+1 eingeräumt</button><button class="btn" id="kOut" ${known.stand==='leer'?'disabled':''}>🗑️ Packung leer</button></div><button class="btn w" id="kMhd" style="margin-top:10px">📷 MHD fotografieren</button><button class="btn w" id="kEd" style="margin-top:8px">Bearbeiten</button>`,(b,close)=>{
+      b.querySelector('#kIn').onclick=()=>{stockUp(known,1);D.list=D.list.filter(e=>e.item!==known.id);close();commit();toast(known.name+' eingeräumt.','📷 MHD',()=>mhdFoto(d=>mhdSet(known,d)))};
+      b.querySelector('#kMhd').onclick=()=>{close();mhdFoto(d=>mhdSet(known,d))};
       b.querySelector('#kOut').onclick=()=>{useOne(known,false);close();commit();toast(`${known.name}: eine Packung leer gemeldet.${known.anz>0?' Noch '+known.anz+' da.':''}`)};
       b.querySelector('#kEd').onclick=()=>{close();editItem(known,false)};
     });return;
@@ -1626,6 +1628,8 @@ function kiAnfrage(b){
     lies:j=>({rezepte:(Array.isArray(j.rezepte)?j.rezepte:j.name?[j]:[]).slice(0,1).map(sRez).filter(r=>r.name&&r.zutaten.length)})};
   if(b.modus==='seite')return{modelle:KI_TEXT,max:2500,temp:.1,messages:[{role:'system',content:`Du ziehst ein Rezept aus dem Text einer Webseite für eine deutsche Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: ${REZFORMAT}. Übernimm Titel, Portionen, Zutaten und Schritte so genau wie im Text, ignoriere Werbung, Kommentare und Navigation. Übersetze fremdsprachige Rezepte ins Deutsche und rechne Cups/Ounces um. Erfinde nichts. Steht kein Rezept im Text, gib {"rezepte":[]} zurück.`},{role:'user',content:kz(b.text,15000)}],
     lies:j=>({rezepte:(Array.isArray(j.rezepte)?j.rezepte:j.name?[j]:[]).slice(0,1).map(sRez).filter(r=>r.name&&r.zutaten.length)})};
+  if(b.modus==='mhd')return{modelle:KI_BILD,max:400,temp:0,messages:[{role:'system',content:`Du liest das Mindesthaltbarkeitsdatum (MHD) bzw. Verbrauchsdatum von einem Foto einer Lebensmittelverpackung. Heute ist ${today()}. Antworte ausschließlich mit JSON ohne Erklärtext: {"daten":["2027-03-15"]}. Gib jedes erkennbare MHD/Verbrauchsdatum als JJJJ-MM-TT an. Typische Aufdrucke: "15.03.27", "15.03.2027", "150327", "mindestens haltbar bis: 03/2027", "zu verbrauchen bis 12.12.". Zweistellige Jahre sind 20xx. Nur Monat und Jahr → letzter Tag des Monats. Ohne Jahr → nächstliegendes Datum ab heute. Ignoriere Chargen-/Losnummern, Uhrzeiten, Preise und Herstellungsdaten. Wenn du kein Datum sicher lesen kannst: {"daten":[]}.`},{role:'user',content:bild('Welches Mindesthaltbarkeitsdatum steht auf dieser Verpackung?')}],
+    lies:j=>({daten:(Array.isArray(j.daten)?j.daten:[]).map(x=>String(x||'').trim()).filter(x=>/^20\d\d-\d\d-\d\d$/.test(x)&&!isNaN(pd(x))).slice(0,5)})};
   if(b.modus==='bon')return{modelle:KI_BILD,max:2500,temp:.1,messages:[{role:'system',content:'Du liest deutsche Kassenbons für eine Vorrats-App. Antworte ausschließlich mit JSON ohne Erklärtext: {"artikel":[{"name":"Milch","menge":2,"groesse":"1 l"}]}. groesse: Packungsgröße, wenn sie auf dem Bon steht (z. B. "1 l", "500 g", "10 Stück"), sonst weglassen. name: kurzer, allgemeiner deutscher Produktname ohne Marke, Gewicht, Fettgehalt oder Abkürzungen, z. B. "MILSANI H-MILCH 3,5%" → "Milch", "BIO BANANEN" → "Bananen", "GUT&GUENST.SPUELMASCH.TABS" → "Spülmaschinentabs". menge: Anzahl Packungen (bei "2 x" die 2, bei Gewichtsartikeln 1). Ignoriere Pfand, Leergut, Tüten, Rabatte, Summen, Steuern und Zahlungsinfos.'+namen},{role:'user',content:bild('Lies alle gekauften Artikel von diesem Kassenbon.')}],
     lies:j=>({artikel:(Array.isArray(j.artikel)?j.artikel:[]).slice(0,60).map(a=>({name:kz(a&&a.name,40),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1)),groesse:kz(a&&a.groesse,20)})).filter(a=>a.name)})};
   if(b.modus==='text')return{modelle:KI_TEXT,max:1200,temp:.1,messages:[{role:'system',content:'Du übersetzt kurze Notizen über einen Haushaltsvorrat in Aktionen. Antworte ausschließlich mit JSON ohne Erklärtext: {"aktionen":[{"name":"Milch","aktion":"leer","menge":1}]}. Erlaubte Werte für aktion: gekauft (eingekauft, eingeräumt, geholt), leer (aufgebraucht, alle, nichts mehr da), wenig (fast leer, geht zur Neige), verbraucht (gegessen, eine Packung aufgebraucht, aber noch mehr da; bei "Brötchen mit Käse gegessen" beide Zutaten einzeln), geoeffnet (angebrochen, aufgemacht), weggeworfen (entsorgt, schlecht geworden, abgelaufen), zettel (muss gekauft werden, auf die Liste). name: kurz, ohne Marke, so wie man es auf einen Einkaufszettel schreibt. menge: Anzahl Packungen, sonst 1.'+namen},{role:'user',content:kz(b.text,500)}],
@@ -1735,6 +1739,14 @@ function aiIdeen(){
 const AKT={gekauft:'gekauft',leer:'leer',wenig:'fast leer',verbraucht:'−1 verbraucht',geoeffnet:'geöffnet',weggeworfen:'weggeworfen',zettel:'auf den Zettel'};
 const knownNames=()=>D.items.map(i=>i.name).slice(0,150);
 async function shrink(file){const img=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.78)}
+function mhdFoto(cb){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.capture='environment';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;const busy=aiBusy('MHD wird gelesen');
+    try{const j=await askRaw({modus:'mhd',bilder:[await shrink(f)]});busy();const d=(j.daten||[]).filter(x=>x>=addD(today(),-60)).sort()[0];
+      if(!d){toast('Kein MHD erkannt. Nochmal, näher ran und ohne Spiegelung.','📷 Nochmal',()=>mhdFoto(cb));return}cb(d)}
+    catch(x){busy();kiToast(x)}};
+  inp.click()}
+function mhdSet(it,d){const alt=it.mhd&&it.mhd>=today()&&it.anz>1?it.mhd:'';it.mhd=alt&&alt<d?alt:d;commit();
+  toast(alt&&alt<d?`${it.name}: MHD ${fmt(d)} erkannt, das frühere ${fmt(alt)} bleibt stehen.`:`${it.name}: MHD ${fmt(d)}${pd(d).getFullYear()!==pd(today()).getFullYear()?' '+pd(d).getFullYear():''} eingetragen ✓`)}
 function bon(){
   sheet(`<h2>🧾 Kassenbon einlesen</h2><p class="hint" style="margin:0 0 10px">Fotografier den Bon gerade und gut lesbar, gern ganz nah. Bei langen Bons einfach in zwei Fotos nacheinander.</p>
   <div class="bar"><label for="bF" class="btn p" style="display:flex;align-items:center;justify-content:center;color:var(--on)">📷 Foto machen</label><label for="bG" class="btn" style="display:flex;align-items:center;justify-content:center;color:inherit">🖼️ Aus der Galerie</label></div>
