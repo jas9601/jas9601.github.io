@@ -178,7 +178,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=51;
+const APP_V=52;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -483,12 +483,14 @@ function fnum(x){if(x>=50)x=Math.round(x/5)*5;else if(x>=10)x=Math.round(x);else
   const w=Math.floor(x),f={.25:'¼',.5:'½',.75:'¾'}[+(x-w).toFixed(2)];return f?(w?w+f:f):String(x).replace('.',',')}
 function scaleMenge(m,f){if(f===1||!m)return m;const r=m.match(/^([\d.,½¼¾⅓⅔/ ]+?)(?:\s*[–-]\s*([\d.,½¼¾⅓⅔/ ]+?))?(\s*[^\d.,½¼¾⅓⅔/ –-].*)?$/);
   if(!r)return m;return fnum(pnum(r[1])*f)+(r[2]?'–'+fnum(pnum(r[2])*f):'')+(r[3]||'')}
+/* Wasser kommt aus dem Hahn – außer es ist ausdrücklich Mineral-, Sprudel- oder Kokoswasser */
+const isTap=n=>{n=canon(n);return /(^|\s)(leitungs|eis|koch|nudel|salz|trink)?wasser(\s|$)|eiswürfel/.test(n)&&!/mineral|sprudel|kohlensäure|kokos|rosen|blüten|tonic|soda|medium|classic/.test(n)};
 function ingStatus(g){
   const alts=g.name.split(/\s+oder\s+|\s*\/\s*/i).map(x=>x.trim()).filter(Boolean);
   const rank={da:3,wenig:2,fehlt:1};let best=null;
   for(const a of alts.length?alts:[g.name]){
     let r;
-    if(kern(a).join(' ')==='wasser')r={s:'da',it:null};
+    if(isTap(a))r={s:'da',it:null,tap:1};
     else{const it=matchItem(a);r=!it?{s:'fehlt',it:null}:{s:it.stand==='leer'||!(it.anz>0)?'fehlt':it.stand,it}}
     if(!best||rank[r.s]>rank[best.s]||(r.s===best.s&&r.it&&!best.it))best=r;
   }
