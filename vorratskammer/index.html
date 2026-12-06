@@ -177,7 +177,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=45;
+const APP_V=46;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -959,10 +959,22 @@ function bilanz(){let per='30';
         ${L('Am meisten gekocht',tc)}${L('Lieblingszutaten',ti)}${L('Am meisten weggeworfen',tw)}
         ${!C.length&&!W.length?'<p class="hint">Noch keine Daten in diesem Zeitraum. Tipp nach dem Kochen auf „Gekocht“, dann füllt sich das hier.</p>':''}`};
     b.querySelector('[data-seg=bp]').addEventListener('click',()=>setTimeout(draw,0));draw()})}
-function sizeAsk(L){L=L.slice(0,8);sheet(`<h2>📦 Welche Größe?</h2><p class="hint" style="margin:0 0 8px">Nur einmal pro Produkt. Damit rechnet die App in Stück, Gramm oder Milliliter. Leer lassen = pauschal (z. B. Gewürze).</p><div class="card">${L.map((it,i)=>`<div class="ckrow"><b>${esc(it.name)}</b><div class="two"><div><input type="number" min="0" step="any" inputmode="decimal" data-sz="${i}" placeholder="z. B. 500"></div><div><select data-su="${i}"><option value="g">g</option><option value="ml">ml</option><option value="stk">Stück</option></select></div></div></div>`).join('')}</div><button class="btn p w" id="szOk" style="margin-top:12px">Speichern</button>`,(b,close)=>{
-  b.querySelector('#szOk').onclick=()=>{L.forEach((it,i)=>{const v=+b.querySelector(`[data-sz="${i}"]`).value,u=b.querySelector(`[data-su="${i}"]`).value;it.pgAsk=1;if(v>0){it.pg=v;it.pu=u;it.pgOk=1;it.menge=(it.anz||1)*v;it.mAt=Date.now()}});close();commit()}})}
-function selfCheck(){const C=D.items.filter(it=>qOn(it)&&it.stand!=='leer'&&!snoozed('q:'+it.id)&&((!it.mOk&&it.menge==null&&it.anz>1&&it.pg>1)||((it.side>0||it.menge!=null)&&Date.now()-(it.mOk||it.mAt||0)>10*864e5))).sort((a,c)=>(a.mOk||a.mAt||0)-(c.mOk||c.mAt||0));
-  const it=C[0];if(!it)return '';return `<div class="card"><h2>🔎 Kurz prüfen</h2><div class="row wr"><div class="t"><b>${esc(it.name)}</b><small>Laut mir noch ca. ${fmtQ(qNow(it),it.pu)}. Stimmt das?</small></div><div class="acts"><button class="btn sm p" data-act="qok" data-id="${it.id}">✓ Stimmt</button><button class="btn sm" data-act="edit" data-id="${it.id}">Ändern</button></div></div></div>`}
+function sizeAsk(L){L=L.slice(0,8);sheet(`<h2>📦 Welche Größe?</h2><p class="hint" style="margin:0 0 8px">Nur einmal pro Produkt, ein Tipp reicht.</p><div class="card" id="szL">${L.map((it,i)=>`<div class="ckrow" data-szr="${i}"><b>${esc(it.name)}</b><div class="acts" style="justify-content:flex-start;margin-top:4px">${[...SIZEOPT(it),['Pauschal',0,'']].map(([l,pg,pu])=>`<button class="btn sm" data-szv="${i}:${pg}:${pu}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div><button class="btn w" id="szOk" style="margin-top:12px">Fertig</button>`,(b,close)=>{
+  b.querySelector('#szL').onclick=e=>{const x=e.target.closest('[data-szv]');if(!x)return;const[i,pg,pu]=x.dataset.szv.split(':'),it=L[+i];it.pgAsk=1;if(+pg>0){it.pg=+pg;it.pu=pu;it.pgOk=1;it.menge=(it.anz||1)*it.pg;it.mAt=Date.now()}save();b.querySelector(`[data-szr="${i}"]`).remove();if(!b.querySelector('[data-szr]')){close();commit()}};
+  b.querySelector('#szOk').onclick=()=>{close();commit()}})}
+const BAG=/kartoffel|zwiebel|möhre|karotte|apfel|äpfel|tomate|knoblauch|orange|mandarine|clementine|zitrone|banane|champignon|pilz|birne|trauben/;
+const SIZEOPT=it=>{const n=canon(it.name+' '+(it.ist||[]).join(' '));
+  if(BAG.test(n)&&!/passiert|dose|mark|stückig|gehackt|saft|getrocknet/.test(n))return[['Einzeln',1,'stk'],['500 g',500,'g'],['1 kg',1000,'g'],['2 kg',2000,'g']];
+  if(/milch|drink|saft|sahne|wasser|getränk/.test(n)||it.ort==='Getränke')return[['200 ml',200,'ml'],['500 ml',500,'ml'],['1 l',1000,'ml'],['1,5 l',1500,'ml']];
+  return[['Einzeln',1,'stk'],['250 g',250,'g'],['500 g',500,'g'],['1 kg',1000,'g']]};
+function frage(){const F=[];
+  for(const it of D.items){if(snoozed('q:'+it.id)||!lmItem(it)||it.stand==='leer')continue;
+    if(qOn(it)&&it.pu==='stk'&&it.pg>1&&it.anz>1&&!it.mOk&&it.menge==null){F.push({it,p:0,t:`Bei <b>${esc(it.name)}</b> steht „${it.anz}“. Sind das einzelne Stück oder Packungen?`,b:[[`${it.anz} Stück`,'n:'+it.anz],[`${it.anz} Packungen (= ${it.anz*it.pg} Stück)`,'n:'+it.anz*it.pg]]});continue}
+    if(!(+it.pg>0)&&!it.pgAsk&&!PAUSCHAL(it)&&(it.kiV||1)>=3){F.push({it,p:1,t:`Wie kaufst du <b>${esc(it.name)}</b> meistens?`,b:[...SIZEOPT(it).map(([l,pg,pu])=>[l,'s:'+pg+':'+pu]),['Egal, pauschal','s:0']]});continue}
+    if(qOn(it)&&((!it.mOk&&it.menge==null&&it.anz>1)||((+it.side>0||it.menge!=null)&&Date.now()-(it.mOk||it.mAt||0)>10*864e5))){const q=qNow(it);F.push({it,p:2,t:`<b>${esc(it.name)}</b>: Laut mir noch ca. ${fmtQ(q,it.pu)}. Stimmt das?`,b:[['✓ Stimmt','f:1'],['Eher die Hälfte','f:.5'],['Fast leer','f:.15'],['Leer','f:0']]})}}
+  return F.sort((a,c)=>a.p-c.p)}
+function selfCheck(){const F=frage(),f=F[0];if(!f)return '';
+  return `<div class="card"><h2>❓ Kurze Frage${F.length>1?` <small style="font-weight:400;color:var(--mute)">(noch ${F.length-1} danach)</small>`:''}</h2><p class="sub" style="margin:0 0 8px">${f.t}</p><div class="acts" style="justify-content:flex-start">${f.b.map(([l,v],i)=>`<button class="btn sm ${i===0?'p':''}" data-act="qans" data-id="${f.it.id}" data-v="${v}">${esc(l)}</button>`).join('')}<button class="btn sm" data-act="qlater" data-id="${f.it.id}">Später</button></div></div>`}
 function lunchSet(){const T=D.set.lunchT||{r:'',p:1,days:[1,2,3,4,5]};
   sheet(`<h2>🥡 Mittag zum Mitnehmen</h2><p class="hint" style="margin:0 0 8px">Was nimmst du regelmäßig mit? Das trägt die App an den gewählten Tagen automatisch als Mittag ein und rechnet es beim Einkauf mit.</p>
   <label for="lsR">Rezept</label><select id="lsR"><option value="">— keine Vorlage —</option>${D.recipes.map(r=>`<option value="${r.id}" ${T.r===r.id?'selected':''}>${esc(r.name)}</option>`).join('')}</select>
@@ -2032,6 +2044,12 @@ document.addEventListener('click',e=>{
     case 'ffrz':{const f=D.fertig.find(x=>x.id===a.dataset.id);D.items.push(newItem(`${f.name} (${String(f.n).replace('.',',')} ${f.u})`,{ort:'Gefrierfach',stand:'da',anz:1,gekauft:today(),eingefroren:today(),istOk:1,kiDone:1,kiV:2,ist:[f.name]}));D.fertig=D.fertig.filter(x=>x!==f);commit();toast('Ab ins Gefrierfach ❄️ Ich erinnere dich in ca. 3 Monaten.');break}
     case 'fadd':fertigAdd();break;
     case 'qok':{const it=D.items.find(i=>i.id===a.dataset.id);qSet(it,qNow(it),false);save();render();toast('Danke! 👍');break}
+    case 'qlater':D.snooze['q:'+a.dataset.id]=addD(today(),3);save();render();break;
+    case 'qans':{const it=D.items.find(i=>i.id===a.dataset.id),[k,x,y]=a.dataset.v.split(':');
+      if(k==='n'){qSet(it,+x,false)}
+      else if(k==='s'){it.pgAsk=1;if(+x>0){it.pg=+x;it.pu=y;it.pgOk=1;it.menge=(it.anz||1)*it.pg*(it.stand==='wenig'?.25:1);it.mAt=Date.now()}}
+      else if(k==='f'){const q=qNow(it);if(+x===1)qSet(it,q,false);else if(+x===0){logUse(it);setStand(it,'leer',true)}else qSet(it,Math.max(q*+x,+x<.2?it.pg*.15:0),true);lowCheck(it)}
+      commit();toast('Danke! 👍');break}
     case 'wok':D.snooze['w:'+a.dataset.k]=addD(today(),90);save();render();break;
     case 'wless':{const it=D.items.find(i=>i.id===a.dataset.id);if(it&&sollOf(it)>0){it.sollFix=String(Math.max(0,sollOf(it)-1));toast(`${it.name}: Sollbestand jetzt ${it.sollFix}.`)}else toast('Notiert. Ich lege es dir nicht mehr automatisch auf den Zettel.');if(it&&!(sollOf(it)>0))it.sollFix='0';D.snooze['w:'+a.dataset.k]=addD(today(),90);commit();break}
     case 'bilanz':bilanz();break;
