@@ -184,7 +184,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=68;
+const APP_V=69;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -389,6 +389,9 @@ const qOn=it=>+it.pg>0&&!!it.pu;
 const fmtQ=(v,u)=>{v=Math.max(0,v);if(u==='stk')return `${String(Math.round(v*10)/10).replace('.',',')} Stück`;if(v>=1000)return `${String(Math.round(v/100)/10).replace('.',',')} ${u==='ml'?'l':'kg'}`;return `${v<20&&v%1?String(Math.round(v*10)/10).replace('.',','):Math.round(v)} ${u}`};
 const qNow=it=>{if(!qOn(it))return null;if(it.stand==='leer'||!(it.anz>0))return 0;let m=it.menge!=null?+it.menge:(it.anz||0)*it.pg*(it.stand==='wenig'?.25:1);
   if(+it.side>0&&it.mAt)m-=it.side*Math.max(0,(Date.now()-it.mAt)/864e5);return Math.max(0,m)};
+function openCheck(it){const q=qNow(it);if(it.stand==='leer'||!(q>0)){return}const pg=+it.pg||0;
+  if(pg>0){const r=q/pg,teil=Math.abs(r-Math.round(r))>0.05;if(teil){if(!it.geoeffnet)it.geoeffnet=today()}else if(it.geoeffnet&&!/Gewürze/.test(it.ort))delete it.geoeffnet}
+  else if(it.ort==='Kühlschrank'&&!it.geoeffnet)it.geoeffnet=today()}
 function qSet(it,v,user){if(!qOn(it))return;v=Math.max(0,v);
   if(user){const est=qNow(it),days=it.mAt?(Date.now()-it.mAt)/864e5:0;if(est!=null&&est-v>it.pg*.1&&days>=1){const r=(est-v)/days;it.side=+((it.side?it.side*.6+r*.4:r*.5).toFixed(2))}}
   it.menge=Math.round(v*10)/10;it.mAt=Date.now();it.mOk=Date.now();
@@ -1321,7 +1324,7 @@ function cooked(r,used,pp){
     b.querySelector('#cOk').onclick=()=>{
       const rk=+segVal(b,'rk');if(rk)r.like=rk;else delete r.like;
       const fm=+b.querySelector('#ckN').value;if(fm>0)D.fertig.push({id:uid(),name:rn(r),r:r.id,n:fm,max:fm,u:unit,d:today()});
-      used.forEach((x,i)=>{const it=x.it,ui=b.querySelector(`[data-use="${i}"]`);if(ui){const u=+ui.value||0;if(u>0){logUse(it);qSet(it,qNow(it)-u,false);if(it.stand!=='leer'&&it.ort==='Kühlschrank'&&!it.geoeffnet)it.geoeffnet=today();if(it.stand!=='da')lowCheck(it)}return}const v=segVal(b,'c'+i);
+      used.forEach((x,i)=>{const it=x.it,ui=b.querySelector(`[data-use="${i}"]`);if(ui){const u=+ui.value||0;if(u>0){logUse(it);qSet(it,qNow(it)-u,false);openCheck(it);if(it.stand!=='da')lowCheck(it)}return}const v=segVal(b,'c'+i);
         if(v==='rest'){logUse(it);if(it.ort==='Kühlschrank'&&!it.geoeffnet)it.geoeffnet=today()}
         else if(v==='wenig'){logUse(it);setStand(it,'wenig')}
         else if(v==='leer'){useOne(it,false)}});
