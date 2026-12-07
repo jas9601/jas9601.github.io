@@ -1,7 +1,7 @@
 // Hirnfutter – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'hirnfutter-v8';
-const FILES = ['./', './index.html', './manifest.json', './core.js?v=8', './wissen.js?v=8', './games.js?v=8', './games2.js?v=8', './zen.js?v=8', './kreuz.js?v=8', './durak.js?v=8', './app.js?v=8', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const CACHE = 'hirnfutter-v9';
+const FILES = ['./', './index.html', './manifest.json', './core.js?v=9', './wissen.js?v=9', './games.js?v=9', './games2.js?v=9', './zen.js?v=9', './kreuz.js?v=9', './durak.js?v=9', './app.js?v=9', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
