@@ -192,7 +192,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=89;
+const APP_V=90;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -317,9 +317,11 @@ function zutatScore(it,I){
       if(PRODUCE.test(w)){if(sp&&!I.spice)continue;if(!sp&&I.spice){if(!SPICEOK.test(w))continue;sc=Math.min(sc,1)}}
       bw=Math.max(bw,sc+bonus)}
     if(bw){hit++;best=Math.max(best,bw)}}
+  if(best&&/körnig|cottage/i.test(core)&&!I.ws.some(w=>/körnig|cottage/.test(w)))best*=.4;
   return best?best+hit*.1-kern(core).length*.01:0;
 }
 function matchItem(name){
+  {const pid=(D.ingPref||{})[canon(name)],pi=pid&&D.items.find(i=>i.id===pid);if(pi&&pi.stand!=='leer'&&pi.anz>0)return pi}
   const I=ingWords(name);if(!I.ws.length)return null;let best=null,bs=0;
   for(const it of D.items){let sc=zutatScore(it,I);if(!sc)continue;if(it.anz>0&&it.stand!=='leer')sc+=.05;if(sc>bs){bs=sc;best=it}}
   return best;
@@ -1500,22 +1502,32 @@ function showRecipe(r){
     draw();
   });
 }
+function candOf(name,cur){const I=ingWords(name);if(!I.ws.length)return cur?[cur]:[];const L=D.items.map(it=>{const z=zutatScore(it,I);return{it,z,sc:z+(it.anz>0&&it.stand!=='leer'?1:0)}}).filter(x=>x.z>0&&(x.it.anz>0&&x.it.stand!=='leer'||x.it===cur)).sort((a,b)=>b.sc-a.sc).slice(0,10).map(x=>x.it);if(cur&&!L.includes(cur))L.unshift(cur);return L}
 function cooked(r,used,pp){
   {const ff=+r.portionen?(+pp||+r.portionen)/+r.portionen:1;for(const x of used)if(x.it&&x.need==null&&qOn(x.it))x.need=needIn(x.g,ff,x.it)}
   if(D.swap&&D.swap[r.id])delete D.swap[r.id];
   pp=+pp||+r.portionen||D.set.portionen;const stk=stueck(r),menge=stk?Math.round(stk.n*pp):pp,unit=stk?stk.u:'Portionen';
   D.cooked.push({d:today(),m:mealNow(),name:r.name,ing:r.ing.map(g=>g.name),rescued:used.filter(x=>x.it&&urgent(x.it)).map(x=>x.it.name)});D.cooked=D.cooked.slice(-1000);save();
   used=[...new Map(used.map(x=>[x.it.id,x])).values()];
+  for(const g of ingsOf(r)){if(g.weg||isTap(g.name)||used.some(x=>x.g===g||canon(x.g.name)===canon(g.name)))continue;used.push({g,it:null,off:1,fehlt:1})}
   const def=it=>/Gewürze/.test(it.ort)||/salz|pfeffer|öl\b|öl$|essig|brühe|mehl|zucker/i.test(it.name)?'rest':it.stand==='wenig'?'leer':'rest';
+  const ff0=+r.portionen?pp/+r.portionen:1;
+  const ckRow=(x,i)=>{const C=x.it?candOf(x.g.name,x.it):candOf(x.g.name),sel=`<select data-cksel="${i}" class="cksel" aria-label="Welches Produkt für ${esc(x.g.name)}?" style="font-weight:700;max-width:100%">${C.map(it=>`<option value="${it.id}" ${it===x.it&&!x.off?'selected':''}>${esc(it.name)}</option>`).join('')}<optgroup label="Ersatz: anderes aus dem Vorrat">${D.items.filter(it=>!C.includes(it)&&it.anz>0&&it.stand!=='leer').sort((a,c)=>a.name.localeCompare(c.name,'de')).map(it=>`<option value="${it.id}" data-ers="1" ${it===x.it&&!x.off?'selected':''}>${esc(it.name)}</option>`).join('')}</optgroup><option value="" ${x.off?'selected':''}>${x.fehlt?`– ${esc(x.g.name)}: nichts genommen / nicht im Vorrat –`:'– nicht aus dem Vorrat –'}</option></select>`,fuer=!x.it?`<small style="display:block;color:var(--mute)">„${esc(x.g.name)}“ war nicht im Vorrat. Was anderes genommen? Dann hier auswählen.</small>`:canon(x.g.name)!==canon(x.it.name)?`<small style="display:block;color:var(--mute)">für „${esc(x.g.name)}“${candOf(x.g.name).includes(x.it)?'':' · als Ersatz'}</small>`:'';
+    if(x.off)return `<div class="ckrow" data-ckr="${i}">${sel}${fuer}</div>`;
+    return qOn(x.it)&&x.need!=null?`<div class="ckrow" data-ckr="${i}">${sel}${fuer}<small> hatte ca. ${fmtQ(qNow(x.it),x.it.pu)}</small><div class="two" style="align-items:center"><div><input type="number" min="0" step="any" inputmode="decimal" data-use="${i}" value="${Math.round(Math.min(x.need,qNow(x.it))*10)/10}" aria-label="verbraucht"></div><div>${x.it.pu==='stk'?'Stück':x.it.pu} verbraucht</div></div></div>`
+      :`<div class="ckrow" data-ckr="${i}">${sel}${fuer}${x.it.anz>1?`<small> ${x.it.anz} Packungen</small>`:''}${seg('c'+i,[['rest','Rest übrig'],['wenig','Fast leer'],['leer',x.it.anz>1?'1 Packung leer':'Leer']],def(x.it))}</div>`};
   sheet(`<h2>Guten Appetit! 🍽️</h2><label for="ckN">Wie viel hast du gemacht?</label><div class="two"><div><input id="ckN" type="number" min="0" step="0.5" inputmode="decimal" value="${menge}"></div><div style="align-self:center">${esc(unit)} → kommt ins 🍲 Fertige Essen</div></div><p class="hint" style="margin:2px 0 0">0 eintragen, wenn nichts übrig bleibt.</p><label>Wie war's?</label>${seg('rk',[['1','👍 Lecker'],['0','Geht so'],['-1','👎 Nicht nochmal']],String(r.like||0))}
-  ${used.length?`<label>Was ist jetzt im Vorrat?</label><p class="hint" style="margin:0 0 6px">Mengen sind vorausgefüllt und werden abgezogen. „Rest übrig“ merkt sich angebrochene Kühlschrank-Sachen, „Leer“ zieht eine Packung ab.</p>${used.map((x,i)=>qOn(x.it)&&x.need!=null?`<div class="ckrow"><b>${esc(x.it.name)}</b><small> · hatte ca. ${fmtQ(qNow(x.it),x.it.pu)}</small><div class="two" style="align-items:center"><div><input type="number" min="0" step="any" inputmode="decimal" data-use="${i}" value="${Math.round(Math.min(x.need,qNow(x.it))*10)/10}" aria-label="verbraucht"></div><div>${x.it.pu==='stk'?'Stück':x.it.pu} verbraucht</div></div></div>`:`<div class="ckrow"><b>${esc(x.it.name)}</b>${x.it.anz>1?`<small> · ${x.it.anz} Packungen</small>`:''}${seg('c'+i,[['rest','Rest übrig'],['wenig','Fast leer'],['leer',x.it.anz>1?'1 Packung leer':'Leer']],def(x.it))}</div>`).join('')}`:''}
+  ${used.length?`<label>Was ist jetzt im Vorrat?</label><p class="hint" style="margin:0 0 6px">Mengen sind vorausgefüllt und werden abgezogen. Falsches Produkt? Tipp auf den Namen und wähl das richtige, die App merkt sich das. „Rest übrig“ merkt sich angebrochene Kühlschrank-Sachen, „Leer“ zieht eine Packung ab.</p><div id="ckRows">${used.map(ckRow).join('')}</div>`:''}
   <button class="btn p w" id="cOk" style="margin-top:16px">Übernehmen</button>`,(b,close)=>{
     segBind(b);
+    b.querySelector('#ckRows')?.addEventListener('change',e=>{const sl=e.target.closest('[data-cksel]');if(!sl)return;const i=+sl.dataset.cksel,x=used[i];
+      if(!sl.value){x.off=1}else{x.off=0;const it=D.items.find(t=>t.id===sl.value);if(it&&it!==x.it){const ers=sl.selectedOptions[0]&&sl.selectedOptions[0].dataset.ers;x.it=it;x.need=qOn(it)?needIn(x.g,ff0,it):null;if(!ers&&!x.fehlt){D.ingPref=D.ingPref||{};D.ingPref[canon(x.g.name)]=it.id}}}
+      const el=b.querySelector(`[data-ckr="${i}"]`);el.outerHTML=ckRow(x,i);segBind(b.querySelector(`[data-ckr="${i}"]`))});
     b.querySelector('#cOk').onclick=()=>{
       const rk=+segVal(b,'rk');if(rk)r.like=rk;else delete r.like;
-      {const m=mealNow(),R=[];used.forEach((x,i)=>{const ui=b.querySelector(`[data-use="${i}"]`);if(ui&&x.need>0&&STAPLE.test(x.it.name+' '+x.g.name))R.push((+ui.value||0)/x.need)});if(R.length&&!(D.planX[today()]&&+D.planX[today()].g>0)){const v=R.sort((a,b)=>a-b)[Math.floor(R.length/2)];if(v>0)apObs(m,v*pfOf(m),'k')}}
+      {const m=mealNow(),R=[];used.forEach((x,i)=>{if(x.off)return;const ui=b.querySelector(`[data-use="${i}"]`);if(ui&&x.need>0&&STAPLE.test(x.it.name+' '+x.g.name))R.push((+ui.value||0)/x.need)});if(R.length&&!(D.planX[today()]&&+D.planX[today()].g>0)){const v=R.sort((a,b)=>a-b)[Math.floor(R.length/2)];if(v>0)apObs(m,v*pfOf(m),'k')}}
       const fm=+b.querySelector('#ckN').value;if(fm>0)D.fertig.push({id:uid(),name:rn(r),r:r.id,n:fm,max:fm,u:unit,d:today()});
-      used.forEach((x,i)=>{const it=x.it,ui=b.querySelector(`[data-use="${i}"]`);if(ui){const u=+ui.value||0;if(u>0){logUse(it);qSet(it,qNow(it)-u,false);openCheck(it);if(it.stand!=='da')lowCheck(it)}return}const v=segVal(b,'c'+i);
+      used.forEach((x,i)=>{if(x.off)return;const it=x.it,ui=b.querySelector(`[data-use="${i}"]`);if(ui){const u=+ui.value||0;if(u>0){logUse(it);qSet(it,qNow(it)-u,false);openCheck(it);if(it.stand!=='da')lowCheck(it)}return}const v=segVal(b,'c'+i);
         if(v==='rest'){logUse(it);if(it.ort==='Kühlschrank'&&!it.geoeffnet)it.geoeffnet=today()}
         else if(v==='wenig'){logUse(it);setStand(it,'wenig')}
         else if(v==='leer'){useOne(it,false)}});
