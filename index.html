@@ -572,7 +572,8 @@ const kvShort=(it,sep)=>kvSel(it).map(k=>(String(k.t||'').trim()||'KV')+(kvP(k)?
 const priceTxt=it=>it.kostenlos!=='1'&&!kSum(it.kosten)&&it.kva==='angenommen'&&pnum(it.kvaBis)?kvP({b:it.kvaBetrag,b2:it.kvaBis}):it.kostenlos!=='1'&&(it.status==='kv'||(it.kva&&it.kva!=='angenommen'))&&!kSum(it.kosten)&&(kvList(it).length>1||kvList(it).some(kvRng))?(it.status==='kv'?'KV ':'')+kvSel(it).filter(k=>pnum(k.b)).map(kvP).join(' / '):it.kostenlos==='1'?'kostenlos':(it.status==='kv'||it.kva)&&pnum(it.kvaBetrag)&&!kSum(it.kosten)?(it.status==='kv'?'KV ':'')+eur(pnum(it.kvaBetrag)):kSum(it.kosten)?eur(kSum(it.kosten)):'';
 const vl=it=>Array.isArray(it.verlauf)?it.verlauf.filter(v=>v&&typeof v==='object'):[];
 const match=(i,q)=>{const h=[i.status==='fertig'?ortTxt(i):'',i.tuete,i.name,i.marke,i.modell,i.kaliber,i.art,typTxt(i),i.arbeiten,i.notiz,i.teil,i.akkuTyp,(i.work||[]).join(' '),(i.problem||[]).join(' ')].concat(vl(i).flatMap(v=>[v.tuete,v.arbeiten,Array.isArray(v.work)?v.work.join(' '):''])).map(x=>String(x||'').toLowerCase()).join(' | ');return q.split(/\s+/).filter(Boolean).every(w=>h.includes(w))};
-function act(it,type){const r=rems(it).map(x=>x[2]),id=esc(it.id);
+function act(it,type){const a=act0(it,type);return it.status==='fertig'&&it.kva!=='abgelehnt'&&['list','reg','aufzug','laden'].includes(type)?a+`<button type="button" class="btn small" data-rework="${esc(it.id)}">↺ Zurück in Arbeit</button>`:a}
+function act0(it,type){const r=rems(it).map(x=>x[2]),id=esc(it.id);
  if(type==='reg'&&r.includes('reg'))return `<button class="btn small primary" data-reg="${id}">Gang eintragen</button>`;
  if(type==='aufzug'&&has(it,'aufzug'))return `<button class="btn small primary" data-aufz="${id}">Aufgezogen ✓</button>`;
  if(it.status==='bestellt')return `<button class="btn small primary" data-teilda="${id}">Teil ist da ✓</button>`;
@@ -1082,14 +1083,15 @@ function stOpts(it){const S2=it.status,o=[];
  else if(S2==='fertig'){o.push(['done','Nach unten gegeben ✓',''],['ort','Ablageort ändern',ortTxt(it)?'liegt: '+ortTxt(it):''],['nochmal','Doch nicht in Ordnung ↺','zurück in Arbeit'])}
  else if(S2==='benachrichtigt'){o.push(['rekl','Kommt zurück (Reklamation) ↺','neue Tüte, mit Verlauf'],['hoch','Doch noch oben ↺','war ein Versehen'])}
  return o}
+async function reworkIt(it,askNext){const why=await askText('Tüte '+(it.tuete||'—')+' zurück in Arbeit – was ist aufgefallen? (optional)',['Geht vor','Geht nach','Bleibt stehen','Undicht','Optik'],'',askNext?'Weiter':'↺ Zurück in Arbeit');if(why==null)return;
+ let nx='arbeit';if(askNext){nx=await choose('Tüte '+(it.tuete||'—')+': Wie geht es weiter?',[['arbeit','Wieder in Arbeit'],['bestellt','Teil muss bestellt werden']],'arbeit');if(nx==null)return}
+ const n={...it,status:'arbeit',erledigt:'',pruefTage:'',ort:'',platz:'',aufzug:'',aufzugDone:'',geaendert:new Date().toISOString()};if(String(why).trim())n.notiz=(String(it.notiz||'').trim()?String(it.notiz).trim()+'\n':'')+de(today())+': Kontrolle – '+String(why).trim();
+ if(nx==='bestellt'){await orderPart(n);return}await put(n);render();toast('Tüte '+(n.tuete||'')+': wieder bei dir in Arbeit',undoTo(it))}
 async function statusMenu(it){if(!it)return;const st=(STATUS.find(x=>x[0]===it.status)||['',it.status])[1],o=stOpts(it);if(!o.length){toast('Hier gibt es nichts umzustellen');return}
  const ch=await choose('Tüte '+(it.tuete||'—')+' · '+st+' – was passiert?',o.map(([k,l,d])=>[k,d?l+' · '+d:l]));if(ch==null)return;const id=it.id;
  if(ch.startsWith('cont:'))return fire({cont:ch.slice(5),id});
  if(ch==='ort'){const n={...it};const o2=await askOrt(n);if(o2==null)return;n.ort=o2;n.aufzug=AUFZ.includes(o2)?(await ask('Tüte '+(n.tuete||'—')+': Täglich ans Aufziehen erinnern?','Ja, täglich','Nein')?'1':''):'';n.geaendert=new Date().toISOString();await put(n);render();toast('Tüte '+(n.tuete||'')+': liegt jetzt '+(ortTxt(n)||'ohne Ort'),undoTo(it));return}
- if(ch==='nochmal'){const why=await askText('Tüte '+(it.tuete||'—')+': Was ist aufgefallen? (optional)',['Geht vor','Geht nach','Bleibt stehen','Undicht','Optik'],'','Weiter');if(why==null)return;
-  const nx=await choose('Tüte '+(it.tuete||'—')+': Wie geht es weiter?',[['arbeit','Wieder in Arbeit'],['bestellt','Teil muss bestellt werden']],'arbeit');if(nx==null)return;
-  const n={...it,status:'arbeit',erledigt:'',pruefTage:'',ort:'',platz:'',aufzug:'',aufzugDone:'',geaendert:new Date().toISOString()};if(String(why).trim())n.notiz=(String(it.notiz||'').trim()?String(it.notiz).trim()+'\n':'')+de(today())+': Kontrolle – '+String(why).trim();
-  if(nx==='bestellt'){await orderPart(n);return}await put(n);render();toast('Tüte '+(n.tuete||'')+': wieder in Arbeit',undoTo(it));return}
+ if(ch==='nochmal'){await reworkIt(it,true);return}
  if(ch==='hoch'){const n={...it,status:'fertig',laden:'',geaendert:new Date().toISOString()};await put(n);render();toast('Tüte '+(n.tuete||'')+': wieder oben bei „Fertig“',undoTo(it));return}
  if(ch==='rekl'){reopen(it);return}
  const map={start:'start',fertig:'fertig',bestell:'bestell',kvdone:'kvdone',kvja:'kvja',kvnein:'kvnein',teilda:'teilda',done:'done'};if(map[ch])fire({[map[ch]]:id})}
@@ -1334,7 +1336,7 @@ ${it.status==='angenommen'&&act(it,'cont').includes('data-cont')?`<div class="kv
  <label class="fld"><span>Angenommen am</span><input id="tang" type="date" value="${esc(okDate(it.angenommen)?it.angenommen:'')}" max="${today()}"></label>
  <label class="fld"><span>Notizen</span><textarea id="tnotiz" rows="5" placeholder="Alles, was du dir zu dieser Uhr merken willst">${esc(it.notiz||'')}</textarea></label><p class="mute" id="tsaved">Wird automatisch gespeichert.</p>
  ${g.length>1?`<p class="mute">Andere Uhren in der Tüte: ${g.filter(x=>x.id!==it.id).map(x=>`<a href="#" data-topen="${esc(x.id)}">Uhr ${esc(x.gnr||'?')}${x.marke?' ('+esc(x.marke)+')':''}</a>`).join(', ')}</p>`:''}
- <div class="actions" style="justify-content:flex-start">${stOpts(it).length?`<button type="button" class="btn primary" data-stm="${esc(it.id)}">Status ändern …</button>`:''}<button type="button" class="btn" data-tedit>Bearbeiten</button></div>`}
+ <div class="actions" style="justify-content:flex-start">${stOpts(it).length?`<button type="button" class="btn primary" data-stm="${esc(it.id)}">Status ändern …</button>`:''}${it.status==='fertig'&&it.kva!=='abgelehnt'?`<button type="button" class="btn" data-rework="${esc(it.id)}">↺ Zurück in Arbeit</button>`:''}<button type="button" class="btn" data-tedit>Bearbeiten</button></div>`}
 let tnT=null;async function tnSave(v){const it=S.items.find(x=>x.id===S.tid);if(!it||String(it.notiz||'')===v)return;await put({...it,notiz:v,geaendert:new Date().toISOString()});const m=$('#tsaved');if(m)m.textContent='Gespeichert ✓'}
 document.addEventListener('input',e=>{if(e.target.id!=='tnotiz')return;const v=e.target.value;clearTimeout(tnT);tnT=setTimeout(()=>tnSave(v),600)});
 document.addEventListener('change',async e=>{if(e.target.id==='tnotiz'){clearTimeout(tnT);tnSave(e.target.value)}
@@ -1672,6 +1674,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  const cn=t.closest('[data-cont]');if(cn){const it=S.items.find(x=>x.id===cn.dataset.id);if(it){const m=cn.dataset.cont;const e={...JSON.parse(JSON.stringify(it)),_mode:m,_cont:true,_stand:'',ws:0};delete e.ws;if(m==='kv'){e.work=['Kostenvoranschlag'];const kl=kvList(it);e._nkv=Math.max(1,kl.length||1);if(kl.length>1){Object.assign(e,{arbeiten:kl[0].t||'',kvaBetrag:kl[0].b||'',kvaBis:kl[0].b2||''});e._kvx=kl.slice(1).map(k=>({arbeiten:k.t||'',kvaBetrag:k.b||'',kvaBis:k.b2||''}))}}else e.work=realWork(it.work);S.edit=e;S.photos=(it.fotos||[]).slice();S.ws=0;go('wiz')}return}
  const oa=t.closest('[data-ortaz]');if(oa){const n=oa.dataset.ortaz;await ortSave(ortList().map(x=>x.n===n?{...x,a:x.a?0:1}:x),n+': '+(AUFZ.includes(n)?'ohne':'mit')+' Aufziehen');return}
  const od=t.closest('[data-ortdel]');if(od){const n=od.dataset.ortdel,c=S.items.filter(x=>x.status==='fertig'&&x.ort===n).length;if(ORTE.length<=1){toast('Mindestens ein Ort muss bleiben');return}if(!await ask('Ort „'+n+'“ löschen?'+(c?' '+c+(c===1?' Uhr liegt':' Uhren liegen')+' gerade dort – das bleibt bei ihnen so stehen.':''),'Löschen','Abbrechen'))return;await ortSave(ortList().filter(x=>x.n!==n),'Ort „'+n+'“ gelöscht');return}
+ const rwk=t.closest('[data-rework]');if(rwk){const it=S.items.find(x=>x.id===rwk.dataset.rework);if(it)await reworkIt(it,false);return}
  const rst=t.closest('[data-regstart]');if(rst){const it=S.items.find(x=>x.id===rst.dataset.regstart);if(it){await put({...it,reg:{...(it.reg||{}),on:1,log:regLog(it),done:'',start:today()},geaendert:new Date().toISOString()});render();toast('Tüte '+(it.tuete||'')+': Gangprotokoll läuft – ablesen ab dem nächsten Arbeitstag',undoTo(it))}return}
  const rg=t.closest('[data-reg]');if(rg){await regAdd(rg.dataset.reg);return}
  const re2=t.closest('[data-regend]');if(re2){const it=S.items.find(x=>x.id===re2.dataset.regend);if(it){const done=it.reg&&it.reg.done;await put({...it,reg:{...(it.reg||{}),log:regLog(it),done:done?'':today()},geaendert:new Date().toISOString()});render();toast('Tüte '+(it.tuete||'')+(done?': Regulieren läuft wieder':': Regulieren abgeschlossen ✓'),undoTo(it))}return}
