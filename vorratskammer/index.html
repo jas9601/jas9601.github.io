@@ -192,7 +192,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=81;
+const APP_V=82;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1289,11 +1289,19 @@ function bilanz(){let per='30';
         ${L('Am meisten gekocht',tc)}${L('Lieblingszutaten',ti)}${L('Am meisten weggeworfen',tw)}
         ${!C.length&&!W.length?'<p class="hint">Noch keine Daten in diesem Zeitraum. Tipp nach dem Kochen auf „Gekocht“, dann füllt sich das hier.</p>':''}`};
     b.querySelector('[data-seg=bp]').addEventListener('click',()=>setTimeout(draw,0));draw()})}
-function sizeAsk(L){L=L.slice(0,8);sheet(`<h2>📦 Welche Größe?</h2><p class="hint" style="margin:0 0 8px">Nur einmal pro Produkt, ein Tipp reicht.</p><div class="card" id="szL">${L.map((it,i)=>`<div class="ckrow" data-szr="${i}"><b>${esc(it.name)}</b><div class="acts" style="justify-content:flex-start;margin-top:4px">${[...SIZEOPT(it),['Pauschal',0,'']].map(([l,pg,pu])=>`<button class="btn sm" data-szv="${i}:${pg}:${pu}">${esc(l)}</button>`).join('')}</div></div>`).join('')}</div><button class="btn w" id="szOk" style="margin-top:12px">Fertig</button>`,(b,close)=>{
-  b.querySelector('#szL').onclick=e=>{const x=e.target.closest('[data-szv]');if(!x)return;const[i,pg,pu]=x.dataset.szv.split(':'),it=L[+i];it.pgAsk=1;if(+pg>0){it.pg=+pg;it.pu=pu;it.pgOk=1;it.menge=(it.anz||1)*it.pg;it.mAt=Date.now()}save();b.querySelector(`[data-szr="${i}"]`).remove();if(!b.querySelector('[data-szr]')){close();commit()}};
+function sizeAsk(L){L=L.slice(0,8);sheet(`<h2>📦 Welche Größe?</h2><p class="hint" style="margin:0 0 8px">Wie groß ist <b>eine</b> Packung? Wie viele du hast, zählt die App selbst. Nur einmal pro Produkt.</p><div class="card" id="szL">${L.map((it,i)=>`<div class="ckrow" data-szr="${i}"><b>${esc(it.name)}</b><div class="acts" style="justify-content:flex-start;margin-top:4px">${[...SIZEOPT(it),['Pauschal',0,'']].map(([l,pg,pu])=>`<button class="btn sm" data-szv="${i}:${pg}:${pu}">${esc(l)}</button>`).join('')}<button class="btn sm" data-szc="${i}">✏️ Eigene</button></div></div>`).join('')}</div><button class="btn w" id="szOk" style="margin-top:12px">Fertig</button>`,(b,close)=>{
+  b.querySelector('#szL').onclick=e=>{const c=e.target.closest('[data-szc]');if(c){const i=c.dataset.szc,row=b.querySelector(`[data-szr="${i}"] .acts`);row.innerHTML=`<input type="text" inputmode="decimal" placeholder="z. B. 12,5" style="width:6em;flex:none" class="szIn" aria-label="Größe einer Packung"><select class="szU" aria-label="Einheit"><option value="g">g</option><option value="ml">ml</option><option value="stk">Stück</option></select><button class="btn sm p" data-szv2="${i}">OK</button>`;row.querySelector('.szIn').focus();return}
+    const c2=e.target.closest('[data-szv2]');if(c2){const i=c2.dataset.szv2,r=b.querySelector(`[data-szr="${i}"]`),v=parseFloat(String(r.querySelector('.szIn').value).replace(',','.'));if(!(v>0))return;const fake=document.createElement('button');fake.dataset.szv=i+':'+v+':'+r.querySelector('.szU').value;r.appendChild(fake);fake.click();return}
+    const x=e.target.closest('[data-szv]');if(!x)return;const[i,pg,pu]=x.dataset.szv.split(':'),it=L[+i];it.pgAsk=1;if(+pg>0){it.pg=+pg;it.pu=pu;it.pgOk=1;it.menge=(it.anz||1)*it.pg;it.mAt=Date.now()}save();b.querySelector(`[data-szr="${i}"]`).remove();if(!b.querySelector('[data-szr]')){close();commit()}};
   b.querySelector('#szOk').onclick=()=>{close();commit()}})}
 const BAG=/kartoffel|zwiebel|möhre|karotte|apfel|äpfel|tomate|knoblauch|orange|mandarine|clementine|zitrone|banane|champignon|pilz|birne|trauben/;
-const SIZEOPT=it=>{const n=canon(it.name+' '+(it.ist||[]).join(' '));
+const SIZEOPT=it=>{const n=canon(it.name+' '+(it.ist||[]).join(' ')),O=SIZEOPT0(it,n),g=pgGuess(it.name)||pgGuess((it.ist||[])[0]||'');
+  if(g&&!O.some(o=>o[1]===g.pg&&o[2]===g.pu))O.unshift([g.pu==='stk'?(g.pg>1?g.pg+'er':'Einzeln'):g.pg>=1000?String(g.pg/1000).replace('.',',')+(g.pu==='ml'?' l':' kg'):g.pg+' '+g.pu,g.pg,g.pu]);return O.slice(0,5)};
+const SIZEOPT0=(it,n)=>{
+  if(it.ort==='Gewürze'||/thymian|oregano|basilikum|petersilie|schnittlauch|dill\b|rosmarin|minze|koriander|salbei|majoran|estragon|lorbeer|pfeffer|paprikapulver|edelsüß|curry|zimt|kümmel|muskat|chili|kurkuma|gewürz|kräuter/.test(n))return[['Bund / Topf',1,'stk'],['10 g',10,'g'],['20 g',20,'g'],['50 g',50,'g']];
+  if(/creme|crème|schmand|saure sahne|frischkäse|joghurt|quark|skyr|mascarpone|ricotta|hüttenkäse/.test(n))return[['150 g',150,'g'],['200 g',200,'g'],['250 g',250,'g'],['500 g',500,'g']];
+  if(/tofu|tempeh|seitan/.test(n))return[['Einzeln',1,'stk'],['200 g',200,'g'],['400 g',400,'g']];
+  if(/maultasche|tortellini|ravioli|gnocchi|schupfnudel/.test(n))return[['Einzeln',1,'stk'],['300 g',300,'g'],['400 g',400,'g'],['500 g',500,'g']];
   if(BAG.test(n)&&!/passiert|dose|mark|stückig|gehackt|saft|getrocknet/.test(n))return[['Einzeln',1,'stk'],['500 g',500,'g'],['1 kg',1000,'g'],['2 kg',2000,'g']];
   if(/milch|drink|saft|sahne|wasser|getränk/.test(n)||it.ort==='Getränke')return[['200 ml',200,'ml'],['500 ml',500,'ml'],['1 l',1000,'ml'],['1,5 l',1500,'ml']];
   return[['Einzeln',1,'stk'],['250 g',250,'g'],['500 g',500,'g'],['1 kg',1000,'g']]};
