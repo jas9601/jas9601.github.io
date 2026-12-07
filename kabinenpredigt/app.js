@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '0.3 · Etappe 1';
+const VERSION = '0.3.1 · Etappe 1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -189,12 +189,12 @@ function renderNav() {
   $('#nav').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (UI.tab === b.dataset.t && !UI.view) return; go(() => { UI.tab = b.dataset.t; UI.view = null; }); });
 }
 function renderGo() {
-  const go = $('#go'); const my = myClub();
-  if (!my) { go.innerHTML = ''; return; }
+  const gb = $('#go'); const my = myClub();
+  if (!my) { gb.innerHTML = ''; return; }
   const nm = nextMatchOf(my.id, G.day);
-  if (nm && nm.d === G.day) { go.innerHTML = `<div class="in"><button class="btn acc" id="g1">⚽ Zum Spiel gegen ${esc(club(nm.m[0] === my.id ? nm.m[1] : nm.m[0]).name)}</button></div>`; $('#g1').onclick = () => go(() => { UI.view = viewPrematch; }); return; }
-  if (myRole() === 'board') go.innerHTML = `<div class="in"><button class="btn" id="g1">Nächster Tag</button><button class="btn acc" id="g2">⏩ Spieltag</button><button class="btn" id="g3">⏭ Monat</button></div>`;
-  else go.innerHTML = `<div class="in"><button class="btn" id="g1">Nächster Tag</button><button class="btn acc" id="g2">⏩ Bis zum Spiel</button></div>`;
+  if (nm && nm.d === G.day) { gb.innerHTML = `<div class="in"><button class="btn acc" id="g1">⚽ Zum Spiel gegen ${esc(club(nm.m[0] === my.id ? nm.m[1] : nm.m[0]).name)}</button></div>`; $('#g1').onclick = () => go(() => { UI.view = viewPrematch; }); return; }
+  if (myRole() === 'board') gb.innerHTML = `<div class="in"><button class="btn" id="g1">Nächster Tag</button><button class="btn acc" id="g2">⏩ Spieltag</button><button class="btn" id="g3">⏭ Monat</button></div>`;
+  else gb.innerHTML = `<div class="in"><button class="btn" id="g1">Nächster Tag</button><button class="btn acc" id="g2">⏩ Bis zum Spiel</button></div>`;
   $('#g1').onclick = () => advance('day'); $('#g2').onclick = () => advance('match'); if ($('#g3')) $('#g3').onclick = () => advance('month');
 }
 async function advance(mode) {
