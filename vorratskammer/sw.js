@@ -1,6 +1,6 @@
 // Vorratskammer – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'vorratskammer-v82';
+const CACHE = 'vorratskammer-v83';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -20,11 +20,17 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // Link-Helfer, Produktdatenbank, Schriften: immer online
   // Seite selbst: erst online versuchen, sonst aus dem Speicher (auch beim Teilen mit ?text=…)
   if (e.request.mode === 'navigate') {
-    e.respondWith(
-      fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) // GitHub Pages hält sonst 10 Min. die alte Version
-        .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r; })
-        .catch(() => caches.match('./index.html'))
-    );
+    // Funkloch-fest: Online-Version nur, wenn sie schnell kommt. Sonst sofort die gespeicherte App, im Hintergrund wird aktualisiert.
+    e.respondWith((async () => {
+      const cached = await caches.match('./index.html');
+      const net = fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
+        if (r.ok && !r.redirected) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r; }
+        if (cached) return cached; return r; // z. B. WLAN-Anmeldeseite im Laden
+      });
+      if (!cached) return net;
+      e.waitUntil(net.catch(() => {}));
+      return Promise.race([net.catch(() => cached), new Promise(res => setTimeout(() => res(cached), 2500))]);
+    })());
     return;
   }
   if (url.pathname.includes('/lib/')) { // PDF-Leser: beim ersten Mal laden, danach offline
