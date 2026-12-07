@@ -412,17 +412,21 @@ const isWT=d=>{try{const z=zDay(d);return z.soll>0&&!['urlaub','krank','uu','abb
 const wtAdd=(n,from)=>{let d=from||today(),c=0,g=0;while(c<n&&g++<120){d=addDays(d,1);if(isWT(d))c++}return d};
 const amWork=()=>{try{const used=Object.values(Z.t||{}).some(d=>(d.seg||[]).length);if(!used)return true;const d=Z.t[today()];return !!(d&&(d.seg||[]).some(g=>g.a&&!g.b))}catch(e){return true}};
 const regLog=it=>it.reg&&Array.isArray(it.reg.log)?it.reg.log:[];
-const regOn=it=>it.status==='fertig'&&typOf(it)==='gross'&&isRev(it)&&!(it.reg&&it.reg.done)&&it.kva!=='abgelehnt'&&pd(it)>0;
+const regAuto=it=>typOf(it)==='gross'&&isRev(it)&&pd(it)>0;
+const regMan=it=>!!(it.reg&&it.reg.on);
+const regOn=it=>it.status==='fertig'&&(regAuto(it)||regMan(it))&&!(it.reg&&it.reg.done)&&it.kva!=='abgelehnt';
+const regTol=it=>typOf(it)==='gross'?60:10;
+const regTolTxt=it=>regTol(it)>=60?'1 Minute':regTol(it)+' Sekunden';
 const regPD=(it,i)=>{const e=regLog(it)[i];return e?Math.round((+e.s||0)/Math.max(1,+e.k||1)):0};
 function regEst(it){const L=regLog(it);if(!L.length)return {txt:'Schätzung ab 2 Werten',days:null};
- const v=L.map((e,i)=>({d:e.d,a:Math.abs(regPD(it,i))}));let st=0;for(let i=v.length-1;i>=0&&v[i].a<60;i--)st++;
- if(st>=3)return {txt:'3× hintereinander unter 1 Min. – kann abgeschlossen werden',days:0,ok:1};
- const last=v[v.length-1];if(last.a<60){const r=3-st;return {txt:'geht genau – noch '+r+(r===1?' Tag':' Tage')+' beobachten',days:r}}
+ const tol=regTol(it),v=L.map((e,i)=>({d:e.d,a:Math.abs(regPD(it,i))}));let st=0;for(let i=v.length-1;i>=0&&v[i].a<tol;i--)st++;
+ if(st>=3)return {txt:'3× hintereinander unter '+regTolTxt(it)+' – kann abgeschlossen werden',days:0,ok:1};
+ const last=v[v.length-1];if(last.a<tol){const r=3-st;return {txt:'geht genau – noch '+r+(r===1?' Tag':' Tage')+' beobachten',days:r}}
  if(v.length<2)return {txt:'Schätzung ab 2 Werten',days:null};
  const w=v.slice(-4),x0=parse(w[0].d).getTime()/864e5,xs=w.map(p=>parse(p.d).getTime()/864e5-x0),ys=w.map(p=>p.a),n=w.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;
  let num=0,den=0;for(let i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)**2}const sl=den?num/den:0;
- if(sl>=-1)return {txt:'keine Schätzung – Gang wird nicht besser',days:null,bad:1};
- const dg=Math.max(1,Math.ceil((last.a-59)/(-sl)));return {txt:'noch ca. '+dg+(dg===1?' Tag':' Tage')+' bis genau, dann 3 Tage beobachten',days:dg+3}}
+ if(sl>=(tol>=60?-1:-0.2))return {txt:'keine Schätzung – Gang wird nicht besser',days:null,bad:1};
+ const dg=Math.max(1,Math.ceil((last.a-tol+1)/(-sl)));return {txt:'noch ca. '+dg+(dg===1?' Tag':' Tage')+' bis genau, dann 3 Tage beobachten',days:dg+3}}
 function regDown(it){const e=regEst(it);let k=okDate(it.erledigt)&&pd(it)>0?addDays(it.erledigt,pd(it)):today();if(e.days!=null){const r=addDays(today(),e.days);if(r>k)k=r}return e.days==null?null:k}
 const regFmt=sec=>{const a=Math.abs(Math.round(sec)),m=Math.floor(a/60),x=a%60;return (sec>0?'+':sec<0?'−':'±')+m+':'+String(x).padStart(2,'0')};
 const regCls=sec=>sec===0?'rg0':sec>0?'rgv':'rgn';
@@ -541,7 +545,7 @@ function rems(it){const t=today(),r=[],datum=it.termin==='datum'&&okDate(it.bis)
   if(it.kvOrt!=='laden'&&!okDate(it.kvLaden))r.push(['blau','KV fertig – an Laden zum Anrufen geben','kv']);
   else{const s=okDate(it.kvLaden)?diff(t,it.kvLaden):-1;if(s>=56)r.push(['grau','KV seit '+Math.floor(s/7)+' Wochen ohne Antwort – geparkt bei „Fertig“','']);else if(s>=14)r.push(['gold','KV seit '+s+' Tagen ohne Antwort – nachhaken?','kvalt']);else r.push(['grau','KV: wartet auf Entscheidung des Kunden',''])}}
  if(it.status==='fertig'&&it.ort)r.push(['blau','Liegt: '+ortTxt(it),'']);
- if(regOn(it)){const L=regLog(it),la=L[L.length-1];if(!la&&it.erledigt===t)r.push(['grau','Gang ablesen ab dem nächsten Arbeitstag','']);else if(la&&la.d===t)r.push(['grau','Gang heute: '+regFmt(regPD(it,L.length-1))+(L.length>1||la.k>1?' /Tag':'')+' ✓','']);else if(amWork())r.push(['gold','Gang ablesen'+(la?' · zuletzt '+regFmt(regPD(it,L.length-1)):''),'reg'])}
+ if(regOn(it)){const L=regLog(it),la=L[L.length-1];if(!la&&(it.erledigt===t||(it.reg&&it.reg.start===t)))r.push(['grau','Gang ablesen ab dem nächsten Arbeitstag','']);else if(la&&la.d===t)r.push(['grau','Gang heute: '+regFmt(regPD(it,L.length-1))+(L.length>1||la.k>1?' /Tag':'')+' ✓','']);else if(amWork())r.push(['gold','Gang ablesen'+(la?' · zuletzt '+regFmt(regPD(it,L.length-1)):''),'reg'])}
  if(aufzOn(it)&&amWork())r.push(it.aufzugDone===t?['grau','Heute schon aufgezogen ✓','']:['gold','Heute aufziehen ('+ortTxt(it)+')','aufzug']);
  if(it.status==='fertig'){let ready=true;
   if(regOn(it)){ready=false;const e=regEst(it),fr=regDown(it);r.push(['grau','Regulieren: '+e.txt+(fr&&fr>t?' · frühestens runter '+de(fr).slice(0,6):''),''])}
@@ -900,11 +904,11 @@ const ortList=()=>ORTE.map(n=>({n,a:AUFZ.includes(n)?1:0}));
 async function ortSave(l,msg){S.set.orte=l;syncOrte();await saveSet();const y=window.scrollY;render();window.scrollTo(0,y);if(msg)toast(msg)}
 async function ortAdd(){const i=$('#ortneu'),v=i?i.value.trim():'';if(!v){if(i)i.focus();return}if(ORTE.some(o=>o.toLowerCase()===v.toLowerCase())){toast('„'+v+'“ gibt es schon');return}
  const a=await ask('Uhren '+ortSatz(v).replace('bei „'+v+'“','bei „'+v+'“')+' täglich ans Aufziehen erinnern?','Ja, täglich','Nein');await ortSave(ortList().concat({n:v,a:a?1:0}),'Ort „'+v+'“ hinzugefügt')}
-function regAsk(it){return new Promise(res=>{const m=$('#modal'),L=regLog(it),la=L[L.length-1],t=today(),base=la?la.d:okDate(it.erledigt)?it.erledigt:addDays(t,-1),k0=Math.max(1,diff(t,base));let sg=1,kTouched=false;
+function regAsk(it){return new Promise(res=>{const m=$('#modal'),L=regLog(it),la=L[L.length-1],t=today(),base=la?la.d:it.reg&&okDate(it.reg.start)?it.reg.start:okDate(it.erledigt)?it.erledigt:addDays(t,-1),k0=Math.max(1,diff(t,base));let sg=1,kTouched=false;
  m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p>Tüte ${esc(it.tuete||'—')}: Wie geht sie?</p>
  <div class="rgseg"><button type="button" class="rgv on" data-sg="1">Geht vor +</button><button type="button" class="rgn" data-sg="-1">Geht nach −</button><button type="button" class="rg0" data-sg="0">Genau ✓</button></div>
  <div class="rgin" id="rgin"><label class="fld"><span>Minuten</span><input id="rgm" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label><label class="fld"><span>Sekunden</span><input id="rgs" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></label></div>
- <div class="g2"><label class="fld"><span>Abgelesen am</span><input id="rgd" type="date" value="${t}" max="${t}"></label><label class="fld"><span>Über wie viele Tage?</span><input id="rgk" type="text" inputmode="numeric" value="${k0}"></label></div><p class="mute" style="font-size:13px;margin:-4px 0 10px">Seit ${la?'dem letzten Eintrag':'dem Fertigstellen'} am ${esc(de(base))} – automatisch berechnet.</p>
+ <div class="g2"><label class="fld"><span>Abgelesen am</span><input id="rgd" type="date" value="${t}" max="${t}"></label><label class="fld"><span>Über wie viele Tage?</span><input id="rgk" type="text" inputmode="numeric" value="${k0}"></label></div><p class="mute" style="font-size:13px;margin:-4px 0 10px">Seit ${la?'dem letzten Eintrag':it.reg&&it.reg.start?'dem Start des Protokolls':'dem Fertigstellen'} am ${esc(de(base))} – automatisch berechnet.</p>
  <label class="fld"><span>Notiz (optional)</span><input id="rgn" type="text" autocomplete="off" autocapitalize="sentences" placeholder="z. B. Pendellinse 2 Umdrehungen hoch"></label>
  <div class="actions"><button class="btn ghost" data-c="__x">Abbrechen</button><button class="btn primary" data-c="ok">Speichern</button></div></div>`;
  m.hidden=false;const done=v=>{m.hidden=true;m.innerHTML='';m.onclick=null;res(v)};setTimeout(()=>{const i=$('#rgm');if(i)i.focus()},50);
@@ -917,13 +921,13 @@ function regAsk(it){return new Promise(res=>{const m=$('#modal'),L=regLog(it),la
 async function regAdd(id){const it=S.items.find(x=>x.id===id);if(!it)return;const r=await regAsk(it);if(!r)return;
  const reg={...(it.reg||{}),log:regLog(it).concat(r).sort((a,b)=>a.d.localeCompare(b.d))};let n={...it,reg,geaendert:new Date().toISOString()};await put(n);
  const L=reg.log,pd3=L.slice(-3);render();toast('Tüte '+(it.tuete||'')+': '+regFmt(Math.round(r.s/r.k))+(r.k>1?' /Tag':'')+' eingetragen',undoTo(it));
- if(pd3.length===3&&new Set(pd3.map(e=>e.d)).size===3&&pd3.every(e=>Math.abs((+e.s||0)/Math.max(1,+e.k||1))<60)){if(await ask('Tüte '+(it.tuete||'—')+': 3 Tage hintereinander unter einer Minute. Regulieren abschließen?','Ja, abschließen ✓','Weiter beobachten')){n={...n,reg:{...reg,done:today()}};await put(n);render();celebrate('Reguliert!','Tüte '+(it.tuete||''),'#3dd68c')}}}
-function regSec(it){const L=regLog(it);if(typOf(it)!=='gross'||(!L.length&&!regOn(it)))return '';
+ if(pd3.length===3&&new Set(pd3.map(e=>e.d)).size===3&&pd3.every(e=>Math.abs((+e.s||0)/Math.max(1,+e.k||1))<regTol(it))){if(await ask('Tüte '+(it.tuete||'—')+': 3 Tage hintereinander unter '+regTolTxt(it)+'. Regulieren abschließen?','Ja, abschließen ✓','Weiter beobachten')){n={...n,reg:{...reg,done:today()}};await put(n);render();celebrate('Reguliert!','Tüte '+(it.tuete||''),'#3dd68c')}}}
+function regSec(it){const L=regLog(it);if(!L.length&&!regOn(it))return it.status==='fertig'&&it.kva!=='abgelehnt'&&!regAuto(it)?`<div class="actions" style="justify-content:flex-start;margin:6px 0 10px"><button type="button" class="btn" data-regstart="${esc(it.id)}">⏱ Gangprotokoll starten</button></div>`:'';
  const sh=L.slice(-14),W=300,H=84,bw=Math.min(28,(W-10)/Math.max(1,sh.length)-4),mx=Math.max(60,...sh.map((e,i)=>Math.abs((+e.s||0)/Math.max(1,+e.k||1))));
  const bars=sh.map((e,i)=>{const v=Math.round((+e.s||0)/Math.max(1,+e.k||1)),h=Math.max(2,Math.abs(v)/mx*(H/2-6)),x=6+i*(bw+4);return `<rect class="${regCls(v)}" x="${x}" y="${v>0?H/2-h:H/2}" width="${bw}" height="${h}" rx="2"/>`}).join('');
  const done=it.reg&&it.reg.done;
  const es=regOn(it)?regEst(it):null,fr=es?regDown(it):null;
- return `<h2>Regulierprotokoll${done?' <small>✓</small>':''}</h2>${es?`<p class="rgest ${es.ok?'ok':es.bad?'bad':''}">⏳ ${esc(es.txt)}${fr?'<br>Frühestens runter: <b>'+esc(ZWD[wdOf(fr)]+' '+de(fr))+'</b>':''}</p>`:''}${L.length?`<svg class="rgchart" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}"/>${bars}</svg><p class="rglegend"><span class="rgv">● geht vor</span> <span class="rgn">● geht nach</span> <span class="rg0">● genau</span></p>
+ return `<h2>${typOf(it)==='gross'?'Regulierprotokoll':'Gangprotokoll'}${done?' <small>✓</small>':''}</h2>${es?`<p class="rgest ${es.ok?'ok':es.bad?'bad':''}">⏳ ${esc(es.txt)}${fr?'<br>Frühestens runter: <b>'+esc(ZWD[wdOf(fr)]+' '+de(fr))+'</b>':''}</p>`:''}${L.length?`<svg class="rgchart" viewBox="0 0 ${W} ${H}" aria-hidden="true"><line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}"/>${bars}</svg><p class="rglegend"><span class="rgv">● geht vor</span> <span class="rgn">● geht nach</span> <span class="rg0">● genau</span> <span class="mute">Ziel: unter ${regTolTxt(it)}/Tag</span></p>
  <div class="rglist">${L.map((e,i)=>({e,i})).reverse().map(({e,i})=>{const v=regPD(it,i);return `<div class="rgrow"><span>${esc(de(e.d).slice(0,6))}</span><b class="${regCls(v)}">${regFmt(v)}${e.k>1?' /Tag':''}</b><span class="mute">${e.k>1?esc(regFmt(e.s))+' in '+e.k+' T.':''}${e.n?(e.k>1?' · ':'')+esc(e.n):''}</span><button type="button" data-regdel="${esc(it.id)}" data-i="${i}" aria-label="Eintrag löschen">✕</button></div>`}).join('')}</div>`:'<p class="mute">Noch keine Werte. Uhr stellen, morgen ablesen und eintragen.</p>'}
  <div class="actions" style="justify-content:flex-start">${regOn(it)?`<button type="button" class="btn primary" data-reg="${esc(it.id)}">Gang eintragen</button><button type="button" class="btn" data-regend="${esc(it.id)}">Abschließen ✓</button>`:done?`<span class="mute">Abgeschlossen am ${esc(de(done))}</span>${it.status==='fertig'?`<button type="button" class="btn" data-regend="${esc(it.id)}">Wieder aufnehmen</button>`:''}`:''}</div>`}
 function undoTo(old){return async()=>{await put(old);render()}}
@@ -1668,6 +1672,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  const cn=t.closest('[data-cont]');if(cn){const it=S.items.find(x=>x.id===cn.dataset.id);if(it){const m=cn.dataset.cont;const e={...JSON.parse(JSON.stringify(it)),_mode:m,_cont:true,_stand:'',ws:0};delete e.ws;if(m==='kv'){e.work=['Kostenvoranschlag'];const kl=kvList(it);e._nkv=Math.max(1,kl.length||1);if(kl.length>1){Object.assign(e,{arbeiten:kl[0].t||'',kvaBetrag:kl[0].b||'',kvaBis:kl[0].b2||''});e._kvx=kl.slice(1).map(k=>({arbeiten:k.t||'',kvaBetrag:k.b||'',kvaBis:k.b2||''}))}}else e.work=realWork(it.work);S.edit=e;S.photos=(it.fotos||[]).slice();S.ws=0;go('wiz')}return}
  const oa=t.closest('[data-ortaz]');if(oa){const n=oa.dataset.ortaz;await ortSave(ortList().map(x=>x.n===n?{...x,a:x.a?0:1}:x),n+': '+(AUFZ.includes(n)?'ohne':'mit')+' Aufziehen');return}
  const od=t.closest('[data-ortdel]');if(od){const n=od.dataset.ortdel,c=S.items.filter(x=>x.status==='fertig'&&x.ort===n).length;if(ORTE.length<=1){toast('Mindestens ein Ort muss bleiben');return}if(!await ask('Ort „'+n+'“ löschen?'+(c?' '+c+(c===1?' Uhr liegt':' Uhren liegen')+' gerade dort – das bleibt bei ihnen so stehen.':''),'Löschen','Abbrechen'))return;await ortSave(ortList().filter(x=>x.n!==n),'Ort „'+n+'“ gelöscht');return}
+ const rst=t.closest('[data-regstart]');if(rst){const it=S.items.find(x=>x.id===rst.dataset.regstart);if(it){await put({...it,reg:{...(it.reg||{}),on:1,log:regLog(it),done:'',start:today()},geaendert:new Date().toISOString()});render();toast('Tüte '+(it.tuete||'')+': Gangprotokoll läuft – ablesen ab dem nächsten Arbeitstag',undoTo(it))}return}
  const rg=t.closest('[data-reg]');if(rg){await regAdd(rg.dataset.reg);return}
  const re2=t.closest('[data-regend]');if(re2){const it=S.items.find(x=>x.id===re2.dataset.regend);if(it){const done=it.reg&&it.reg.done;await put({...it,reg:{...(it.reg||{}),log:regLog(it),done:done?'':today()},geaendert:new Date().toISOString()});render();toast('Tüte '+(it.tuete||'')+(done?': Regulieren läuft wieder':': Regulieren abgeschlossen ✓'),undoTo(it))}return}
  const rd=t.closest('[data-regdel]');if(rd){const it=S.items.find(x=>x.id===rd.dataset.regdel);if(it&&await ask('Diesen Eintrag löschen?','Löschen','Abbrechen')){const L=regLog(it).slice();L.splice(+rd.dataset.i,1);await put({...it,reg:{...(it.reg||{}),log:L}});render();toast('Eintrag gelöscht',undoTo(it))}return}
