@@ -1,6 +1,6 @@
 // Hirnfutter – Grundlagen: Helfer, Speicher, Ton, Spiel-Laufzeit
 'use strict';
-const VERSION='3.0';
+const VERSION='3.1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=n=>Math.floor(Math.random()*n);

@@ -81,12 +81,16 @@ function record(gid,s,mode,secs,lv){
   const a=act(p.id);a.sec+=Math.round(secs);
   if(mode==='p'){save();return{pb:false,prevBest:null,neu:[]}}
   const before=badgeSet(p.id),prevBest=bestOf(p.id,gid,0,lv);
+  const prev=resOf(p.id,gid,0,lv).slice(-20),prevAvg=prev.length>=2?prev.reduce((x,r)=>x+r.s,0)/prev.length:null;
   S.res.push({p:p.id,g:gid,s,t:Date.now(),m:mode,lv});
   if(mode==='r')a.reels++;if(mode==='t'&&!a.tr.includes(gid))a.tr.push(gid);
   save();
   const neu=[...badgeSet(p.id)].filter(x=>!before.has(x));
-  return{pb:mode!=='r'&&prevBest!==null&&better(g,s,prevBest),prevBest,neu};
+  return{pb:mode!=='r'&&prevBest!==null&&better(g,s,prevBest),prevBest,prevAvg,neu};
 }
+function vsAvg(g,s,avg){if(avg==null||avg===0)return'';const d=g.better==='low'?(avg-s)/avg:(s-avg)/avg,pc=Math.round(Math.abs(d)*100);
+  if(pc<3)return'<div class="avg">➖ Genau dein Durchschnitt</div>';
+  return d>0?`<div class="avg up">📈 ${pc} % besser als dein Schnitt</div>`:`<div class="avg down">📉 ${pc} % schlechter als dein Schnitt</div>`}
 function verdict(g,s,pb,prev){
   if(pb)return pick(LOB);
   if(prev===null)return 'Erster Eintrag auf dieser Stufe. Ab jetzt wird verglichen! 📊';
@@ -111,7 +115,7 @@ function intro(gid,mode,next){
   <p class="muted" style="max-width:360px;margin:4px 0">${g.how}</p>${lvPills(lv)}
   <div class="row" style="gap:6px"><div class="av" style="background:${p.col}">${p.av}</div><b>${esc(p.name)}</b><span class="muted small">· Bestwert: ${b===null?'noch keiner':g.fmt(b)}</span></div></div>
   ${mode==='t'?`<div class="tiny" style="text-align:center;margin-bottom:8px">Tagestraining ${next.i+1}/3</div>`:''}
-  <button class="btn pink" id="go" style="margin-bottom:8px">Los geht's!</button>${mode!=='t'?'<button class="btn ghost" id="sw">Spieler wechseln</button>':''}`;
+  <button class="btn pink" id="go" style="margin-bottom:8px">Los geht's!</button>${mode!=='t'&&!solo()?'<button class="btn ghost" id="sw">Spieler wechseln</button>':''}`;
   ga.querySelectorAll('[data-lv]').forEach(x=>x.onclick=()=>{p.lv=+x.dataset.lv;save();intro(gid,mode,next)});
   $('#go').onclick=()=>play(gid,mode,next);
   if($('#sw'))$('#sw').onclick=()=>pickPlayer(()=>intro(gid,mode,next));
@@ -141,12 +145,21 @@ function result(g,s,info,mode,next,lv){
   if(info.pb||info.neu.length)confetti(season()===SEASONS.silvester?160:70);
   ga.innerHTML=`<div class="center res">${info.pb?'<div class="pill on">🏅 Neuer persönlicher Rekord!</div>':''}
   <div class="muted">${p.av} ${esc(p.name)} · ${LV[lv][0]} ${LV[lv][1]}</div><div class="sc">${g.fmt(s)}</div>
-  ${info.prevBest!==null&&!info.pb?`<div class="tiny">Dein Bestwert: ${g.fmt(info.prevBest)}</div>`:''}
+  ${vsAvg(g,s,info.prevAvg)}${info.prevBest!==null&&!info.pb?`<div class="tiny">Dein Bestwert: ${g.fmt(info.prevBest)}</div>`:''}
   <div class="spruch">${verdict(g,s,info.pb,info.prevBest)}</div>${badgePills(info.neu)}${rankLine(g,lv)}</div>
   <div class="btns" style="margin-top:8px">${mode==='t'?`<button class="btn pink" id="nx">${next.i<2?'Weiter zu Spiel '+(next.i+2)+'/3':'Training abschließen 🔥'}</button>`:
-  `<button class="btn pink" id="again">Nochmal</button><button class="btn ghost" id="other">👥 Nächste:r Spieler:in</button>`}</div>`;
+  `<button class="btn pink" id="again">Nochmal</button>${next.quick?'<button class="btn ghost" id="qnext">🎲 Was anderes</button>':''}${solo()?'':'<button class="btn ghost" id="other">👥 Nächste:r Spieler:in</button>'}`}</div>`;
   if(mode==='t')$('#nx').onclick=()=>next.go();
-  else{$('#again').onclick=()=>play(g.id,mode,next);$('#other').onclick=()=>pickPlayer(()=>intro(g.id,mode,next),true)}
+  else{$('#again').onclick=()=>play(g.id,mode,next);if($('#qnext'))$('#qnext').onclick=()=>quickPlay(g.id);if($('#other'))$('#other').onclick=()=>pickPlayer(()=>intro(g.id,mode,next),true)}
+}
+
+/* ---------- Schnellstart ---------- */
+const solo=()=>S.players.length<2;
+function quickPlay(avoid){
+  const p=me(),pool=GAMES.filter(g=>!g.noReel&&g.id!==avoid);
+  const lastT=id=>{let t=0;for(const r of S.res)if(r.p===p.id&&r.g===id&&r.t>t)t=r.t;return t};
+  const cand=pool.slice().sort((a,b)=>lastT(a.id)-lastT(b.id)).slice(0,Math.max(4,Math.ceil(pool.length/2)));
+  const g=pick(cand);toast(`🎲 ${g.ic} ${g.name}`,1400);play(g.id,'n',{quick:true});
 }
 
 /* ---------- Tagestraining ---------- */
@@ -311,7 +324,7 @@ let TAB='start',LBG='champ',LBP=7,LBL=null;
 function render(){
   if(!S.players.length){$('#app').innerHTML='';$('#nav').innerHTML='';editPlayer(null);return}
   const p=me();S.cur=p.id;const s=season();W.extraPool=s?s.q:[];
-  $('#nav').innerHTML=[['start','🏠','Start'],['rang','🏆','Rangliste'],['erfolge','🏅','Erfolge'],['mehr','⚙️','Mehr']].map(([k,i,l])=>`<button data-t="${k}" class="${TAB===k?'on':''}"><span>${i}</span>${l}</button>`).join('');
+  $('#nav').innerHTML=[['start','🏠','Start'],['rang',solo()?'📈':'🏆',solo()?'Rekorde':'Rangliste'],['erfolge','🏅','Erfolge'],['mehr','⚙️','Mehr']].map(([k,i,l])=>`<button data-t="${k}" class="${TAB===k?'on':''}"><span>${i}</span>${l}</button>`).join('');
   $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render();scrollTo(0,0)});
   const head=`<div class="top"><div class="logo"><img src="icon-192.png" alt=""><h1>Hirnfutter</h1></div><button class="chip" id="who"><div class="av" style="background:${p.col}">${p.av}</div>${esc(p.name)} ▾</button></div>`;
   $('#app').innerHTML=head+({start:vStart,rang:vRang,erfolge:vErfolge,mehr:vMehr}[TAB])(p);
@@ -323,22 +336,24 @@ function vStart(p){
   const done=ids.filter(i=>a.tr.includes(i)).length,wd=wordOfDay(),dow=new Date().getDay();
   const showWeek=(dow===0||dow===1)&&S.weekSeen!==weekKey()&&S.res.some(r=>r.p===p.id);
   const groups=[...new Set(GAMES.map(g=>g.grp))];
-  return `${seasonBanner()}<div class="stat" style="margin-bottom:12px"><div><span class="tiny">Streak</span><b>🔥 ${st}</b><span class="tiny">${st===1?'Tag':'Tage'}</span></div><div><span class="tiny">Heute statt Scrollen</span><b>${mins} Min.</b></div><div><span class="tiny">Gehirnalter</span><b>${ba?ba:'?'}</b><span class="tiny">${ba?'Jahre':'spiel mehr'}</span></div></div>
+  return `${seasonBanner()}<button class="quick" id="quick"><span>🎲</span><span><b>Irgendwas spielen</b><small>Sofort los, ohne Menü-Gefummel</small></span></button><div class="stat" style="margin-bottom:12px"><div><span class="tiny">Streak</span><b>🔥 ${st}</b><span class="tiny">${st===1?'Tag':'Tage'}</span></div><div><span class="tiny">Heute statt Scrollen</span><b>${mins} Min.</b></div><div><span class="tiny">Gehirnalter</span><b>${ba?ba:'?'}</b><span class="tiny">${ba?'Jahre':'spiel mehr'}</span></div></div>
   ${showWeek?weekCard(p,true):''}
   <div class="card"><div class="row"><b class="sp">🍽️ Tagestraining</b><span class="tiny">${done}/3 · ${LV[p.lv][0]} ${LV[p.lv][1]}</span></div>
   <div class="train">${ids.map(i=>`<span class="${a.tr.includes(i)?'ok':''}"><b>${a.tr.includes(i)?'✅':G(i).ic}</b>${G(i).name}</span>`).join('')}</div>
-  <div class="tiny" style="margin-bottom:10px">Alle spielen heute dieselben 3 Spiele, perfekt zum Vergleichen.</div>
+  <div class="tiny" style="margin-bottom:10px">${solo()?'Jeden Tag 3 neue Spiele, etwa 5 Minuten.':'Alle spielen heute dieselben 3 Spiele, perfekt zum Vergleichen.'}</div>
   <button class="btn ${done===3?'ghost':'amber'}" id="tr">${done===3?'Erledigt ✅ Morgen gibt\'s Nachschlag':done?'Weitermachen':'Training starten'}</button></div>
   <button class="reelbtn" id="reels"><span class="ic">📱</span><span><b>Brain-Reels</b><span class="small">Wischen wie bei Insta, nur mit Hirn. Zufällige Kurzspiele.</span></span></button>
-  <div class="grid2" style="margin-bottom:12px"><button class="mode" id="duel" style="background:var(--coral)"><span>⚔️</span><b>Duell</b><small>Gleiche Aufgaben, wer ist besser?</small></button><button class="mode" id="party" style="background:var(--amber)"><span>🎉</span><b>Party-Modus</b><small>Teams für den Spieleabend</small></button></div>
+  ${solo()?'':modesCard()}
   ${factCard()}
   <div class="card wotd"><div class="row"><b class="sp">📖 Wort des Tages</b></div><div style="font-size:24px;font-weight:800;margin:6px 0 2px">${esc(wd[0])}</div><div class="small muted">${esc(wd[1])}</div></div>
   <button class="breathbtn" id="breath">🌬️ <span><b>1 Minute durchatmen</b><br><span class="small">Falls die Langeweile eigentlich Stress ist</span></span></button>
   <div class="row" style="margin:22px 0 4px"><h2 style="margin:0" class="sp">Alle Spiele</h2></div>${lvPills(p.lv,'data-hlv')}
-  ${groups.map(gr=>`<div class="tiny" style="margin:14px 0 8px;font-weight:700">${gr}</div><div class="grid2">${GAMES.filter(g=>g.grp===gr).map(g=>{const b=bestOf(p.id,g.id,0,p.lv);return`<button class="tile" data-g="${g.id}" style="background:${g.col}"><span class="ic">${g.ic}</span><span><div class="nm">${g.name}</div><div class="pb">${b===null?'Neu!':'Best: '+g.fmt(b)}</div></span></button>`}).join('')}</div>`).join('')}`;
+  ${groups.map(gr=>`<div class="tiny" style="margin:14px 0 8px;font-weight:700">${gr}</div><div class="grid2">${GAMES.filter(g=>g.grp===gr).map(g=>{const b=bestOf(p.id,g.id,0,p.lv);return`<button class="tile" data-g="${g.id}" style="background:${g.col}"><span class="ic">${g.ic}</span><span><div class="nm">${g.name}</div><div class="pb">${b===null?'Neu!':'Best: '+g.fmt(b)}</div></span></button>`}).join('')}</div>`).join('')}
+  ${solo()?`<h2>👥 Mit anderen spielen</h2><p class="tiny" style="margin-top:-6px">Optional. Leg oben rechts weitere Spieler:innen an, dann wandert das wieder nach oben.</p>${modesCard()}`:''}`;
 }
+const modesCard=()=>`<div class="grid2" style="margin-bottom:12px"><button class="mode" id="duel" style="background:var(--coral)"><span>⚔️</span><b>Duell</b><small>Gleiche Aufgaben, wer ist besser?</small></button><button class="mode" id="party" style="background:var(--amber)"><span>🎉</span><b>Party-Modus</b><small>Teams für den Spieleabend</small></button></div>`;
 function bStart(p){
-  $('#tr').onclick=startTraining;$('#reels').onclick=startReels;$('#duel').onclick=startDuel;$('#party').onclick=startParty;$('#breath').onclick=startBreath;
+  $('#tr').onclick=startTraining;$('#reels').onclick=startReels;$('#quick').onclick=()=>quickPlay();$('#duel').onclick=startDuel;$('#party').onclick=startParty;$('#breath').onclick=startBreath;
   bindFact(document,render);
   const wx=$('#wkx');if(wx)wx.onclick=()=>{S.weekSeen=weekKey();save();render()};
   document.querySelectorAll('[data-hlv]').forEach(b=>b.onclick=()=>{p.lv=+b.dataset.hlv;save();render()});
@@ -349,8 +364,20 @@ function champ(days,lv){
   GAMES.forEach(g=>{const rows=S.players.map(p=>({id:p.id,b:bestOf(p.id,g.id,since,lv)})).filter(x=>x.b!==null).sort((a,b)=>better(g,a.b,b.b)?-1:1);rows.forEach((x,i)=>pts[x.id]+=Math.max(0,3-i))});
   return S.players.map(p=>({p,v:pts[p.id]})).sort((a,b)=>b.v-a.v);
 }
+function vRekorde(p){
+  const since=Date.now()-LBP*DAY,per=[[7,'Woche'],[30,'Monat'],[365,'Jahr']];
+  const rows=GAMES.map(g=>{const rs=resOf(p.id,g.id,since,LBL),all=resOf(p.id,g.id,0,LBL);const b=bestOf(p.id,g.id,since,LBL);
+    const avg=rs.length?rs.reduce((x,r)=>x+r.s,0)/rs.length:null;const last=all.length?all[all.length-1]:null;return{g,b,n:rs.length,avg,last}});
+  const played=rows.filter(r=>r.n),fresh=rows.filter(r=>!r.n);
+  const fmtAvg=(g,v)=>g.fmt(['schulte','fehler'].includes(g.id)?Math.round(v*10)/10:Math.round(v));
+  return `<h2 style="margin-top:4px">📈 Deine Rekorde</h2><div class="pills">${per.map(([d,l])=>`<button class="pill ${LBP===d?'on':''}" data-lp="${d}">${l}</button>`).join('')}<span style="width:8px;flex:none"></span>${LV.map((l,i)=>`<button class="pill ${LBL===i?'on':''}" data-ll="${i}">${l[0]} ${l[1]}</button>`).join('')}</div>
+  ${played.length?`<div class="card">${played.map(r=>`<div class="lb"><span style="font-size:24px;width:32px;text-align:center">${r.g.ic}</span><span class="sp"><b>${r.g.name}</b><div class="tiny">${r.n}× gespielt · Schnitt ${fmtAvg(r.g,r.avg)}</div></span><span class="sc" style="font-size:16px">🏅 ${r.g.fmt(r.b)}</span></div>`).join('')}</div>`:'<p class="muted">In diesem Zeitraum hast du auf dieser Stufe noch nichts gespielt.</p>'}
+  ${fresh.length?`<div class="tiny" style="margin:8px 0">Noch ohne Rekord: ${fresh.map(r=>r.g.ic).join(' ')}</div>`:''}
+  <p class="tiny" style="text-align:center">Brain-Reels zählen nicht mit. Unter „Erfolge“ findest du deine Kurven.</p>`;
+}
 function vRang(p){
   if(LBL==null)LBL=p.lv;
+  if(solo())return vRekorde(p);
   const per=[[7,'Woche'],[30,'Monat'],[365,'Jahr']];let body;
   if(LBG==='champ'){const rows=champ(LBP,LBL);const any=rows.some(r=>r.v>0);
     body=`<div class="tiny" style="margin-bottom:6px">Pro Spiel gibt es für Platz 1/2/3 drei, zwei oder einen Punkt.</div>`+(any?rows.map((r,i)=>`<div class="lb"><span class="pl">${i===0&&r.v>0?'👑':i===rows.length-1&&rows.length>2?'🐌':i+1}</span><div class="av" style="background:${r.p.col}">${r.p.av}</div><b class="sp">${esc(r.p.name)}${i===rows.length-1&&rows.length>2?' <span class="tiny">Schlusslicht</span>':''}</b><span class="sc">${r.v}</span></div>`).join(''):'<p class="muted">Noch keine Ergebnisse in diesem Zeitraum. Ran an die Spiele!</p>');}
