@@ -100,6 +100,12 @@ input.txt:focus{border-color:var(--amber)}
 .sheet{background:var(--bg2);border-radius:24px 24px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom) + 18px);width:100%;max-width:560px;max-height:88vh;overflow:auto}
 .reelhint{position:absolute;bottom:0;left:0;right:0;text-align:center;color:var(--tx3);font-size:13px;animation:bob 1.2s infinite}
 @keyframes bob{50%{transform:translateY(-6px)}}
+#qbar{height:6px;border-radius:9px;background:var(--amber);width:100%;transition:width .1s linear}
+.qopts{display:grid;gap:10px;width:100%}
+.qopts button{background:var(--card);border-radius:14px;padding:16px 14px;font-size:17px;font-weight:650;text-align:left}
+.qopts button.right{background:var(--teal);color:var(--tealD)}.qopts button.wrong{background:#a32d2d}
+.fact{background:#2b3a2a;border-radius:var(--r);padding:16px;margin-bottom:12px}
+.fact .fx{font-size:16px;margin:6px 0 12px}.fact .fb{display:flex;gap:8px}.fact .fb button,.fact .fb a{flex:1;background:#ffffff14;border-radius:12px;padding:10px 0;text-align:center;font-size:18px;color:var(--tx);text-decoration:none}
 svg.spark{width:100%;height:46px;display:block}
 </style>
 </head>
@@ -108,9 +114,10 @@ svg.spark{width:100%;height:46px;display:block}
 <nav id="nav"></nav>
 <div id="ov"><div class="ghead"><button class="x" id="gx" aria-label="Schließen">✕</button><div class="t" id="gt"></div><div class="i" id="gi" hidden></div></div><div id="ga"></div></div>
 <div id="toast"></div>
+<script src="wissen.js"></script>
 <script>
 'use strict';
-const VERSION='1.0';
+const VERSION='2.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=n=>Math.floor(Math.random()*n);
@@ -300,6 +307,21 @@ const GAMES=[
    const t1=await c.tap(p);run.timers.forEach(clearTimeout);const s=(t1-t0)/1e3,dev=Math.abs(s-10)*1000;devs.push(dev);beep(dev<200?900:300);
    d.textContent=de(s,2)+' s';p.style.background='var(--card)';p.style.color='var(--tx)';p.innerHTML=`${dev<100?'Atomuhr! 🎯':dev<300?'Sehr gut!':dev<800?'Geht so.':'Zeit ist relativ … 🌀'}<div class="small muted">daneben: ${de(dev/1000,2)} s</div>`;await c.wait(1700)}
   return{s:Math.round(devs.reduce((a,b)=>a+b)/devs.length)}}},
+{id:'quiz',name:'Allgemeinwissen',ic:'🤓',col:'#F4C0D1',better:'high',unit:'Punkte',trains:'Allgemeinwissen',
+ how:'Beantworte die Fragen so schnell wie möglich. Richtig gibt 100 Punkte, dazu kommt ein Tempobonus. Mit Internet kommen ständig neue Fragen dazu.',
+ fmt:s=>de(s)+' P.',
+ async run(c){const n=c.reel?3:5,T=15;let pts=0,ok=0;
+  for(let i=0;i<n;i++){const q=W.nextQuestion();c.info(`Frage ${i+1}/${n} · ${pts} P.`);
+   c.el.innerHTML=`<div id="qbar"></div><div class="center" style="justify-content:flex-start;padding-top:14px"><div class="pill">${esc(q.cat)}</div><h1 style="font-size:22px;line-height:1.3">${esc(q.q)}</h1><div class="qopts">${q.opts.map((o,k)=>`<button data-k="${k}">${esc(o)}</button>`).join('')}</div><div class="tiny" id="ex"></div></div>`;
+   const bar=c.el.querySelector('#qbar'),bs=[...c.el.querySelectorAll('.qopts button')];let ans=null;const t0=performance.now();
+   bs.forEach(b=>b.onclick=()=>{if(ans===null)ans=+b.dataset.k});
+   while(ans===null){const left=T-(performance.now()-t0)/1e3;if(left<=0)break;bar.style.width=(left/T*100)+'%';await c.wait(80)}
+   const left=Math.max(0,T-(performance.now()-t0)/1e3);bs.forEach(b=>b.onclick=null);
+   const ri=q.opts.indexOf(q.a);bs[ri].classList.add('right');
+   if(ans===ri){ok++;pts+=100+Math.round(left*10);good()}else{if(ans!==null)bs[ans].classList.add('wrong');else toast('Zeit um! ⏰',900);bad()}
+   if(q.ex)c.el.querySelector('#ex').textContent=q.ex;
+   await c.wait(q.ex?2300:1300)}
+  return{s:pts}}},
 {id:'einkauf',name:'Einkaufszettel',ic:'🛒',col:COL.red,better:'high',unit:'Treffer',trains:'Kurzzeitgedächtnis',
  how:'Präg dir den Einkaufszettel ein. Danach wählst du genau diese Sachen aus. Falsch gewählte ziehen einen Punkt ab.',
  fmt:s=>s+' Treffer',
@@ -344,6 +366,7 @@ const BADGES=[
  ['hamster','🐹','Hamster-Schreck','250 Punkte beim Hamster',p=>(bestOf(p,'hamster')??0)>=250],
  ['stroop','🌈','Farbenblind? Nö!','25 Punkte Farb-Chaos',p=>(bestOf(p,'stroop')??0)>=25],
  ['memory','🧠','Fotogedächtnis','700 Punkte Memory',p=>(bestOf(p,'memory')??0)>=700],
+ ['quiz','🤓','Besserwisser','1000 Punkte Allgemeinwissen',p=>(bestOf(p,'quiz')??0)>=1000],
  ['einkauf','🧺','Ohne Zettel einkaufen','9/9 beim Einkaufszettel',p=>(bestOf(p,'einkauf')??0)>=9]
 ];
 const badgeSet=p=>new Set(BADGES.filter(b=>{try{return b[4](p)}catch(e){return false}}).map(b=>b[0]));
@@ -440,7 +463,9 @@ function finishTraining(){
 /* ---------- Brain-Reels ---------- */
 function startReels(){
   let last=null,count=0;
-  const one=()=>{let gid;do gid=pick(GAMES).id;while(gid===last);last=gid;const g=G(gid);
+  let facts=0;
+  const one=()=>{if(count>0&&count%4===0&&facts<count/4){facts++;openOv('📱 Schon gewusst?');ga.innerHTML=`<div class="center">${factCard()}</div><button class="btn pink" id="nr" style="margin-bottom:26px">⬆ Weiter</button><div class="reelhint">oder nach oben wischen</div>`;const after=()=>{ga.ontouchstart=ga.ontouchend=null;one()};bindFact(ga,after);$('#nr').onclick=()=>{W.nextFact(null);after()};let y0=null;ga.ontouchstart=e=>{y0=e.touches[0].clientY};ga.ontouchend=e=>{if(y0!==null&&y0-e.changedTouches[0].clientY>70){W.nextFact(null);after()}y0=null};return}
+    let gid;do gid=pick(GAMES).id;while(gid===last);last=gid;const g=G(gid);
     openOv(`📱 Reel ${count+1} · ${g.ic} ${g.name}`);
     ga.innerHTML=`<div class="center" style="background:${g.col};color:#1a1530;border-radius:24px;padding:20px"><div style="font-size:80px">${g.ic}</div><h1>${g.name}</h1><p style="max-width:330px">${g.how}</p><div class="small"><b>Tippen zum Starten</b></div></div>`;
     ga.firstChild.onclick=()=>play(gid,'r',{done:(s,info)=>{count++;
@@ -498,14 +523,20 @@ function vStart(p){
   <div class="train">${ids.map(i=>`<span class="${a.tr.includes(i)?'ok':''}"><b>${a.tr.includes(i)?'✅':G(i).ic}</b>${G(i).name}</span>`).join('')}</div>
   <div class="tiny" style="margin-bottom:10px">Alle spielen heute dieselben 3 Spiele, perfekt zum Vergleichen.</div>
   <button class="btn ${done===3?'ghost':'amber'}" id="tr">${done===3?'Erledigt ✅ Morgen gibt\'s Nachschlag':done?'Weitermachen':'Training starten'}</button></div>
+  ${factCard()}
   <button class="reelbtn" id="reels"><span class="ic">📱</span><span><b>Brain-Reels</b><span class="small">Wischen wie bei Insta, nur mit Hirn. Zufällige 30-Sekunden-Spiele.</span></span></button>
   <h2>Alle Spiele</h2><div class="grid2">${GAMES.map(g=>{const b=bestOf(p.id,g.id);return`<button class="tile" data-g="${g.id}" style="background:${g.col}"><span class="ic">${g.ic}</span><span><div class="nm">${g.name}</div><div class="pb">${b===null?'Neu!':'Best: '+g.fmt(b)}</div></span></button>`}).join('')}</div>
-  <p class="tiny" style="text-align:center;margin-top:18px">Mehr Spiele und der IQ-Schätzer folgen in Version 2 🧩</p>`;
+  <p class="tiny" style="text-align:center;margin-top:18px">Der IQ-Schätzer und weitere Spiele folgen bald 🧩</p>`;
 }
 function bStart(){
-  $('#tr').onclick=startTraining;$('#reels').onclick=startReels;
+  $('#tr').onclick=startTraining;$('#reels').onclick=startReels;bindFact(document,render);
   document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>intro(b.dataset.g,'n',{}));
 }
+function factCard(){const f=W.fact();
+  return `<div class="fact"><div class="row"><b class="sp">🤓 Schon gewusst?</b><span class="tiny">${f.src==='wp'?'aus Wikipedia':'aus dem Vorrat'}</span></div>${f.t?`<div style="font-weight:700;margin-top:6px">${esc(f.t)}</div>`:''}<div class="fx">${esc(f.x)}</div>
+  <div class="fb"><button data-fv="up" aria-label="Gefällt mir">👍</button><button data-fv="down" aria-label="Langweilig">👎</button><button data-fv="" aria-label="Nächster Fact">⏭</button>${f.u?`<a href="${esc(f.u)}" target="_blank" rel="noopener">📖</a>`:''}</div></div>`}
+function bindFact(root,after){root.querySelectorAll('[data-fv]').forEach(b=>b.onclick=()=>{const v=b.dataset.fv;W.nextFact(v||null);if(v==='down')toast('Notiert, davon zeig ich dir weniger 👌',1500);if(v==='up')toast('Gemerkt 👍',1000);after()})}
+W.onUpdate=()=>{if(!ov.classList.contains('on')&&(TAB==='start'||TAB==='mehr'))render()};
 function champ(days){
   const since=Date.now()-days*DAY,pts={};S.players.forEach(p=>pts[p.id]=0);
   GAMES.forEach(g=>{const rows=S.players.map(p=>({id:p.id,b:bestOf(p.id,g.id,since)})).filter(x=>x.b!==null).sort((a,b)=>better(g,a.b,b.b)?-1:1);rows.forEach((x,i)=>pts[x.id]+=Math.max(0,3-i))});
@@ -542,6 +573,10 @@ function vMehr(p){
   return `<h2 style="margin-top:4px">⚙️ Mehr</h2>
   <div class="card"><div class="tiny">Spieler:innen</div>${S.players.map(x=>`<div class="set"><div class="row"><div class="av" style="background:${x.col}">${x.av}</div><b>${esc(x.name)}</b></div><button class="pill" data-ed="${x.id}">Bearbeiten</button></div>`).join('')}<div class="btns"><button class="btn ghost" id="add">➕ Hinzufügen</button></div></div>
   <div class="card"><div class="set"><span>🔊 Töne</span><button class="tog ${S.set.snd?'on':''}" data-s="snd"></button></div><div class="set"><span>📳 Vibration</span><button class="tog ${S.set.vib?'on':''}" data-s="vib"></button></div></div>
+  ${(()=>{const st=W.status();return`<div class="card"><b>🌐 Wissens-Nachschub</b><p class="small muted">Mit Internet holt sich die App selbst neue Quizdaten aus Wikidata und Fun Facts aus Wikipedia. Ohne Netz nimmt sie den Vorrat.</p>
+  <div class="small">${st.ds.join('<br>')}<br>🤓 Fun Facts auf Vorrat: ${st.facts}<br>📦 Eingebaute Fragen: ${st.pool}</div>
+  <div class="tiny" style="margin-top:6px">${st.busy?'⏳ Lädt gerade …':st.lastOk?'Zuletzt aufgefrischt: '+new Date(st.lastOk).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'Noch nie aufgefrischt'}${st.lastErr?'<br>⚠️ '+esc(st.lastErr):''}</div>
+  <div class="btns"><button class="btn ghost" id="wref">🔄 Jetzt auffrischen</button></div></div>`})()}
   <div class="card"><b>💾 Sicherung</b><p class="small muted">Alles bleibt nur auf diesem Handy und wird ein Jahr lang aufbewahrt. Ältere Ergebnisse räumt die App automatisch auf. Wenn du Browserdaten löschst oder die App deinstallierst, ist alles weg. Sichere also ab und zu!</p>
   <div class="btns"><button class="btn" id="exp">Als Datei sichern</button><button class="btn ghost" id="imp">Aus Datei laden</button></div><input type="file" id="file" accept=".json,application/json" hidden></div>
   <p class="tiny" style="text-align:center">Hirnfutter ${VERSION} · ${S.res.length} gespeicherte Ergebnisse<br>Futter fürs Hirn statt Fast Food fürs Daumenkino 🧠⚡</p>`;
@@ -552,6 +587,7 @@ function bMehr(){
   document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{S.set[b.dataset.s]=!S.set[b.dataset.s];save();render();if(b.dataset.s==='snd')beep(800);if(b.dataset.s==='vib')vib(60)});
   $('#exp').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`Hirnfutter-Sicherung-${dkey()}.json`;document.body.appendChild(a);a.click();a.remove();toast('Sicherung gespeichert 💾')}catch(e){toast('Speichern ging leider nicht')}};
   $('#imp').onclick=()=>$('#file').click();
+  $('#wref').onclick=()=>{toast('Hole frisches Futter … 🍽️');W.refresh(true);setTimeout(render,50)};
   $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.players)||!Array.isArray(d.res))throw 0;S=d;load2();save();toast('Sicherung geladen ✅');render()}catch(err){toast('Das ist keine Hirnfutter-Sicherung 🤔')}e.target.value=''};
 }
 function load2(){S.act=S.act||{};S.set=S.set||{snd:true,vib:true};prune()}
