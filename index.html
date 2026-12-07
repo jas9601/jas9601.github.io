@@ -1664,9 +1664,9 @@ async function plPDF(ids){const mm=2.83465,PW=595.28,PH=841.89,pages=[];const co
  const Ln=(x1,y1,x2,y2,w,c)=>ops.push(col(c||INK)+' RG '+w+' w '+x1.toFixed(2)+' '+y1.toFixed(2)+' m '+x2.toFixed(2)+' '+y2.toFixed(2)+' l S');
  const L=18*mm,R=PW-18*mm,NX=L+4*mm,TX=L+16*mm,TW=R-TX-30*mm;const wrap=(s,f,sz,w)=>{const o=[];let cur='';for(const wd of String(s).split(' ')){const t=cur?cur+' '+wd:wd;if(pdfW(t,f,sz)>w&&cur){o.push(cur);cur=wd}else cur=t}if(cur)o.push(cur);return o};
  const stand='Stand: '+de(PL.stand||today());
- for(const lid of ids){const l=PL.listen.find(x=>x.id===lid);if(!l)continue;np();let y=PH-22*mm;T(L,y,l.titel,'B',15);T(R,y,stand,'R',8.5,GREY,'r');y-=12*mm;
+ for(const lid of ids){const l=PL.listen.find(x=>x.id===lid);if(!l)continue;np();let y=PH-22*mm;T(L,y,l.titel,'B',15);{const ks=l.abs.find(a=>a.id===l.kvSec);if(l.kv&&ks&&!ks.titel)T(L+pdfW(l.titel+'  ','B',15),y,'('+plKvPdf(l)+')','B',10)}T(R,y,stand,'R',8.5,GREY,'r');y-=12*mm;
   for(const a of l.abs){const need=(a.titel?12*mm:0)+8*mm;if(y-need<22*mm){np();y=PH-22*mm;T(R,y,l.titel+' (Fortsetzung)','R',8.5,GREY,'r');y-=10*mm}
-   const hw=[a.hinweis,a.id===l.kvSec&&l.kv?'('+plKvPdf(l)+')':''].filter(Boolean).join(' ');if(a.titel){y-=4*mm;T(L,y,[a.nr,a.titel].filter(Boolean).join(' '),'B',11.5);if(hw)T(L+pdfW([a.nr,a.titel].filter(Boolean).join(' ')+'  ','B',11.5),y,hw,'B',10);y-=2.5*mm;Ln(L,y,R,y,.6,LINE)}else{if(hw){T(L,y,'Kostenvoranschlag bei Überholung: '+hw.replace(/^\(KV |\)$/g,''),'B',10.5);y-=3*mm}Ln(L,y,R,y,.6,LINE)}
+   const hw=[a.hinweis,a.id===l.kvSec&&l.kv?'('+plKvPdf(l)+')':''].filter(Boolean).join(' ');if(a.titel){y-=4*mm;T(L,y,[a.nr,a.titel].filter(Boolean).join(' '),'B',11.5);if(hw)T(L+pdfW([a.nr,a.titel].filter(Boolean).join(' ')+'  ','B',11.5),y,hw,'B',10);y-=2.5*mm;Ln(L,y,R,y,.6,LINE)}else Ln(L,y,R,y,.6,LINE)
    for(const p of a.pos){const ls=wrap(p.t,'R',10,TW),rh=Math.max(1,ls.length)*4.3*mm+2.6*mm;if(y-rh<20*mm){np();y=PH-22*mm;T(R,y,l.titel+' (Fortsetzung)','R',8.5,GREY,'r');y-=10*mm;Ln(L,y,R,y,.6,LINE)}
     const yb=y-4.4*mm;T(NX,yb,p.nr,'R',10);ls.forEach((s,i)=>T(TX,yb-i*4.3*mm,s,'R',10));T(R-2*mm,yb,plPdfTxt(p),'R',10,INK,'r');y-=rh;Ln(L,y,R,y,.4,LINE)}
    y-=6*mm}
