@@ -1,6 +1,6 @@
 // Vorratskammer – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'vorratskammer-v88';
+const CACHE = 'vorratskammer-v89';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -38,4 +38,13 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+});
+
+// Timer-Benachrichtigung antippen: App öffnen bzw. nach vorne holen
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(cs => {
+    for (const c of cs) if ('focus' in c) return c.focus();
+    return self.clients.openWindow('./');
+  }));
 });

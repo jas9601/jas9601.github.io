@@ -192,7 +192,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=88;
+const APP_V=89;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1664,31 +1664,35 @@ function cookMode(r,f,pp){
 }
 
 /* Timer: laufen weiter, auch wenn das Fenster zu ist (dann als gelbe Blase oben rechts) */
-const TIM=[];const timSave=()=>{try{localStorage.setItem('vk-tim',JSON.stringify(TIM.filter(t=>!t.done)))}catch(e){}};
-setTimeout(()=>{try{const L=JSON.parse(localStorage.getItem('vk-tim')||'[]');for(const t of L)if(t.end>Date.now()-30*60000&&!TIM.some(x=>x.id===t.id))TIM.push(t);if(TIM.length&&!timTick){timTick=setInterval(timLoop,500);timLoop()}}catch(e){}},300);
+const TIM=[];const timSave=()=>{try{localStorage.setItem('vk-tim',JSON.stringify(TIM))}catch(e){}};
+setTimeout(()=>{try{const L=JSON.parse(localStorage.getItem('vk-tim')||'[]');for(const t of L)if(t.end>Date.now()-60*60000&&!TIM.some(x=>x.id===t.id))TIM.push(t);if(TIM.length&&!timTick){timTick=setInterval(timLoop,500);timLoop()}}catch(e){}},300);
 let timTick=null,timAC=null,wake=null,wakeN=0;
 async function wakeOn(){wakeN++;try{if(!wake)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function wakeOff(){wakeN=Math.max(0,wakeN-1);if(!wakeN&&!TIM.length){try{wake&&wake.release()}catch(e){}wake=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(wakeN||TIM.length)){wake=null;try{navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}}});
 function timStart(min,label){
   if(!(min>0))return;TIM.push({id:uid(),label:label||'',end:Date.now()+min*60000,done:false});timSave();
+  try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}catch(e){}
   try{timAC=timAC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   if(!wake)try{navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
   if(!timTick)timTick=setInterval(timLoop,500);timLoop();
 }
 function timLoop(){
   const now=Date.now();
-  for(const t of TIM)if(!t.done&&now>=t.end){t.done=true;
-    try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
-    try{for(let k=0;k<3;k++){const o=timAC.createOscillator(),g=timAC.createGain();o.frequency.value=880;o.connect(g);g.connect(timAC.destination);g.gain.value=.25;o.start(timAC.currentTime+k*.5);o.stop(timAC.currentTime+k*.5+.3)}}catch(e){}
-    toast(`⏰ ${t.label||'Timer'} ist fertig!`);timSave()}
+  for(const t of TIM){
+    if(!t.done&&now>=t.end){t.done=true;t.rang=now;timRing();timNotify(t);toast(`⏰ ${t.label||'Timer'} ist fertig!${now-t.end>90000?` (seit ${Math.round((now-t.end)/60000)} Min)`:''}`);timSave()}
+    else if(t.done&&now-(t.rang||0)>=6000&&now-t.end<120000){t.rang=now;timRing()}}
   if(!TIM.length){clearInterval(timTick);timTick=null}
   drawTimers();
 }
+function timRing(){try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
+  try{timAC=timAC||new (window.AudioContext||window.webkitAudioContext)();if(timAC.state==='suspended')timAC.resume();for(let k=0;k<4;k++){const o=timAC.createOscillator(),g=timAC.createGain();o.type='square';o.frequency.value=k%2?988:784;o.connect(g);g.connect(timAC.destination);g.gain.value=.18;o.start(timAC.currentTime+k*.35);o.stop(timAC.currentTime+k*.35+.25)}}catch(e){}}
+function timNotify(t){try{if(!('Notification' in window)||Notification.permission!=='granted'||!document.hidden)return;navigator.serviceWorker&&navigator.serviceWorker.ready.then(reg=>reg.showNotification(`⏰ ${t.label||'Timer'} ist fertig!`,{body:'Tippe, um die Vorratskammer zu öffnen.',tag:'tim-'+t.id,renotify:true,requireInteraction:true,vibrate:[400,200,400,200,400],icon:'icon-192.png',badge:'icon-192.png'})).catch(()=>{})}catch(e){}}
+document.addEventListener('pointerdown',()=>{try{if(timAC&&timAC.state==='suspended')timAC.resume()}catch(e){}},{capture:true});
 const tLeft=t=>{const s=Math.max(0,Math.round((t.end-Date.now())/1000)),h=Math.floor(s/3600);return(h?h+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)};
 function drawTimers(){
   const boxes=document.querySelectorAll('#ftim');
-  boxes.forEach(box=>{box.innerHTML=TIM.map(t=>`<div class="timer ${t.done?'done':''}"><span>⏱</span><span style="flex:1"><b>${t.done?'Fertig!':tLeft(t)}</b> <small data-tren="${t.id}" style="cursor:pointer;text-decoration:underline dotted" title="Umbenennen">${esc(t.label||'Timer')} ✏️</small></span>${t.done?'':`<button class="btn sm" data-tplus="${t.id}:-1" aria-label="1 Minute weniger">−1</button><button class="btn sm" data-tplus="${t.id}:1" aria-label="1 Minute mehr">+1</button>`}<button class="btn sm" data-tstop="${t.id}">${t.done?'OK':'Stopp'}</button></div>`).join('')});
+  boxes.forEach(box=>{box.innerHTML=TIM.map(t=>`<div class="timer ${t.done?'done':''}"><span>⏱</span><span style="flex:1"><b>${t.done?(Date.now()-t.end>90000?`Fertig seit ${Math.round((Date.now()-t.end)/60000)} Min`:'Fertig!'):tLeft(t)}</b> <small data-tren="${t.id}" style="cursor:pointer;text-decoration:underline dotted" title="Umbenennen">${esc(t.label||'Timer')} ✏️</small></span>${t.done?'':`<button class="btn sm" data-tplus="${t.id}:-1" aria-label="1 Minute weniger">−1</button><button class="btn sm" data-tplus="${t.id}:1" aria-label="1 Minute mehr">+1</button>`}<button class="btn sm" data-tstop="${t.id}">${t.done?'OK':'Stopp'}</button></div>`).join('')});
   let fb=document.getElementById('tfloat');
   if(TIM.length&&!boxes.length){
     if(!fb){fb=document.createElement('button');fb.id='tfloat';fb.className='tfloat';fb.onclick=()=>freeCook();document.body.appendChild(fb)}
