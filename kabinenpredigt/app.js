@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '0.3.1 · Etappe 1';
+const VERSION = '0.3.2 · Etappe 1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -289,14 +289,14 @@ function viewMatch() {
     return `<div class="ev ${e.side ? 'r' : ''}"><span class="m">${e.m}'</span><span>${ic}</span><div class="sp">${txt}</div></div>`;
   }).join('');
   const mine = my && L.h === my.id ? [L.mh, L.ph] : [L.ma, L.pa];
-  const rated = Object.keys(mine[0]).filter(id => L.ratings[id] && G.players[id]).sort((a, b) => L.ratings[a] - L.ratings[b]);
+  const rated = Object.keys(mine[0]).filter(id => L.ratings[id] && G.players[id]).sort((a, b) => L.ratings[b] - L.ratings[a]);
   const conf = (G.lastConf || []);
   const confMode = G.settings.conf;
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Spielbericht</h1></div>
   <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(L.lid))} · ${L.round}. Spieltag</div>
   <div class="row" style="justify-content:center;margin-top:10px;gap:14px"><div class="col" style="align-items:center;width:34%">${badge(H, 'lg')}<b class="small" style="margin-top:6px">${esc(H ? H.name : '')}</b></div><div class="score">${L.hg}:${L.ag}</div><div class="col" style="align-items:center;width:34%">${badge(A, 'lg')}<b class="small" style="margin-top:6px">${esc(A ? A.name : '')}</b></div></div></div>
   <h2>Spielverlauf</h2><div class="card">${evHtml || '<div class="empty">Keine besonderen Vorkommnisse</div>'}</div>
-  ${my ? `<h2>Noten deiner Spieler</h2><div class="card list">${rated.map(id => { const p = G.players[id]; const n = L.ratings[id]; return `<div class="it"><span class="pos ${posCls(mine[1][id])}">${mine[1][id]}</span><span class="sp">${esc(pname(p))} <span class="tiny">${mine[0][id]}'</span></span><b style="color:${n <= 2 ? 'var(--acc)' : n <= 3.5 ? 'var(--tx)' : 'var(--red)'}">${n.toFixed(1).replace('.', ',')}</b></div>`; }).join('')}</div>` : ''}
+  ${my ? `<h2>Bewertungen deiner Spieler (1–10)</h2><div class="card list">${rated.map(id => { const p = G.players[id]; const n = L.ratings[id]; return `<div class="it"><span class="pos ${posCls(mine[1][id])}">${mine[1][id]}</span><span class="sp">${esc(pname(p))} <span class="tiny">${mine[0][id]}'</span></span><b style="color:${n >= 8 ? 'var(--acc)' : n >= 6 ? 'var(--tx)' : 'var(--red)'}">${n.toFixed(1).replace('.', ',')}</b></div>`; }).join('')}</div>` : ''}
   ${confMode !== 'aus' && conf.length ? `<h2>Konferenz · andere Plätze</h2><div class="card list">${conf.map(m => `<div class="it" style="flex-direction:column;align-items:stretch"><div class="row">${badge(club(m.h), 'sm')}<span class="sp small">${esc(club(m.h) ? club(m.h).name : '')}</span><b>${m.hg}:${m.ag}</b><span class="sp small" style="text-align:right">${esc(club(m.a) ? club(m.a).name : '')}</span>${badge(club(m.a), 'sm')}</div>${confMode === 'tore' && (m.g.length || m.r.length) ? `<div class="tiny" style="margin-top:4px">${esc(m.g.concat(m.r).join(' · '))}</div>` : ''}</div>`).join('')}</div>` : ''}
   <div class="tiny" style="margin:6px 2px">Liveticker und 2D-Ansicht kommen in Etappe 2.</div>`;
 }
@@ -338,7 +338,7 @@ function playerSheet(id) {
   const posRatings = POS.map(ps => [ps, Math.round(ovrAt(p, ps))]).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const [lo, hi] = potRange(p);
   const potTxt = ed ? `<b>${p.pot}</b>` : own ? `<b>${lo}–${hi}</b> <span class="tiny">(Einschätzung Trainerteam)</span>` : '<span class="muted">unbekannt – Scouting folgt in Etappe 3</span>';
-  const st = p.st; const avgN = st.rn ? (st.rt / st.rn).toFixed(2).replace('.', ',') : '–';
+  const st = p.st; const avgN = st.rn ? (st.rt / st.rn).toFixed(1).replace('.', ',') : '–';
   const hidden = ed ? `<h2>Versteckte Werte (Editor)</h2><div class="card">${[['Potenzial', p.pot], ['Charakter', p.cha], ['Ehrgeiz', p.amb], ['Loyalität', p.loy], ['Verletzungsanfälligkeit', p.inj]].map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar"><i style="width:${v}%;background:${n.startsWith('Verl') ? barCol(100 - v) : barCol(v)}"></i></div><b>${v}</b></div>`).join('')}</div>` : '';
   const box = document.createElement('div'); box.className = 'sheet';
   box.innerHTML = `<div class="box"><div class="grab"></div>
@@ -349,7 +349,7 @@ function playerSheet(id) {
   <h2>Stärke nach Position</h2><div class="card row" style="justify-content:space-around">${posRatings.map(([ps, v]) => `<div class="col" style="align-items:center;gap:6px"><span class="pos ${posCls(ps)}">${ps}</span>${ovrBox(v)}</div>`).join('')}</div>
   ${Object.entries(groups).map(([g, list]) => `<h2>${g}</h2><div class="card">${list.map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar"><i style="width:${v}%;background:${barCol(v)}"></i></div><b>${Math.round(v)}</b></div>`).join('')}</div>`).join('')}
   ${hidden}
-  <h2>Saison ${G.season}/${String(G.season + 1).slice(2)}</h2><div class="card"><table><tr><th class="l">Spiele</th><th>Min.</th><th>Tore</th><th>Vorl.</th><th>Ø Note</th><th>🟨</th><th>🟥</th></tr><tr><td class="l">${st.ap}</td><td>${st.mn}</td><td>${st.g}</td><td>${st.as}</td><td>${avgN}</td><td>${st.y}</td><td>${st.r}</td></tr></table></div>
+  <h2>Saison ${G.season}/${String(G.season + 1).slice(2)}</h2><div class="card"><table><tr><th class="l">Spiele</th><th>Min.</th><th>Tore</th><th>Vorl.</th><th>Ø Bew.</th><th>🟨</th><th>🟥</th></tr><tr><td class="l">${st.ap}</td><td>${st.mn}</td><td>${st.g}</td><td>${st.as}</td><td>${avgN}</td><td>${st.y}</td><td>${st.r}</td></tr></table></div>
   ${p.hist.length ? `<h2>Letzte Saisons</h2><div class="card"><table><tr><th class="l">Saison</th><th class="l">Verein</th><th>Sp.</th><th>Tore</th><th>Vorl.</th><th>Ø</th></tr>${p.hist.map(h => `<tr><td class="l">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</td><td class="l">${esc(h.c)}</td><td>${h.ap}</td><td>${h.g}</td><td>${h.as}</td><td>${h.rn ? (h.rt / h.rn).toFixed(1).replace('.', ',') : '–'}</td></tr>`).join('')}</table></div>` : ''}
   <button class="btn" id="cls" style="margin-top:8px">Schließen</button></div>`;
   document.body.appendChild(box);

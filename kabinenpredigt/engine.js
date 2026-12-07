@@ -194,7 +194,7 @@ function newWorld(opts) {
   G.europeReserve = EUROPE_RESERVE.map(d => d.slice());
   G.base = { RKN: 51, RKO: 51, RKW: 51, RKS: 51 }; for (const lg of LEAGUES.filter(l => !l.kompass)) G.base[lg.id] = CLUBS[lg.id].reduce((s, d) => s + d[4], 0) / CLUBS[lg.id].length;
   scheduleSeason();
-  G.anchor = topMean();
+  G.anchor = topMean(); G.r10 = true;
   G.rs = RS;
   return G;
 }
@@ -277,7 +277,8 @@ function teamStr(lu, c) {
 }
 
 // ---------- Spiel ----------
-const NOTE = x => Math.round(clamp(x, 1, 6) * 2) / 2;
+// Bewertung von 1 bis 10 (10 = Weltklasse-Leistung, 6,5 = ordentlich)
+const NOTE = x => Math.round(clamp(x, 1, 10) * 10) / 10;
 function playMatch(hId, aId, neutral) {
   const H = G.clubs[hId], A = G.clubs[aId];
   const lh = pickXI(H), la = pickXI(A);
@@ -327,10 +328,10 @@ function playMatch(hId, aId, neutral) {
     for (const id in R.mins) {
       if (R.mins[id] < 15) continue;
       const p = G.players[id]; const pos = R.posOf[id];
-      let n = 3.4 - (win > 0 ? 0.45 : win < 0 ? -0.35 : 0) + gauss(0, 0.55);
-      n -= (R.goalsBy[id] || 0) * 0.85 + (R.assBy[id] || 0) * 0.45;
-      if ((pos === 'TW' || pos === 'IV' || pos === 'LV' || pos === 'RV')) n += (R.conc - 1.2) * 0.3;
-      n -= (ovrAt(p, pos) - club.str) * 0.03;
+      let n = 6.4 + (win > 0 ? 0.4 : win < 0 ? -0.35 : 0) + gauss(0, 0.6);
+      n += (R.goalsBy[id] || 0) * 0.9 + (R.assBy[id] || 0) * 0.5;
+      if ((pos === 'TW' || pos === 'IV' || pos === 'LV' || pos === 'RV')) n -= (R.conc - 1.2) * 0.35;
+      n += (ovrAt(p, pos) - club.str) * 0.035;
       ratings[id] = NOTE(n);
     }
   };
@@ -345,7 +346,7 @@ function applyMatch(res, counts) {
       const p = G.players[id], m = R.mins[id]; if (!m) continue;
       p.fit = clamp(p.fit - 28 * m / 90 * (1.25 - p.a[AI.aus] / 200), 20, 100);
       if (counts) { p.st.ap++; p.st.mn += m; p.st.g += R.goalsBy[id] || 0; p.st.as += R.assBy[id] || 0; }
-      const n = res.ratings[id]; if (n) { if (counts) { p.st.rt += n; p.st.rn++; } p.form = clamp(p.form + (3.5 - n) * 6, 5, 95); }
+      const n = res.ratings[id]; if (n) { if (counts) { p.st.rt += n; p.st.rn++; } p.form = clamp(p.form + (n - 6.5) * 6, 5, 95); }
     }
   }
   for (const e of res.ev) {
@@ -482,8 +483,8 @@ function develop() {
     if (c && c.league) { const poss = Math.max(1, monthsPlayed * 4 * 90); share = clamp(p.st.mn / poss, 0, 1); }
     else if (c) { const sorted = c.players.map(i => G.players[i]).sort((a, b) => ovr(b) - ovr(a)); share = sorted.indexOf(p) < 14 ? 0.75 : 0.3; }
     else share = 0.05;
-    const avgN = p.st.rn ? p.st.rt / p.st.rn : 3.5;
-    const perf = clamp((3.5 - avgN) * 0.25, -0.2, 0.35);
+    const avgN = p.st.rn ? p.st.rt / p.st.rn : 6.5;
+    const perf = clamp((avgN - 6.5) * 0.2, -0.2, 0.35);
     let g;
     if (ag <= 29) {
       const rate = ag <= 19 ? 0.034 : ag <= 22 ? 0.03 : ag <= 25 ? 0.02 : ag <= 27 ? 0.011 : 0.004;
@@ -764,6 +765,14 @@ function anchorWorld() {
 function money(v) { const a = Math.abs(v); const s = v < 0 ? '−' : ''; if (a >= 1e6) return s + (a / 1e6).toLocaleString('de-DE', { maximumFractionDigits: a >= 1e8 ? 0 : 1 }) + ' Mio. €'; if (a >= 1e3) return s + Math.round(a / 1e3).toLocaleString('de-DE') + ' Tsd. €'; return s + a + ' €'; }
 function potRange(p) { const o = ovr(p); const spread = 4 + Math.round((100 - (p.cha || 50)) / 25); const lo = Math.max(o, p.pot - spread - ri(0, 2)), hi = Math.min(99, p.pot + spread); return [lo, hi]; }
 
-function setWorld(g) { G = g; RS = g.rs || 1; }
+function setWorld(g) {
+  G = g; RS = g.rs || 1;
+  if (!G.r10) { // alte Noten (1 = beste, 6 = schlechteste) auf 1–10 umrechnen
+    const conv = (rt, rn) => Math.round((11.6 * rn - 1.6 * rt) * 10) / 10;
+    for (const id in G.players) { const p = G.players[id]; p.st.rt = conv(p.st.rt, p.st.rn); p.hist.forEach(h => h.rt = conv(h.rt, h.rn)); }
+    if (G.last && G.last.ratings) for (const k in G.last.ratings) G.last.ratings[k] = NOTE(11.6 - 1.6 * G.last.ratings[k]);
+    G.r10 = true;
+  }
+}
 const ENGINE = { setWorld, newWorld, advanceDay, table, scorers, playMatch, nextMatchOf, ovr, ovrAt, age, marketValue, money, fmtDate, ymd, wday, dayOf, myClub, myRole, potRange };
 if (typeof module !== 'undefined') module.exports = { ENGINE, setG: g => { G = g; RS = g.rs; }, getG: () => G };
