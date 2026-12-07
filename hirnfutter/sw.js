@@ -1,7 +1,7 @@
 // Hirnfutter – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'hirnfutter-v6';
-const FILES = ['./', './index.html', './manifest.json', './core.js?v=6', './wissen.js?v=6', './games.js?v=6', './games2.js?v=6', './zen.js?v=6', './app.js?v=6', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const CACHE = 'hirnfutter-v8';
+const FILES = ['./', './index.html', './manifest.json', './core.js?v=8', './wissen.js?v=8', './games.js?v=8', './games2.js?v=8', './zen.js?v=8', './kreuz.js?v=8', './durak.js?v=8', './app.js?v=8', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -17,15 +17,21 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // Seite selbst: erst online versuchen (für Updates), sonst aus dem Speicher
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return; // Wikipedia & Wikidata: immer online, die App hat einen Vorrat
+  // Seite selbst, funkloch-fest: Online-Version nur, wenn sie schnell kommt. Sonst sofort die gespeicherte App, im Hintergrund wird aktualisiert.
   if (e.request.mode === 'navigate') {
-    e.respondWith(
-      fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
-        .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r; })
-        .catch(() => caches.match('./index.html'))
-    );
+    e.respondWith((async () => {
+      const cached = await caches.match('./index.html');
+      const net = fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }).then(r => {
+        if (r.ok && !r.redirected) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r; }
+        if (cached) return cached; return r; // z. B. WLAN-Anmeldeseite
+      });
+      if (!cached) return net;
+      e.waitUntil(net.catch(() => {}));
+      return Promise.race([net.catch(() => cached), new Promise(res => setTimeout(() => res(cached), 2500))]);
+    })());
     return;
   }
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+  // Skripte & Bilder: aus dem Speicher, neue Dateien beim ersten Laden mitspeichern
+  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })));
 });

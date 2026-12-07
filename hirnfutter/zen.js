@@ -20,7 +20,7 @@ function zSudoku(z){
     for(let j=0;j<36;j++){if(j===i||val(j)!==v)continue;const r2=Math.floor(j/6),c2=j%6;if(r2===r||c2===c||(Math.floor(r2/2)===br&&Math.floor(c2/3)===bc))bad.add(i)}}return bad};
   const draw=()=>{const bad=conflicts();bd.innerHTML=st.g.map((g,i)=>{const r=Math.floor(i/6),c=i%6;return`<button data-i="${i}" class="${g?'gv':''} ${i===sel?'sel':''} ${bad.has(i)?'bad':''} ${c===2?'br':''} ${r%2===1&&r<5?'bb':''}">${val(i)||''}</button>`}).join('');
     bd.querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(st.g[i])return;sel=i;beep(600,.03);draw()});
-    if(st.u.every((v,i)=>st.g[i]||v)&&!bad.size){const n=solved('sudoku');toast(`Gelöst! 🎉 Sudoku Nr. ${n} · +1 💧`,2200);st={g:genSudoku(),u:Array(36).fill(0)};sel=-1;zst('sudoku',st);setTimeout(draw,900)}};
+    if(st.u.every((v,i)=>st.g[i]||v)&&!bad.size){const n=solved('sudoku');toast(`Gelöst! 🎉 Sudoku Nr. ${n} · +1 💧`,2200);st={g:genSudoku(),u:Array(36).fill(0)};sel=-1;zst('sudoku',st);z.wait(900).then(draw)}};
   const kp=z.el.querySelector('#kp');kp.innerHTML=[1,2,3,4,5,6,'⌫'].map(k=>`<button>${k}</button>`).join('');
   kp.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(sel<0){toast('Erst ein leeres Feld antippen',1100);return}st.u[sel]=b.textContent==='⌫'?0:+b.textContent;beep(500,.03);zst('sudoku',st);draw()});
   z.el.querySelector('#nw').onclick=()=>{st={g:genSudoku(),u:Array(36).fill(0)};sel=-1;zst('sudoku',st);draw()};
@@ -44,7 +44,7 @@ function zWords(z){
     bd.querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(first<0){first=i;beep(600,.03);draw();return}
       const a=first;first=-1;const hit=st.words.find(w=>!w.f&&((w.cells[0]===a&&w.cells[w.cells.length-1]===i)||(w.cells[0]===i&&w.cells[w.cells.length-1]===a)));
       if(hit){hit.f=true;good();zc('words')}else if(a!==i)beep(200,.08);draw();
-      if(st.words.every(w=>w.f)){solved('wsgrid');toast('Alle gefunden! 🎉 +1 💧',1800);setTimeout(()=>{st=mk();draw()},1300)}})};
+      if(st.words.every(w=>w.f)){solved('wsgrid');toast('Alle gefunden! 🎉 +1 💧',1800);z.wait(1300).then(()=>{st=mk();draw()})}})};
   draw();
 }
 
@@ -58,7 +58,7 @@ function zLights(z){
   const bd=z.el.querySelector('#bd');
   const draw=()=>{bd.innerHTML=b.map((v,i)=>`<button data-i="${i}" class="${v?'on':''}">${v?'💡':''}</button>`).join('');z.el.querySelector('#mv').textContent=`${moves} Züge · ${zget('lights')} gelöst`;
     bd.querySelectorAll('button').forEach(x=>x.onclick=()=>{press(+x.dataset.i,b);moves++;beep(b[+x.dataset.i]?700:400,.04);draw();
-      if(b.every(v=>!v)){solved('lights');toast('Alles dunkel! 🌙 +1 💧',1800);setTimeout(()=>{mk();draw()},1200)}})};
+      if(b.every(v=>!v)){solved('lights');toast('Alles dunkel! 🌙 +1 💧',1800);z.wait(1200).then(()=>{mk();draw()})}})};
   z.el.querySelector('#nw').onclick=()=>{mk();draw()};draw();
 }
 
@@ -72,7 +72,7 @@ function zSlide(z){
   const draw=()=>{bd.innerHTML=b.map((v,i)=>v?`<button data-i="${i}" style="background:hsl(${Math.floor((v-1)/4)*60+250},55%,${v===i+1?72:62}%)">${v}</button>`:`<span></span>`).join('');z.el.querySelector('#mv').textContent=`${moves} Züge · ${zget('slide')} gelöst`;
     bd.querySelectorAll('button').forEach(x=>x.onclick=()=>{const i=+x.dataset.i,e=b.indexOf(0),r=Math.floor(i/4),c=i%4,er=Math.floor(e/4),ec=e%4;
       if(r!==er&&c!==ec){vib(15);return}const step=r===er?(c<ec?1:-1):(r<er?4:-4);let p=e;while(p!==i){b[p]=b[p-step];p-=step}b[i]=0;moves++;beep(450,.03);draw();
-      if(b.join()===solvedArr.join()){solved('slide');toast(`Geschafft in ${moves} Zügen! 🧩 +1 💧`,2000);setTimeout(()=>{mk();draw()},1500)}})};
+      if(b.join()===solvedArr.join()){solved('slide');toast(`Geschafft in ${moves} Zügen! 🧩 +1 💧`,2000);z.wait(1500).then(()=>{mk();draw()})}})};
   z.el.querySelector('#nw').onclick=()=>{mk();draw()};draw();
 }
 
@@ -105,7 +105,7 @@ function zSort(z){
     bd.querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(sel<0){if(t[i].length){sel=i;beep(600,.03)}draw();return}
       if(i===sel){sel=-1;draw();return}const A=t[sel],B=t[i];
       if(B.length<4&&(!B.length||B[B.length-1]===A[A.length-1])){undo.push(JSON.stringify(t));B.push(A.pop());beep(500,.04);sel=-1;zst('sort',t);draw();
-        if(done()){solved('sort');toast('Alles sortiert! ✨ +1 💧',1800);setTimeout(()=>{mk();draw()},1300)}}
+        if(done()){solved('sort');toast('Alles sortiert! ✨ +1 💧',1800);z.wait(1300).then(()=>{mk();draw()})}}
       else{vib(20);beep(200,.06);sel=-1;draw()}})};
   z.el.querySelector('#un').onclick=()=>{const u=undo.pop();if(u){t=JSON.parse(u);sel=-1;zst('sort',t);draw()}};
   z.el.querySelector('#nw').onclick=()=>{mk();draw()};draw();
@@ -134,7 +134,7 @@ function zPaint(z){
     pl.innerHTML=cols.map((ch,k)=>`<button data-k="${k}" class="${k===sel?'on':''}" style="background:${PAL[ch]};color:${['K','N','R','G'].includes(ch)?'#fff':'#1a1530'}">${k+1}</button>`).join('');
     pl.querySelectorAll('button').forEach(b=>b.onclick=()=>{sel=+b.dataset.k;draw()})};
   const paint=el=>{if(!el||!el.dataset||el.dataset.i==null)return;const i=+el.dataset.i;if(map[i]!==sel)return;st.f=st.f.slice(0,i)+'1'+st.f.slice(i+1);el.removeAttribute('data-i');el.className='';el.textContent='';el.style.background=PAL[cols[map[i]]];beep(500+map[i]*60,.02);
-    if(!st.f.includes('0')){zst('paint',st);const n=solved('paint');toast(`${pic[0]} fertig! 🖼️ +1 💧`,2000);setTimeout(()=>{st={i:st.i+1,f:''};load();sel=0;zst('paint',st);draw()},1800)}};
+    if(!st.f.includes('0')){zst('paint',st);const n=solved('paint');toast(`${pic[0]} fertig! 🖼️ +1 💧`,2000);z.wait(1800).then(()=>{st={i:st.i+1,f:''};load();sel=0;zst('paint',st);draw()})}};
   let down=false;bd.onpointerdown=e=>{down=true;paint(e.target!==bd?e.target:document.elementFromPoint(e.clientX,e.clientY))};
   bd.onpointermove=e=>{if(down)paint(document.elementFromPoint(e.clientX,e.clientY))};bd.onpointerup=bd.onpointercancel=()=>{down=false;zst('paint',st);const d=[...st.f].filter(x=>x==='1').length;z.el.querySelector('#pt').textContent=`🎨 ${pic[0]} · ${d}%`};
   draw();
@@ -153,7 +153,7 @@ function zSolitaire(z){
   const flip=col=>{const t=st.tab[col];if(t.length&&!t[t.length-1].up)t[t.length-1].up=true};
   const toFound=c=>st.found[sOf(c)].length===rOf(c);
   const tabTargets=(c,skip)=>st.tab.map((t,k)=>k).filter(k=>{if(k===skip)return false;const t=st.tab[k],top=t[t.length-1];return(!top&&rOf(c)===12)||(top&&top.up&&red(top.c)!==red(c)&&rOf(top.c)===rOf(c)+1)}).sort((a,b)=>(st.tab[b].length?1:0)-(st.tab[a].length?1:0));
-  const after=()=>{zst('sol',st);draw();if(st.found.every(f=>f.length===13)){const n=solved('solitaire');toast(`Gewonnen! 🃏🎉 Patience Nr. ${n} · +1 💧`,2600);setTimeout(()=>{st=deal();hist=[];zst('sol',st);draw()},2500)}};
+  const after=()=>{zst('sol',st);draw();if(st.found.every(f=>f.length===13)){const n=solved('solitaire');toast(`Gewonnen! 🃏🎉 Patience Nr. ${n} · +1 💧`,2600);z.wait(2500).then(()=>{st=deal();hist=[];zst('sol',st);draw()})}};
   const fromTab=(col,j)=>{const t=st.tab[col],seq=t.slice(j);if(!seq[0].up)return false;const c=seq[0].c;
     if(seq.length===1&&toFound(c)){snap();st.found[sOf(c)].push(t.pop().c);flip(col);beep(800,.05);after();return true}
     const tg=tabTargets(c,col);if(!tg.length)return false;snap();st.tab[tg[0]].push(...t.splice(j));flip(col);beep(500,.04);after();return true};

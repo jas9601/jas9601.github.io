@@ -326,7 +326,7 @@ const GAMES=[
  how:'Ereignisse und Geburtstage von genau diesem Kalendertag, frisch aus Wikipedia. Errate jeweils das Jahr! Ohne Internet gibt es stattdessen Allgemeinwissen.',
  fmt:s=>de(s)+' P.',
  async run(c){c.el.innerHTML='<div class="center"><div class="huge">📅</div><div class="muted">Blättere im Geschichtsbuch …</div></div>';
-  const t=await Promise.race([W.todayData(),c.wait(12000).then(()=>null)]);const n=c.reel?3:5,day=W.dayTitle(),now=new Date().getFullYear();
+  const t=await Promise.race([W.todayData(),c.wait(5000).then(()=>null)]);const n=c.reel?3:5,day=W.dayTitle(),now=new Date().getFullYear();
   if(!t){toast('Kein Internet, dafür Allgemeinwissen 🤓',2200);const r=await mcRun(c,n,[20,15,10][c.lv],()=>fromW(W.nextQuestion(c.fixed)));return{s:r.pts}}
   const items=shuffle([...shuffle(t.ev).slice(0,n).map(x=>({...x,k:'ev'})),...shuffle(t.bo).slice(0,2).map(x=>({...x,k:'bo'}))]).slice(0,n);
   const allY=[...t.ev,...t.bo].map(x=>x.y);

@@ -105,7 +105,7 @@ load();
 if(d.dsV!==2){delete d.dsT.laender;d.dsV=2;save()}
 
 /* ---------- Netz ---------- */
-async function getJSON(url,ms=20000){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
+async function getJSON(url,ms=12000){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
   try{const r=await fetch(url,{signal:ac.signal,headers:{Accept:'application/json'}});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
 const sparql=q=>getJSON('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q),45000).then(j=>j.results.bindings);
 const lab=x=>x&&x.value&&!/^Q\d+$/.test(x.value)?x.value:null;
@@ -186,7 +186,7 @@ async function refillFacts(target=20){
   while(d.facts.length<target&&tries<6){tries++;
     const batch=[];for(let i=0;i<6;i++){if(pool.length)batch.push(summary(pool.shift()).then(j=>toFact(j,'wp')).catch(()=>null));else batch.push(getJSON('https://de.wikipedia.org/api/rest_v1/page/random/summary').then(j=>toFact(j,'wp')).catch(()=>null))}
     const got=(await Promise.all(batch)).filter(Boolean);
-    for(const f of got)if(!d.facts.some(x=>x.t===f.t)&&!d.seenF.includes(f.t))d.facts.push(f);
+    for(const f of got){harvest(f);if(!d.facts.some(x=>x.t===f.t)&&!d.seenF.includes(f.t))d.facts.push(f)}
     save();
     if(!pool.length&&d.titles.length)d.titlesT=0; // Liste aufgebraucht -> beim nächsten Mal neue holen
   }
@@ -210,11 +210,23 @@ async function todayData(){const key=dayTitle();
     const p=parseDay(j.parse.wikitext);if(p.ev.length>=6){d.today={key,ev:p.ev,bo:p.bo};save();return d.today}}catch(e){}
   return null}
 
+/* ---------- Kreuzworträtsel-Futter ---------- */
+function harvest(f){if(!f||!f.t||!f.d)return;d.clues=d.clues||[];
+  if(/^[A-Za-zÄÖÜäöüß]{3,10}$/.test(f.t)&&!f.d.toLowerCase().includes(f.t.toLowerCase())&&f.d.length<70&&!d.clues.some(x=>x.a===f.t)){d.clues.push({a:f.t,c:f.d.charAt(0).toUpperCase()+f.d.slice(1)});if(d.clues.length>600)d.clues.splice(0,100)}}
+async function moreClues(){d.clues=d.clues||[];if(d.clues.length>=300)return;
+  const got=await Promise.all([...Array(12)].map(()=>getJSON('https://de.wikipedia.org/api/rest_v1/page/random/summary').then(j=>j&&j.type==='standard'?{t:j.title,d:j.description||''}:null).catch(()=>null)));
+  got.forEach(harvest);save()}
+function clues(){const out=(d.clues||[]).slice(),one=x=>/^[A-Za-zÄÖÜäöüß]{3,10}$/.test(x);
+  for(const x of d.ds.laender||[]){if(x.cap.length===1&&one(x.cap[0])&&one(x.n)){out.push({a:x.cap[0],c:`Hauptstadt von ${x.n}`});out.push({a:x.n,c:`Staat mit der Hauptstadt ${x.cap[0]}`})}}
+  for(const x of d.ds.elemente||[])if(one(x.n))out.push({a:x.n,c:`Chemisches Element (Zeichen ${x.s})`});
+  for(const x of d.ds.fluesse||[])if(one(x.n))out.push({a:x.n,c:`Fluss, rund ${num(x.v)} km lang`});
+  return out}
+
 /* ---------- Auffrischen ---------- */
 let busy=null;
 async function refresh(force){
   if(busy)return busy;
-  if(!force&&Date.now()-d.lastTry<3*60e3)return;
+  if(!force&&Date.now()-d.lastTry<10*60e3)return;
   if(navigator.onLine===false){d.lastErr='Kein Internet, ich nehme den Vorrat.';save();return}
   d.lastTry=Date.now();
   busy=(async()=>{let ok=0,err=[];
@@ -223,6 +235,7 @@ async function refresh(force){
     const before=d.facts.length;
     try{await refillFacts()}catch(e){}
     try{await todayData()}catch(e){}
+    try{await moreClues()}catch(e){}
     if(d.facts.length>before)ok++;else if(d.facts.length<5)err.push('Fun Facts');
     if(ok)d.lastOk=Date.now();d.lastErr=err.length?'Nicht erreichbar: '+err.join(', '):'';save();
   })().finally(()=>{busy=null;W.onUpdate&&W.onUpdate()});
@@ -245,7 +258,11 @@ function nextFact(vote){
 function status(){const s=[];for(const k in DS)s.push(`${DS[k].name}: ${d.ds[k]?d.ds[k].length:'—'}`);
   return{ds:s,facts:d.facts.length,pool:POOL.length,lastOk:d.lastOk,lastErr:d.lastErr,busy:!!busy}}
 
+// Passiver Nachschub: beim Start, wenn das Netz zurückkommt, wenn die App wieder in den Vordergrund kommt, und alle 30 Minuten, solange sie offen ist.
+// Jede Anfrage hat eine Zeitgrenze, damit ein Funkloch nichts blockiert. Gespielt wird immer mit dem Vorrat.
 addEventListener('online',()=>refresh());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+setInterval(()=>{if(!document.hidden)refresh()},30*60e3);
 setTimeout(()=>refresh(),1500);
-return{nextQuestion,fact,nextFact,refresh,status,todayData,dayTitle,data:k=>d.ds[k]||null,onUpdate:null,extraPool:[]};
+return{nextQuestion,fact,nextFact,refresh,status,todayData,dayTitle,clues,data:k=>d.ds[k]||null,onUpdate:null,extraPool:[]};
 })();
