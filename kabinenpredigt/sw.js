@@ -1,7 +1,7 @@
 // Kabinenpredigt – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'kabinenpredigt-v2';
-const FILES = ['./', './index.html', './manifest.json', './data.js?v=2', './engine.js?v=2', './app.js?v=2', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const CACHE = 'kabinenpredigt-v3';
+const FILES = ['./', './index.html', './manifest.json', './data.js?v=3', './engine.js?v=3', './app.js?v=3', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
