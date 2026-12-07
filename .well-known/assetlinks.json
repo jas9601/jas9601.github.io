@@ -22,5 +22,17 @@
         "7C:F3:14:C1:7B:81:AC:25:61:B2:0B:03:3B:87:33:E4:38:4C:77:72:11:EF:64:CC:29:CE:DE:1D:D5:B3:77:76"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jas9601.hirnfutter",
+      "sha256_cert_fingerprints": [
+        "25:08:88:38:3A:EE:3B:DE:69:1F:80:34:6A:BE:C6:AB:89:D7:3D:23:12:BD:8A:63:78:35:4B:1F:FA:AF:4C:FA"
+      ]
+    }
   }
 ]
