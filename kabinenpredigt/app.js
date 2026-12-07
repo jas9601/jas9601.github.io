@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '0.1 · Etappe 1';
+const VERSION = '0.2 · Etappe 1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -63,7 +63,7 @@ function placeOf(cid) { const c = club(cid); if (!c || !c.league) return null; c
 function zoneColor(lid, i, n) {
   const z = { BL1: [[1, 4, '#2ee59d'], [5, 5, '#5aa9ff'], [6, 6, '#b58cff'], [16, 16, '#f6c453'], [17, 18, '#ff6b6b']], BL2: [[1, 2, '#2ee59d'], [3, 3, '#f6c453'], [16, 16, '#f6c453'], [17, 18, '#ff6b6b']], BL3: [[1, 2, '#2ee59d'], [3, 3, '#f6c453'], [17, 20, '#ff6b6b']], PL: [[1, 4, '#2ee59d'], [5, 5, '#5aa9ff'], [18, 20, '#ff6b6b']], LL: [[1, 4, '#2ee59d'], [5, 5, '#5aa9ff'], [18, 20, '#ff6b6b']], SA: [[1, 4, '#2ee59d'], [5, 5, '#5aa9ff'], [18, 20, '#ff6b6b']], L1: [[1, 3, '#2ee59d'], [4, 4, '#5aa9ff'], [17, 18, '#ff6b6b']] }[lid];
   const p = i + 1;
-  if (!z) return p === 1 ? '#2ee59d' : p > n - 2 ? '#ff6b6b' : 'transparent';
+  if (!z) return p === 1 ? '#2ee59d' : p > n - (lid.startsWith('RK') ? 4 : 2) ? '#ff6b6b' : 'transparent';
   for (const [a, b, c] of z) if (p >= a && p <= b) return c; return 'transparent';
 }
 
@@ -125,7 +125,7 @@ function renderNew() {
   const lg = LEAGUES.find(l => l.id === N.lid);
   const list = CLUBS[N.lid].slice().sort((a, b) => b[4] - a[4]);
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Verein wählen</h1></div>
-  <div class="chips">${LEAGUES.map(l => `<button class="chip ${l.id === N.lid ? 'on' : ''}" data-l="${l.id}">${esc(l.short)}</button>`).join('')}</div>
+  <div class="chips">${LEAGUES.filter(l => CLUBS[l.id]).map(l => `<button class="chip ${l.id === N.lid ? 'on' : ''}" data-l="${l.id}">${esc(l.short)}</button>`).join('')}</div>
   <div class="card list">${list.map((d, i) => { const c = { short: d[1], c1: d[2], c2: d[3] }; const n = list.length; const ex = lg.tier === 1 ? (i === 0 ? 'Meisterschaft' : i < 4 ? 'Champions League' : i < 7 ? 'Europapokal' : i < 11 ? 'Mittelfeld' : 'Klassenerhalt') : (i < (lg.tier === 4 ? 2 : 3) ? 'Aufstieg' : i < 7 ? 'Oberes Drittel' : i < n - 6 ? 'Mittelfeld' : 'Klassenerhalt'); return `<button class="it tap" style="width:100%;text-align:left" data-c="${esc(d[0])}">${badge(c)}<div class="sp col"><b>${esc(d[0])}</b><span class="tiny">Ziel: ${ex}</span></div>${ovrBox(d[4])}</button>`; }).join('')}</div>
   <div class="tiny" style="margin:4px 2px">Die Zahl rechts ist die ungefähre Stärke der Stammelf (0–100).</div>`;
   $('#back').onclick = () => { N.step = 1; renderNew(); };
@@ -227,9 +227,9 @@ function newsHtml() { const n = G.news.slice(0, 25); return `<h2>Nachrichten</h2
 function bindNews() { setTimeout(() => { if (G) G.news.forEach(n => n.rd = true); }, 1500); }
 
 function viewPickClub() {
-  const lid = UI.pickL || 'BL1'; const L = G.leagues[lid];
+  const lid = UI.pickL && G.leagues[UI.pickL] ? UI.pickL : 'BL1'; const L = G.leagues[lid];
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Neuer Verein</h1></div>
-  <div class="chips">${LEAGUES.map(l => `<button class="chip ${l.id === lid ? 'on' : ''}" data-l="${l.id}">${esc(l.short)}</button>`).join('')}</div>
+  <div class="chips">${LEAGUES.filter(l => G.leagues[l.id]).map(l => `<button class="chip ${l.id === lid ? 'on' : ''}" data-l="${l.id}">${esc(l.short)}</button>`).join('')}</div>
   <div class="card list">${L.teams.map(id => club(id)).sort((a, b) => b.str - a.str).map(c => `<button class="it tap" style="width:100%;text-align:left" data-c="${c.id}">${badge(c)}<div class="sp col"><b>${esc(c.name)}</b><span class="tiny">Ziel: ${expectation(c)}</span></div>${ovrBox(c.str)}</button>`).join('')}</div>`;
   $('#back').onclick = () => { UI.view = null; render(); };
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { UI.pickL = b.dataset.l; render(); });
@@ -337,9 +337,9 @@ function playerSheet(id) {
 // ---------- Liga ----------
 function renderLiga() {
   const my = myClub();
-  const lid = UI.liga || (my && my.league) || 'BL1';
+  const lid = (UI.liga && G.leagues[UI.liga] ? UI.liga : null) || (my && my.league) || 'BL1';
   const mode = UI.ligaMode; const L = G.leagues[lid];
-  const de = LEAGUES.filter(l => l.land === 'DE'), au = LEAGUES.filter(l => l.land !== 'DE');
+  const de = LEAGUES.filter(l => l.land === 'DE' && G.leagues[l.id]), au = LEAGUES.filter(l => l.land !== 'DE' && G.leagues[l.id]);
   let body = '';
   if (mode === 'tab') {
     const tb = table(lid);
@@ -404,11 +404,12 @@ function renderMehr() {
   <h2>Einstellungen</h2><div class="card">
   <div class="day"><div class="sp col"><span>Rauswurf abschalten</span><span class="tiny">Du kannst nicht entlassen werden</span></div><button class="sw ${S.noFire ? 'on' : ''}" data-sw="noFire"><i></i></button></div>
   <div class="day"><div class="sp col"><span>Ingame-Editor</span><span class="tiny">Zeigt versteckte Werte. Bearbeiten folgt in Etappe 5.</span></div><button class="sw ${S.editor ? 'on' : ''}" data-sw="editor"><i></i></button></div>
+  <div class="day"><div class="sp col"><span>Regionalliga-Reform</span><span class="tiny">${G.kompass ? 'Seit 2028/29 aktiv: vier Staffeln nach dem Kompassmodell, alle Meister steigen auf.' : 'Kompassmodell: 2027/28 ist Qualifikationssaison, ab 2028/29 vier Staffeln à 20 Teams.'}</span></div>${G.kompass ? '<span class="pill acc">aktiv</span>' : `<button class="sw ${S.kompass !== false ? 'on' : ''}" data-sw="kompass"><i></i></button>`}</div>
   <div class="day" style="border:0"><div class="sp col"><span>Konferenz</span><span class="tiny">Was du von anderen Plätzen siehst</span></div><select id="conf">${[['tore', 'Mit Torschützen'], ['ergebnisse', 'Nur Ergebnisse'], ['aus', 'Aus']].map(([k, n]) => `<option value="${k}" ${S.conf === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
   <h2>Historie</h2><div class="card list">${hist.length ? hist.map(h => `<div class="it"><b style="width:56px">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</b><div class="sp col"><span class="small">Meister: ${esc(h.leagues.BL1.t[0][0])}</span>${h.leagues.BL1.top && h.leagues.BL1.top[0] ? `<span class="tiny">Torschützenkönig: ${esc(h.leagues.BL1.top[0][0])} (${h.leagues.BL1.top[0][2]})</span>` : ''}</div><span class="pill">${myPlace(h)}</span></div>`).join('') : '<div class="empty">Die erste Saison läuft noch</div>'}</div>
   <h2>Spielstand</h2><div class="card"><div class="grid2"><button class="btn" id="sv">💾 Speichern</button><button class="btn" id="menu">🏠 Hauptmenü</button></div></div>
   <div class="tiny" style="text-align:center;margin-top:16px">Kabinenpredigt ${VERSION}</div>`;
-  app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { S[b.dataset.sw] = !S[b.dataset.sw]; save(); render(); });
+  app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw; S[k] = k === 'kompass' ? S[k] === false : !S[k]; save(); render(); });
   $('#conf').onchange = e => { S.conf = e.target.value; save(); };
   $('#sv').onclick = async () => { await save(true); toast('Gespeichert ✅'); };
   $('#menu').onclick = async () => { await save(true); renderMenu(); };

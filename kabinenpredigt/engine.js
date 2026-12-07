@@ -184,7 +184,7 @@ function newWorld(opts) {
     settings: { noFire: false, editor: false, conf: 'tore' },
     plan: DEFAULT_PLAN.slice(),
   };
-  for (const lg of LEAGUES) {
+  for (const lg of LEAGUES.filter(l => !l.kompass)) {
     G.leagues[lg.id] = { id: lg.id, teams: [], rounds: [] };
     for (const def of CLUBS[lg.id]) G.leagues[lg.id].teams.push(addClub(def, lg.id).id);
   }
@@ -192,7 +192,7 @@ function newWorld(opts) {
   for (const k in POOLS) G.pools[k] = POOLS[k].map(d => d.slice());
   for (const d of EUROPE) G.europe.push(addClub(d.slice(0, 5), null, { land: d[5], nation: d[5] }).id);
   G.europeReserve = EUROPE_RESERVE.map(d => d.slice());
-  G.base = {}; for (const lg of LEAGUES) G.base[lg.id] = CLUBS[lg.id].reduce((s, d) => s + d[4], 0) / CLUBS[lg.id].length;
+  G.base = { RKN: 51, RKO: 51, RKW: 51, RKS: 51 }; for (const lg of LEAGUES.filter(l => !l.kompass)) G.base[lg.id] = CLUBS[lg.id].reduce((s, d) => s + d[4], 0) / CLUBS[lg.id].length;
   scheduleSeason();
   G.anchor = topMean();
   G.rs = RS;
@@ -218,7 +218,7 @@ function roundRobin(ids) {
 function intlBreaks(y) { return [satOnOrAfter(dayOf(y, 9, 3)), satOnOrAfter(dayOf(y, 10, 8)), satOnOrAfter(dayOf(y + 1, 3, 22))]; }
 function scheduleSeason() {
   const y = G.season;
-  for (const lg of LEAGUES) {
+  for (const lg of LEAGUES.filter(l => G.leagues[l.id])) {
     const L = G.leagues[lg.id];
     const rr = roundRobin(L.teams);
     let s = satOnOrAfter(dayOf(y, lg.start[0], lg.start[1]));
@@ -563,42 +563,65 @@ function endSeason(out) {
   up(e3[0], 'BL2'); up(e3[1], 'BL2');
   const po2 = playoff(bl2[15], e3[2]); if (po2.win !== bl2[15]) { up(e3[2], 'BL2'); up(bl2[15], 'BL3'); }
   news('liga', `Relegation 2. Bundesliga: ${po2.txt}. ${G.clubs[po2.win].name} spielt nächste Saison in der 2. Bundesliga.`);
-  for (let i = 16; i < 20; i++) { const cid = bl3[i]; up(cid, RL_OF[G.clubs[cid].region] || 'RLW'); }
-  // Regionalliga: West und Südwest direkt, von Nord/Nordost/Bayern steigen zwei direkt auf, die dritte spielt gegen... (vereinfacht: Playoff der beiden anderen)
+  const kom = !!G.kompass; const reformNow = !kom && G.settings.kompass !== false && s === 2027;
+  for (let i = 16; i < 20; i++) { const cid = bl3[i]; up(cid, kom ? 'RKN' : RL_OF[G.clubs[cid].region] || 'RLW'); }
   const rlChamp = r => T[r].find(c => eligibleUp(c, 3) && !(G.clubs[c].ii && parentIn(c, ['BL3'])));
-  up(rlChamp('RLW'), 'BL3'); up(rlChamp('RLSW'), 'BL3');
-  const rot = [['RLN', 'RLNO', 'RLB'], ['RLNO', 'RLB', 'RLN'], ['RLB', 'RLN', 'RLNO']][s % 3];
-  up(rlChamp(rot[0]), 'BL3');
-  const po3 = playoff(rlChamp(rot[1]), rlChamp(rot[2])); up(po3.win, 'BL3');
-  news('liga', `Aufstiegsspiele zur 3. Liga: ${po3.txt}. ${G.clubs[po3.win].name} steigt auf.`);
+  if (kom) {
+    const ch = KOMP.map(rlChamp).filter(Boolean); ch.forEach(c => up(c, 'BL3'));
+    news('liga', `Die vier Regionalliga-Meister steigen direkt in die 3. Liga auf: ${ch.map(c => G.clubs[c].name).join(', ')}.`);
+  } else {
+    // Bisherige Regel: West und Südwest direkt, von Nord/Nordost/Bayern einer direkt (rotierend), die anderen beiden spielen den letzten Platz aus
+    up(rlChamp('RLW'), 'BL3'); up(rlChamp('RLSW'), 'BL3');
+    const rot = [['RLN', 'RLNO', 'RLB'], ['RLNO', 'RLB', 'RLN'], ['RLB', 'RLN', 'RLNO']][s % 3];
+    up(rlChamp(rot[0]), 'BL3');
+    const po3 = playoff(rlChamp(rot[1]), rlChamp(rot[2])); up(po3.win, 'BL3');
+    news('liga', `Aufstiegsspiele zur 3. Liga: ${po3.txt}. ${G.clubs[po3.win].name} steigt auf.`);
+  }
   // Ausland: die letzten drei (Ligue 1: zwei) steigen ab und verlassen die Spielwelt
   const leaving = [];
   for (const lid of ['PL', 'LL', 'SA', 'L1']) { const n = lid === 'L1' ? 2 : 3; for (let i = 0; i < n; i++) leaving.push({ cid: T[lid][T[lid].length - 1 - i], pool: lid }); }
   // Bewegungen anwenden
   for (const mv of moves) { const c = G.clubs[mv.cid]; const L = G.leagues[c.league]; L.teams = L.teams.filter(x => x !== c.id); }
   for (const mv of moves) { const c = G.clubs[mv.cid]; c.league = mv.to; c.tier = LEAGUES.find(l => l.id === mv.to).tier; G.leagues[mv.to].teams.push(c.id); }
-  // Regionalligen auf 18 Teams bringen: Schlusslichter in die Oberliga (verlassen die Spielwelt), Nachrücker aus dem Pool
-  for (const reg in RL_OF) {
-    const lid = RL_OF[reg]; const L = G.leagues[lid];
-    const order = T[lid].filter(c => L.teams.includes(c));
-    const newcomers = L.teams.filter(c => !order.includes(c));
-    let k = Math.max(2, L.teams.length + 2 - 18);
-    // reguläre Absteiger (mindestens 2), danach 2 Nachrücker
-    const down = order.slice(-k);
-    for (const cid of down) leaving.push({ cid, pool: reg });
-    L.teams = L.teams.filter(c => !down.includes(c));
+  if (kom) {
+    // Kompassmodell: vier feste Absteiger pro Staffel
+    for (const lid of KOMP) { const L = G.leagues[lid]; const down = T[lid].filter(c => L.teams.includes(c)).slice(-4); for (const cid of down) leaving.push({ cid, pool: G.clubs[cid].region || 'W' }); }
+  } else if (reformNow) {
+    // Qualifikationssaison 2027/28: nur die besten Teams jeder alten Staffel kommen in die neue Regionalliga
+    for (const reg in RL_OF) { const lid = RL_OF[reg]; const L = G.leagues[lid]; const order = T[lid].filter(c => L.teams.includes(c)); for (const cid of order.slice(KOMPASS_QUOTA[reg])) leaving.push({ cid, pool: reg }); }
+  } else {
+    // Regionalligen auf 18 Teams bringen: Schlusslichter in die Oberliga (verlassen die Spielwelt), Nachrücker aus dem Pool
+    for (const reg in RL_OF) {
+      const lid = RL_OF[reg]; const L = G.leagues[lid];
+      const order = T[lid].filter(c => L.teams.includes(c));
+      const k = Math.max(2, L.teams.length + 2 - 18);
+      const down = order.slice(-k);
+      for (const cid of down) leaving.push({ cid, pool: reg });
+    }
   }
-  const ups = {}; // Nachrücker
   for (const lv of leaving) {
     const c = G.clubs[lv.cid];
-    if (c === my) news('wichtig', `${c.name} steigt ab und verlässt die Spielwelt. Für dich heißt das: neuer Verein gesucht!`);
+    if (c === my) news('wichtig', `${c.name} muss in die Oberliga und verlässt damit die Spielwelt. Für dich heißt das: neuer Verein gesucht!`);
     const L = G.leagues[c.league]; if (L) L.teams = L.teams.filter(x => x !== c.id);
     removeClub(c, lv.pool);
   }
-  for (const reg in RL_OF) {
-    const L = G.leagues[RL_OF[reg]];
-    while (L.teams.length < 18 && G.pools[reg].length) { const d = takeFromPool(reg); const c = addClub(d, RL_OF[reg], { region: reg }); L.teams.push(c.id); news('liga', `${c.name} rückt in die ${LEAGUES.find(l => l.id === RL_OF[reg]).name} auf.`); }
+  if (kom) {
+    const all = KOMP.flatMap(lid => G.leagues[lid].teams);
+    const keys = ['N', 'NO', 'W', 'SW', 'B']; let k = ri(0, 4); let guard = 0;
+    while (all.length < 80 && guard++ < 200) { const reg = keys[k++ % 5]; if (!G.pools[reg].length) continue; const d = takeFromPool(reg); const c = addClub(d, 'RKN', { region: reg }); all.push(c.id); news('liga', `${c.name} steigt aus der Oberliga in die Regionalliga auf.`); }
+    kompassAssign(all);
+  } else if (reformNow) {
+    const all = Object.keys(RL_OF).flatMap(reg => G.leagues[RL_OF[reg]].teams);
+    for (const reg in RL_OF) delete G.leagues[RL_OF[reg]];
+    kompassAssign(all); G.kompass = true;
+    news('wichtig', `Die Regionalliga-Reform ist da! Ab sofort spielen 80 Teams in vier Staffeln (Nord, Ost, West, Süd), eingeteilt nach den kürzesten Wegen. Alle vier Meister steigen direkt auf.`);
+  } else {
+    for (const reg in RL_OF) {
+      const L = G.leagues[RL_OF[reg]];
+      while (L.teams.length < 18 && G.pools[reg].length) { const d = takeFromPool(reg); const c = addClub(d, RL_OF[reg], { region: reg }); L.teams.push(c.id); news('liga', `${c.name} rückt in die ${LEAGUES.find(l => l.id === RL_OF[reg]).name} auf.`); }
+    }
   }
+  if (my && G.clubs[my.id] && my.tier === 4 && (kom || reformNow)) news('liga', `${my.name} spielt nächste Saison in der ${LEAGUES.find(l => l.id === my.league).name}.`);
   for (const lid of ['PL', 'LL', 'SA', 'L1']) {
     const L = G.leagues[lid]; const size = CLUBS[lid].length;
     while (L.teams.length < size && G.pools[lid].length) { const d = takeFromPool(lid); L.teams.push(addClub(d, lid).id); }
@@ -611,9 +634,53 @@ function endSeason(out) {
     G.europe.push(addClub(d.slice(0, 5), null, { land: d[5], nation: d[5] }).id);
   }
   // Vereinsstärke langsam an die Liga angleichen
-  for (const id in G.clubs) { const c = G.clubs[id]; if (!c.league) continue; const b = G.base[c.league] || 60; c.str = Math.round(clamp(c.str + (b - c.str) * 0.12 + gauss(0, 0.8), 40, 90)); }
+  for (const id in G.clubs) { const c = G.clubs[id]; if (!c.league) continue; const b = G.base[c.league] || (c.tier === 4 ? 51 : 60); c.str = Math.round(clamp(c.str + (b - c.str) * 0.12 + gauss(0, 0.8), 40, 90)); }
   news('saison', `Saison ${s}/${String(s + 1).slice(2)} beendet. Meister: ${champ('BL1')} (Bundesliga), ${champ('PL')} (England), ${champ('LL')} (Spanien), ${champ('SA')} (Italien), ${champ('L1')} (Frankreich).`);
   out.seasonEnd = true;
+}
+const KOMP = ['RKN', 'RKO', 'RKW', 'RKS'];
+function coordOf(c) { return COORD[c.name] || REGION_CENTER[c.region] || [51, 10]; }
+function kmDist(a, b) { const dy = (a[0] - b[0]) * 111, dx = (a[1] - b[1]) * 111 * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180); return Math.hypot(dx, dy); }
+// Kompassmodell: Teams nach kürzesten Wegen auf vier gleich große Staffeln verteilen (höchstens 7 zweite Mannschaften je Staffel)
+function kompassAssign(ids) {
+  for (const k of KOMP) G.leagues[k] = G.leagues[k] || { id: k, teams: [], rounds: [] };
+  const pts = ids.map(id => ({ id, ii: G.clubs[id].ii, xy: coordOf(G.clubs[id]) }));
+  let centers = [[53.3, 9.8], [51.6, 12.9], [51.3, 7.3], [48.7, 10.5]];
+  const cap = Math.ceil(ids.length / 4); let groups = [];
+  for (let it = 0; it < 25; it++) {
+    groups = [[], [], [], []]; const iiN = [0, 0, 0, 0];
+    const order = pts.map(p => { const d = centers.map(c => kmDist(p.xy, c)); const sd = d.slice().sort((a, b) => a - b); return { p, d, reg: sd[1] - sd[0] }; }).sort((a, b) => b.reg - a.reg);
+    for (const o of order) {
+      const ranked = [0, 1, 2, 3].sort((a, b) => o.d[a] - o.d[b]);
+      let g = ranked.find(k => groups[k].length < cap && (!o.p.ii || iiN[k] < 7));
+      if (g === undefined) g = ranked.find(k => groups[k].length < cap);
+      groups[g].push(o.p); if (o.p.ii) iiN[g]++;
+    }
+    centers = groups.map((g, i) => g.length ? [g.reduce((t, p) => t + p.xy[0], 0) / g.length, g.reduce((t, p) => t + p.xy[1], 0) / g.length] : centers[i]);
+  }
+  // Feinschliff: Teams zwischen Staffeln tauschen, solange die Wege kürzer werden
+  const cen = g => [g.reduce((t, p) => t + p.xy[0], 0) / g.length, g.reduce((t, p) => t + p.xy[1], 0) / g.length];
+  const iiOk = (g, out, inn) => g.filter(p => p.ii).length - (out.ii ? 1 : 0) + (inn.ii ? 1 : 0) <= 7;
+  for (let pass = 0; pass < 6; pass++) {
+    let changed = false; const cs = groups.map(cen);
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+      for (let i = 0; i < groups[a].length; i++) for (let j = 0; j < groups[b].length; j++) {
+        const x = groups[a][i], y = groups[b][j];
+        const gain = kmDist(x.xy, cs[a]) + kmDist(y.xy, cs[b]) - kmDist(x.xy, cs[b]) - kmDist(y.xy, cs[a]);
+        if (gain > 1 && iiOk(groups[a], x, y) && iiOk(groups[b], y, x)) { groups[a][i] = y; groups[b][j] = x; changed = true; }
+      }
+    }
+    centers = groups.map(cen);
+    if (!changed) break;
+  }
+  const idx = [0, 1, 2, 3];
+  const north = idx.reduce((a, b) => centers[a][0] > centers[b][0] ? a : b);
+  const south = idx.filter(i => i !== north).reduce((a, b) => centers[a][0] < centers[b][0] ? a : b);
+  const rest = idx.filter(i => i !== north && i !== south);
+  const east = centers[rest[0]][1] > centers[rest[1]][1] ? rest[0] : rest[1], west = rest.find(i => i !== east);
+  const name = { [north]: 'RKN', [east]: 'RKO', [west]: 'RKW', [south]: 'RKS' };
+  for (const k of KOMP) G.leagues[k].teams = [];
+  groups.forEach((g, i) => { for (const p of g) { const c = G.clubs[p.id]; c.league = name[i]; c.tier = 4; G.leagues[name[i]].teams.push(p.id); } });
 }
 function parentIn(cid, leagues) { const c = G.clubs[cid]; const pn = c.name.replace(/ I{2,3}$/, ''); return Object.values(G.clubs).some(x => x.name === pn && leagues.includes(x.league)); }
 function takeFromPool(k) {
