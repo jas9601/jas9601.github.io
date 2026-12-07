@@ -192,7 +192,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=91;
+const APP_V=92;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -227,7 +227,7 @@ function load(){
   {const cut=addD(today(),-730),ok=x=>x&&String(x)>=cut;/* Verlauf: höchstens 2 Jahre, Rezepte bleiben */
     for(const k of ['cooked','waste','saved'])D[k]=(D[k]||[]).filter(x=>ok(x.d));
     D.shopLog=(D.shopLog||[]).filter(ok);D.items.forEach(i=>{if(i.buys)i.buys=i.buys.filter(b=>ok(b[0]))});
-    {const last=i=>[i.gekauft,...(i.buys||[]).map(b=>b[0]),i.mAt&&String(i.mAt).slice(0,10)].filter(Boolean).sort().pop()||'';D.items=D.items.filter(i=>!((i.stand==='leer'||!(i.anz>0))&&last(i)&&!ok(last(i))&&!(D.set.basics||[]).some(b=>canon(b)===canon(i.name))))}
+    {const dt=v=>typeof v==='number'?ds(new Date(v)):v?String(v).slice(0,10):'',last=i=>[i.gekauft,...(i.buys||[]).map(b=>b[0]),dt(i.mAt),dt(i.neu)].filter(Boolean).sort().pop()||'',inUse=i=>(D.list||[]).some(e=>e.item===i.id)||(D.tuete||[]).some(t=>t.L.some(e=>e.item===i.id));D.items=D.items.filter(i=>!((i.stand==='leer'||!(i.anz>0))&&!ok(last(i)||'0000')&&!inUse(i)&&!(D.set.basics||[]).some(b=>canon(b)===canon(i.name))))}
     if(D.appetit)for(const m in D.appetit)D.appetit[m]=(D.appetit[m]||[]).filter(x=>ok(x[0]));
     D.trips=(D.trips||[]).filter(t=>ok(t.to));D.loans=(D.loans||[]).filter(l=>!l.done||ok(l.doneAt||l.d));
     for(const k in (D.snooze||{}))if(/^\d{4}-/.test(D.snooze[k])&&D.snooze[k]<cut)delete D.snooze[k];
@@ -1508,15 +1508,16 @@ function showRecipe(r){
 function wahlSheet(r,Q,go){const W=WAHL[r.id]={};
   const others=C=>D.items.filter(it=>!C.includes(it)&&it.anz>0&&it.stand!=='leer').sort((a,c)=>a.name.localeCompare(c.name,'de'));
   sheet(`<h2>👩‍🍳 Was nimmst du?</h2><p class="hint" style="margin:0 0 8px">Kurz klären, dann passt nachher die Abrechnung. Nur wo's mehrere Möglichkeiten gibt oder etwas fehlt.</p>
-  ${Q.map((q,k)=>`<div class="card" style="margin-bottom:8px"><b>${esc(q.g.name)}</b>${q.g.menge?` <small>· ${esc(q.g.menge)}</small>`:''}${q.fehlt?'<small style="display:block;color:var(--y)">Nicht im Vorrat. Nimmst du was anderes?</small>':''}
-    <div class="chips" style="margin-top:6px" data-wq="${k}">${q.C.slice(0,6).map(it=>`<button type="button" class="chip" data-wit="${it.id}" aria-pressed="${q.cur===it}">${esc(it.name)}</button>`).join('')}${q.fehlt?`<button type="button" class="chip" data-wit="" aria-pressed="true">Ohne / hab ich nicht</button>`:''}</div>
+  ${Q.map((q,k)=>`<div class="card" style="margin-bottom:8px"><b>${esc(q.g.name)}</b>${q.g.menge?` <small>· ${esc(q.g.menge)}</small>`:''}${q.fehlt?'<small style="display:block;color:var(--y)">Nicht im Vorrat. Nimmst du was anderes?</small>':q.unsicher?'<small style="display:block;color:var(--mute)">Bin mir nicht sicher, ob das passt.</small>':''}
+    <div class="chips" style="margin-top:6px" data-wq="${k}">${q.C.slice(0,6).map(it=>`<button type="button" class="chip" data-wit="${it.id}" aria-pressed="${q.cur===it}">${esc(it.name)}</button>`).join('')}${q.fehlt?`<button type="button" class="chip" data-wit="" aria-pressed="true">Ohne / hab ich nicht</button>`:`<button type="button" class="chip" data-wit="" aria-pressed="false">Nicht aus dem Vorrat</button>`}<button type="button" class="chip" data-wown="${k}">✏️ Eigenes</button></div><input data-wtxt="${k}" hidden placeholder="Was nimmst du? z. B. Gouda vom Bäcker" style="width:100%;margin-top:6px" aria-label="Eigene Angabe">
     <select data-wsel="${k}" style="margin-top:6px;width:100%" aria-label="Anderes Produkt"><option value="">${q.fehlt?'Oder Ersatz aus dem Vorrat …':'Anderes aus dem Vorrat …'}</option>${(q.fehlt?[...q.C,...others(q.C)]:others(q.C)).map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select></div>`).join('')}
   <button class="btn p w" id="wGo" style="margin-top:8px">Los geht's 👩‍🍳</button>`,(b,close)=>{
     const pick=(k,id,ers)=>{const q=Q[k];b.querySelectorAll(`[data-wq="${k}"] [data-wit]`).forEach(x=>x.setAttribute('aria-pressed',x.dataset.wit===id?'true':'false'));q.sel=id;q.ers=ers};
     Q.forEach((q,k)=>{q.sel=q.fehlt?'':q.cur?q.cur.id:'';q.ers=0});
-    b.addEventListener('click',e=>{const c=e.target.closest('[data-wit]');if(!c)return;const k=+c.parentElement.dataset.wq;pick(k,c.dataset.wit,0);b.querySelector(`[data-wsel="${k}"]`).value=''});
+    b.addEventListener('click',e=>{const ow=e.target.closest('[data-wown]');if(ow){const k=+ow.dataset.wown,t=b.querySelector(`[data-wtxt="${k}"]`);t.hidden=false;t.focus();b.querySelectorAll(`[data-wq="${k}"] [data-wit]`).forEach(x=>x.setAttribute('aria-pressed','false'));Q[k].own=1;return}
+      const c=e.target.closest('[data-wit]');if(!c)return;const k=+c.parentElement.dataset.wq;Q[k].own=0;pick(k,c.dataset.wit,0);b.querySelector(`[data-wsel="${k}"]`).value=''});
     b.addEventListener('change',e=>{const sl=e.target.closest('[data-wsel]');if(!sl||!sl.value)return;const k=+sl.dataset.wsel;pick(k,sl.value,Q[k].fehlt||!Q[k].C.some(it=>it.id===sl.value)?1:0)});
-    b.querySelector('#wGo').onclick=()=>{for(const q of Q){const key=wahlKey(q.g);W[key]=q.sel||'';if(q.ers)W['~'+key]=1;if(q.sel&&!q.ers&&!q.fehlt){D.ingPref=D.ingPref||{};D.ingPref[key]=q.sel}}save();close();setTimeout(go,250)}})}
+    b.querySelector('#wGo').onclick=()=>{Q.forEach((q,k)=>{if(!q.own)return;const t=b.querySelector(`[data-wtxt="${k}"]`).value.trim();if(!t){q.sel='';return}const it=findItem(t)||matchItem(t);if(it&&it.anz>0&&it.stand!=='leer'){q.sel=it.id;q.ers=q.C.includes(it)?0:1}else{q.sel='';q.ers=0}});for(const q of Q){const key=wahlKey(q.g);W[key]=q.sel||'';if(q.ers)W['~'+key]=1;if(q.sel&&!q.ers&&!q.fehlt){D.ingPref=D.ingPref||{};D.ingPref[key]=q.sel}}save();close();setTimeout(go,250)}})}
 function candOf(name,cur){const I=ingWords(name);if(!I.ws.length)return cur?[cur]:[];const L=D.items.map(it=>{const z=zutatScore(it,I);return{it,z,sc:z+(it.anz>0&&it.stand!=='leer'?1:0)}}).filter(x=>x.z>0&&(x.it.anz>0&&x.it.stand!=='leer'||x.it===cur)).sort((a,b)=>b.sc-a.sc).slice(0,10).map(x=>x.it);if(cur&&!L.includes(cur))L.unshift(cur);return L}
 function cooked(r,used,pp){
   {const ff=+r.portionen?(+pp||+r.portionen)/+r.portionen:1;for(const x of used)if(x.it&&x.need==null&&qOn(x.it))x.need=needIn(x.g,ff,x.it)}
@@ -1664,7 +1665,8 @@ const wahlKey=g=>canon(g.name);
 function wahlUsed(r){const W=WAHL[r.id]||{};return ingsOf(r).filter(g=>!g.weg).map(g=>{const k=wahlKey(g);if(k in W){if(!W[k])return{g,it:null,off:1,fehlt:1};const it=D.items.find(i=>i.id===W[k]);if(it)return{g,it,s:'da',ers:W['~'+k]?1:0}}return{g,...stOf(g)}})}
 function cookMode(r,f,pp,ok){
   if(!ok){const Q=[];for(const g of ingsOf(r)){if(g.weg||isTap(g.name)||/^(salz|pfeffer|wasser|öl|olivenöl|zucker)\b/i.test(g.name.trim()))continue;const st=stOf(g),C=candOf(g.name).filter(it=>it.anz>0&&it.stand!=='leer'&&!/Gewürze/.test(it.ort));
-      if(st.s==='fehlt')Q.push({g,C,fehlt:1,cur:null});else if(C.length>=2&&!(st.it&&/Gewürze/.test(st.it.ort)))Q.push({g,C,cur:st.it})}
+      const pref=(D.ingPref||{})[wahlKey(g)],sicher=st.it&&pref===st.it.id;
+      if(st.s==='fehlt')Q.push({g,C,fehlt:1,cur:null});else if(sicher||(st.it&&/Gewürze/.test(st.it.ort)))continue;else if(C.length>=2)Q.push({g,C,cur:st.it});else if(st.it&&zutatScore(st.it,ingWords(g.name))<3)Q.push({g,C:C.length?C:[st.it],cur:st.it,unsicher:1})}
     if(Q.length){wahlSheet(r,Q,()=>cookMode(r,f,pp,1));return}}
   const S=splitSteps(r.steps);if(!S.length)return;let i=0;
   sheet(`<div id="ck" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>`,(b,close)=>{
@@ -1713,8 +1715,9 @@ function timStart(min,label){
 function timLoop(){
   const now=Date.now();
   for(const t of TIM){
-    if(!t.done&&now>=t.end){t.done=true;t.rang=now;timRing();timNotify(t);toast(`⏰ ${t.label||'Timer'} ist fertig!${now-t.end>90000?` (seit ${Math.round((now-t.end)/60000)} Min)`:''}`);timSave()}
-    else if(t.done&&now-(t.rang||0)>=6000&&now-t.end<120000){t.rang=now;timRing()}}
+    if(!t.done&&now>=t.end){t.done=true;t.rang=t.first=now;timRing();timNotify(t);toast(`⏰ ${t.label||'Timer'} ist fertig!${now-t.end>90000?` (seit ${Math.round((now-t.end)/60000)} Min)`:''}`);timSave()}
+    else if(t.done&&now-(t.rang||0)>=2500&&now-(t.first||t.end)<10000){t.rang=now;timRing()}}
+  {const n0=TIM.length;for(let k=TIM.length-1;k>=0;k--){const t=TIM[k];if(t.done&&now-(t.first||t.end)>60000)TIM.splice(k,1)}if(TIM.length!==n0){timSave();if(!TIM.length&&!wakeN){try{wake&&wake.release()}catch(e){}wake=null}}}
   if(!TIM.length){clearInterval(timTick);timTick=null}
   drawTimers();
 }
