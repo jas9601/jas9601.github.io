@@ -114,7 +114,7 @@ textarea{min-height:140px;resize:vertical}
 .cal .cd b{font-size:13px}.cal .cd small{font-size:9.5px;line-height:1.15;color:var(--mute);text-align:center;word-break:break-word;max-height:2.3em;overflow:hidden}.cal .cd i{font-style:normal;font-size:11px;line-height:1}
 .cal .cd.past{opacity:.75}.cal .cd.tod{border-color:var(--g);border-width:2px}.cal .cd.out{visibility:hidden}.cal .cd.pl small{color:inherit}
 .pday{padding:8px 0;border-top:1px solid var(--line)}.pday:first-of-type{border-top:0}.pdl{font-weight:700;font-size:14px;margin-bottom:4px}
-.pslot{display:flex;align-items:center;gap:6px;margin:3px 0}.pslot select{flex:1;min-width:0;min-height:38px;padding:4px 8px}.pic{width:1.4em;text-align:center}.pp{color:var(--mute);font-size:12px;white-space:nowrap}.prest{flex:1;font-size:14px}
+.pslot{display:flex;align-items:center;gap:6px;margin:3px 0;flex-wrap:wrap}.pslot select{flex:1;min-width:52%;min-height:38px;padding:4px 8px}.pic{width:1.4em;text-align:center}.pp{color:var(--mute);font-size:12px;white-space:nowrap}.prest{flex:1;font-size:14px}
 .lnk{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
 .plan{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:8px;align-items:center;padding:4px 0}
 .plan b{font-size:14px}.plan select{min-height:40px;padding:4px 10px}
@@ -188,7 +188,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=77;
+const APP_V=78;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -220,6 +220,13 @@ function load(){
   for(const k in D.plan)if(k<today())delete D.plan[k];
   for(const o of [D.lunch,D.planX])for(const k in o)if(k<addD(today(),-1))delete o[k];
   for(const k in (D.swap||{}))if(D.swap[k].d<today())delete D.swap[k];
+  {const cut=addD(today(),-730),ok=x=>x&&String(x)>=cut;/* Verlauf: höchstens 2 Jahre, Rezepte bleiben */
+    for(const k of ['cooked','waste','saved'])D[k]=(D[k]||[]).filter(x=>ok(x.d));
+    D.shopLog=(D.shopLog||[]).filter(ok);D.items.forEach(i=>{if(i.buys)i.buys=i.buys.filter(b=>ok(b[0]))});
+    if(D.appetit)for(const m in D.appetit)D.appetit[m]=(D.appetit[m]||[]).filter(x=>ok(x[0]));
+    D.trips=(D.trips||[]).filter(t=>ok(t.to));D.loans=(D.loans||[]).filter(l=>!l.done||ok(l.doneAt||l.d));
+    for(const k in (D.snooze||{}))if(/^\d{4}-/.test(D.snooze[k])&&D.snooze[k]<cut)delete D.snooze[k];
+    for(const k in (D.serPrep||{}))if(D.serPrep[k]<cut)delete D.serPrep[k]}
 }
 const save=()=>LS.set('vk-h-'+meta.cur,D);
 load();
@@ -591,7 +598,7 @@ function wasteHints(){const g={};for(const w of D.waste)if(ago(w.d)<=90){const k
   return Object.entries(g).filter(([k,v])=>v.n>=2&&!snoozed('w:'+k)).map(([k,v])=>({k,...v,it:findItem(v.name)||matchItem(v.name)}))}
 function wasteCard(){const W=wasteHints();if(!W.length)return '';
   return `<div class="card"><h2>🗑️ Weggeworfen-Check</h2>${W.slice(0,3).map(w=>`<div class="row wr"><span class="st">♻️</span><div class="t"><b>${esc(w.name)}</b><small>${w.n}× weggeworfen in den letzten 3 Monaten${w.it&&sollOf(w.it)?` · Sollbestand ${sollOf(w.it)}`:''}</small></div><div class="acts"><button class="btn sm" data-act="wless" data-k="${esc(w.k)}" data-id="${w.it?w.it.id:''}">Weniger kaufen</button><button class="btn sm" data-act="wok" data-k="${esc(w.k)}">Passt schon</button></div></div>`).join('')}</div>`}
-function heuteCard(){const t=today(),dr=recOf(D.plan[t]),l=lunchOf(t),E=D.cooked.filter(c=>c.d===t&&c.frei),skipT=D.lunch[t]&&D.lunch[t].skip&&!D.lunch[t].r,gb=`${E.map(c=>`<div class="row"><span class="st">✓</span><div class="t"><small>Gegessen</small><b>${esc(c.name)}</b></div></div>`).join('')}<button class="btn sm w" data-act="gegessen" style="margin-top:8px">🍽️ Was anderes gegessen? Eintragen</button>`;if(!dr&&!l&&!skipT)return `<div class="card"><h2>🍽️ Heute</h2>${gb}</div>`;
+function heuteCard(){const t=today(),nkT=!inTrip(t)&&noCook(t),dr=nkT?null:recOf(D.plan[t]),l=lunchOf(t),E=D.cooked.filter(c=>c.d===t&&c.frei),skipT=D.lunch[t]&&D.lunch[t].skip&&!D.lunch[t].r,gb=`${E.map(c=>`<div class="row"><span class="st">✓</span><div class="t"><small>Gegessen</small><b>${esc(c.name)}</b></div></div>`).join('')}<button class="btn sm w" data-act="gegessen" style="margin-top:8px">🍽️ Was anderes gegessen? Eintragen</button>`;if(!dr&&!l&&!skipT)return `<div class="card"><h2>🍽️ Heute</h2>${nkT?`<div class="row"><span class="st">🍴</span><div class="t"><b>Heute wird nicht gekocht</b><small>${esc(nkT.name||'Genieß es!')}</small></div></div>`:''}${gb}</div>`;
   const line=(ic,lab,r,p)=>{const k=rank(r),fo=fertigOf(r);if(!fo&&cookedNear(r,t))return `<div class="row wr"><span class="st">✅</span><div class="t"><small>${lab}</small><b>${esc(rn(r))}</b><small>gekocht und aufgegessen 😋</small></div><div class="acts"><button class="btn sm" data-act="recipe" data-id="${r.id}">📖</button></div></div>`;return `<div class="row wr"><span class="st">${ic}</span><div class="t" data-act="recipe" data-id="${r.id}" style="cursor:pointer"><small>${lab}</small><b>${esc(rn(r))}</b><small>${fo?`🍲 fertig: noch ${fo.n} ${fo.u}`:k.miss?`fehlt: ${k.miss} Zutat${k.miss===1?'':'en'}`:'alles da ✅'}</small></div><div class="acts"><button class="btn sm" data-act="recipe" data-id="${r.id}">📖 Öffnen</button>${fo?'':`<button class="btn sm p" data-act="cooknow" data-id="${r.id}" data-p="${p}">👩‍🍳 Kochen</button>`}</div></div>`};
   const sk=l&&l.src==='serie'&&!fertigOf(l.r)&&!cookedNear(l.r,t)?`<button class="btn sm w" data-act="serskip" data-sid="${l.sid}" data-d="${t}" style="margin-top:6px">⏭️ Nicht vorbereitet? Heute erst vorbereiten, Mittag was anderes</button>`:'';
   const us=D.lunch[t]&&D.lunch[t].skip&&!D.lunch[t].r?`<div class="row"><span class="st">🥡</span><div class="t"><small>Mittag</small><b>Meal-Prep ausgesetzt</b><small>${esc(rn(recOf((D.series.find(x=>x.id===D.lunch[t].skip)||{}).r)||{name:'Meal-Prep'}))} wird heute vorbereitet</small></div><div class="acts"><button class="btn sm" data-act="lunchpick" data-d="${t}">Aussuchen</button><button class="btn sm" data-act="serunskip" data-sid="${D.lunch[t].skip}" data-d="${t}">↩︎</button></div></div>`:'';
@@ -604,16 +611,18 @@ function apObs(m,ratio,src,d){if(!(ratio>0)||m!=='mittag'&&m!=='abend')return;ra
 function apSchaetz(m){const L=((D.appetit||{})[m]||[]).filter(x=>ago(x[0])<=120).slice(-8);if(L.length<3)return null;
   const v=L.map(x=>x[1]).sort((a,b)=>a-b),med=v.length%2?v[(v.length-1)/2]:(v[v.length/2-1]+v[v.length/2])/2;return{n:L.length,f:Math.min(2.5,Math.max(.5,Math.round(med*4)/4))}}
 const STAPLE=/nudel|spaghetti|penne|fusilli|maccheroni|makkaroni|tagliatelle|spätzle|reis|kartoffel|gnocchi|couscous|bulgur|quinoa|hirse|linsen|kichererbsen|hackfleisch|hähnchen|tofu|lasagne/i;
-const inTrip=d=>(D.trips||[]).find(t=>d>=t.from&&d<=t.to);
+const inTrip=d=>(D.trips||[]).find(t=>!t.nk&&d>=t.from&&d<=t.to);
+const noCook=d=>(D.trips||[]).find(t=>d>=t.from&&d<=t.to);/* Urlaub oder „nicht kochen“: kein Abendessen */
+const noLunch=d=>(D.trips||[]).find(t=>d>=t.from&&d<=t.to&&(!t.nk||t.mit));
 const monOf=d=>{const x=pd(d).getDay();return addD(d,-((x+6)%7))};
-const serOn=(se,d)=>!se.off&&!inTrip(d)&&recOf(se.r)&&se.days.includes(pd(d).getDay())&&(se.weekly||monOf(d)===se.week);
+const serOn=(se,d)=>!se.off&&!noLunch(d)&&recOf(se.r)&&se.days.includes(pd(d).getDay())&&(se.weekly||monOf(d)===se.week);
 const serP=(se)=>{const r=recOf(se.r),k=stueck(r);return k?se.n/k.n:se.n};
 function serBatches(){const out=[];for(const se of D.series){if(se.off||!recOf(se.r))continue;
   for(let w=0;w<2;w++){const mon=addD(monOf(today()),7*w);if(!se.weekly&&se.week!==mon)continue;const ds=[0,1,2,3,4,5,6].map(i=>addD(mon,i)).filter(d=>d>=today()&&serOn(se,d)&&!(D.lunch[d]&&D.lunch[d].r!==se.r));if(!ds.length)continue;
     const first=ds[0];let prep=addD(first,-1);if(se.prep!=null&&se.prep!==''){for(let i=1;i<=7;i++){const c=addD(first,-i);if(pd(c).getDay()===+se.prep){prep=c;break}}}
     const ov=(D.serPrep||{})[se.id+':'+mon];if(ov&&ov<first&&ov>=addD(first,-7))prep=ov;
     out.push({se,r:recOf(se.r),days:ds,first,prep,total:se.n*ds.length})}}return out}
-function lunchOf(d){if(inTrip(d))return null;
+function lunchOf(d){if(noLunch(d))return null;if(inTrip(d))return null;
   const m=D.lunch[d],se0=D.series.find(x=>serOn(x,d));if(m&&!(se0&&m.r===se0.r))return m.r&&recOf(m.r)?{r:recOf(m.r),p:+m.p||lunchP(),src:'fest'}:null;
   const v=addD(d,-1);if(D.planX[v]&&D.planX[v].dbl&&recOf(D.plan[v]))return{r:recOf(D.plan[v]),p:lunchP(),src:'rest'};
   const se=D.series.find(x=>serOn(x,d));if(se)return{r:recOf(se.r),p:serP(se),src:'serie',sid:se.id};
@@ -639,8 +648,8 @@ function sumMengen(parts){parts=parts.filter(Boolean);if(!parts.length)return ''
   return parts.join(' + ')}
 function planMeals(){const out=[];for(let i=0;i<7;i++){const d=addD(today(),i),lab=i===0?'heute':i===1?'morgen':WT[pd(d).getDay()];
   if(inTrip(d))continue;
-  const r=recOf(D.plan[d]);if(r&&!cookedNear(r,d))out.push({d,lab,r,f:r.portionen?dinnerP(d,r)/+r.portionen:1,k:'abend'});
-  const l=lunchOf(d);if(l&&l.src!=='rest'&&l.src!=='serie'&&!(i===0&&cookedNear(l.r,d)))out.push({d,lab:lab+' mittags',r:l.r,f:l.r.portionen?l.p/+l.r.portionen:1,k:'mittag'})}
+  const r=noCook(d)?null:recOf(D.plan[d]);if(r&&!cookedNear(r,d))out.push({d,lab,r,f:r.portionen?dinnerP(d,r)/+r.portionen:1,k:'abend'});
+  const l=noLunch(d)?null:lunchOf(d);if(l&&l.src!=='rest'&&l.src!=='serie'&&!(i===0&&cookedNear(l.r,d)))out.push({d,lab:lab+' mittags',r:l.r,f:l.r.portionen?l.p/+l.r.portionen:1,k:'mittag'})}
   for(const b of serBatches()){const d=b.prep<today()?today():b.prep;if(d>addD(today(),6))continue;const i=Math.round((pd(d)-pd(today()))/864e5),lab=(i===0?'heute':i===1?'morgen':WT[pd(d).getDay()])+' Meal-Prep';
     out.push({d,lab,r:b.r,f:b.r.portionen?b.days.length*serP(b.se)/+b.r.portionen:1,k:'mittag',prep:1})}
   return out.sort((a,c)=>a.d<c.d?-1:a.d>c.d?1:0)}
@@ -799,10 +808,12 @@ function tkAct(v){const[k,id]=v.split(/:(.*)/s);const it=D.items.find(i=>i.id===
   if(k==='gf-open'){giftSheet(id);return}
   if(k==='neu-go'){D.snooze['neu:'+id]=addD(today(),7);save();render();aiVorrat(false,{});return}
 }
-function tripEdit(tr){const neu=!tr;tr=tr||{id:uid(),name:'',from:addD(today(),7),to:addD(today(),14)};
-  sheet(`<h2>✈️ ${neu?'Urlaub eintragen':'Urlaub'}</h2><label for="trN">Was? (optional)</label><input id="trN" value="${esc(tr.name)}" placeholder="z. B. Ostsee"><div class="two"><div><label for="trF">Von</label><input id="trF" type="date" value="${tr.from}"></div><div><label for="trT">Bis</label><input id="trT" type="date" value="${tr.to}"></div></div>
-  <p class="hint">Vorher plant die App Frisches weg, pausiert Meal-Prep-Serien und Kaufvorschläge und erinnert dich am Vortag an den Kurz-Check. Danach hilft sie beim Einkauf.</p><div class="bar" style="margin-top:12px">${neu?'':'<button class="btn r" id="trD">Löschen</button>'}<button class="btn p" id="trOk">Speichern</button></div>`,(b,close)=>{
-  b.querySelector('#trOk').onclick=()=>{const f=b.querySelector('#trF').value,t2=b.querySelector('#trT').value;if(!f||!t2||t2<f){toast('Bitte Von und Bis prüfen.');return}Object.assign(tr,{name:b.querySelector('#trN').value.trim(),from:f,to:t2});if(neu)D.trips.push(tr);close();commit();toast('Urlaub eingetragen ✈️')};
+function tripEdit(tr,nk,von){const neu=!tr;tr=tr||{id:uid(),name:'',from:von||addD(today(),nk?0:7),to:von||addD(today(),nk?0:14),nk:nk?1:0};nk=!!tr.nk;
+  sheet(`<h2>${nk?'🍴 '+(neu?'Nicht kochen eintragen':'Nicht kochen'):'✈️ '+(neu?'Urlaub eintragen':'Urlaub')}</h2><label for="trN">${nk?'Warum? (optional)':'Was? (optional)'}</label><input id="trN" value="${esc(tr.name)}" placeholder="${nk?'z. B. Essen gehen, bei Mama, Weihnachtsfeier':'z. B. Ostsee'}"><div class="two"><div><label for="trF">Von</label><input id="trF" type="date" value="${tr.from}"></div><div><label for="trT">Bis</label><input id="trT" type="date" value="${tr.to}"></div></div>
+  ${nk?`<label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" class="chk" id="trM" ${tr.mit?'checked':''}>Mittags auch nicht (Meal-Prep pausiert)</label><p class="hint">An diesen Abenden plant die App nichts, schlägt nichts vor und zählt sie nicht als „frei“. Schon geplante Gerichte an diesen Tagen werden ausgeplant.</p>`:`<p class="hint">Vorher plant die App Frisches weg, pausiert Meal-Prep-Serien und Kaufvorschläge und erinnert dich am Vortag an den Kurz-Check. Danach hilft sie beim Einkauf.</p>`}<div class="bar" style="margin-top:12px">${neu?'':'<button class="btn r" id="trD">Löschen</button>'}<button class="btn p" id="trOk">Speichern</button></div>`,(b,close)=>{
+  b.querySelector('#trOk').onclick=()=>{const f=b.querySelector('#trF').value,t2=b.querySelector('#trT').value;if(!f||!t2||t2<f){toast('Bitte Von und Bis prüfen.');return}Object.assign(tr,{name:b.querySelector('#trN').value.trim(),from:f,to:t2});if(nk)tr.mit=b.querySelector('#trM').checked?1:0;if(neu)D.trips.push(tr);
+    const weg={};for(let d=f;d<=t2;d=addD(d,1))if(D.plan[d]){weg[d]=D.plan[d];delete D.plan[d]}const n=Object.keys(weg).length;close();commit();
+    toast(nk?(f===t2?'Eingetragen: an dem Tag wird nicht gekocht 🍴':'Eingetragen: da wird nicht gekocht 🍴')+(n?` ${n} geplante${n>1?'s Gerichte':'s Gericht'} ausgeplant.`:''):'Urlaub eingetragen ✈️',n?'Rückgängig':'',n?()=>{Object.assign(D.plan,weg);commit()}:null)};
   b.querySelector('#trD')?.addEventListener('click',()=>{D.trips=D.trips.filter(x=>x!==tr);close();commit()})})}
 function guestsEdit(d){const cur=D.planX[d]&&+D.planX[d].g||0;
   sheet(`<h2>👥 Gäste am ${esc(d===today()?'heute':WT[pd(d).getDay()]+' '+pd(d).getDate()+'.')}</h2><p class="sub">Für wie viele Personen insgesamt (dich mitgezählt)?</p>${seg('gN',[['0','Normal'],['3','3'],['4','4'],['5','5'],['6','6'],['8','8'],['10','10'],['12','12']],String(cur))}<input id="gX" type="number" min="1" inputmode="numeric" placeholder="oder eigene Zahl" style="margin-top:8px" value="${cur&&![3,4,5,6,8,10,12].includes(cur)?cur:''}"><p class="hint">Die App rechnet alle Mengen und den Einkauf für diese Personenzahl und erinnert dich 3 Tage vorher.</p><button class="btn p w" id="gOk" style="margin-top:10px">Speichern</button>`,(b,close)=>{segBind(b);
@@ -924,7 +935,7 @@ function vHome(){
     const hr=new Date().getHours(),gruss=hr<11?'Guten Morgen':hr<17?'Hallo':'Guten Abend',nx=alltagAll().find(x=>inDays(x.date)>=0&&forP(x));
     const best=pr?null:D.recipes.map(rank).sort((a,b)=>b.score-a.score)[0];
     h+=`<div class="greet">${gruss}</div><div class="bento">
-      <button class="tile t-big" data-act="${pr?'recipe':best?'recipe':'aiideen'}" data-id="${pr?pr.id:best?best.r.id:''}"><small>${pr?'Heute auf dem Plan':best?'Heute kochen?':'Noch nichts geplant'}</small><span class="tt">${esc(pr?pr.name:best?best.r.name:'Rezeptideen holen ✨')}</span></button>
+      <button class="tile t-big" data-act="${pr?'recipe':best?'recipe':'aiideen'}" data-id="${pr?pr.id:best?best.r.id:''}"><small>${pr?'Heute auf dem Plan':noCook(today())?'Heute':best?'Heute kochen?':'Noch nichts geplant'}</small><span class="tt">${esc(pr?pr.name:noCook(today())?'Nichts kochen 🍴':best?best.r.name:'Rezeptideen holen ✨')}</span></button>
       <button class="tile t-r" data-scroll="weg"><span class="n">${weg.length}</span><small>weg damit</small></button>
       <button class="tile t-y" data-scroll="low"><span class="n">${low.length}</span><small>fast leer</small></button>
       <button class="tile t-w" data-tab="zettel"><span class="n">${open}</span><small>auf dem Zettel</small></button>
@@ -1012,13 +1023,14 @@ function vRezepte(){
   for(let i=0;i<(cv?0:7);i++){const d=addD(today(),i),lab=i===0?'Heute':i===1?'Morgen':WT[pd(d).getDay()]+' '+pd(d).getDate()+'.';
     const r=recOf(D.plan[d]),l=lunchOf(d),dbl=D.planX[d]&&D.planX[d].dbl;if(!r)frei++;
     const sbP=SB0.filter(x=>x.prep===d||(i===0&&x.prep<d&&x.first>d)),sbIn=SB0.find(x=>x.days.includes(d)&&l&&l.src==='serie'&&l.sid===x.se.id);
+    const nkt=!inTrip(d)&&noCook(d);if(nkt&&!r)frei--;
     const trp=inTrip(d);if(trp){h+=`<div class="pday"><div class="pdl">${esc(lab)}</div><div class="pprep"><span>✈️</span><div><b>${esc(trp.name||'Unterwegs')}</b><small>bis ${fmt(trp.to)} · kein Essen geplant, Serien pausieren</small></div></div></div>`;continue}
     h+=`<div class="pday"><div class="pdl">${esc(lab)}${D.planX[d]&&+D.planX[d].g>0?` <span class="tag g">👥 ${D.planX[d].g} Personen</span>`:''}</div>${sbP.map(x=>{const k=stueck(x.r),u=k?'Stück':'Portionen',fo=fertigOf(x.r),ok=fo&&fo.n>=x.total,rng=x.days.length>1?`${WT[pd(x.days[0]).getDay()]}–${WT[pd(x.days[x.days.length-1]).getDay()]}`:WT[pd(x.days[0]).getDay()];return `<div class="pprep ${ok?'ok':''}"><span>${ok?'✅':'🔪'}</span><div><b>Meal-Prep: ${x.total} ${u} ${esc(rn(x.r))}</b><small>${ok?`erledigt · ${fo.n} ${esc(fo.u)} im Fertigen Essen`:`vorbereiten für ${rng}`}</small></div>${ok?'':`<button class="btn sm p" data-act="cooknow" data-id="${x.r.id}" data-p="${k?x.total/k.n:x.total}">👩‍🍳</button>`}</div>`}).join('')}
       <div class="pslot"><span class="pic" title="Mittag">🥡</span>${l&&l.src==='rest'?`<div class="prest">Rest von gestern: <b>${esc(rn(l.r))}</b></div><button class="btn sm" data-act="recipe" data-id="${l.r.id}" aria-label="Rezept öffnen">📖</button><button class="x" data-act="lunchoff" data-d="${d}" aria-label="Kein Mittag">×</button>`:`<select data-lunch="${d}" aria-label="Mittag ${esc(lab)}">${opts(l?l.r.id:'')}</select>${l?`<small class="pp">${l.src==='serie'?'🔁 ':''}${esc(pTxt(l.r,l.p))}</small><button class="btn sm" data-act="recipe" data-id="${l.r.id}" aria-label="Rezept öffnen">📖</button>`:`<button class="btn sm" data-act="fill" data-d="${d}" data-k="mittag" aria-label="Mittag vorschlagen lassen">✨</button>`}`}</div>
-      <div class="pslot"><span class="pic" title="Abend">🌙</span><select data-plan="${d}" aria-label="Abendessen ${esc(lab)}">${opts(D.plan[d]||'')}</select>${r?`<button class="btn sm" data-act="recipe" data-id="${r.id}" aria-label="Rezept öffnen">📖</button>`:''}${r?`<button class="btn sm ${D.planX[d]&&+D.planX[d].g>0?'on':''}" data-act="guests" data-d="${d}" aria-label="Gäste" title="Gäste">👥</button><button class="btn sm ${dbl?'on':''}" data-act="dbl" data-d="${d}" aria-pressed="${!!dbl}" title="Extra Portion für morgen Mittag">${dbl?'✓ +Mittag':'+Mittag'}</button>`:`<button class="btn sm" data-act="fill" data-d="${d}" data-k="abend" aria-label="Abendessen vorschlagen lassen">✨</button>`}</div>${sbIn?`<small class="pser">🔁 aus der Meal-Prep-Serie · Tag ${sbIn.days.indexOf(d)+1} von ${sbIn.days.length}${fertigOf(sbIn.r)?` · noch ${fertigOf(sbIn.r).n} ${esc(fertigOf(sbIn.r).u)} fertig`:''}</small>`:''}${SIM.warn[d]?`<small class="pwarn">⚠️ fehlt: ${esc([...new Set(SIM.warn[d])].slice(0,4).join(', '))}${SIM.warn[d].length>4?' …':''}</small>`:''}${i===0&&r&&cookedNear(r,d)?`<small class="pser">✅ ${esc(rn(r))} ist gekocht</small>`:''}${i===0?D.cooked.filter(c=>c.d===d&&c.frei).map(c=>`<small class="pser">✓ Gegessen: ${esc(c.name)}</small>`).join(''):''}</div>`}
+      ${nkt?`<div class="pslot"><span class="pic">🍴</span><div class="prest" data-act="trip" data-id="${nkt.id}" style="cursor:pointer"><b>Nichts kochen</b>${nkt.name?' · '+esc(nkt.name):''}${nkt.to>d?` <small>bis ${fmt(nkt.to)}</small>`:''}</div><button class="x" data-act="nkoff" data-d="${d}" aria-label="Doch kochen">×</button></div>`:`<div class="pslot"><span class="pic" title="Abend">🌙</span><select data-plan="${d}" aria-label="Abendessen ${esc(lab)}">${opts(D.plan[d]||'')}</select>${r?`<button class="btn sm" data-act="recipe" data-id="${r.id}" aria-label="Rezept öffnen">📖</button>`:''}${r?`<button class="btn sm ${D.planX[d]&&+D.planX[d].g>0?'on':''}" data-act="guests" data-d="${d}" aria-label="Gäste" title="Gäste">👥</button><button class="btn sm ${dbl?'on':''}" data-act="dbl" data-d="${d}" aria-pressed="${!!dbl}" title="Extra Portion für morgen Mittag">${dbl?'✓ +Mittag':'+Mittag'}</button><button class="btn sm" data-act="trip" data-nk="1" data-d="${d}" aria-label="An diesem Abend nicht kochen" title="Nicht kochen">🍴</button>`:`<button class="btn sm" data-act="fill" data-d="${d}" data-k="abend" aria-label="Abendessen vorschlagen lassen">✨</button><button class="btn sm" data-act="trip" data-nk="1" data-d="${d}" aria-label="An diesem Abend nicht kochen" title="Nicht kochen">🍴</button>`}</div>`}${sbIn?`<small class="pser">🔁 aus der Meal-Prep-Serie · Tag ${sbIn.days.indexOf(d)+1} von ${sbIn.days.length}${fertigOf(sbIn.r)?` · noch ${fertigOf(sbIn.r).n} ${esc(fertigOf(sbIn.r).u)} fertig`:''}</small>`:''}${SIM.warn[d]?`<small class="pwarn">⚠️ fehlt: ${esc([...new Set(SIM.warn[d])].slice(0,4).join(', '))}${SIM.warn[d].length>4?' …':''}</small>`:''}${i===0&&r&&cookedNear(r,d)?`<small class="pser">✅ ${esc(rn(r))} ist gekocht</small>`:''}${i===0?D.cooked.filter(c=>c.d===d&&c.frei).map(c=>`<small class="pser">✓ Gegessen: ${esc(c.name)}</small>`).join(''):''}</div>`}
   const T=D.set.lunchT;
   const SB=serBatches();
-  return h+`<label style="margin-top:12px">🥡 Meal-Prep-Serien</label>${D.series.length?D.series.map(se=>{const r=recOf(se.r);if(!r)return '';const b=SB.find(x=>x.se===se),k=stueck(r);return `<div class="row"><div class="t"><b>${esc(rn(r))}</b><small>${se.off?'⏸ pausiert · ':''}${se.n} ${k?'Stück':'Portion'+(se.n==1?'':'en')} pro Tag · ${se.days.slice().sort((a,c)=>((a+6)%7)-((c+6)%7)).map(x=>WT[x]).join(', ')} · ${se.weekly?'jede Woche':'nur Woche ab '+fmt(se.week)}${b?` · ${b.total} machen am ${WT[pd(b.prep).getDay()]} ${pd(b.prep).getDate()}.`:''}</small></div><button class="btn sm" data-act="serie" data-id="${se.id}">Ändern</button></div>`}).join(''):'<p class="hint" style="margin:0">Z. B. Mo–Do je 2 Wraps: Die App sagt dir am Vortag, dass du 8 machen solltest.</p>'}<button class="btn sm" data-act="serie" style="margin-top:6px">+ Meal-Prep-Serie</button><p class="hint">„+Mittag“ kocht abends eine Portion mehr für den nächsten Tag. 👥 plant für Gäste.</p><div class="bar" style="margin:4px 0 0"><button class="btn sm" data-act="trip">✈️ Urlaub eintragen</button></div>
+  return h+`<label style="margin-top:12px">🥡 Meal-Prep-Serien</label>${D.series.length?D.series.map(se=>{const r=recOf(se.r);if(!r)return '';const b=SB.find(x=>x.se===se),k=stueck(r);return `<div class="row"><div class="t"><b>${esc(rn(r))}</b><small>${se.off?'⏸ pausiert · ':''}${se.n} ${k?'Stück':'Portion'+(se.n==1?'':'en')} pro Tag · ${se.days.slice().sort((a,c)=>((a+6)%7)-((c+6)%7)).map(x=>WT[x]).join(', ')} · ${se.weekly?'jede Woche':'nur Woche ab '+fmt(se.week)}${b?` · ${b.total} machen am ${WT[pd(b.prep).getDay()]} ${pd(b.prep).getDate()}.`:''}</small></div><button class="btn sm" data-act="serie" data-id="${se.id}">Ändern</button></div>`}).join(''):'<p class="hint" style="margin:0">Z. B. Mo–Do je 2 Wraps: Die App sagt dir am Vortag, dass du 8 machen solltest.</p>'}<button class="btn sm" data-act="serie" style="margin-top:6px">+ Meal-Prep-Serie</button><p class="hint">„+Mittag“ kocht abends eine Portion mehr für den nächsten Tag. 👥 plant für Gäste.</p><div class="bar" style="margin:4px 0 0"><button class="btn sm" data-act="trip">✈️ Urlaub eintragen</button><button class="btn sm" data-act="trip" data-nk="1">🍴 Nicht kochen</button></div>
   <div class="bar" style="margin-top:8px">${frei?`<button class="btn ai" data-act="aiwoche">✨ ${frei} freie Abende füllen</button>`:''}<button class="btn" data-act="plan2list">Fehlendes mit Mengen auf den Zettel</button><button class="btn" data-act="gegessen">🍽️ Gegessen eintragen</button></div></div>`;
 }
 function render(){
@@ -1326,16 +1338,16 @@ function lunchSet(){const T=D.set.lunchT||{r:'',p:1,days:[1,2,3,4,5]};
   });
 }
 let calOff=0;
-function dayMarks(d){const t=today(),r=recOf(D.plan[d]),E=(D.cooked||[]).filter(c=>c.d===d),trp=inTrip(d),g=D.planX[d]&&+D.planX[d].g>0,SB=d>=t?serBatches():[];
+function dayMarks(d){const t=today(),nk=!inTrip(d)&&noCook(d),r=nk?null:recOf(D.plan[d]),E=(D.cooked||[]).filter(c=>c.d===d),trp=inTrip(d),g=D.planX[d]&&+D.planX[d].g>0,SB=d>=t?serBatches():[];
   const prep=SB.filter(x=>x.prep===d),ser=d>=t?lunchOf(d):null,mhd=d>=t?D.items.filter(it=>inStock(it)&&(()=>{const f=fresh(it);return f&&addD(t,f.left)===d})()):[];
-  return{r,E,trp,g,prep,ser,mhd}}
+  return{r,E,trp,g,prep,ser,mhd,nk}}
 function calHtml(){const t=today(),b0=pd(t);const m0=new Date(b0.getFullYear(),b0.getMonth()+calOff,1);const iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
   const first=iso(m0),start=monOf(first),mname=m0.toLocaleDateString('de-DE',{month:'long',year:'numeric'});let h=`<div class="bar" style="margin:4px 0;align-items:center;justify-content:space-between;flex-wrap:nowrap"><button class="btn sm" data-act="calm" data-v="-1" aria-label="Voriger Monat">‹</button><b>${esc(mname)}</b><button class="btn sm" data-act="calm" data-v="1" aria-label="Nächster Monat">›</button></div><div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<div class="cw">${x}</div>`).join('')}`;
   for(let i=0;i<42;i++){const d=addD(start,i),dt=pd(d);if(i>=35&&dt.getMonth()!==m0.getMonth())break;const out=dt.getMonth()!==m0.getMonth();const M=dayMarks(d),past=d<t;
-    const nm=past?(M.E.length?M.E.map(c=>c.name).join(', '):''):M.trp?'Urlaub':M.r?rn(M.r):'';
-    const ic=[past&&M.E.length?'✓':'',!past&&M.r?'🌙':'',M.trp?'✈️':'',M.g?'👥':'',M.prep.length?'🔪':'',!past&&M.ser&&M.ser.src==='serie'?'🔁':'',M.mhd.length?'⏳':''].filter(Boolean).join('');
+    const nm=past?(M.E.length?M.E.map(c=>c.name).join(', '):''):M.trp?'Urlaub':M.nk?(M.nk.name||'nicht kochen'):M.r?rn(M.r):'';
+    const ic=[past&&M.E.length?'✓':'',!past&&M.r?'🌙':'',M.trp?'✈️':'',!past&&M.nk?'🍴':'',M.g?'👥':'',M.prep.length?'🔪':'',!past&&M.ser&&M.ser.src==='serie'?'🔁':'',M.mhd.length?'⏳':''].filter(Boolean).join('');
     h+=`<button class="cd ${out?'out':''} ${past?'past':''} ${d===t?'tod':''} ${M.r||M.E.length?'pl':''}" data-act="calday" data-d="${d}" aria-label="${esc(dt.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}))}${nm?': '+esc(nm):''}"><b>${dt.getDate()}</b>${ic?`<i>${ic}</i>`:''}${nm?`<small>${esc(nm)}</small>`:''}</button>`}
-  return h+`</div><p class="hint" style="margin:6px 0 0">🌙 geplant · ✓ gegessen · 🔪 Meal-Prep · 🔁 Serie · ⏳ MHD läuft ab · 👥 Gäste · ✈️ Urlaub. Tippe auf einen Tag.</p>`}
+  return h+`</div><p class="hint" style="margin:6px 0 0">🌙 geplant · ✓ gegessen · 🔪 Meal-Prep · 🔁 Serie · ⏳ MHD läuft ab · 👥 Gäste · 🍴 nicht kochen · ✈️ Urlaub. Tippe auf einen Tag.</p>`}
 function calDay(d){const t=today(),past=d<t,M=dayMarks(d),dt=pd(d),lab=d===t?'Heute':d===addD(t,1)?'Morgen':d===addD(t,-1)?'Gestern':dt.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
   const opts=sel=>`<option value="">—</option>${D.recipes.map(r=>`<option value="${r.id}" ${sel===r.id?'selected':''}>${r.like>0?'👍 ':''}${esc(r.name)}</option>`).join('')}`;
   const dbl=D.planX[d]&&D.planX[d].dbl;
@@ -1343,8 +1355,8 @@ function calDay(d){const t=today(),past=d<t,M=dayMarks(d),dt=pd(d),lab=d===t?'He
   ${M.trp?`<p class="sub">✈️ ${esc(M.trp.name||'Unterwegs')} (bis ${fmt(M.trp.to)})</p>`:''}
   ${M.E.length?`<label>Gegessen</label>${M.E.map(c=>`<div class="row"><span class="st">✓</span><div class="t"><b>${esc(c.name)}</b><small>${c.m==='mittag'?'Mittag':'Abend'}${c.frei?(c.fg?' · Fertiggericht':' · ohne Rezept'):' · gekocht'}</small></div></div>`).join('')}`:''}
   ${past?(M.E.length?'':'<p class="sub">Für diesen Tag ist nichts eingetragen.</p>')+(d>=addD(t,-14)?`<button class="btn w" data-act="gegessen" data-d="${d}" style="margin-top:8px">🍽️ Gegessen nachtragen</button>`:''):`
-  <label>🌙 Abendessen</label><div class="pslot"><select data-plan="${d}" aria-label="Abendessen">${opts(D.plan[d]||'')}</select>${M.r?`<button class="btn sm" data-act="recipe" data-id="${M.r.id}">📖</button>`:''}</div>
-  <div class="bar" style="margin-top:6px"><button class="btn sm ai" data-act="fill" data-d="${d}" data-k="abend">✨ Vorschlag für diesen Abend</button>${M.r?`<button class="btn sm ${dbl?'on':''}" data-act="dbl" data-d="${d}">${dbl?'✓ +Mittag':'+Mittag'}</button><button class="btn sm ${M.g?'on':''}" data-act="guests" data-d="${d}">👥 Gäste</button>`:''}</div>
+  ${M.trp?'':M.nk?`<label>🍴 Nichts kochen</label><p class="sub" style="margin:0">${esc(M.nk.name||'Kein Abendessen geplant')}${M.nk.from!==M.nk.to?` (${fmt(M.nk.from)} – ${fmt(M.nk.to)})`:''}${M.nk.mit?' · mittags auch nicht':''}</p><div class="bar" style="margin-top:6px"><button class="btn sm" data-act="nkoff" data-d="${d}">Doch kochen</button><button class="btn sm" data-act="trip" data-id="${M.nk.id}">Bearbeiten</button></div>`:`<label>🌙 Abendessen</label><div class="pslot"><select data-plan="${d}" aria-label="Abendessen">${opts(D.plan[d]||'')}</select>${M.r?`<button class="btn sm" data-act="recipe" data-id="${M.r.id}">📖</button>`:''}</div>
+  <div class="bar" style="margin-top:6px"><button class="btn sm ai" data-act="fill" data-d="${d}" data-k="abend">✨ Vorschlag für diesen Abend</button><button class="btn sm" data-act="trip" data-nk="1" data-d="${d}">🍴 Nicht kochen</button>${M.r?`<button class="btn sm ${dbl?'on':''}" data-act="dbl" data-d="${d}">${dbl?'✓ +Mittag':'+Mittag'}</button><button class="btn sm ${M.g?'on':''}" data-act="guests" data-d="${d}">👥 Gäste</button>`:''}</div>`}
   ${M.ser?`<p class="sub" style="margin-top:8px">🥡 Mittag: ${esc(rn(M.ser.r))}${M.ser.src==='serie'?' (Meal-Prep-Serie)':M.ser.src==='rest'?' (Rest vom Vortag)':''}</p>`:''}
   ${M.prep.length?M.prep.map(x=>`<p class="sub">🔪 Meal-Prep: ${x.total} ${stueck(x.r)?'Stück':'Portionen'} ${esc(rn(x.r))} vorbereiten</p>`).join(''):''}
   ${M.mhd.length?`<label>⏳ Läuft an diesem Tag ab</label><p class="sub" style="margin:0">${esc(M.mhd.map(i=>i.name).join(', '))}</p>`:''}
@@ -1352,13 +1364,13 @@ function calDay(d){const t=today(),past=d<t,M=dayMarks(d),dt=pd(d),lab=d===t?'He
   <button class="btn ai w" data-act="aizeit" data-d="${past?t:d}" style="margin-top:10px">✨ Ab hier einen Zeitraum planen</button>`,(b,close)=>{const re=()=>setTimeout(()=>{close();calDay(d)},60);b.addEventListener('change',e=>{if(e.target.dataset.plan!==undefined)re()});
     b.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const k=a.dataset.act;
       if(k==='dbl'){D.planX[d]={...(D.planX[d]||{}),dbl:!(D.planX[d]&&D.planX[d].dbl)};const n=addD(d,1);if(D.planX[d].dbl&&D.lunch[n]&&!D.lunch[n].r)delete D.lunch[n];save();render();re();return}
-      close();setTimeout(()=>{if(k==='recipe')showRecipe(recOf(a.dataset.id));else if(k==='fill')fillSlot(d,'abend');else if(k==='guests')guestsEdit(d);else if(k==='gegessen')gegessen(d);else if(k==='aizeit')aiZeit(a.dataset.d)},80)})})}
+      close();setTimeout(()=>{if(k==='recipe')showRecipe(recOf(a.dataset.id));else if(k==='fill')fillSlot(d,'abend');else if(k==='guests')guestsEdit(d);else if(k==='gegessen')gegessen(d);else if(k==='aizeit')aiZeit(a.dataset.d);else if(k==='trip')tripEdit(a.dataset.id?D.trips.find(x=>x.id===a.dataset.id):null,!!a.dataset.nk,a.dataset.d);else if(k==='nkoff'){const t=noCook(d);if(t){if(t.from===t.to)D.trips=D.trips.filter(x=>x!==t);else if(d===t.from)t.from=addD(d,1);else if(d===t.to)t.to=addD(d,-1);else{D.trips.push({...t,id:uid(),from:addD(d,1)});t.to=addD(d,-1)}commit();calDay(d)}}},80)})})}
 function aiZeit(von){von=von&&von>=today()?von:today();sheet(`<h2>✨ Zeitraum planen</h2><p class="hint" style="margin:0 0 8px">Die KI plant Abendessen für die freien Abende. Was bald abläuft, kommt vor dem MHD auf den Teller. Sie achtet auf Ausgewogenheit und Abwechslung über den ganzen Zeitraum, nutzt deinen Vorrat und deine Lieblingsrezepte. Mittag bleibt frei.</p>
   <div class="two"><div><label for="zV">Von</label><input id="zV" type="date" value="${von}" min="${today()}"></div><div><label for="zB">Bis</label><input id="zB" type="date" value="${addD(von,6)}" min="${today()}"></div></div>
   <label>Vorrat berücksichtigen?</label>${seg('zv',[['1','Ja'],['0','Nein, alles neu einkaufen']],'1')}
   <p class="hint">Höchstens 14 Tage auf einmal. Bereits geplante Abende und Urlaubstage bleiben, wie sie sind.</p>
   <button class="btn p w" id="zGo" style="margin-top:12px">Plan erstellen</button>`,(b,close)=>{segBind(b);b.querySelector('#zGo').onclick=()=>{let v=b.querySelector('#zV').value,bi=b.querySelector('#zB').value;if(!v||!bi)return;if(bi<v)[v,bi]=[bi,v];if(v<today())v=today();
-    const days=[];for(let d=v;d<=bi&&days.length<14;d=addD(d,1))if(!D.plan[d]&&!inTrip(d))days.push(d);close();if(!days.length){toast('Im Zeitraum ist schon alles verplant.');return}aiWocheRun(days,segVal(b,'zv')==='0')}})}
+    const days=[];for(let d=v;d<=bi&&days.length<14;d=addD(d,1))if(!D.plan[d]&&!noCook(d))days.push(d);close();if(!days.length){toast('Im Zeitraum ist schon alles verplant.');return}aiWocheRun(days,segVal(b,'zv')==='0')}})}
 function fillSlot(d,k){
   const lab=d===today()?'heute':d===addD(today(),1)?'morgen':WT[pd(d).getDay()];const mit=k==='mittag';
   const geplant=[];for(let i=-2;i<9;i++){const x=addD(d,i);const r=recOf(D.plan[x]);if(r)geplant.push(r.id);const l=lunchOf(x);if(l)geplant.push(l.r.id)}
@@ -1914,7 +1926,7 @@ function aiWoche(){
     segBind(b);
     b.querySelector('#wkGo').onclick=async()=>{
       const n=+segVal(b,'wt')||5,a=+segVal(b,'wa'),frei=segVal(b,'wv')==='0';close();
-      const days=[];for(let i=a;i<a+n;i++){const d=addD(today(),i);if(!D.plan[d]&&!inTrip(d))days.push(d)}
+      const days=[];for(let i=a;i<a+n;i++){const d=addD(today(),i);if(!D.plan[d]&&!noCook(d))days.push(d)}
       if(!days.length){toast('Die Tage sind schon alle verplant.');return}
       aiWocheRun(days,frei)}})}
 async function aiWocheRun(days,frei){{
@@ -2051,7 +2063,7 @@ function vAlltag(){
   const VE=D.vertraege;
   h+=sec('📄 Verträge',VE.map(v=>{const c=vertCycle(v);return line('vertrag',v,v.name,v.gekuendigt?'✓ gekündigt, endet '+fmtL(v.ende):`läuft bis ${fmtL(c.end)} · kündigen bis ${fmtL(c.kuend)}`)}),'Noch keine Verträge eingetragen.','vertrag');
   const TR=(D.trips||[]).filter(t=>t.to>=today()).sort((a,c)=>a.from<c.from?-1:1);
-  h+=sec2('✈️ Urlaub & Abwesenheit',TR.map(t=>`<div class="row"><span class="st">✈️</span><div class="t" data-act="trip" data-id="${t.id}" style="cursor:pointer"><b>${esc(t.name||'Urlaub')}</b><small>${fmt(t.from)} – ${fmt(t.to)}${inTrip(today())===t?' · gerade unterwegs':''}</small></div></div>`),'Kein Urlaub geplant.','<button class="btn sm" data-act="trip">+ Urlaub</button>');
+  h+=sec2('✈️ Urlaub & Abwesenheit',TR.map(t=>`<div class="row"><span class="st">${t.nk?'🍴':'✈️'}</span><div class="t" data-act="trip" data-id="${t.id}" style="cursor:pointer"><b>${esc(t.name||(t.nk?'Nicht kochen':'Urlaub'))}</b><small>${fmt(t.from)} – ${fmt(t.to)}${inTrip(today())===t?' · gerade unterwegs':''}</small></div></div>`),'Kein Urlaub geplant.','<button class="btn sm" data-act="trip">+ Urlaub</button> <button class="btn sm" data-act="trip" data-nk="1">+ 🍴 Nicht kochen</button>');
   const LO=(D.loans||[]).filter(l=>!l.done).sort((a,c)=>(a.bis||a.d)<(c.bis||c.d)?-1:1);
   h+=sec2('📦 Rücksendungen & Verliehenes',LO.map(l=>`<div class="row"><span class="st">${l.kind==='retoure'?'📦':l.kind==='verliehen'?'🤝':'🙋'}</span><div class="t" data-act="loan" data-id="${l.id}" style="cursor:pointer"><b>${esc(l.t)}</b><small>${l.kind==='retoure'?(l.bis?'zurück bis '+relTxt(l.bis):'Rücksendung'):(l.kind==='verliehen'?'bei ':'von ')+esc(l.who||'?')+' · seit '+vor(ago(l.d))}</small></div><button class="btn sm" data-act="tk" data-v="ln-done:${l.id}">✓</button></div>`),'Nichts offen.','<button class="btn sm" data-act="loan" data-k="retoure">+ Rücksendung</button><button class="btn sm" data-act="loan" data-k="verliehen">+ Verliehen</button><button class="btn sm" data-act="loan" data-k="geliehen">+ Geliehen</button>');
   h+=sec2('🧰 Geräte & Garantien',(D.geraete||[]).map(g=>{const end=g.kauf&&+g.gm?addN(g.kauf,{n:+g.gm,unit:'m'}):'';return `<div class="row"><span class="st">🧰</span><div class="t" data-act="gerät" data-id="${g.id}" style="cursor:pointer"><b>${esc(g.name)}</b><small>${end?(end>=today()?'Garantie bis '+fmtL(end):'Garantie abgelaufen ('+fmtL(end)+')'):'Kaufdatum fehlt'}${g.notiz?' · '+esc(g.notiz):''}</small></div></div>`}),'Noch keine Geräte.','<button class="btn sm" data-act="gerät">+ Gerät</button>');
@@ -2451,6 +2463,7 @@ document.addEventListener('click',e=>{
     case 'mic':micGo(a);break;
     case 'ansage':ansage();break;
     case 'gegessen':gegessen(a.dataset.d);break;
+    case 'nkoff':{const d=a.dataset.d,t=noCook(d);if(!t)break;const bak=JSON.stringify(t);if(t.from===t.to)D.trips=D.trips.filter(x=>x!==t);else if(d===t.from)t.from=addD(d,1);else if(d===t.to)t.to=addD(d,-1);else{D.trips.push({...t,id:uid(),from:addD(d,1)});t.to=addD(d,-1)}commit();toast('Okay, an dem Tag wird doch gekocht.');break}
     case 'pview':D.set.planView=a.dataset.v;calOff=0;save();render();break;
     case 'calm':calOff+=+a.dataset.v;render();break;
     case 'calday':calDay(a.dataset.d);break;
@@ -2458,7 +2471,7 @@ document.addEventListener('click',e=>{
     case 'serskip':serSkip(a.dataset.sid,a.dataset.d);break;
     case 'serunskip':serUnskip(a.dataset.sid,a.dataset.d);break;
     case 'lunchpick':fillSlot(a.dataset.d,'mittag');break;
-    case 'trip':tripEdit(a.dataset.id?D.trips.find(x=>x.id===a.dataset.id):null);break;
+    case 'trip':tripEdit(a.dataset.id?D.trips.find(x=>x.id===a.dataset.id):null,!!a.dataset.nk,a.dataset.d);break;
     case 'guests':guestsEdit(a.dataset.d);break;
     case 'gerät':geraetEdit(a.dataset.id?D.geraete.find(x=>x.id===a.dataset.id):null);break;
     case 'loan':loanEdit(a.dataset.id?D.loans.find(x=>x.id===a.dataset.id):null,a.dataset.k);break;
