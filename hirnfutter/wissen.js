@@ -118,7 +118,7 @@ const DS={
    const cp=lab(r.capLabel);if(cp&&!o.cap.includes(cp))o.cap.push(cp);const ct=lab(r.contLabel);if(ct&&!o.cont.includes(ct))o.cont.push(ct);
    if(r.pop)o.pop=Math.max(o.pop,+r.pop.value);if(r.area)o.area=Math.max(o.area,+r.area.value/1e6)}
    return Object.values(m)}},
- fluesse:{name:'🏞️ Flüsse',q:`SELECT ?r ?rLabel ?len WHERE { ?r wdt:P31 wd:Q4022; p:P2043/psn:P2043/wikibase:quantityAmount ?len. FILTER(?len > 1000000) ${L} }`,
+ fluesse:{name:'🏞️ Flüsse',q:`SELECT ?r ?rLabel ?len WHERE { ?r wdt:P31 wd:Q4022; wikibase:sitelinks ?sl; p:P2043/psn:P2043/wikibase:quantityAmount ?len. FILTER(?len > 800000 && ?sl > 20) ${L} }`,
   parse(rows){const m={};for(const r of rows){const n=lab(r.rLabel);if(!n)continue;m[n]=Math.max(m[n]||0,+r.len.value/1000)}return Object.entries(m).map(([n,v])=>({n,v}))}},
  berge:{name:'⛰️ Berge',q:`SELECT ?b ?bLabel ?h WHERE { ?b wdt:P31 wd:Q8502; wikibase:sitelinks ?sl; p:P2044/psn:P2044/wikibase:quantityAmount ?h. FILTER(?h > 2500 && ?sl > 15) ${L} }`,
   parse(rows){const m={};for(const r of rows){const n=lab(r.bLabel);if(!n)continue;m[n]=Math.max(m[n]||0,+r.h.value)}return Object.entries(m).map(([n,v])=>({n,v}))}},
