@@ -34,5 +34,17 @@
         "25:08:88:38:3A:EE:3B:DE:69:1F:80:34:6A:BE:C6:AB:89:D7:3D:23:12:BD:8A:63:78:35:4B:1F:FA:AF:4C:FA"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jas9601.kabinenpredigt",
+      "sha256_cert_fingerprints": [
+        "9C:5B:AD:51:58:41:FB:97:41:4D:D3:61:50:4C:11:04:32:EB:EC:8E:74:C5:31:09:73:50:C3:3B:B5:C3:12:8F"
+      ]
+    }
   }
 ]
