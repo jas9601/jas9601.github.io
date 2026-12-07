@@ -1,6 +1,6 @@
 // Hirnfutter – Grundlagen: Helfer, Speicher, Ton, Spiel-Laufzeit
 'use strict';
-const VERSION='3.1';
+const VERSION='4.0';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=n=>Math.floor(Math.random()*n);
@@ -18,7 +18,7 @@ function useSeed(seed){Math.random=seed==null?REAL_RANDOM:seeded(seed)}
 /* ---------- Speicher ---------- */
 const KEY='hirnfutter';
 let S;
-function fix(){S.act=S.act||{};S.set=S.set||{snd:true,vib:true};S.stats=S.stats||{party:0};S.players.forEach(p=>{if(p.lv==null)p.lv=1});prune()}
+function fix(){S.act=S.act||{};S.set=S.set||{snd:true,vib:true};S.stats=S.stats||{party:0};S.players.forEach(p=>{if(p.lv==null)p.lv=1});S.zen=S.zen||{c:{},st:{}};S.garden=S.garden||{water:3,pots:Array(6).fill(null),coll:{}};prune()}
 function load(){
   try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
   if(!S||!S.v)S={v:1,players:[],cur:null,res:[],act:{},set:{snd:true,vib:true}};

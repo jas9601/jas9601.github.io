@@ -60,6 +60,20 @@ const BADGES=[
  ['schaetzen','🧮','Schätzmeister','400 Punkte im Schätz-Duell',p=>(bestHard(p,'schaetzen')??0)>=400],
  ['idiot','🎓','Kein Idiot','8/8 beim Idiotentest',p=>(bestHard(p,'idiot')??0)>=8],
  ['xmas','🎄','Weihnachtself','An 5 Dezembertagen gespielt',p=>playedDays(p).filter(d=>d.slice(5,7)==='12').length>=5],
+ ['g2048','🔢','2048 geknackt','Die 2048-Kachel erreicht (Zen)',p=>zget('max2048')>=2048],
+ ['flatter','🐦','Flatterkönig','20 Lücken bei der Flatter-Birne',p=>(bestHard(p,'flatter')??0)>=20],
+ ['sprint','🏃','Dauerläufer','30 Sprünge beim Endlos-Sprinter',p=>(bestHard(p,'sprinter')??0)>=30],
+ ['farbe','🎡','Farbdreher','25 Bälle beim Farbschalter',p=>(bestHard(p,'farbe')??0)>=25],
+ ['blasenp','🎈','Regel-Akrobat','50 richtige Blasen beim Blasen-Platzer',p=>(bestHard(p,'blasen')??0)>=50],
+ ['marathon','♾️','Marathon-Läufer','15 Quizfragen am Stück',p=>(bestHard(p,'marathon')??0)>=15],
+ ['hilo','⬆️','Bauchgefühl','10× Höher oder tiefer am Stück',p=>(bestHard(p,'hilo')??0)>=10],
+ ['blockp','🧱','Baumeister','1000 Punkte im Block-Puzzle',p=>(bestHard(p,'block')??0)>=1000],
+ ['plopp','🫧','Ploppmeister','1.000 Blasen in der Blasenfolie geploppt',p=>zget('bubbles')>=1000],
+ ['daumen','🌻','Grüner Daumen','10 Pflanzen im Mini-Garten geerntet',p=>zget('harvest')>=10],
+ ['sudoku','🧮','Sudoku-Fan','10 Mini-Sudokus gelöst',p=>zget('sudoku')>=10],
+ ['solit','🃏','Patience-Profi','Eine Patience gewonnen',p=>zget('solitaire')>=1],
+ ['maler','🖼️','Kleiner Picasso','Alle 10 Bilder ausgemalt',p=>zget('paint')>=10],
+ ['zenall','🛋️','Tiefenentspannt','Jedes Zen-Spiel ausprobiert',p=>ZEN.every(z=>zget('o_'+z.id))],
  ['eule','🦉','Nachteule','Zwischen 0 und 4 Uhr gespielt',p=>S.res.some(r=>r.p===p&&hour(r.t)<4),1],
  ['hahn','🐓','Frühaufsteher','Vor 6 Uhr morgens gespielt',p=>S.res.some(r=>r.p===p&&hour(r.t)>=4&&hour(r.t)<6),1],
  ['pech','🐦','Pechvogel','Ein Spiel mit 0 Punkten beendet',p=>S.res.some(r=>r.p===p&&r.s===0&&G(r.g)&&G(r.g).better==='high'),1],
@@ -80,6 +94,7 @@ function record(gid,s,mode,secs,lv){
   const p=me(),g=G(gid);
   const a=act(p.id);a.sec+=Math.round(secs);
   if(mode==='p'){save();return{pb:false,prevBest:null,neu:[]}}
+  zenData();S.garden.water++;
   const before=badgeSet(p.id),prevBest=bestOf(p.id,gid,0,lv);
   const prev=resOf(p.id,gid,0,lv).slice(-20),prevAvg=prev.length>=2?prev.reduce((x,r)=>x+r.s,0)/prev.length:null;
   S.res.push({p:p.id,g:gid,s,t:Date.now(),m:mode,lv});
@@ -347,6 +362,8 @@ function vStart(p){
   ${factCard()}
   <div class="card wotd"><div class="row"><b class="sp">📖 Wort des Tages</b></div><div style="font-size:24px;font-weight:800;margin:6px 0 2px">${esc(wd[0])}</div><div class="small muted">${esc(wd[1])}</div></div>
   <button class="breathbtn" id="breath">🌬️ <span><b>1 Minute durchatmen</b><br><span class="small">Falls die Langeweile eigentlich Stress ist</span></span></button>
+  <h2>🧘 Zum Abschalten</h2><p class="tiny" style="margin-top:-6px">Kein Zeitdruck, kein Game Over. Einfach daddeln, bis der Bus kommt. Dein Stand bleibt gespeichert.</p>
+  <div class="grid2">${ZEN.map(z=>`<button class="tile ztile" data-z="${z.id}" style="background:${z.col}"><span class="ic">${z.ic}</span><span><div class="nm">${z.name}</div><div class="pb">${z.cnt()}</div></span></button>`).join('')}</div>
   <div class="row" style="margin:22px 0 4px"><h2 style="margin:0" class="sp">Alle Spiele</h2></div>${lvPills(p.lv,'data-hlv')}
   ${groups.map(gr=>`<div class="tiny" style="margin:14px 0 8px;font-weight:700">${gr}</div><div class="grid2">${GAMES.filter(g=>g.grp===gr).map(g=>{const b=bestOf(p.id,g.id,0,p.lv);return`<button class="tile" data-g="${g.id}" style="background:${g.col}"><span class="ic">${g.ic}</span><span><div class="nm">${g.name}</div><div class="pb">${b===null?'Neu!':'Best: '+g.fmt(b)}</div></span></button>`}).join('')}</div>`).join('')}
   ${solo()?`<h2>👥 Mit anderen spielen</h2><p class="tiny" style="margin-top:-6px">Optional. Leg oben rechts weitere Spieler:innen an, dann wandert das wieder nach oben.</p>${modesCard()}`:''}`;
@@ -358,6 +375,7 @@ function bStart(p){
   const wx=$('#wkx');if(wx)wx.onclick=()=>{S.weekSeen=weekKey();save();render()};
   document.querySelectorAll('[data-hlv]').forEach(b=>b.onclick=()=>{p.lv=+b.dataset.hlv;save();render()});
   document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>intro(b.dataset.g,'n',{}));
+  document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zenData().c['o_'+b.dataset.z]=1;save();openZen(b.dataset.z)});
 }
 function champ(days,lv){
   const since=Date.now()-days*DAY,pts={};S.players.forEach(p=>pts[p.id]=0);

@@ -6,9 +6,9 @@ const COL={pink:'#ED93B1',amber:'#FAC775',teal:'#5DCAA5',coral:'#F0997B',purple:
 const flagOf=iso=>iso.toUpperCase().replace(/./g,ch=>String.fromCodePoint(127397+ch.charCodeAt(0)));
 
 /* ---------- Gemeinsamer Multiple-Choice-Ablauf ---------- */
-async function mcRun(c,n,T,getQ){
+async function mcRun(c,n,T,getQ,lab){
   let pts=0,ok=0;
-  for(let i=0;i<n;i++){const q=getQ(i);if(!q)break;c.info(`Frage ${i+1}/${n} · ${pts} P.`);
+  for(let i=0;i<n;i++){const q=getQ(i);if(!q)break;c.info(lab?lab(i):`Frage ${i+1}/${n} · ${pts} P.`);
     c.el.innerHTML=`<div id="qbar"></div><div class="center" style="justify-content:flex-start;padding-top:12px"><div class="pill">${esc(q.cat||'')}</div>${q.qh||`<h1 style="font-size:21px;line-height:1.3">${esc(q.q)}</h1>`}<div class="qopts ${q.big?'big2':''}">${q.opts.map((o,k)=>`<button data-k="${k}">${q.raw?o:esc(o)}</button>`).join('')}</div><div class="tiny" id="ex" style="max-width:380px"></div></div>`;
     const bar=c.el.querySelector('#qbar'),bs=[...c.el.querySelectorAll('.qopts button')];let ans=null;const t0=performance.now();
     bs.forEach(b=>b.onclick=()=>{if(ans===null)ans=+b.dataset.k});
