@@ -102,6 +102,7 @@ function load(){try{d=JSON.parse(localStorage.getItem(WK))}catch(e){d=null}
   d=Object.assign({ds:{},dsT:{},facts:[],seenF:[],seenB:[],recentQ:[],votes:{},titles:[],titlesT:0,lastOk:0,lastTry:0,lastErr:''},d||{})}
 function save(){try{localStorage.setItem(WK,JSON.stringify(d))}catch(e){}}
 load();
+if(d.dsV!==2){delete d.dsT.laender;d.dsV=2;save()}
 
 /* ---------- Netz ---------- */
 async function getJSON(url,ms=20000){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
@@ -112,8 +113,8 @@ const L='SERVICE wikibase:label { bd:serviceParam wikibase:language "de". }';
 
 /* ---------- Datensätze aus Wikidata ---------- */
 const DS={
- laender:{name:'🌍 Länder',q:`SELECT ?c ?cLabel ?capLabel ?pop ?area ?contLabel WHERE { ?c wdt:P31 wd:Q3624078. FILTER NOT EXISTS {?c wdt:P576 ?e} OPTIONAL{?c wdt:P36 ?cap} OPTIONAL{?c wdt:P1082 ?pop} OPTIONAL{?c p:P2046/psn:P2046/wikibase:quantityAmount ?area} OPTIONAL{?c wdt:P30 ?cont} ${L} }`,
-  parse(rows){const m={};for(const r of rows){const n=lab(r.cLabel);if(!n)continue;const o=m[r.c.value]=m[r.c.value]||{n,cap:[],cont:[],pop:0,area:0};
+ laender:{name:'🌍 Länder',q:`SELECT ?c ?cLabel ?capLabel ?pop ?area ?contLabel ?iso WHERE { ?c wdt:P31 wd:Q3624078. FILTER NOT EXISTS {?c wdt:P576 ?e} OPTIONAL{?c wdt:P36 ?cap} OPTIONAL{?c wdt:P1082 ?pop} OPTIONAL{?c p:P2046/psn:P2046/wikibase:quantityAmount ?area} OPTIONAL{?c wdt:P30 ?cont} OPTIONAL{?c wdt:P297 ?iso} ${L} }`,
+  parse(rows){const m={};for(const r of rows){const n=lab(r.cLabel);if(!n)continue;const o=m[r.c.value]=m[r.c.value]||{n,cap:[],cont:[],pop:0,area:0,iso:''};if(r.iso&&/^[A-Z]{2}$/.test(r.iso.value))o.iso=r.iso.value;
    const cp=lab(r.capLabel);if(cp&&!o.cap.includes(cp))o.cap.push(cp);const ct=lab(r.contLabel);if(ct&&!o.cont.includes(ct))o.cont.push(ct);
    if(r.pop)o.pop=Math.max(o.pop,+r.pop.value);if(r.area)o.area=Math.max(o.area,+r.area.value/1e6)}
    return Object.values(m)}},
@@ -142,16 +143,16 @@ const GEN={
   l=>{const c=pk(l);const w=others(l,c.s,x=>x.s);return w&&{q:`Welches chemische Zeichen hat ${c.n}?`,a:c.s,w,cat:'⚗️ Wissenschaft'}},
   l=>{const c=topOf(l,x=>x.z,1.0001);return c&&{q:'Welches dieser Elemente ist am schwersten (höchste Ordnungszahl)?',a:c[0].n,w:c.slice(1).map(x=>x.n),cat:'⚗️ Wissenschaft',ex:c.map(x=>`${x.n}: ${x.z}`).join(' · ')}}]
 };
-function builtin(){const p=pk(POOL);return{q:p[0],a:p[1],w:p.slice(2,5),cat:p[5]}}
-function nextQuestion(){
+function builtin(){const all=POOL.concat(W.extraPool||[]);const p=pk(all);return{q:p[0],a:p[1],w:p.slice(2,5),cat:p[5]}}
+function nextQuestion(fixed){
   const gens=[[builtin,3]];
   for(const k in GEN)if(d.ds[k]&&d.ds[k].length>=8)GEN[k].forEach(g=>gens.push([()=>g(d.ds[k]),k==='laender'?1.4:1.6]));
   const tot=gens.reduce((s,g)=>s+g[1],0);let q=null;
   for(let i=0;i<30&&!q;i++){let r=Math.random()*tot,g;for(g of gens){r-=g[1];if(r<=0)break}
     try{q=g[0]()}catch(e){q=null}
-    if(q&&d.recentQ.includes(q.q+'|'+q.a)&&i<25)q=null}
+    if(q&&!fixed&&d.recentQ.includes(q.q+'|'+q.a)&&i<25)q=null}
   q=q||builtin();
-  d.recentQ.push(q.q+'|'+q.a);if(d.recentQ.length>250)d.recentQ.splice(0,d.recentQ.length-250);save();
+  if(!fixed){d.recentQ.push(q.q+'|'+q.a);if(d.recentQ.length>250)d.recentQ.splice(0,d.recentQ.length-250);save()}
   q.opts=sh([q.a,...q.w]);return q;
 }
 
@@ -191,6 +192,24 @@ async function refillFacts(target=20){
   }
 }
 
+/* ---------- Was geschah heute? (Wikipedia-Datumsartikel) ---------- */
+const MON=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+function dayTitle(t=new Date()){return `${t.getDate()}. ${MON[t.getMonth()]}`}
+function clean(x){let o=x.replace(/<ref[^>]*\/>/g,'').replace(/<ref[^>]*>[\s\S]*?<\/ref>/g,'');for(let i=0;i<4;i++)o=o.replace(/\{\{[^{}]*\}\}/g,'');
+  return o.replace(/\[\[(?:Datei|File|Bild):[^\]]*\]\]/g,'').replace(/\[\[[^\]|]*\|([^\]]*)\]\]/g,'$1').replace(/\[\[([^\]]*)\]\]/g,'$1').replace(/'{2,}/g,'').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim()}
+function parseDay(wt){const ev=[],bo=[];let sec='';
+  for(const line of wt.split('\n')){const h=line.match(/^==\s*([^=].*?)\s*==\s*$/);if(h){sec=h[1];continue}
+    const m=line.match(/^\*\s*(?:\[\[)?(\d{3,4})(?:\]\])?\s*:\s*(.+)$/);if(!m)continue;const y=+m[1],t=clean(m[2]);
+    if(t.length<25||t.length>260||/[{}\[\]|]/.test(t))continue;
+    if(/^Ereignisse/.test(sec))ev.push({y,t});else if(/^Geboren/.test(sec))bo.push({y,t})}
+  return{ev,bo}}
+async function todayData(){const key=dayTitle();
+  if(d.today&&d.today.key===key&&d.today.ev.length>=6)return d.today;
+  if(navigator.onLine===false)return null;
+  try{const j=await getJSON(`https://de.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(key.replace(' ','_'))}&prop=wikitext&format=json&formatversion=2&origin=*`,15000);
+    const p=parseDay(j.parse.wikitext);if(p.ev.length>=6){d.today={key,ev:p.ev,bo:p.bo};save();return d.today}}catch(e){}
+  return null}
+
 /* ---------- Auffrischen ---------- */
 let busy=null;
 async function refresh(force){
@@ -203,6 +222,7 @@ async function refresh(force){
       try{const rows=await sparql(DS[k].q);const v=DS[k].parse(rows);if(v.length>=8){d.ds[k]=v;d.dsT[k]=Date.now();ok++}}catch(e){err.push(DS[k].name)}save()}
     const before=d.facts.length;
     try{await refillFacts()}catch(e){}
+    try{await todayData()}catch(e){}
     if(d.facts.length>before)ok++;else if(d.facts.length<5)err.push('Fun Facts');
     if(ok)d.lastOk=Date.now();d.lastErr=err.length?'Nicht erreichbar: '+err.join(', '):'';save();
   })().finally(()=>{busy=null;W.onUpdate&&W.onUpdate()});
@@ -227,5 +247,5 @@ function status(){const s=[];for(const k in DS)s.push(`${DS[k].name}: ${d.ds[k]?
 
 addEventListener('online',()=>refresh());
 setTimeout(()=>refresh(),1500);
-return{nextQuestion,fact,nextFact,refresh,status,onUpdate:null};
+return{nextQuestion,fact,nextFact,refresh,status,todayData,dayTitle,data:k=>d.ds[k]||null,onUpdate:null,extraPool:[]};
 })();
