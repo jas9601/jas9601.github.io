@@ -192,7 +192,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=86;
+const APP_V=87;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1638,18 +1638,23 @@ function cookMode(r,f,pp){
     const box=b.querySelector('#ck');wakeOn();
     const draw=()=>{
       const st=swapSteps(r,S[i]),m=st.match(/(\d+)\s*(?:[–-]\s*(\d+)\s*)?(Minuten|Min\b|Min\.|Stunden|Std\b|Std\.)/i);
-      const mins=m?(+(m[2]||m[1]))*(/^st/i.test(m[3])?60:1):0;
+      const mins0=m?(+(m[2]||m[1]))*(/^st/i.test(m[3])?60:1):0,mine=(r.stepT||{})[i],mins=mine||mins0,lab='Schritt '+(i+1)+(st.length>28?': '+st.slice(0,26).trim()+'…':': '+st);
       box.innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2><p class="hint" style="margin:2px 0 4px">Schritt ${i+1} von ${S.length}</p>
         <details><summary class="hint" style="cursor:pointer">Zutaten anzeigen</summary><div class="card" style="margin-top:6px">${ingsOf(r).filter(g=>!g.weg).map(g=>`<div>${esc(scaleMenge(g.menge,f))} ${esc(g.name)}${g.orig?` <small>(statt ${esc(g.orig)})</small>`:''}</div>`).join('')}</div></details>
         <div id="ftim"></div>
         <div class="cookstep">${esc(st)}</div>
-        ${mins?`<button class="btn w" id="tGo" style="margin-bottom:10px">⏱ Timer ${mins} Min starten</button>`:''}
+        <div class="bar" style="margin:0 0 6px">${mins?`<button class="btn p" id="tGo">⏱ ${mins} Min starten${mine&&mine!==mins0?' <small>(dein Wert)</small>':''}</button>`:''}<button class="btn" id="tOwn">⏱ ${mins?'Andere Zeit':'Timer stellen'}</button></div>
+        <div id="tOwnB" hidden style="margin:0 0 10px"><div class="chips">${[3,5,8,10,12,15,20,30,45].map(v=>`<button class="chip" data-tm="${v}">${v} Min</button>`).join('')}</div><form id="tOwnF" style="display:flex;gap:6px;margin-top:6px;align-items:center"><input id="tOwnI" type="text" inputmode="decimal" placeholder="Minuten, z. B. 9 oder 1,5" style="flex:1" aria-label="Minuten"><button class="btn p">Start</button></form></div>
         <div class="ckbar"><button class="btn sm ${VO.tts?'on':''}" id="vTts">🔊 Vorlesen${VO.tts?' an':''}</button><button class="btn sm ${VO.stt?'on':''}" id="vStt">🎤 Sprachsteuerung${VO.stt?' an':''}</button></div><div class="voice" id="vMsg">${VO.stt?'Sag „weiter“, „zurück“, „nochmal“ oder „Timer starten“.':''}</div>
         <div class="cookbar"><button class="btn" id="cPrev" ${i?'':'disabled'}>‹ Zurück</button><button class="btn p" id="cNext">${i<S.length-1?'Weiter ›':'Fertig 🎉'}</button></div>`;
       box.querySelector('#cPrev').onclick=()=>{i--;draw()};
       box.querySelector('#cNext').onclick=()=>{if(i<S.length-1){i++;draw()}else{close();cooked(r,ingsOf(r).map(g=>({g,...stOf(g)})).filter(x=>x.it),pp||+r.portionen||D.set.portionen)}};
-      box.querySelector('#tGo')?.addEventListener('click',()=>timStart(mins,'Schritt '+(i+1)));
-      VO.cmd={next:()=>box.querySelector('#cNext').click(),prev:()=>{if(i)box.querySelector('#cPrev').click()},again:()=>say(st),timer:()=>{if(mins){timStart(mins,'Schritt '+(i+1));say('Timer '+mins+' Minuten läuft.')}else say('In diesem Schritt gibt es keinen Timer.')}};
+      box.querySelector('#tGo')?.addEventListener('click',()=>timStart(mins,lab));
+      const own=v=>{v=parseFloat(String(v).replace(',','.'));if(!(v>0&&v<=600))return;timStart(v,lab);r.stepT=r.stepT||{};if(v!==mins0)r.stepT[i]=v;else delete r.stepT[i];save();box.querySelector('#tOwnB').hidden=true};
+      box.querySelector('#tOwn').onclick=()=>{const bx=box.querySelector('#tOwnB');bx.hidden=!bx.hidden;if(!bx.hidden)box.querySelector('#tOwnI').focus()};
+      box.querySelectorAll('[data-tm]').forEach(x=>x.onclick=()=>own(x.dataset.tm));
+      box.querySelector('#tOwnF').onsubmit=e=>{e.preventDefault();own(box.querySelector('#tOwnI').value)};
+      VO.cmd={next:()=>box.querySelector('#cNext').click(),prev:()=>{if(i)box.querySelector('#cPrev').click()},again:()=>say(st),timer:()=>{if(mins){timStart(mins,lab);say('Timer '+mins+' Minuten läuft.')}else say('In diesem Schritt gibt es keinen Timer.')}};
       box.querySelector('#vTts').onclick=()=>{VO.tts=!VO.tts;LS.set('vk-voice',{tts:VO.tts});if(!VO.tts)try{speechSynthesis.cancel()}catch(e){}draw()};
       box.querySelector('#vStt').onclick=()=>{if(VO.stt){sttStop();draw()}else if(sttStart())draw()};
       if(VO.tts&&VO.last!==i+'|'+r.id){VO.last=i+'|'+r.id;say(`Schritt ${i+1}. ${st}`)}
@@ -1659,12 +1664,14 @@ function cookMode(r,f,pp){
 }
 
 /* Timer: laufen weiter, auch wenn das Fenster zu ist (dann als gelbe Blase oben rechts) */
-const TIM=[];let timTick=null,timAC=null,wake=null,wakeN=0;
+const TIM=[];const timSave=()=>{try{localStorage.setItem('vk-tim',JSON.stringify(TIM.filter(t=>!t.done)))}catch(e){}};
+setTimeout(()=>{try{const L=JSON.parse(localStorage.getItem('vk-tim')||'[]');for(const t of L)if(t.end>Date.now()-30*60000&&!TIM.some(x=>x.id===t.id))TIM.push(t);if(TIM.length&&!timTick){timTick=setInterval(timLoop,500);timLoop()}}catch(e){}},300);
+let timTick=null,timAC=null,wake=null,wakeN=0;
 async function wakeOn(){wakeN++;try{if(!wake)wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function wakeOff(){wakeN=Math.max(0,wakeN-1);if(!wakeN&&!TIM.length){try{wake&&wake.release()}catch(e){}wake=null}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(wakeN||TIM.length)){wake=null;try{navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}}});
 function timStart(min,label){
-  if(!(min>0))return;TIM.push({id:uid(),label:label||'',end:Date.now()+min*60000,done:false});
+  if(!(min>0))return;TIM.push({id:uid(),label:label||'',end:Date.now()+min*60000,done:false});timSave();
   try{timAC=timAC||new (window.AudioContext||window.webkitAudioContext)()}catch(e){}
   if(!wake)try{navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}
   if(!timTick)timTick=setInterval(timLoop,500);timLoop();
@@ -1674,14 +1681,14 @@ function timLoop(){
   for(const t of TIM)if(!t.done&&now>=t.end){t.done=true;
     try{navigator.vibrate&&navigator.vibrate([400,200,400,200,400])}catch(e){}
     try{for(let k=0;k<3;k++){const o=timAC.createOscillator(),g=timAC.createGain();o.frequency.value=880;o.connect(g);g.connect(timAC.destination);g.gain.value=.25;o.start(timAC.currentTime+k*.5);o.stop(timAC.currentTime+k*.5+.3)}}catch(e){}
-    toast(`⏰ ${t.label||'Timer'} ist fertig!`)}
+    toast(`⏰ ${t.label||'Timer'} ist fertig!`);timSave()}
   if(!TIM.length){clearInterval(timTick);timTick=null}
   drawTimers();
 }
 const tLeft=t=>{const s=Math.max(0,Math.round((t.end-Date.now())/1000)),h=Math.floor(s/3600);return(h?h+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)};
 function drawTimers(){
   const boxes=document.querySelectorAll('#ftim');
-  boxes.forEach(box=>{box.innerHTML=TIM.map(t=>`<div class="timer ${t.done?'done':''}"><span>⏱</span><span style="flex:1"><b>${t.done?'Fertig!':tLeft(t)}</b> <small>${esc(t.label)}</small></span><button class="btn sm" data-tstop="${t.id}">${t.done?'OK':'Stopp'}</button></div>`).join('')});
+  boxes.forEach(box=>{box.innerHTML=TIM.map(t=>`<div class="timer ${t.done?'done':''}"><span>⏱</span><span style="flex:1"><b>${t.done?'Fertig!':tLeft(t)}</b> <small>${esc(t.label)}</small></span>${t.done?'':`<button class="btn sm" data-tplus="${t.id}:-1" aria-label="1 Minute weniger">−1</button><button class="btn sm" data-tplus="${t.id}:1" aria-label="1 Minute mehr">+1</button>`}<button class="btn sm" data-tstop="${t.id}">${t.done?'OK':'Stopp'}</button></div>`).join('')});
   let fb=document.getElementById('tfloat');
   if(TIM.length&&!boxes.length){
     if(!fb){fb=document.createElement('button');fb.id='tfloat';fb.className='tfloat';fb.onclick=()=>freeCook();document.body.appendChild(fb)}
@@ -1689,7 +1696,7 @@ function drawTimers(){
     fb.textContent=`⏱ ${nx.done?'Fertig!':tLeft(nx)}${nx.label?' · '+nx.label:''}${TIM.length>1?' (+'+(TIM.length-1)+')':''}`;fb.classList.toggle('done',TIM.some(t=>t.done));
   }else if(fb)fb.remove();
 }
-document.addEventListener('click',e=>{const x=e.target.closest('[data-tstop]');if(!x)return;const k=TIM.findIndex(t=>t.id===x.dataset.tstop);if(k>=0)TIM.splice(k,1);if(!TIM.length&&!wakeN){try{wake&&wake.release()}catch(e){}wake=null}drawTimers()});
+document.addEventListener('click',e=>{const pl=e.target.closest('[data-tplus]');if(pl){const[id,d]=pl.dataset.tplus.split(':'),t=TIM.find(x=>x.id===id);if(t&&!t.done){t.end=Math.max(Date.now()+5000,t.end+(+d)*60000);timSave();drawTimers()}return}const x=e.target.closest('[data-tstop]');if(!x)return;const k=TIM.findIndex(t=>t.id===x.dataset.tstop);if(k>=0)TIM.splice(k,1);timSave();if(!TIM.length&&!wakeN){try{wake&&wake.release()}catch(e){}wake=null}drawTimers()});
 
 /* Freies Kochen: ohne Rezept, mit Timern und Verbrauch */
 let FC={name:'',used:{}};
