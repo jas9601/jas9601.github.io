@@ -192,7 +192,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=92;
+const APP_V=93;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1666,7 +1666,7 @@ function wahlUsed(r){const W=WAHL[r.id]||{};return ingsOf(r).filter(g=>!g.weg).m
 function cookMode(r,f,pp,ok){
   if(!ok){const Q=[];for(const g of ingsOf(r)){if(g.weg||isTap(g.name)||/^(salz|pfeffer|wasser|öl|olivenöl|zucker)\b/i.test(g.name.trim()))continue;const st=stOf(g),C=candOf(g.name).filter(it=>it.anz>0&&it.stand!=='leer'&&!/Gewürze/.test(it.ort));
       const pref=(D.ingPref||{})[wahlKey(g)],sicher=st.it&&pref===st.it.id;
-      if(st.s==='fehlt')Q.push({g,C,fehlt:1,cur:null});else if(sicher||(st.it&&/Gewürze/.test(st.it.ort)))continue;else if(C.length>=2)Q.push({g,C,cur:st.it});else if(st.it&&zutatScore(st.it,ingWords(g.name))<3)Q.push({g,C:C.length?C:[st.it],cur:st.it,unsicher:1})}
+      if(st.s==='fehlt')Q.push({g,C,fehlt:1,cur:null});else if(st.it&&/Gewürze/.test(st.it.ort))continue;else if(C.length>=2)Q.push({g,C,cur:st.it});else if(!sicher&&st.it&&zutatScore(st.it,ingWords(g.name))<3)Q.push({g,C:C.length?C:[st.it],cur:st.it,unsicher:1})}
     if(Q.length){wahlSheet(r,Q,()=>cookMode(r,f,pp,1));return}}
   const S=splitSteps(r.steps);if(!S.length)return;let i=0;
   sheet(`<div id="ck" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>`,(b,close)=>{
