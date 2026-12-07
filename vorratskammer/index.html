@@ -184,7 +184,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=75;
+const APP_V=76;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -873,7 +873,7 @@ const MAHL=/eintopf|curry|gulasch|chili con|chili sin|lasagne|ravioli|tortellini
 const mahlItem=it=>it&&!/Gewürze|Drogerie|Haushalt/.test(it.ort||'')&&(it.mahl===1||it.mahl!==0&&MAHL.test(it.name+' '+(it.ist||[]).join(' '))&&!/paste|pulver|sauce|soße|gewürz|ketchup|brühe|fond|würz|mischung|platten|käse|teig|mehl|blätter|gerieben|form\b/i.test(it.name));
 function mahlEssen(it,d,pp){d=d||today();it.mahl=1;const name=it.name.replace(/\s*[-–]\s*.*$/,'').trim()||it.name;
   const fertig=async()=>{let ing=[name];if(meta.helper&&navigator.onLine){const busy=aiBusy('Ich schau, was drin ist');try{const j=await askRaw({modus:'gericht',text:it.name+' (Fertiggericht)',portionen:1,bekannt:[]});if(j.zutaten&&j.zutaten.length)ing=[name,...j.zutaten.map(z=>z.name)]}catch(x){}busy()}
-    D.saved.push({d,name:it.name});useOne(it,false);D.cooked.push({d,m:d===today()?mealNow():'abend',name,ing,frei:1,fg:1,rescued:urgent(it)?[it.name]:[]});D.cooked=D.cooked.slice(-300);commit();toast(`${name} gegessen ✓ 1 weniger im Vorrat, zählt für die Ausgewogenheit. 😋`)};
+    D.saved.push({d,name:it.name});useOne(it,false);D.cooked.push({d,m:d===today()?mealNow():'abend',name,ing,frei:1,fg:1,rescued:urgent(it)?[it.name]:[]});D.cooked=D.cooked.slice(-1000);commit();toast(`${name} gegessen ✓ 1 weniger im Vorrat, zählt für die Ausgewogenheit. 😋`)};
   fertig()}
 function gegessen(){const t=today();sheet(`<h2>🍽️ Was hast du gegessen?</h2><p class="hint" style="margin:0 0 8px">Auch ohne Rezept. Zum Beispiel „Nudeln mit Pesto“ oder „Bratkartoffeln mit Spiegelei und Gurkensalat“. Die App zieht's vom Vorrat ab und merkt es sich für die Ausgewogenheit.</p>${(()=>{const M=D.items.filter(it=>inStock(it)&&mahlItem(it)).slice(0,10);return M.length?`<label>Fertiges aus dem Vorrat</label><div class="chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px">${M.map(it=>`<button type="button" class="btn sm" data-gemahl="${it.id}">🥫 ${esc(it.name)}</button>`).join('')}</div><p class="hint" style="margin:0 0 6px">Fehlt ein Gericht? Beim Produkt auf Bearbeiten und „🥫 Fertiggericht“ anhaken.</p><label>Oder selbst beschreiben</label>`:''})()}<form id="geF"><textarea id="geT" rows="2" style="width:100%" placeholder="Was gab's?"></textarea>
   <label>Wann?</label>${seg('geD',[['0','Heute'],['1','Gestern']],'0')}<label for="geP">Für wie viele?</label><input id="geP" type="number" min="0.5" step="0.5" inputmode="decimal" value="1">
@@ -901,7 +901,7 @@ function gegessenCheck(name,Z,pp,d,R){
         if(ui){const u=+ui.value||0;if(u>0){logUse(it);qSet(it,qNow(it)-u,false);openCheck(it);if(it.stand!=='da')lowCheck(it)}return}
         const v=segVal(b,'gs'+i);if(v==='rest'){logUse(it);if(it.ort==='Kühlschrank'&&!it.geoeffnet)it.geoeffnet=today()}else if(v==='wenig'){logUse(it);setStand(it,'wenig')}else if(v==='leer')useOne(it,false)});
       {const R=[];U.forEach((x,i)=>{const ui=b.querySelector(`[data-gu="${i}"]`);if(ui&&x.need>0&&STAPLE.test(x.it.name+' '+x.g.name)&&b.querySelector(`[data-ge="${i}"]`).checked)R.push((+ui.value||0)/x.need)});if(R.length){const v=R.sort((a,b)=>a-b)[Math.floor(R.length/2)];if(v>0)apObs(d===today()?mealNow():'abend',v,'k')}}
-      D.cooked.push({d,m:d===today()?mealNow():'abend',name,ing:Z.map(g=>g.name),frei:1,rescued:U.filter(x=>urgent(x.it)).map(x=>x.it.name)});D.cooked=D.cooked.slice(-300);close();commit();
+      D.cooked.push({d,m:d===today()?mealNow():'abend',name,ing:Z.map(g=>g.name),frei:1,rescued:U.filter(x=>urgent(x.it)).map(x=>x.it.name)});D.cooked=D.cooked.slice(-1000);close();commit();
       const cn=canon(name),n=D.cooked.filter(c=>c.frei&&canon(c.name)===cn).length;
       if(!R&&n>=2&&!D.recipes.some(r=>canon(r.name)===cn))toast(`Eingetragen ✓ ${name} gab's jetzt ${n}× – als Rezept merken?`,'📖 Merken',()=>{const r={id:uid(),name,portionen:pp,ing:Z.map(g=>({menge:g.menge||'',name:g.name})),steps:'',tags:[]};D.recipes.push(r);commit();toast('Als Rezept gespeichert 📖 Schritte kannst du jederzeit ergänzen.')});
       else toast('Eingetragen ✓ Guten Appetit gehabt! 😋')}})}
@@ -1382,7 +1382,7 @@ function cooked(r,used,pp){
   {const ff=+r.portionen?(+pp||+r.portionen)/+r.portionen:1;for(const x of used)if(x.it&&x.need==null&&qOn(x.it))x.need=needIn(x.g,ff,x.it)}
   if(D.swap&&D.swap[r.id])delete D.swap[r.id];
   pp=+pp||+r.portionen||D.set.portionen;const stk=stueck(r),menge=stk?Math.round(stk.n*pp):pp,unit=stk?stk.u:'Portionen';
-  D.cooked.push({d:today(),m:mealNow(),name:r.name,ing:r.ing.map(g=>g.name),rescued:used.filter(x=>x.it&&urgent(x.it)).map(x=>x.it.name)});D.cooked=D.cooked.slice(-300);save();
+  D.cooked.push({d:today(),m:mealNow(),name:r.name,ing:r.ing.map(g=>g.name),rescued:used.filter(x=>x.it&&urgent(x.it)).map(x=>x.it.name)});D.cooked=D.cooked.slice(-1000);save();
   used=[...new Map(used.map(x=>[x.it.id,x])).values()];
   const def=it=>/Gewürze/.test(it.ort)||/salz|pfeffer|öl\b|öl$|essig|brühe|mehl|zucker/i.test(it.name)?'rest':it.stand==='wenig'?'leer':'rest';
   sheet(`<h2>Guten Appetit! 🍽️</h2><label for="ckN">Wie viel hast du gemacht?</label><div class="two"><div><input id="ckN" type="number" min="0" step="0.5" inputmode="decimal" value="${menge}"></div><div style="align-self:center">${esc(unit)} → kommt ins 🍲 Fertige Essen</div></div><p class="hint" style="margin:2px 0 0">0 eintragen, wenn nichts übrig bleibt.</p><label>Wie war's?</label>${seg('rk',[['1','👍 Lecker'],['0','Geht so'],['-1','👎 Nicht nochmal']],String(r.like||0))}
@@ -1602,7 +1602,7 @@ function freeCook(){
       const name=FC.name.trim()||'Freies Kochen';
       for(const[it,v]of U)if(v!==it.stand)setStand(it,v,true);
       let z=0;for(const[it]of U)if(it.stand!=='da'&&sollOf(it)>0&&!onList(it)){addList(it.name,Math.max(1,sollOf(it)-have(it)),it.id,'Soll '+sollOf(it));z++}
-      D.cooked.push({d:today(),name,ing:U.map(x=>x[0].name)});D.cooked=D.cooked.slice(-100);
+      D.cooked.push({d:today(),name,ing:U.map(x=>x[0].name)});D.cooked=D.cooked.slice(-1000);
       if(b.querySelector('#fcSave').checked&&U.length)D.recipes.unshift({id:uid(),name:FC.name.trim()||'Freies Kochen '+fmt(today()),portionen:'',ing:U.map(x=>({menge:'',name:x[0].name})),steps:'',tags:['Eigene'],quelle:''});
       FC={name:'',used:{}};close();commit();
       const low=U.filter(x=>x[0].stand!=='da').length;toast(`Guten Appetit! 🍽️${U.length?` ${U.length} Zutaten eingetragen.`:''}${z?` ${z} wegen Sollbestand auf den Zettel.`:low?` ${low} ${low===1?'ist':'sind'} jetzt fast leer oder leer, siehe „Heute“.`:''}`);
