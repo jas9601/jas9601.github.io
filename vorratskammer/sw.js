@@ -1,6 +1,6 @@
 // Vorratskammer – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'vorratskammer-v80';
+const CACHE = 'vorratskammer-v81';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -25,6 +25,10 @@ self.addEventListener('fetch', e => {
         .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r; })
         .catch(() => caches.match('./index.html'))
     );
+    return;
+  }
+  if (url.pathname.includes('/lib/')) { // PDF-Leser: beim ersten Mal laden, danach offline
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })));
     return;
   }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));

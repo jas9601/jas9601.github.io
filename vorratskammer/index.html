@@ -192,7 +192,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=80;
+const APP_V=81;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -231,7 +231,7 @@ function load(){
     D.trips=(D.trips||[]).filter(t=>ok(t.to));D.loans=(D.loans||[]).filter(l=>!l.done||ok(l.doneAt||l.d));
     for(const k in (D.snooze||{}))if(/^\d{4}-/.test(D.snooze[k])&&D.snooze[k]<cut)delete D.snooze[k];
     for(const k in (D.serPrep||{}))if(D.serPrep[k]<cut)delete D.serPrep[k];
-    {const g=G();g.tx=g.tx.filter(x=>ok(x.d));for(const k in g.preise){g.preise[k]=g.preise[k].filter(x=>ok(x[0]));if(!g.preise[k].length)delete g.preise[k]}for(const t of g.toepfe)if(t.log)t.log=t.log.filter(x=>ok(x[0]))}}
+    {const g=G();g.tx=g.tx.filter(x=>ok(x.d));for(const k in g.preise){g.preise[k]=g.preise[k].filter(x=>ok(x[0]));if(!g.preise[k].length)delete g.preise[k]}for(const t of g.toepfe)if(t.log)t.log=t.log.filter(x=>ok(x[0]));if(g.imp)g.imp=g.imp.filter(k=>ok(k.slice(0,10)))}}
 }
 const save=()=>LS.set('vk-h-'+meta.cur,D);
 load();
@@ -1765,7 +1765,7 @@ function kiAnfrage(b){
     lies:j=>{const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return n>0&&n<10000?Math.round(n*100)/100:0};return{laden:kz(j.laden,30),datum:/^\d{4}-\d\d-\d\d$/.test(String(j.datum||''))?j.datum:'',summe:num(j.summe),artikel:(Array.isArray(j.artikel)?j.artikel:[]).slice(0,60).map(a=>({name:kz(a&&a.name,40),menge:Math.min(50,Math.max(1,parseInt(a&&a.menge)||1)),groesse:kz(a&&a.groesse,20),preis:num(a&&a.preis)})).filter(a=>a.name)}}};
   if(b.modus==='alles'){const T=today(),wt=WTL[pd(T).getDay()];return{modelle:KI_TEXT,max:1800,temp:.1,messages:[{role:'system',content:`Du zerlegst eine gesprochene Notiz aus dem Alltag in Aktionen für eine Haushalts-App. Heute ist ${wt}, ${T}. Antworte ausschließlich mit JSON ohne Erklärtext:
 {"vorrat":[{"name":"Milch","aktion":"gekauft","menge":2,"mhd":"JJJJ-MM-TT"}],"geld":[{"betrag":23.5,"text":"Einkauf Rewe","kategorie":"Lebensmittel","ein":false,"datum":"JJJJ-MM-TT"}],"gegessen":[{"name":"Linseneintopf","datum":"JJJJ-MM-TT","zutaten":[{"name":"Linsen","menge":"80 g"}]}],"todos":[{"titel":"Paket zurückschicken","datum":"JJJJ-MM-TT","uhrzeit":"HH:MM"}]}
-Regeln: vorrat.aktion ist eins von gekauft, leer, wenig, verbraucht, geoeffnet, weggeworfen, zettel (= muss gekauft werden, „brauche“, „auf den Einkaufszettel“). name kurz, ohne Marke. mhd nur, wenn genannt (auch „haltbar bis“, „läuft ab am“). Geld: jede genannte Ausgabe oder Einnahme mit Betrag in Euro; ein=true bei Gehalt, zurückbekommen, verkauft. Wer „23 Euro bei Rewe für Milch und Eier“ sagt, bekommt eine Geld-Zeile UND Vorrat-Zeilen „gekauft“. gegessen: Mahlzeiten, die gegessen wurden, mit den typischen Hauptzutaten für eine Portion; Zutaten aus „gegessen“ NICHT zusätzlich unter vorrat aufführen. todos: Erinnerungen, Aufgaben, Termine; datum aus Angaben wie „Freitag“, „morgen“, „nächste Woche“ berechnen; ohne Zeitangabe leer lassen. Datumsfelder ohne Angabe leer lassen. Lass leere Listen weg. Erfinde nichts dazu.`+namen},{role:'user',content:kz(b.text,800)}],
+Regeln: vorrat.aktion ist eins von gekauft, leer, wenig, verbraucht, geoeffnet, weggeworfen, zettel (= muss gekauft werden, „brauche“, „auf den Einkaufszettel“). name kurz, ohne Marke. mhd nur, wenn genannt (auch „haltbar bis“, „läuft ab am“). Geldbeträge kommen bei dir nicht vor, lass geld immer leer. gegessen: Mahlzeiten, die gegessen wurden, mit den typischen Hauptzutaten für eine Portion; Zutaten aus „gegessen“ NICHT zusätzlich unter vorrat aufführen. todos: Erinnerungen, Aufgaben, Termine; datum aus Angaben wie „Freitag“, „morgen“, „nächste Woche“ berechnen; ohne Zeitangabe leer lassen. Datumsfelder ohne Angabe leer lassen. Lass leere Listen weg. Erfinde nichts dazu.`+namen},{role:'user',content:kz(b.text,800)}],
     lies:j=>{const A=v=>Array.isArray(v)?v.slice(0,30):[],D8=v=>/^\d{4}-\d\d-\d\d$/.test(String(v||''))?v:'';return{vorrat:A(j.vorrat).map(x=>({name:kz(x&&x.name,40),aktion:String(x&&x.aktion||''),menge:Math.min(50,Math.max(1,parseInt(x&&x.menge)||1)),mhd:D8(x&&x.mhd)})).filter(x=>x.name),
       geld:A(j.geld).map(x=>({betrag:Math.round((parseFloat(String(x&&x.betrag||'').replace(',','.'))||0)*100)/100,text:kz(x&&x.text,40),kategorie:kz(x&&x.kategorie,30),ein:!!(x&&x.ein),datum:D8(x&&x.datum)})).filter(x=>x.betrag>0&&x.betrag<100000),
       gegessen:A(j.gegessen).map(x=>({name:kz(x&&x.name,60),datum:D8(x&&x.datum),zutaten:A(x&&x.zutaten).map(z=>({name:kz(z&&z.name,40),menge:kz(z&&z.menge,20)})).filter(z=>z.name)})).filter(x=>x.name),
@@ -1888,8 +1888,7 @@ function mhdSet(it,d){const alt=it.mhd&&it.mhd>=today()&&it.anz>1?it.mhd:'';it.m
 /* ================= 💶 Geld: Ausgaben, Abos, Budgets, Spartöpfe ================= */
 const GKATS=[['lebensmittel','🛒','Lebensmittel'],['essen','🍴','Essen gehen & Lieferdienst'],['drogerie','🧴','Drogerie'],['haushalt','🏠','Haushalt'],['wohnen','🔑','Wohnen & Nebenkosten'],['abos','📺','Abos & Streaming'],['mobil','🚗','Auto & Mobilität'],['freizeit','🎉','Freizeit & Hobby'],['kleidung','👕','Kleidung'],['gesundheit','💊','Gesundheit'],['geschenke','🎁','Geschenke'],['technik','📱','Technik'],['versicherung','🛡️','Versicherungen'],['sonstiges','📦','Sonstiges']];
 const GKW=[['essen',/döner|kebab|pizza|restaurant|essen gehen|lieferando|wolt|uber ?eats|imbiss|burger|mc ?donald|bk\b|sushi|kantine|mensa|café|cafe|kaffee|coffee|eisdiele|\beis\b|\bbar\b|kneipe|bier|cocktail|asiat|italiener|grieche|frühstück|mittagessen|abendessen|bäckerei-café/],
-  ['lebensmittel',/rewe|edeka|aldi|lidl|penny|netto|kaufland|norma|supermarkt|lebensmittel|einkauf|bäcker|metzger|wochenmarkt|getränke|brötchen|obst|gemüse/],
-  ['drogerie',/\bdm\b|rossmann|müller|drogerie|shampoo|zahnpasta|duschgel|kosmetik/],
+  ['drogerie',/\bdm\b|dm-drogerie|rossmann|drogerie|shampoo|zahnpasta|duschgel|kosmetik/],
   ['haushalt',/ikea|baumarkt|\bobi\b|hornbach|bauhaus|toom|putz|haushalt|möbel|deko|pflanze|blumen/],
   ['wohnen',/miete|strom|\bgas\b|nebenkosten|heizung|wasser|internet|dsl|gez|rundfunk|hausgeld/],
   ['abos',/netflix|spotify|disney|prime|dazn|sky\b|\babo\b|youtube|apple|icloud|zeitung|magazin|audible|game ?pass|ps plus/],
@@ -1899,7 +1898,8 @@ const GKW=[['essen',/döner|kebab|pizza|restaurant|essen gehen|lieferando|wolt|u
   ['gesundheit',/apotheke|arzt|medikament|brille|kontaktlinsen|zahnarzt|physio|praxisgebühr|tabletten/],
   ['geschenke',/geschenk|geburtstag|hochzeit|mitbringsel/],
   ['technik',/handy|smartphone|laptop|kabel|elektro|media ?markt|saturn|kopfhörer|ladegerät|computer|monitor/],
-  ['versicherung',/versicherung|haftpflicht|hausrat|kfz-versicherung|rechtsschutz/]];
+  ['versicherung',/versicherung|haftpflicht|hausrat|kfz-versicherung|rechtsschutz/],
+  ['lebensmittel',/rewe|edeka|aldi|lidl|penny|netto|kaufland|norma|supermarkt|lebensmittel|einkauf|bäcker|metzger|wochenmarkt|getränke|brötchen|obst|gemüse/]];
 const eur=n=>(Math.round((+n||0)*100)/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const eur0=n=>Math.round(+n||0).toLocaleString('de-DE')+' €';
 function G(){D.geld=D.geld||{};const g=D.geld;g.tx=g.tx||[];g.fix=g.fix||[];g.budget=g.budget||{g:0,k:{}};g.budget.k=g.budget.k||{};g.toepfe=g.toepfe||[];g.preise=g.preise||{};g.lern=g.lern||{};g.kats=g.kats||[];return g}
@@ -1916,7 +1916,7 @@ function gParse(t){const out=[];for(let p of String(t).split(/\s*(?:;|,(?!\d)|\b
     let b=null,m=lo.match(/(\d+)\s*(?:€|euro|eur)\s*(?:und\s*)?(\d{1,2})\b(?!\s*[.,]\d)/);
     if(m){b=+m[1]+(+m[2])/100;lo=lo.replace(m[0],' ')}else{m=lo.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro|eur|euros)?/);if(m){b=parseFloat(m[1].replace(',','.'));lo=lo.replace(m[0],' ')}}
     if(!(b>0))continue;const ein=/\b(bekommen|erhalten|einnahme|gehalt|lohn|zurückbekommen|zurück bekommen|verkauft|geschenkt bekommen|überwiesen bekommen)\b/.test(lo);
-    let txt=lo.replace(/(?<![\wäöüß])(ausgegeben|bezahlt|gezahlt|gekostet|kostet|für|fürs|beim|bei|im|in der|in|an|auf|zum|zur|habe|hab|ich|euro|eur|bekommen|erhalten|zurückbekommen|zurück bekommen|die|der|das|den|dem|ein|eine|einen|mal)(?![\wäöüß])/g,' ').replace(/€/g,' ').replace(/[.!?:]+/g,' ').replace(/\s+/g,' ').trim();
+    let txt=lo.replace(/(?<![\wäöüß])(ausgegeben|bezahlt|gezahlt|gekostet|kostet|für|fürs|beim|bei|im|in der|in|an|auf|zum|zur|habe|hab|ich|gerade|grad|eben|heute|gestern|euro|eur|bekommen|erhalten|zurückbekommen|zurück bekommen|die|der|das|den|dem|ein|eine|einen|mal)(?![\wäöüß])/g,' ').replace(/€/g,' ').replace(/[.!?:]+/g,' ').replace(/\s+/g,' ').trim();
     txt=txt?txt.replace(/^./,c=>c.toUpperCase()):(ein?'Einnahme':'Ausgabe');out.push({id:uid(),d,b:Math.round(b*100)/100,k:ein?'ein':gGuess(txt),t:txt,ein:ein?1:0,src:'manuell'})}
   return out}
 function gQuick(t){const L=gParse(t);if(!L.length){toast('Keinen Betrag gefunden. Zum Beispiel: „12,50 Döner“.');return false}G().tx.push(...L);commit();
@@ -1949,11 +1949,11 @@ function wertOf(name){const it=findItem(name)||matchItem(name);const p=preisOf(i
 let gOff=0,gKf='';
 function vGeld(){const g=G();if(fixRun())save();const mk=mkOff(gOff),M=gMonth(mk),V=gMonth(mkOff(gOff-1)),cur=gOff===0;
   let h=`<form class="add" id="gQuick"><input id="gIn" placeholder="💶 z. B. 12,50 Döner, 65 € tanken" autocomplete="off" enterkeyhint="send"><button type="button" class="btn" data-act="mic" data-t="gIn" aria-label="Sprechen">🎤</button><button class="btn p" aria-label="Eintragen">OK</button></form>
-  <div class="bar tools" style="margin-top:0"><button class="btn" data-act="bon">🧾 Kassenbon</button><button class="btn" data-act="g-tx">＋ Buchung</button><button class="btn" data-act="g-fix">＋ Abo/Fixkosten</button></div>
+  <div class="bar tools" style="margin-top:0"><button class="btn" data-act="bon">🧾 Kassenbon</button><button class="btn" data-act="g-bank">🏦 Kontoauszug</button><button class="btn" data-act="g-tx">＋ Buchung</button><button class="btn" data-act="g-fix">＋ Abo/Fixkosten</button></div>
   <div class="bar" style="margin:6px 0;align-items:center;justify-content:space-between;flex-wrap:nowrap"><button class="btn sm" data-act="g-mon" data-v="-1" aria-label="Voriger Monat">‹</button><b>${esc(mkName(mk))}</b><button class="btn sm" data-act="g-mon" data-v="1" aria-label="Nächster Monat" ${cur?'disabled':''}>›</button></div>`;
   /* Überblick */
   const dim=new Date(+mk.slice(0,4),+mk.slice(5,7),0).getDate(),day=cur?pd(today()).getDate():dim;
-  let hoch=0;if(cur){const varA=M.aus-M.fix,rest=g.fix.filter(f=>!f.aus&&f.typ!=='ein'&&f.typ!=='spar'&&f.next&&monK(f.next)===mk).reduce((s,f)=>s+(+f.b||0),0);hoch=M.fix+rest+(day>=3?varA/day*dim:varA)}
+  let hoch=0;if(cur){const FN=g.fix.filter(f=>!f.aus).map(f=>canon(f.name).split(' ')[0]).filter(Boolean),fest=x=>x.src==='fix'||['wohnen','versicherung','abos'].includes(x.k)||FN.some(n=>canon(x.t).startsWith(n)),varA=M.A.filter(x=>!fest(x)).reduce((s2,x)=>s2+x.b,0),rest=g.fix.filter(f=>!f.aus&&f.typ!=='ein'&&f.typ!=='spar'&&f.next&&monK(f.next)===mk).reduce((s2,f)=>s2+(+f.b||0),0);hoch=M.aus+rest+(day>=3?varA/day*(dim-day):0)}
   const bud=+g.budget.g||0,diff=V.aus?M.aus-V.aus:null;
   h+=`<div class="card"><h2>💶 ${cur?'Diesen Monat':esc(mkName(mk))}</h2><div class="gbig">${eur(M.aus)}<small> ausgegeben</small></div>
    ${bud?gBar(M.aus,bud,cur?`noch ${eur(Math.max(0,bud-M.aus))}${bud-M.aus>0&&dim-day>0?` · ${eur((bud-M.aus)/(dim-day+1))} pro Tag`:''}`:''):''}
@@ -1984,8 +1984,8 @@ function vGeld(){const g=G();if(fixRun())save();const mk=mkOff(gOff),M=gMonth(mk
     if(LO.length||GE.length)h+=`<div class="card"><h2>🤝 Sonst noch</h2>${LO.map(l=>`<div class="row"><span class="st">${l.kind==='verliehen'?'🤝':'🙋'}</span><div class="t" data-act="loan" data-id="${l.id}" style="cursor:pointer"><b>${l.kind==='verliehen'?esc(l.who||'Jemand')+' schuldet dir':'Du schuldest '+esc(l.who||'jemandem')} ${eur(l.eur)}</b><small>${esc(l.t)} · seit ${vor(ago(l.d))}</small></div><button class="btn sm" data-act="tk" data-v="ln-done:${l.id}">✓</button></div>`).join('')}${GE.length?`<p class="sub" style="margin:6px 0 0">🧰 ${GE.length} Gerät${GE.length>1?'e':''} im Wert von ${eur0(GE.reduce((s,x)=>s+(+x.preis),0))}${GE.filter(x=>x.kauf&&x.gm&&addN(x.kauf,{n:+x.gm,unit:'m'})>=today()).length?` · ${GE.filter(x=>x.kauf&&x.gm&&addN(x.kauf,{n:+x.gm,unit:'m'})>=today()).length} mit Garantie`:''}</p>`:''}</div>`}
   /* Buchungen */
   const T=M.T.filter(x=>!gKf||x.k===gKf).sort((a,c)=>a.d<c.d?1:a.d>c.d?-1:0);
-  h+=`<div class="grp">Buchungen${gKf?` · ${gKat(gKf)[1]} ${esc(gKat(gKf)[2])} <button class="btn sm" data-act="g-kf" data-k="">alle</button>`:''}</div><div class="card">${T.length?T.slice(0,150).map(x=>`<button class="row gtx" data-act="g-tx" data-id="${x.id}"><span class="st">${x.ein?'💰':x.sp?'🐷':gKat(x.k)[1]}</span><span class="t"><b>${esc(x.t||gKat(x.k)[2])}</b><small>${fmt(x.d)}${x.shop?' · '+esc(x.shop):''}${x.src==='fix'?' · automatisch':x.src==='bon'?' · Kassenbon':''}</small></span><b style="white-space:nowrap;color:${x.ein?'var(--g)':'inherit'}">${x.ein?'+':'−'}${eur(x.b)}</b></button>`).join(''):'<p class="sub">Noch nichts gebucht.</p>'}</div>
-  <div class="bar"><button class="btn sm" data-act="g-csv">⬇️ Als CSV exportieren</button></div><p class="hint">Alles bleibt auf deinem Handy und landet im täglichen Backup. Buchungen werden nach 2 Jahren gelöscht.</p>`;
+  h+=`<div class="grp">Buchungen${gKf?` · ${gKat(gKf)[1]} ${esc(gKat(gKf)[2])} <button class="btn sm" data-act="g-kf" data-k="">alle</button>`:''}</div><div class="card">${T.length?T.slice(0,150).map(x=>`<button class="row gtx" data-act="g-tx" data-id="${x.id}"><span class="st">${x.ein?'💰':x.sp?'🐷':gKat(x.k)[1]}</span><span class="t"><b>${esc(x.t||gKat(x.k)[2])}</b><small>${fmt(x.d)}${x.shop?' · '+esc(x.shop):''}${x.src==='fix'?' · automatisch':x.src==='bon'?' · Kassenbon':x.src==='import'?' · 🏦 Konto':''}${x.bank&&x.src!=='import'?' · 🏦 ✓':''}</small></span><b style="white-space:nowrap;color:${x.ein?'var(--g)':'inherit'}">${x.ein?'+':'−'}${eur(x.b)}</b></button>`).join(''):'<p class="sub">Noch nichts gebucht.</p>'}</div>
+  <div class="bar"><button class="btn sm" data-act="g-csv">⬇️ Als CSV exportieren</button></div><p class="hint">🏦 Tipp: Im Online-Banking unter Umsätze „Export → CSV“ wählen (Sparkasse: CSV-CAMT) oder den Kontoauszug als PDF laden, dann hier auf „Kontoauszug“. Alles bleibt auf deinem Handy und landet im täglichen Backup. Buchungen werden nach 2 Jahren gelöscht.</p>`;
   return h}
 const gBar=(v,max,txt)=>`<div class="gtrack" style="margin-top:6px"><span class="gfill ${v>max?'over':v>max*.9?'warn':''}" style="width:${Math.min(100,max?v/max*100:0)}%"></span></div>${txt?`<small class="hint">${txt}</small>`:''}`;
 function gHints(mk){const g=G(),H=[],t=today(),btn=(l,v,c='')=>`<button class="btn sm ${c}" data-act="g-h" data-v="${v}">${l}</button>`,row=(ic,txt,acts)=>`<div class="row wr"><span class="st">${ic}</span><div class="t"><small style="color:inherit;font-size:14px">${txt}</small></div><div class="acts">${acts}</div></div>`;
@@ -2102,20 +2102,26 @@ function dParse(t){const lo=String(t).toLowerCase(),r={d:'',z:''};const T=today(
 async function sagsApp(t){t=String(t||'').trim();if(!t)return;
   /* Gesundheit bleibt auf dem Handy: diese Teile gehen nicht an die KI */
   const teile=t.split(/\s*(?:[.;!?](?!\d)|,(?!\d)|\bund dann\b|\bdann\b|\baußerdem\b)\s*/i).map(x=>x.trim()).filter(Boolean);
-  const lokal=teile.filter(x=>GESUND.test(x)),rest=teile.filter(x=>!GESUND.test(x)).join('. ');
+  const lokal=teile.filter(x=>GESUND.test(x));
   const R={vorrat:[],geld:[],gegessen:[],todos:[]};
+  /* Geld bleibt auf dem Handy: Beträge versteht die App selbst und schickt sie nicht an die KI */
+  const GELDRE=/(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro|eur)(?:\s*\d{1,2}(?![\d.,]))?|€\s*\d+(?:[.,]\d{1,2})?|\d+,\d{2}(?=\s|$)|(?<![\wäöüß])(ausgegeben|bezahlt|gezahlt|gekostet|überwiesen|gehalt|lohn|zurückbekommen)(?![\wäöüß])/i;
+  const restT=[];for(const x of teile){if(GESUND.test(x))continue;if(GELDRE.test(x)){const g=gParse(x);R.geld.push(...g.map(y=>({betrag:y.b,text:y.t,ein:!!y.ein,datum:y.d})));
+      const ohne=x.replace(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro|eur)(?:\s*(?:und\s*)?\d{1,2}(?![\d.,]))?|€\s*\d+(?:[.,]\d{1,2})?|\d+,\d{2}(?=\s|$)/gi,' ').replace(/(?<![\wäöüß])(ausgegeben|bezahlt|gezahlt|gekostet|überwiesen|gehalt|lohn|bekommen|zurückbekommen|für|bei|beim|hab|habe|gerade|ich)(?![\wäöüß])/gi,' ').replace(/\b(rewe|edeka|aldi|lidl|penny|netto|kaufland|dm|rossmann)\b/gi,' ').replace(/\s+/g,' ').trim();
+      if(/[a-zäöü]{3,}/i.test(ohne)&&/gekauft|eingekauft|geholt|leer|alle|brauch|zettel|gegessen|erinner|weggeworfen|geöffnet|aufgebraucht/i.test(ohne))restT.push(ohne)}else restT.push(x)}
+  const rest=restT.join('. ');
   for(const x of lokal){const dp=dParse(x);R.todos.push({titel:x.replace(/^(erinner\w* mich|nicht vergessen|denk dran)\s*(an|daran)?\s*/i,'').replace(/^./,c=>c.toUpperCase()),datum:dp.d,uhrzeit:dp.z,lokal:1})}
   if(rest){if(meta.helper&&navigator.onLine){const busy=aiBusy('Verstehe …');try{const j=await askRaw({modus:'alles',text:rest.slice(0,800),bekannt:knownNames()});busy();
-        for(const k of ['vorrat','geld','gegessen','todos'])R[k].push(...(j[k]||[]))}catch(x){busy();kiToast(x);return}}
-    else{for(const p of rest.split(/\.\s*/)){if(!p.trim())continue;const g=gParse(p);if(g.length)R.geld.push(...g.map(x=>({betrag:x.b,text:x.t,ein:!!x.ein,datum:x.d})));else if(/gegessen/i.test(p))R.gegessen.push({name:p.replace(/\b(habe|hab|ich|heute|gestern|mittags?|abends?|gegessen)\b/gi,' ').replace(/\s+/g,' ').trim(),datum:/gestern/i.test(p)?addD(today(),-1):today()});else if(/erinner|nicht vergessen|denk dran|muss|to-?do/i.test(p)){const dp=dParse(p);R.todos.push({titel:p,datum:dp.d,uhrzeit:dp.z})}else R.vorrat.push({name:p,aktion:'zettel',menge:1,unsicher:1})}
-      toast('Ohne Internet verstehe ich nur Beträge, To-dos und „… gegessen“ sicher. Bitte kurz prüfen.')}}
+        for(const k of ['vorrat','gegessen','todos'])R[k].push(...(j[k]||[]))}catch(x){busy();kiToast(x);return}}
+    else{for(const p of rest.split(/\.\s*/)){if(!p.trim())continue;if(/gegessen/i.test(p))R.gegessen.push({name:p.replace(/\b(habe|hab|ich|heute|gestern|mittags?|abends?|gegessen)\b/gi,' ').replace(/\s+/g,' ').trim(),datum:/gestern/i.test(p)?addD(today(),-1):today()});else if(/erinner|nicht vergessen|denk dran|muss|to-?do/i.test(p)){const dp=dParse(p);R.todos.push({titel:p,datum:dp.d,uhrzeit:dp.z})}else R.vorrat.push({name:p,aktion:'zettel',menge:1,unsicher:1})}
+      toast('Ohne Internet verstehe ich Beträge, To-dos und „… gegessen“ sicher, den Rest bitte kurz prüfen.')}}
   if(!R.vorrat.length&&!R.geld.length&&!R.gegessen.length&&!R.todos.length){toast('Das habe ich nicht verstanden. Z. B.: „23 € bei Rewe, Milch gekauft, Linseneintopf gegessen“.');return}
   sagsSheet(R)}
 function sagsSheet(R){const ak=a=>AKT[a]?a:'gekauft',dl=d=>!d||d===today()?'heute':d===addD(today(),-1)?'gestern':fmt(d);
   const V=R.vorrat.filter(x=>x&&x.name),Gg=R.geld.filter(x=>x&&+x.betrag>0),E=R.gegessen.filter(x=>x&&x.name),T=R.todos.filter(x=>x&&x.titel);
   sheet(`<h2>✨ Verstanden</h2><p class="hint" style="margin:0 0 8px">Kurz prüfen. Häkchen weg = ignorieren.</p>
   ${V.length?`<div class="grp">🛒 Vorrat</div><div class="card">${V.map((x,i)=>{const it=findItem(x.name)||matchItem(x.name);return `<div class="row sv" style="flex-wrap:wrap" data-i="${i}" data-mhd="${esc(x.mhd||'')}"><input type="checkbox" class="chk" ${x.unsicher?'':'checked'} aria-label="übernehmen"><input class="svN" value="${esc(it?it.name:x.name)}" style="flex:1 1 8em" aria-label="Name"><input class="svQ" type="number" min="1" inputmode="numeric" value="${Math.max(1,parseInt(x.menge)||1)}" style="width:4em;flex:none" aria-label="Menge"><select class="svA" style="flex:1 1 8em" aria-label="Was ist passiert">${Object.entries(AKT).map(([k,l])=>`<option value="${k}" ${k===ak(x.aktion)?'selected':''}>${l}</option>`).join('')}</select><small style="flex-basis:100%;color:var(--mute);padding-left:38px">${it?'im Vorrat':'neu im Vorrat'}${x.mhd?' · MHD '+fmt(x.mhd):''}</small></div>`}).join('')}</div>`:''}
-  ${Gg.length?`<div class="grp">💶 Geld</div><div class="card">${Gg.map(x=>{const k=x.ein?'ein':gGuess((x.text||'')+' '+(x.kategorie||''));return `<div class="row sg" style="flex-wrap:wrap" data-d="${esc(x.datum&&/^\d{4}-\d\d-\d\d$/.test(x.datum)&&x.datum<=today()?x.datum:today())}" data-ein="${x.ein?1:0}"><input type="checkbox" class="chk" checked aria-label="übernehmen"><input class="sgB" type="number" step="0.01" min="0" inputmode="decimal" value="${Math.round(+x.betrag*100)/100}" style="width:5.5em;flex:none" aria-label="Betrag"><input class="sgT" value="${esc(x.text||'')}" style="flex:1 1 7em" aria-label="Wofür">${x.ein?'<span class="pill da" style="flex:none">💰 Einnahme</span>':katSel('',k).replace('<select id=""','<select class="sgK" style="flex:1 1 100%" aria-label="Kategorie"')}<small style="flex-basis:100%;color:var(--mute);padding-left:38px">${dl(x.datum)}</small></div>`}).join('')}</div>`:''}
+  ${Gg.length?`<div class="grp">💶 Geld <small style="font-weight:400">🔒 auf dem Handy verstanden</small></div><div class="card">${Gg.map(x=>{const k=x.ein?'ein':gGuess((x.text||'')+' '+(x.kategorie||''));return `<div class="row sg" style="flex-wrap:wrap" data-d="${esc(x.datum&&/^\d{4}-\d\d-\d\d$/.test(x.datum)&&x.datum<=today()?x.datum:today())}" data-ein="${x.ein?1:0}"><input type="checkbox" class="chk" checked aria-label="übernehmen"><input class="sgB" type="number" step="0.01" min="0" inputmode="decimal" value="${Math.round(+x.betrag*100)/100}" style="width:5.5em;flex:none" aria-label="Betrag"><input class="sgT" value="${esc(x.text||'')}" style="flex:1 1 7em" aria-label="Wofür">${x.ein?'<span class="pill da" style="flex:none">💰 Einnahme</span>':katSel('',k).replace('<select id=""','<select class="sgK" style="flex:1 1 100%" aria-label="Kategorie"')}<small style="flex-basis:100%;color:var(--mute);padding-left:38px">${dl(x.datum)}</small></div>`}).join('')}</div>`:''}
   ${E.length?`<div class="grp">🍽️ Gegessen</div><div class="card">${E.map(x=>{const d=x.datum&&x.datum<=today()&&ago(x.datum)<=14?x.datum:today(),it=D.items.find(i=>inStock(i)&&mahlItem(i)&&(canon(i.name).includes(canon(x.name))||canon(x.name).includes(canon(i.name.replace(/\s*[-–].*$/,''))))),R2=D.recipes.find(r=>canon(r.name)===canon(x.name));return `<div class="row se" data-d="${d}" data-it="${it?it.id:''}" data-z="${esc(JSON.stringify(x.zutaten||[]))}"><input type="checkbox" class="chk" checked aria-label="übernehmen"><div class="t"><input class="seN" value="${esc(it?it.name:x.name)}" aria-label="Gericht"><small>${dl(d)}${it?' · 🥫 aus dem Vorrat, 1 weniger':R2?' · 📖 dein Rezept, Zutaten gleich prüfen':' · Zutaten gleich prüfen'}</small></div></div>`}).join('')}</div>`:''}
   ${T.length?`<div class="grp">✅ To-dos & Erinnerungen</div><div class="card">${T.map(x=>`<div class="row st2" style="flex-wrap:wrap"><input type="checkbox" class="chk" ${x.lokal&&!x.datum?'':'checked'} aria-label="übernehmen"><input class="stT" value="${esc(x.titel)}" style="flex:1 1 100%" aria-label="Was"><input class="stD" type="date" value="${esc(x.datum||'')}" style="flex:1 1 8em;margin-left:38px" aria-label="Datum"><input class="stZ" type="time" value="${esc(x.uhrzeit||'')}" style="flex:0 1 7em" aria-label="Uhrzeit">${x.lokal?'<small style="flex-basis:100%;color:var(--mute);padding-left:38px">🔒 Gesundheit: nur auf dem Handy verstanden, nicht an die KI geschickt</small>':''}</div>`).join('')}</div>`:''}
   <button class="btn p w" id="svOk" style="margin-top:12px">Alles übernehmen</button>`,(b,close)=>{
@@ -2137,6 +2143,75 @@ function sagsSheet(R){const ak=a=>AKT[a]?a:'gekauft',dl=d=>!d||d===today()?'heut
         later.push(()=>R2?gegessenCheck(rn(R2),R2.ing.map(g=>({name:g.name,menge:scaleMenge(g.menge,+R2.portionen?1/+R2.portionen:1)})),1,d,R2):gegessenCheck(name.replace(/^./,c=>c.toUpperCase()),(Z.length?Z:name.split(/\s+(?:mit|und)\s+/i)).map(z=>typeof z==='string'?{name:z.replace(/^./,c=>c.toUpperCase()),menge:''}:z),1,d,null))}
       close();commit();const P=[S.v&&`${S.v}× Vorrat`,S.g&&`${S.g}× Geld${sum?' ('+eur(sum)+')':''}`,S.t&&`${S.t} To-do${S.t>1?'s':''}`,S.e&&`${S.e}× gegessen`].filter(Boolean);toast(P.length?'Erledigt ✓ '+P.join(' · '):'Nichts übernommen.');
       let i=0;const next=()=>{const f=later[i++];if(!f)return;f();if(i<later.length){let w=0;const iv=setInterval(()=>{w++;if(w>2&&!document.querySelector('.ov')&&!document.querySelector('#kiBusy:not([hidden])')){clearInterval(iv);next()}},350)}};if(later.length)setTimeout(next,300)}})}
+
+/* ================= 🏦 Bank-Import: CSV-Export und Kontoauszug-PDF, nur auf dem Gerät ================= */
+const bNum=v=>{v=String(v||'').replace(/[€\s]|EUR/g,'');if(!v)return NaN;let neg=/^-|-$/.test(v)||/^\(.*\)$/.test(v);v=v.replace(/[-+()]/g,'');if(/,\d{1,2}$/.test(v))v=v.replace(/\./g,'').replace(',','.');else if(/\.\d{1,2}$/.test(v))v=v.replace(/,/g,'');else v=v.replace(/[.,]/g,'');const n=parseFloat(v);return isNaN(n)?NaN:neg?-n:n};
+const bDate=v=>{v=String(v||'').trim();let m=v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);if(m){let y=+m[3];if(y<100)y+=2000;return y+'-'+pad(+m[2])+'-'+pad(+m[1])}m=v.match(/^(\d{4})-(\d\d)-(\d\d)/);return m?m[1]+'-'+m[2]+'-'+m[3]:''};
+const bNice=s=>String(s||'').replace(/\s+/g,' ').trim().replace(/\b([A-ZÄÖÜ]{3,})\b/g,w=>/^(GMBH|AG|KG|UG|SE|DM|DB|ADAC|AOK|TK|HUK|BVG|EDEKA|REWE|ALDI|LIDL|IKEA|OBI|H&M|ING|DKB|EON|EWE|GEZ|VW|BMW|DHL|UPS)$/.test(w)?(w.length<=4&&!/GMBH/.test(w)?w:w[0]+w.slice(1).toLowerCase()):w[0]+w.slice(1).toLowerCase()).replace(/\bGmbh\b/i,'GmbH').slice(0,60);
+function bWer(name,zweck){let n=bNice(name);const z=String(zweck||'');let m=z.match(/(?:ihr einkauf bei|einkauf bei|zahlung an|bei)\s+([A-Za-zÄÖÜäöüß0-9&.\- ]{2,30}?)(?:[,.;]|\s{2}|\s+\d|$)/i);if(/paypal|klarna|amazon payments|google payment|apple/i.test(n)&&m)n=bNice(m[1])+' (über '+n.split(' ')[0]+')';
+  if(!n){m=z.match(/^([A-Za-zÄÖÜäöüß&.\- ]{3,30})/);n=m?bNice(m[1]):'Umsatz'}return n}
+/* CSV: Sparkasse (CAMT/MT940), DKB, ING, comdirect & Co. – Spalten werden an der Überschrift erkannt */
+function bCsv(text){const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());const sep=(lines.slice(0,15).join('\n').match(/;/g)||[]).length>=(lines.slice(0,15).join('\n').match(/,/g)||[]).length/2?';':',';
+  const split=l=>{const o=[];let c='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='"'){if(q&&l[i+1]==='"'){c+='"';i++}else q=!q}else if(ch===sep&&!q){o.push(c);c=''}else c+=ch}o.push(c);return o.map(x=>x.trim())};
+  let hi=-1,H=[];for(let i=0;i<Math.min(40,lines.length);i++){const h=split(lines[i]).map(x=>x.toLowerCase());if(h.some(x=>/buchungstag|buchungsdatum|^datum|wertstellung|valuta/.test(x))&&h.some(x=>/betrag|umsatz|^soll|^haben/.test(x))){hi=i;H=h;break}}
+  if(hi<0)return null;const col=re=>H.findIndex(x=>re.test(x));
+  const cD=col(/buchungstag|buchungsdatum|^datum/)>=0?col(/buchungstag|buchungsdatum|^datum/):col(/wertstellung|valuta/),cB=col(/^betrag/)>=0?col(/^betrag/):col(/^umsatz$|amount|^wert$/),cSoll=col(/^soll/),cHab=col(/^haben/),
+    cN=col(/beguenstigt|begünstigt|zahlungspflichtig|empfänger|empfaenger|auftraggeber|^name|gegenkonto.*name|zahlungsempfänger/),cNe=col(/empfänger|empfaenger/),cNp=col(/zahlungspflichtig|auftraggeber/),cZ=col(/verwendungszweck|^zweck|beschreibung/),cT=col(/buchungstext|umsatzart|^art|vorgang/),cM=col(/mandat/),cG=col(/gläubiger|glaeubiger/),cI=col(/^info|status/);
+  const out=[];for(const l of lines.slice(hi+1)){const r=split(l);const d=bDate(r[cD]);if(!d)continue;let b=cB>=0?bNum(r[cB]):NaN;if(isNaN(b)&&(cSoll>=0||cHab>=0)){const s1=bNum(r[cSoll]),h1=bNum(r[cHab]);b=!isNaN(h1)&&h1?Math.abs(h1):!isNaN(s1)?-Math.abs(s1):NaN}if(isNaN(b)||!b)continue;
+    if(cI>=0&&/vorgemerkt|pending/i.test(r[cI]||''))continue;out.push({d,b,wer:bWer(cNe>=0&&cNp>=0&&cNe!==cNp?(b<0?r[cNe]:r[cNp]):r[cN],r[cZ]),zweck:String(r[cZ]||'').replace(/\s+/g,' ').slice(0,140),art:String(r[cT]||'').slice(0,40),mandat:!!((r[cM]||'').trim()||(r[cG]||'').trim())})}
+  return out}
+/* PDF-Kontoauszug: Zeilen mit Datum am Anfang und Betrag am Ende, Text darunter gehört dazu */
+async function bPdf(buf){const pdfjs=await import('./lib/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('./lib/pdf.worker.min.mjs',location.href).href;
+  const doc=await pdfjs.getDocument({data:buf,isEvalSupported:false}).promise;const L=[];let xSoll=null,xHaben=null,jahr=null;
+  for(let p=1;p<=Math.min(doc.numPages,40);p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),rows=[];
+    for(const it of tc.items){if(!it.str||!it.str.trim())continue;const y=Math.round(it.transform[5]),x=it.transform[4];let r=rows.find(r=>Math.abs(r.y-y)<=2.5);if(!r){r={y,p,parts:[]};rows.push(r)}r.parts.push({x,s:it.str})}
+    rows.sort((a,b)=>b.y-a.y);for(const r of rows){r.parts.sort((a,b)=>a.x-b.x);r.t=r.parts.map(x=>x.s).join(' ').replace(/\s+/g,' ').trim();
+      for(const q of r.parts){if(/^soll\b/i.test(q.s.trim())||/belastung/i.test(q.s))xSoll=q.x;if(/^haben\b/i.test(q.s.trim())||/gutschrift/i.test(q.s)&&!/text/i.test(q.s))xHaben=q.x}
+      const jm=r.t.match(/(?:auszug|kontoauszug|datum|vom)\D{0,30}\d{1,2}\.\d{1,2}\.(20\d\d)/i)||r.t.match(/\b\d{1,2}\.\d{1,2}\.(20\d\d)\b/);if(jm&&!jahr)jahr=+jm[1];L.push(r)}}
+  const AM=/(-?\s?\d{1,3}(?:\.\d{3})*,\d{2}\s?-?)(?:\s*(?:EUR|€|S|H|\+|-))?\s*$/,SKIP=/kontostand|übertrag|seite \d|blatt|saldo|iban|bic|auszug nr|rechnungsabschluss|zinsen p\.a|summe|anlage|gesamtumsätze|dispo|kreditrahmen/i,out=[];let cur=null;
+  for(const r of L){const dm=r.t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})?\s*(?:(\d{1,2})\.(\d{1,2})\.(\d{2,4})?)?/);const am=r.t.match(AM);
+    if(dm&&am&&!SKIP.test(r.t)){let y=dm[3]?(+dm[3]<100?2000+ +dm[3]:+dm[3]):(jahr||+today().slice(0,4));const d=y+'-'+pad(+dm[2])+'-'+pad(+dm[1]);let raw=am[1],b=bNum(raw.replace(/\s/g,''));const tail=r.t.slice(r.t.lastIndexOf(raw)+raw.length);
+      if(!/-/.test(raw)){if(/\bS\b/.test(tail))b=-Math.abs(b);else if(/\bH\b|\+/.test(tail))b=Math.abs(b);else if(xSoll!=null&&xHaben!=null){const ax=r.parts[r.parts.length-1].x;b=Math.abs(ax-xSoll)<Math.abs(ax-xHaben)?-Math.abs(b):Math.abs(b)}else b=/gutschrift|gehalt|lohn|eingang|erstattung|rente|kindergeld/i.test(r.t)?Math.abs(b):-Math.abs(b)}
+      const txt=r.t.slice(dm[0].length,r.t.lastIndexOf(raw)).trim();cur={d,b,txt:[txt],p:r.p};out.push(cur)}
+    else if(cur&&r.p===cur.p&&cur.txt.length<5&&!dm&&!SKIP.test(r.t)&&!AM.test(r.t))cur.txt.push(r.t);else if(dm||SKIP.test(r.t))cur=null}
+  return out.filter(x=>x.b&&!isNaN(x.b)).map(x=>{const art=(x.txt[0].match(/^(Kartenzahlung|Lastschrift|Gutschrift|Überweisung|Dauerauftrag|Bargeldauszahlung|Geldautomat|Lohn\/Gehalt|Gehalt|Entgelt|Abschluss|Echtzeitüberweisung|SEPA[\w\- ]*)/i)||[''])[0],t0=x.txt[0].replace(art,'').trim(),T=t0?[t0,...x.txt.slice(1)]:x.txt.slice(1),wer=(T[0]||'').replace(/\s+\d{4}-\d\d-\d\d.*$/,''),zw=T.slice(1).join(' ');
+    return{d:x.d,b:x.b,wer:bWer(wer||zw.slice(0,40),zw),zweck:(zw||wer).slice(0,140),art,mandat:/lastschrift/i.test(art)}})}
+const bKey=x=>x.d+'|'+Math.round(x.b*100)+'|'+canon(x.wer).slice(0,20);
+function bKat(x){const lo=(x.wer+' '+x.zweck+' '+x.art).toLowerCase();if(/geldautomat|bargeld|auszahlung|atm/.test(lo))return 'bargeld';if(/umbuchung|übertrag|eigenes konto|sparplan|depot|kreditkartenabrechnung|ausgleich kreditkarte/.test(lo))return 'umbuchung';const L=G().lern,c=canon(x.wer);if(L[c])return L[c];return gGuess(lo)}
+async function bankImport(){const inp=document.createElement('input');inp.type='file';inp.accept='.csv,.txt,.pdf,text/csv,application/pdf';inp.multiple=true;inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=async()=>{const fs=[...inp.files];inp.remove();if(!fs.length)return;let A=[],bad=[];const busy=aiBusy('Lese deinen Kontoauszug');aiStep('🔒 Alles passiert auf deinem Handy, nichts wird verschickt.');
+    try{for(const f of fs){const buf=await f.arrayBuffer();let L=null;
+        if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){try{L=await bPdf(buf)}catch(e){L=null;console.warn(e)}}
+        else{let t=new TextDecoder('utf-8').decode(buf);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(buf);L=bCsv(t)}
+        if(L&&L.length)A=A.concat(L);else bad.push(f.name)}}finally{busy()}
+    if(!A.length){toast(bad.length?'In der Datei habe ich keine Umsätze gefunden. Am besten klappt der CSV-Export aus dem Online-Banking.':'Keine Umsätze gefunden.');return}
+    bankReview(A,bad)};inp.click()}
+function bankReview(A,bad){const g=G(),seen=new Set(g.imp||[]);A=A.filter((x,i)=>A.findIndex(y=>bKey(y)===bKey(x))===i).sort((a,c)=>a.d<c.d?1:-1);
+  const neu=A.filter(x=>!seen.has(bKey(x))&&!g.tx.some(t=>t.src==='import'&&t.d===x.d&&Math.abs(t.b-Math.abs(x.b))<.015&&!!t.ein===(x.b>0))),alt=A.length-neu.length;
+  /* gleiche Ausgabe schon per Bon, Ansage oder Abo eingetragen? */
+  for(const x of neu){const hit=g.tx.find(t=>!t.bank&&t.src!=='import'&&Math.abs(t.b-Math.abs(x.b))<.015&&Math.abs(ago(t.d)-ago(x.d))<=4&&!!t.ein===(x.b>0));if(hit){x.dup=hit.id;x.dupT=hit.t}x.k=x.b>0?'ein':bKat(x)}
+  /* Wiederkehrendes erkennen → Abo/Fixkosten vorschlagen */
+  const grp={};for(const x of A.filter(x=>x.b<0)){const k=canon(x.wer).split(' ').slice(0,2).join(' ');if(k)(grp[k]=grp[k]||[]).push(x)}
+  const sug=[];for(const[k,L]of Object.entries(grp)){if(L.length<2&&!(L.length===1&&L[0].mandat&&/abo|netflix|spotify|disney|dazn|versicherung|beitrag|miete|strom|telekom|vodafone|o2|1&1|fitness|gym|rundfunk/i.test(L[0].wer+' '+L[0].zweck)))continue;
+    const s=L.slice().sort((a,c)=>a.d<c.d?-1:1),v=s.map(x=>-x.b),med=v.slice().sort((a,b)=>a-b)[Math.floor(v.length/2)];if(v.some(x=>Math.abs(x-med)>med*.15+1))continue;
+    let rh={n:1,unit:'m'};if(s.length>=2){const gaps=s.slice(1).map((x,i)=>Math.round((pd(x.d)-pd(s[i].d))/864e5)),gm=gaps.sort((a,b)=>a-b)[Math.floor(gaps.length/2)];if(gm<20)continue;rh=gm>300?{n:1,unit:'y'}:gm>150?{n:6,unit:'m'}:gm>70?{n:3,unit:'m'}:{n:1,unit:'m'}}
+    const name=s[s.length-1].wer;if(g.fix.some(f=>!f.aus&&(canon(f.name).includes(k.split(' ')[0])||k.includes(canon(f.name).split(' ')[0]))))continue;
+    const kat=bKat(s[s.length-1]);sug.push({name,b:s[s.length-1].b*-1,rh,next:addN(s[s.length-1].d,rh),kat:kat==='sonstiges'?'abos':kat,typ:/abo|netflix|spotify|disney|dazn|prime|youtube|apple|audible|sky|zeitung|game/i.test(name+' '+s[0].zweck)?'abo':'fix',n:s.length})}
+  const kats=[...gKats(),['bargeld','🏧','Bargeld abgehoben'],['umbuchung','🔁','Umbuchung / eigenes Konto']];
+  const ksel=(k,i)=>`<select class="bkK" data-i="${i}" style="flex:1 1 100%;margin-left:38px" aria-label="Kategorie">${x0(k)}</select>`,x0=k=>kats.map(([v,ic,l])=>`<option value="${v}" ${v===k?'selected':''}>${ic} ${esc(l)}</option>`).join('');
+  const von=A[A.length-1].d,bis=A[0].d,sumA=neu.filter(x=>x.b<0&&!x.dup&&!['bargeld','umbuchung'].includes(x.k)).reduce((s,x)=>s-x.b,0);
+  sheet(`<h2>🏦 ${neu.length} neue Umsätze</h2><p class="hint" style="margin:0 0 8px">${fmt(von)} – ${fmt(bis).replace(/\.$/,'')}${alt?` · ${alt} kannte ich schon`:''}${bad.length?` · ${bad.length} Datei${bad.length>1?'en':''} ohne Umsätze`:''}. 🔒 Nur auf deinem Handy gelesen.</p>
+  ${neu.length?`<p class="sub" style="margin:0 0 8px">Ausgaben: <b>${eur(sumA)}</b> · Häkchen weg = nicht übernehmen. Bargeld und Umbuchungen sind aus, damit nichts doppelt zählt.</p>`:''}
+  ${sug.length?`<div class="grp">🔁 Erkannte Abos & Fixkosten</div><div class="card">${sug.map((x,i)=>`<label class="row lrow" style="align-items:flex-start"><input type="checkbox" class="chk bkS" data-i="${i}" checked><span class="t"><b>${esc(x.name)}</b><small>${eur(x.b)} ${gIv(x.rh)} · ${x.n}× gefunden · nächste ca. ${fmt(x.next)}</small></span></label>`).join('')}</div>`:''}
+  ${neu.length?`<div class="grp">Umsätze</div><div class="card">${neu.map((x,i)=>`<div class="row bk" style="flex-wrap:wrap" data-i="${i}"><input type="checkbox" class="chk" ${x.dup||x.k==='bargeld'||x.k==='umbuchung'?'':'checked'} aria-label="übernehmen"><div class="t" style="flex:1"><b>${esc(x.wer)}</b><small>${fmt(x.d)}${x.art?' · '+esc(x.art):''}${x.dup?` · <span style="color:var(--y)">schon eingetragen: ${esc(x.dupT||'')}</span>`:''}</small></div><b style="white-space:nowrap;color:${x.b>0?'var(--g)':'inherit'}">${x.b>0?'+':'−'}${eur(Math.abs(x.b))}</b>${x.b<0?ksel(x.k,i):''}</div>`).join('')}</div>`:'<p class="sub">Alles schon bekannt. 👍</p>'}
+  <button class="btn p w" id="bkOk" style="margin-top:12px">Übernehmen</button>`,(b,close)=>{
+    b.querySelector('#bkOk').onclick=()=>{let n=0,s2=0,cf=0;
+      for(const r of b.querySelectorAll('.bk')){const x=neu[+r.dataset.i];if(!r.querySelector('.chk').checked){if(x.dup){const t=g.tx.find(y=>y.id===x.dup);if(t){t.bank=1;cf++}}continue}
+        const sel=r.querySelector('.bkK'),k=x.b>0?'ein':sel?sel.value:x.k;if(sel&&k!==x.k&&!['bargeld','umbuchung'].includes(k))gLearn(x.wer,k);
+        if(k==='bargeld'||k==='umbuchung')continue;g.tx.push({id:uid(),d:x.d,b:Math.round(Math.abs(x.b)*100)/100,k:x.b>0?'ein':k,t:x.wer,ein:x.b>0?1:0,src:'import',bank:1,zweck:x.zweck.slice(0,80)});n++}
+      for(const x of b.querySelectorAll('.bkS'))if(x.checked){const s=sug[+x.dataset.i];g.fix.push({id:uid(),name:s.name,b:Math.round(s.b*100)/100,typ:s.typ,rh:s.rh,next:s.next,kat:s.kat,start:today(),src:'import'});s2++}
+      g.imp=[...new Set([...(g.imp||[]),...A.map(bKey)])].slice(-4000);close();commit();
+      toast(`🏦 ${n} Umsätze übernommen${cf?`, ${cf} bestätigt`:''}${s2?`, ${s2} Abo${s2>1?'s':''}/Fixkosten angelegt`:''}.`)}})}
 
 function bon(){
   sheet(`<h2>🧾 Kassenbon einlesen</h2><p class="hint" style="margin:0 0 10px">Fotografier den Bon gerade und gut lesbar, gern ganz nah. Bei langen Bons einfach in zwei Fotos nacheinander.</p>
@@ -2744,6 +2819,7 @@ document.addEventListener('click',e=>{
     case 'g-topf':topfEdit(a.dataset.id?G().toepfe.find(x=>x.id===a.dataset.id):null);break;
     case 'g-ein':{const t=G().toepfe.find(x=>x.id===a.dataset.id);if(t)topfEin(t);break}
     case 'g-csv':geldCsv();break;
+    case 'g-bank':bankImport();break;
     case 'g-h':gHint(a.dataset.v);break;
     case 'nkoff':{const d=a.dataset.d,t=noCook(d);if(!t)break;const bak=JSON.stringify(t);if(t.from===t.to)D.trips=D.trips.filter(x=>x!==t);else if(d===t.from)t.from=addD(d,1);else if(d===t.to)t.to=addD(d,-1);else{D.trips.push({...t,id:uid(),from:addD(d,1)});t.to=addD(d,-1)}commit();toast('Okay, an dem Tag wird doch gekocht.');break}
     case 'pview':D.set.planView=a.dataset.v;calOff=0;save();render();break;
