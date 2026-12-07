@@ -192,7 +192,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=87;
+const APP_V=88;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1644,13 +1644,13 @@ function cookMode(r,f,pp){
         <div id="ftim"></div>
         <div class="cookstep">${esc(st)}</div>
         <div class="bar" style="margin:0 0 6px">${mins?`<button class="btn p" id="tGo">⏱ ${mins} Min starten${mine&&mine!==mins0?' <small>(dein Wert)</small>':''}</button>`:''}<button class="btn" id="tOwn">⏱ ${mins?'Andere Zeit':'Timer stellen'}</button></div>
-        <div id="tOwnB" hidden style="margin:0 0 10px"><div class="chips">${[3,5,8,10,12,15,20,30,45].map(v=>`<button class="chip" data-tm="${v}">${v} Min</button>`).join('')}</div><form id="tOwnF" style="display:flex;gap:6px;margin-top:6px;align-items:center"><input id="tOwnI" type="text" inputmode="decimal" placeholder="Minuten, z. B. 9 oder 1,5" style="flex:1" aria-label="Minuten"><button class="btn p">Start</button></form></div>
+        <div id="tOwnB" hidden style="margin:0 0 10px"><div class="chips">${[3,5,8,10,12,15,20,30,45].map(v=>`<button class="chip" data-tm="${v}">${v} Min</button>`).join('')}</div><input id="tOwnN" placeholder="Name (optional), z. B. Soße, Ofen, Reis" style="width:100%;margin-top:6px" aria-label="Name des Timers"><form id="tOwnF" style="display:flex;gap:6px;margin-top:6px;align-items:center"><input id="tOwnI" type="text" inputmode="decimal" placeholder="Minuten, z. B. 9 oder 1,5" style="flex:1" aria-label="Minuten"><button class="btn p">Start</button></form></div>
         <div class="ckbar"><button class="btn sm ${VO.tts?'on':''}" id="vTts">🔊 Vorlesen${VO.tts?' an':''}</button><button class="btn sm ${VO.stt?'on':''}" id="vStt">🎤 Sprachsteuerung${VO.stt?' an':''}</button></div><div class="voice" id="vMsg">${VO.stt?'Sag „weiter“, „zurück“, „nochmal“ oder „Timer starten“.':''}</div>
         <div class="cookbar"><button class="btn" id="cPrev" ${i?'':'disabled'}>‹ Zurück</button><button class="btn p" id="cNext">${i<S.length-1?'Weiter ›':'Fertig 🎉'}</button></div>`;
       box.querySelector('#cPrev').onclick=()=>{i--;draw()};
       box.querySelector('#cNext').onclick=()=>{if(i<S.length-1){i++;draw()}else{close();cooked(r,ingsOf(r).map(g=>({g,...stOf(g)})).filter(x=>x.it),pp||+r.portionen||D.set.portionen)}};
       box.querySelector('#tGo')?.addEventListener('click',()=>timStart(mins,lab));
-      const own=v=>{v=parseFloat(String(v).replace(',','.'));if(!(v>0&&v<=600))return;timStart(v,lab);r.stepT=r.stepT||{};if(v!==mins0)r.stepT[i]=v;else delete r.stepT[i];save();box.querySelector('#tOwnB').hidden=true};
+      const own=v=>{v=parseFloat(String(v).replace(',','.'));if(!(v>0&&v<=600))return;const nm=box.querySelector('#tOwnN').value.trim();timStart(v,nm||lab);box.querySelector('#tOwnN').value='';r.stepT=r.stepT||{};if(v!==mins0)r.stepT[i]=v;else delete r.stepT[i];save();box.querySelector('#tOwnB').hidden=true};
       box.querySelector('#tOwn').onclick=()=>{const bx=box.querySelector('#tOwnB');bx.hidden=!bx.hidden;if(!bx.hidden)box.querySelector('#tOwnI').focus()};
       box.querySelectorAll('[data-tm]').forEach(x=>x.onclick=()=>own(x.dataset.tm));
       box.querySelector('#tOwnF').onsubmit=e=>{e.preventDefault();own(box.querySelector('#tOwnI').value)};
@@ -1688,7 +1688,7 @@ function timLoop(){
 const tLeft=t=>{const s=Math.max(0,Math.round((t.end-Date.now())/1000)),h=Math.floor(s/3600);return(h?h+':'+pad(Math.floor(s/60)%60):Math.floor(s/60))+':'+pad(s%60)};
 function drawTimers(){
   const boxes=document.querySelectorAll('#ftim');
-  boxes.forEach(box=>{box.innerHTML=TIM.map(t=>`<div class="timer ${t.done?'done':''}"><span>⏱</span><span style="flex:1"><b>${t.done?'Fertig!':tLeft(t)}</b> <small>${esc(t.label)}</small></span>${t.done?'':`<button class="btn sm" data-tplus="${t.id}:-1" aria-label="1 Minute weniger">−1</button><button class="btn sm" data-tplus="${t.id}:1" aria-label="1 Minute mehr">+1</button>`}<button class="btn sm" data-tstop="${t.id}">${t.done?'OK':'Stopp'}</button></div>`).join('')});
+  boxes.forEach(box=>{box.innerHTML=TIM.map(t=>`<div class="timer ${t.done?'done':''}"><span>⏱</span><span style="flex:1"><b>${t.done?'Fertig!':tLeft(t)}</b> <small data-tren="${t.id}" style="cursor:pointer;text-decoration:underline dotted" title="Umbenennen">${esc(t.label||'Timer')} ✏️</small></span>${t.done?'':`<button class="btn sm" data-tplus="${t.id}:-1" aria-label="1 Minute weniger">−1</button><button class="btn sm" data-tplus="${t.id}:1" aria-label="1 Minute mehr">+1</button>`}<button class="btn sm" data-tstop="${t.id}">${t.done?'OK':'Stopp'}</button></div>`).join('')});
   let fb=document.getElementById('tfloat');
   if(TIM.length&&!boxes.length){
     if(!fb){fb=document.createElement('button');fb.id='tfloat';fb.className='tfloat';fb.onclick=()=>freeCook();document.body.appendChild(fb)}
@@ -1696,7 +1696,7 @@ function drawTimers(){
     fb.textContent=`⏱ ${nx.done?'Fertig!':tLeft(nx)}${nx.label?' · '+nx.label:''}${TIM.length>1?' (+'+(TIM.length-1)+')':''}`;fb.classList.toggle('done',TIM.some(t=>t.done));
   }else if(fb)fb.remove();
 }
-document.addEventListener('click',e=>{const pl=e.target.closest('[data-tplus]');if(pl){const[id,d]=pl.dataset.tplus.split(':'),t=TIM.find(x=>x.id===id);if(t&&!t.done){t.end=Math.max(Date.now()+5000,t.end+(+d)*60000);timSave();drawTimers()}return}const x=e.target.closest('[data-tstop]');if(!x)return;const k=TIM.findIndex(t=>t.id===x.dataset.tstop);if(k>=0)TIM.splice(k,1);timSave();if(!TIM.length&&!wakeN){try{wake&&wake.release()}catch(e){}wake=null}drawTimers()});
+document.addEventListener('click',e=>{const rn2=e.target.closest('[data-tren]');if(rn2){const t=TIM.find(x=>x.id===rn2.dataset.tren);if(t)sheet(`<h2>⏱ Timer umbenennen</h2><form id="trF"><input id="trN" value="${esc(t.label||'')}" placeholder="z. B. Soße" aria-label="Name"><button class="btn p w" style="margin-top:10px">Speichern</button></form>`,(b,close)=>{const i=b.querySelector('#trN');i.focus();i.select();b.querySelector('#trF').onsubmit=ev=>{ev.preventDefault();t.label=i.value.trim()||t.label;timSave();close();drawTimers()}});return}const pl=e.target.closest('[data-tplus]');if(pl){const[id,d]=pl.dataset.tplus.split(':'),t=TIM.find(x=>x.id===id);if(t&&!t.done){t.end=Math.max(Date.now()+5000,t.end+(+d)*60000);timSave();drawTimers()}return}const x=e.target.closest('[data-tstop]');if(!x)return;const k=TIM.findIndex(t=>t.id===x.dataset.tstop);if(k>=0)TIM.splice(k,1);timSave();if(!TIM.length&&!wakeN){try{wake&&wake.release()}catch(e){}wake=null}drawTimers()});
 
 /* Freies Kochen: ohne Rezept, mit Timern und Verbrauch */
 let FC={name:'',used:{}};
