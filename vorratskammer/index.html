@@ -192,7 +192,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=90;
+const APP_V=91;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -227,6 +227,7 @@ function load(){
   {const cut=addD(today(),-730),ok=x=>x&&String(x)>=cut;/* Verlauf: höchstens 2 Jahre, Rezepte bleiben */
     for(const k of ['cooked','waste','saved'])D[k]=(D[k]||[]).filter(x=>ok(x.d));
     D.shopLog=(D.shopLog||[]).filter(ok);D.items.forEach(i=>{if(i.buys)i.buys=i.buys.filter(b=>ok(b[0]))});
+    {const last=i=>[i.gekauft,...(i.buys||[]).map(b=>b[0]),i.mAt&&String(i.mAt).slice(0,10)].filter(Boolean).sort().pop()||'';D.items=D.items.filter(i=>!((i.stand==='leer'||!(i.anz>0))&&last(i)&&!ok(last(i))&&!(D.set.basics||[]).some(b=>canon(b)===canon(i.name))))}
     if(D.appetit)for(const m in D.appetit)D.appetit[m]=(D.appetit[m]||[]).filter(x=>ok(x[0]));
     D.trips=(D.trips||[]).filter(t=>ok(t.to));D.loans=(D.loans||[]).filter(l=>!l.done||ok(l.doneAt||l.d));
     for(const k in (D.snooze||{}))if(/^\d{4}-/.test(D.snooze[k])&&D.snooze[k]<cut)delete D.snooze[k];
@@ -1037,7 +1038,9 @@ function vHome(){
 }
 function vVorrat(){
   let h=`<form class="add" id="addItem"><input id="itemIn" placeholder="Suchen oder neu anlegen …" value="${esc(q)}" autocomplete="off"><button class="btn p" aria-label="Anlegen">+</button></form><div class="bar tools"><button class="btn ai" data-act="ansage">🎤 Ansagen</button><button class="btn" data-act="scan">Strichcode</button><button class="btn ai" data-act="bon">Kassenbon</button><button class="btn" data-act="inventur">Inventur</button><button class="btn" data-act="neulich">🆕 Zuletzt${(()=>{const n=zuPruefen();return n?` <span class="badge">${n}</span>`:''})()}</button></div>`;
-  const its=D.items.filter(i=>!q||norm(i.name).includes(norm(q)));
+  const leerN=D.items.filter(i=>i.stand==='leer'||!(i.anz>0)).length,hideL=!q&&!!D.set.hideLeer;
+  h+=`<div class="bar" style="margin:0 0 4px;justify-content:flex-end"><button class="btn sm ${hideL?'on':''}" data-act="hideleer" aria-pressed="${hideL}">${hideL?`👁 ${leerN} leere ausgeblendet`:'🙈 Leere ausblenden'}</button></div>`;
+  const its=D.items.filter(i=>(!q||norm(i.name).includes(norm(q)))&&!(hideL&&(i.stand==='leer'||!(i.anz>0))));
   if(!D.items.length)return h+`<div class="card empty">Dein Vorrat ist noch leer. Tipp oben z. B. „Milch“ oder „Spülmaschinentabs“ ein.</div>`;
   if(!its.length)return h+`<div class="card empty">Kein „${esc(q)}“ im Vorrat. Mit + legst du es an.</div>`;
   for(const o of [...D.set.weg]){
@@ -1502,6 +1505,18 @@ function showRecipe(r){
     draw();
   });
 }
+function wahlSheet(r,Q,go){const W=WAHL[r.id]={};
+  const others=C=>D.items.filter(it=>!C.includes(it)&&it.anz>0&&it.stand!=='leer').sort((a,c)=>a.name.localeCompare(c.name,'de'));
+  sheet(`<h2>👩‍🍳 Was nimmst du?</h2><p class="hint" style="margin:0 0 8px">Kurz klären, dann passt nachher die Abrechnung. Nur wo's mehrere Möglichkeiten gibt oder etwas fehlt.</p>
+  ${Q.map((q,k)=>`<div class="card" style="margin-bottom:8px"><b>${esc(q.g.name)}</b>${q.g.menge?` <small>· ${esc(q.g.menge)}</small>`:''}${q.fehlt?'<small style="display:block;color:var(--y)">Nicht im Vorrat. Nimmst du was anderes?</small>':''}
+    <div class="chips" style="margin-top:6px" data-wq="${k}">${q.C.slice(0,6).map(it=>`<button type="button" class="chip" data-wit="${it.id}" aria-pressed="${q.cur===it}">${esc(it.name)}</button>`).join('')}${q.fehlt?`<button type="button" class="chip" data-wit="" aria-pressed="true">Ohne / hab ich nicht</button>`:''}</div>
+    <select data-wsel="${k}" style="margin-top:6px;width:100%" aria-label="Anderes Produkt"><option value="">${q.fehlt?'Oder Ersatz aus dem Vorrat …':'Anderes aus dem Vorrat …'}</option>${(q.fehlt?[...q.C,...others(q.C)]:others(q.C)).map(it=>`<option value="${it.id}">${esc(it.name)}</option>`).join('')}</select></div>`).join('')}
+  <button class="btn p w" id="wGo" style="margin-top:8px">Los geht's 👩‍🍳</button>`,(b,close)=>{
+    const pick=(k,id,ers)=>{const q=Q[k];b.querySelectorAll(`[data-wq="${k}"] [data-wit]`).forEach(x=>x.setAttribute('aria-pressed',x.dataset.wit===id?'true':'false'));q.sel=id;q.ers=ers};
+    Q.forEach((q,k)=>{q.sel=q.fehlt?'':q.cur?q.cur.id:'';q.ers=0});
+    b.addEventListener('click',e=>{const c=e.target.closest('[data-wit]');if(!c)return;const k=+c.parentElement.dataset.wq;pick(k,c.dataset.wit,0);b.querySelector(`[data-wsel="${k}"]`).value=''});
+    b.addEventListener('change',e=>{const sl=e.target.closest('[data-wsel]');if(!sl||!sl.value)return;const k=+sl.dataset.wsel;pick(k,sl.value,Q[k].fehlt||!Q[k].C.some(it=>it.id===sl.value)?1:0)});
+    b.querySelector('#wGo').onclick=()=>{for(const q of Q){const key=wahlKey(q.g);W[key]=q.sel||'';if(q.ers)W['~'+key]=1;if(q.sel&&!q.ers&&!q.fehlt){D.ingPref=D.ingPref||{};D.ingPref[key]=q.sel}}save();close();setTimeout(go,250)}})}
 function candOf(name,cur){const I=ingWords(name);if(!I.ws.length)return cur?[cur]:[];const L=D.items.map(it=>{const z=zutatScore(it,I);return{it,z,sc:z+(it.anz>0&&it.stand!=='leer'?1:0)}}).filter(x=>x.z>0&&(x.it.anz>0&&x.it.stand!=='leer'||x.it===cur)).sort((a,b)=>b.sc-a.sc).slice(0,10).map(x=>x.it);if(cur&&!L.includes(cur))L.unshift(cur);return L}
 function cooked(r,used,pp){
   {const ff=+r.portionen?(+pp||+r.portionen)/+r.portionen:1;for(const x of used)if(x.it&&x.need==null&&qOn(x.it))x.need=needIn(x.g,ff,x.it)}
@@ -1512,7 +1527,7 @@ function cooked(r,used,pp){
   for(const g of ingsOf(r)){if(g.weg||isTap(g.name)||used.some(x=>x.g===g||canon(x.g.name)===canon(g.name)))continue;used.push({g,it:null,off:1,fehlt:1})}
   const def=it=>/Gewürze/.test(it.ort)||/salz|pfeffer|öl\b|öl$|essig|brühe|mehl|zucker/i.test(it.name)?'rest':it.stand==='wenig'?'leer':'rest';
   const ff0=+r.portionen?pp/+r.portionen:1;
-  const ckRow=(x,i)=>{const C=x.it?candOf(x.g.name,x.it):candOf(x.g.name),sel=`<select data-cksel="${i}" class="cksel" aria-label="Welches Produkt für ${esc(x.g.name)}?" style="font-weight:700;max-width:100%">${C.map(it=>`<option value="${it.id}" ${it===x.it&&!x.off?'selected':''}>${esc(it.name)}</option>`).join('')}<optgroup label="Ersatz: anderes aus dem Vorrat">${D.items.filter(it=>!C.includes(it)&&it.anz>0&&it.stand!=='leer').sort((a,c)=>a.name.localeCompare(c.name,'de')).map(it=>`<option value="${it.id}" data-ers="1" ${it===x.it&&!x.off?'selected':''}>${esc(it.name)}</option>`).join('')}</optgroup><option value="" ${x.off?'selected':''}>${x.fehlt?`– ${esc(x.g.name)}: nichts genommen / nicht im Vorrat –`:'– nicht aus dem Vorrat –'}</option></select>`,fuer=!x.it?`<small style="display:block;color:var(--mute)">„${esc(x.g.name)}“ war nicht im Vorrat. Was anderes genommen? Dann hier auswählen.</small>`:canon(x.g.name)!==canon(x.it.name)?`<small style="display:block;color:var(--mute)">für „${esc(x.g.name)}“${candOf(x.g.name).includes(x.it)?'':' · als Ersatz'}</small>`:'';
+  const ckRow=(x,i)=>{const C=x.it?candOf(x.g.name,x.it):candOf(x.g.name),sel=`<select data-cksel="${i}" class="cksel" aria-label="Welches Produkt für ${esc(x.g.name)}?" style="font-weight:700;max-width:100%">${C.map(it=>`<option value="${it.id}" ${it===x.it&&!x.off?'selected':''}>${esc(it.name)}</option>`).join('')}<optgroup label="Ersatz: anderes aus dem Vorrat">${D.items.filter(it=>!C.includes(it)&&it.anz>0&&it.stand!=='leer').sort((a,c)=>a.name.localeCompare(c.name,'de')).map(it=>`<option value="${it.id}" data-ers="1" ${it===x.it&&!x.off?'selected':''}>${esc(it.name)}</option>`).join('')}</optgroup><option value="" ${x.off?'selected':''}>${x.fehlt?`– ${esc(x.g.name)}: nichts genommen / nicht im Vorrat –`:'– nicht aus dem Vorrat –'}</option></select>`,fuer=!x.it?`<small style="display:block;color:var(--mute)">„${esc(x.g.name)}“ war nicht im Vorrat. Was anderes genommen? Dann hier auswählen.</small>`:canon(x.g.name)!==canon(x.it.name)?`<small style="display:block;color:var(--mute)">für „${esc(x.g.name)}“${x.ers||!candOf(x.g.name).includes(x.it)?' · als Ersatz':''}</small>`:'';
     if(x.off)return `<div class="ckrow" data-ckr="${i}">${sel}${fuer}</div>`;
     return qOn(x.it)&&x.need!=null?`<div class="ckrow" data-ckr="${i}">${sel}${fuer}<small> hatte ca. ${fmtQ(qNow(x.it),x.it.pu)}</small><div class="two" style="align-items:center"><div><input type="number" min="0" step="any" inputmode="decimal" data-use="${i}" value="${Math.round(Math.min(x.need,qNow(x.it))*10)/10}" aria-label="verbraucht"></div><div>${x.it.pu==='stk'?'Stück':x.it.pu} verbraucht</div></div></div>`
       :`<div class="ckrow" data-ckr="${i}">${sel}${fuer}${x.it.anz>1?`<small> ${x.it.anz} Packungen</small>`:''}${seg('c'+i,[['rest','Rest übrig'],['wenig','Fast leer'],['leer',x.it.anz>1?'1 Packung leer':'Leer']],def(x.it))}</div>`};
@@ -1644,7 +1659,13 @@ function sttStart(){const SR=window.SpeechRecognition||window.webkitSpeechRecogn
   rec.onend=()=>{if(VO.stt&&!VO.speaking)setTimeout(sttListen,300)};
   VO.rec=rec;VO.stt=true;sttListen();return true}
 function sttStop(){VO.stt=false;if(VO.rec)try{VO.rec.abort()}catch(e){}VO.rec=null}
-function cookMode(r,f,pp){
+const WAHL={};
+const wahlKey=g=>canon(g.name);
+function wahlUsed(r){const W=WAHL[r.id]||{};return ingsOf(r).filter(g=>!g.weg).map(g=>{const k=wahlKey(g);if(k in W){if(!W[k])return{g,it:null,off:1,fehlt:1};const it=D.items.find(i=>i.id===W[k]);if(it)return{g,it,s:'da',ers:W['~'+k]?1:0}}return{g,...stOf(g)}})}
+function cookMode(r,f,pp,ok){
+  if(!ok){const Q=[];for(const g of ingsOf(r)){if(g.weg||isTap(g.name)||/^(salz|pfeffer|wasser|öl|olivenöl|zucker)\b/i.test(g.name.trim()))continue;const st=stOf(g),C=candOf(g.name).filter(it=>it.anz>0&&it.stand!=='leer'&&!/Gewürze/.test(it.ort));
+      if(st.s==='fehlt')Q.push({g,C,fehlt:1,cur:null});else if(C.length>=2&&!(st.it&&/Gewürze/.test(st.it.ort)))Q.push({g,C,cur:st.it})}
+    if(Q.length){wahlSheet(r,Q,()=>cookMode(r,f,pp,1));return}}
   const S=splitSteps(r.steps);if(!S.length)return;let i=0;
   sheet(`<div id="ck" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>`,(b,close)=>{
     const box=b.querySelector('#ck');wakeOn();
@@ -1660,7 +1681,7 @@ function cookMode(r,f,pp){
         <div class="ckbar"><button class="btn sm ${VO.tts?'on':''}" id="vTts">🔊 Vorlesen${VO.tts?' an':''}</button><button class="btn sm ${VO.stt?'on':''}" id="vStt">🎤 Sprachsteuerung${VO.stt?' an':''}</button></div><div class="voice" id="vMsg">${VO.stt?'Sag „weiter“, „zurück“, „nochmal“ oder „Timer starten“.':''}</div>
         <div class="cookbar"><button class="btn" id="cPrev" ${i?'':'disabled'}>‹ Zurück</button><button class="btn p" id="cNext">${i<S.length-1?'Weiter ›':'Fertig 🎉'}</button></div>`;
       box.querySelector('#cPrev').onclick=()=>{i--;draw()};
-      box.querySelector('#cNext').onclick=()=>{if(i<S.length-1){i++;draw()}else{close();cooked(r,ingsOf(r).map(g=>({g,...stOf(g)})).filter(x=>x.it),pp||+r.portionen||D.set.portionen)}};
+      box.querySelector('#cNext').onclick=()=>{if(i<S.length-1){i++;draw()}else{close();cooked(r,wahlUsed(r).filter(x=>x.it),pp||+r.portionen||D.set.portionen)}};
       box.querySelector('#tGo')?.addEventListener('click',()=>timStart(mins,lab));
       const own=v=>{v=parseFloat(String(v).replace(',','.'));if(!(v>0&&v<=600))return;const nm=box.querySelector('#tOwnN').value.trim();timStart(v,nm||lab);box.querySelector('#tOwnN').value='';r.stepT=r.stepT||{};if(v!==mins0)r.stepT[i]=v;else delete r.stepT[i];save();box.querySelector('#tOwnB').hidden=true};
       box.querySelector('#tOwn').onclick=()=>{const bx=box.querySelector('#tOwnB');bx.hidden=!bx.hidden;if(!bx.hidden)box.querySelector('#tOwnI').focus()};
@@ -2896,6 +2917,7 @@ document.addEventListener('click',e=>{
     case 'mic':micGo(a);break;
     case 'ansage':ansage();break;
     case 'gegessen':gegessen(a.dataset.d);break;
+    case 'hideleer':D.set.hideLeer=!D.set.hideLeer;save();render();break;
     case 'einr':einraeumen(a.dataset.id);break;
     case 'g-tx':txEdit(a.dataset.id?G().tx.find(x=>x.id===a.dataset.id):null);break;
     case 'g-fix':fixEdit(a.dataset.id?G().fix.find(x=>x.id===a.dataset.id):null);break;
