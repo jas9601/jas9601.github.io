@@ -1,6 +1,6 @@
 // Werkbuch offline cache: try network first (so updates arrive), but fall back to the saved copy
 // whenever the network fails OR the server answers with an error (e.g. 404/500).
-const C='werkbuch-v71';
+const C='werkbuch-v72';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','favicon.ico','apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
