@@ -109,7 +109,7 @@ textarea{min-height:140px;resize:vertical}
 .chip[aria-pressed=true]{background:var(--g);color:var(--on);border-color:transparent}
 .tag{font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--rs);color:var(--r);white-space:nowrap}
 .tag.g{background:var(--gs);color:var(--g)}
-.btn.w{white-space:normal;line-height:1.25}#app{overflow-x:clip}
+.btn.w{white-space:normal;line-height:1.25}.stepings{display:flex;flex-wrap:wrap;gap:4px 14px;margin:14px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:17px;font-weight:400;line-height:1.35;color:var(--mute)}.stepings b{color:var(--fg)}#app{overflow-x:clip}
 .gbig{font-size:30px;font-weight:800;line-height:1.1}.gbig small{font-size:14px;font-weight:400;color:var(--mute)}
 .gtrack{display:block;height:8px;border-radius:6px;background:var(--line);overflow:hidden}.gfill{display:block;height:100%;border-radius:6px;background:var(--g)}.gfill.warn{background:var(--y)}.gfill.over{background:var(--r)}
 button.grow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;color:inherit;font:inherit;text-align:left;cursor:pointer}button.grow:first-of-type{border-top:0}button.grow .gtrack{grid-column:1/-1}button.grow[aria-pressed=true]{background:color-mix(in srgb,var(--g) 10%,transparent)}.gvm{grid-column:1/-1;color:var(--mute);font-size:12px}
@@ -193,7 +193,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=94;
+const APP_V=95;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1656,10 +1656,17 @@ function sttListen(){if(!VO.stt||VO.speaking||!VO.rec)return;try{VO.rec.start()}
 function sttStart(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Sprachsteuerung geht in diesem Browser leider nicht. Vorlesen klappt trotzdem.');return false}
   const rec=new SR();rec.lang='de-DE';rec.continuous=true;rec.interimResults=false;
   rec.onresult=e=>{const t=e.results[e.results.length-1][0].transcript.toLowerCase().trim();const m=document.querySelector('#vMsg');if(m)m.textContent='Verstanden: „'+t+'“';
-    if(/timer|stoppuhr|wecker/.test(t))VO.cmd&&VO.cmd.timer();else if(/zurück|vorher/.test(t))VO.cmd&&VO.cmd.prev();else if(/nochmal|noch mal|wiederhol|vorlesen|was steht/.test(t))VO.cmd&&VO.cmd.again();else if(/weiter|nächst|fertig|okay weiter/.test(t))VO.cmd&&VO.cmd.next()};
+    if(/wie ?viele?|was brauch/.test(t)&&VO.cmd&&VO.cmd.menge)VO.cmd.menge(t);else if(/timer|stoppuhr|wecker/.test(t))VO.cmd&&VO.cmd.timer();else if(/zurück|vorher/.test(t))VO.cmd&&VO.cmd.prev();else if(/nochmal|noch mal|wiederhol|vorlesen|was steht/.test(t))VO.cmd&&VO.cmd.again();else if(/weiter|nächst|fertig|okay weiter/.test(t))VO.cmd&&VO.cmd.next()};
   rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){VO.stt=false;toast('Das Mikrofon ist nicht erlaubt. Ohne Erlaubnis geht nur Vorlesen.');const m=document.querySelector('#vStt');if(m){m.classList.remove('on');m.textContent='🎤 Sprachsteuerung'}}};
   rec.onend=()=>{if(VO.stt&&!VO.speaking)setTimeout(sttListen,300)};
   VO.rec=rec;VO.stt=true;sttListen();return true}
+const IGNO=new Set(['oder','und','frisch','frische','frischer','gehackt','gehackte','gemahlen','getrocknet','etwas','prise','dose','glas','packung','bund','zehe','zehen','klein','kleine','große','groß','groesse','optional','nach','geschmack','edelsüß']);
+const ingKeys=g=>canon(g.name).split(' ').filter(w=>w.length>=3&&!IGNO.has(w)).map(w=>w.slice(0,Math.max(4,w.length-2)));
+const stepIngs=(r,st,f)=>{const SW=canon(st).split(' ');return ingsOf(r).filter(g=>!g.weg&&ingKeys(g).some(k=>SW.some(w=>w.startsWith(k)&&w.length-k.length<=3))).map(g=>({g,m:scaleMenge(g.menge,f)}))};
+const sprichMenge=m=>String(m||'').replace(/(\d),(\d)/g,'$1 Komma $2').replace(/\bEL\b/g,'Esslöffel').replace(/\bTL\b/g,'Teelöffel').replace(/(\d)\s*kg\b/g,'$1 Kilogramm').replace(/(\d)\s*g\b/g,'$1 Gramm').replace(/(\d)\s*ml\b/g,'$1 Milliliter').replace(/(\d)\s*l\b/g,'$1 Liter').replace(/½/g,'einhalb').replace(/¼/g,'ein Viertel');
+function fragMenge(r,f,t){const q=canon(t.replace(/wie ?viele?|brauch\w*|ich|man|muss|kommt|kommen|rein|davon|von|vom|der|die|das|den|dem|an|noch|nochmal|mal|bitte|denn|eigentlich|insgesamt/g,' '));const W=q.split(' ').filter(w=>w.length>=3);if(!W.length)return null;
+  let best=null,bs=0;for(const g of ingsOf(r).filter(g=>!g.weg)){const ks=ingKeys(g),sc=W.filter(w=>ks.some(k=>w.startsWith(k.slice(0,4))||k.startsWith(w.slice(0,4)))).length;if(sc>bs){bs=sc;best=g}}
+  if(!best)return `${W.join(' ').replace(/^./,c=>c.toUpperCase())} steht nicht im Rezept.`;const m=scaleMenge(best.menge,f);return m?`Du brauchst ${sprichMenge(m)} ${best.name}.`:`Für ${best.name} steht keine Menge im Rezept, also nach Gefühl.`}
 function sttStop(){VO.stt=false;if(VO.rec)try{VO.rec.abort()}catch(e){}VO.rec=null}
 const WAHL={};
 const wahlKey=g=>canon(g.name);
@@ -1676,9 +1683,9 @@ function cookMode(r,f,pp,ok){
       const st=swapSteps(r,S[i]),m=st.match(/(\d+)\s*(?:[–-]\s*(\d+)\s*)?(Minuten|Min\b|Min\.|Stunden|Std\b|Std\.)/i);
       const mins0=m?(+(m[2]||m[1]))*(/^st/i.test(m[3])?60:1):0,mine=(r.stepT||{})[i],mins=mine||mins0,lab='Schritt '+(i+1)+(st.length>28?': '+st.slice(0,26).trim()+'…':': '+st);
       box.innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2><p class="hint" style="margin:2px 0 4px">Schritt ${i+1} von ${S.length}</p>
-        <details><summary class="hint" style="cursor:pointer">Zutaten anzeigen</summary><div class="card" style="margin-top:6px">${ingsOf(r).filter(g=>!g.weg).map(g=>`<div>${esc(scaleMenge(g.menge,f))} ${esc(g.name)}${g.orig?` <small>(statt ${esc(g.orig)})</small>`:''}</div>`).join('')}</div></details>
+        <details id="ckIng" ${VO.ingOpen?'open':''}><summary class="hint" style="cursor:pointer">Alle Zutaten</summary><div class="card" style="margin-top:6px">${ingsOf(r).filter(g=>!g.weg).map(g=>`<div>${esc(scaleMenge(g.menge,f))} ${esc(g.name)}${g.orig?` <small>(statt ${esc(g.orig)})</small>`:''}</div>`).join('')}</div></details>
         <div id="ftim"></div>
-        <div class="cookstep">${esc(st)}</div>
+        <div class="cookstep">${esc(st)}${(()=>{const L=stepIngs(r,st,f);return L.length?`<div class="stepings">${L.map(x=>`<span><b>${esc(x.m||'')}</b> ${esc(x.g.name)}</span>`).join('')}</div>`:''})()}</div>
         <div class="bar" style="margin:0 0 6px">${mins?`<button class="btn p" id="tGo">⏱ ${mins} Min starten${mine&&mine!==mins0?' <small>(dein Wert)</small>':''}</button>`:''}<button class="btn" id="tOwn">⏱ ${mins?'Andere Zeit':'Timer stellen'}</button></div>
         <div id="tOwnB" hidden style="margin:0 0 10px"><div class="chips">${[3,5,8,10,12,15,20,30,45].map(v=>`<button class="chip" data-tm="${v}">${v} Min</button>`).join('')}</div><input id="tOwnN" placeholder="Name (optional), z. B. Soße, Ofen, Reis" style="width:100%;margin-top:6px" aria-label="Name des Timers"><form id="tOwnF" style="display:flex;gap:6px;margin-top:6px;align-items:center"><input id="tOwnI" type="text" inputmode="decimal" placeholder="Minuten, z. B. 9 oder 1,5" style="flex:1" aria-label="Minuten"><button class="btn p">Start</button></form></div>
         <div class="ckbar"><button class="btn sm ${VO.tts?'on':''}" id="vTts">🔊 Vorlesen${VO.tts?' an':''}</button><button class="btn sm ${VO.stt?'on':''}" id="vStt">🎤 Sprachsteuerung${VO.stt?' an':''}</button></div><div class="voice" id="vMsg">${VO.stt?'Sag „weiter“, „zurück“, „nochmal“ oder „Timer starten“.':''}</div>
@@ -1690,7 +1697,8 @@ function cookMode(r,f,pp,ok){
       box.querySelector('#tOwn').onclick=()=>{const bx=box.querySelector('#tOwnB');bx.hidden=!bx.hidden;if(!bx.hidden)box.querySelector('#tOwnI').focus()};
       box.querySelectorAll('[data-tm]').forEach(x=>x.onclick=()=>own(x.dataset.tm));
       box.querySelector('#tOwnF').onsubmit=e=>{e.preventDefault();own(box.querySelector('#tOwnI').value)};
-      VO.cmd={next:()=>box.querySelector('#cNext').click(),prev:()=>{if(i)box.querySelector('#cPrev').click()},again:()=>say(st),timer:()=>{if(mins){timStart(mins,lab);say('Timer '+mins+' Minuten läuft.')}else say('In diesem Schritt gibt es keinen Timer.')}};
+      VO.cmd={menge:t=>{if(/was brauch/.test(t)&&!/wie ?viel/.test(t)){const L=stepIngs(r,st,f);say(L.length?'Für diesen Schritt: '+L.map(x=>sprichMenge(x.m)+' '+x.g.name).join(', ')+'.':'Für diesen Schritt steht keine Zutat im Rezept.');return}const a=fragMenge(r,f,t);if(a){say(a);const m=box.querySelector('#vMsg');if(m)m.textContent='🗣️ '+a}},next:()=>box.querySelector('#cNext').click(),prev:()=>{if(i)box.querySelector('#cPrev').click()},again:()=>say(st),timer:()=>{if(mins){timStart(mins,lab);say('Timer '+mins+' Minuten läuft.')}else say('In diesem Schritt gibt es keinen Timer.')}};
+      box.querySelector('#ckIng').addEventListener('toggle',e=>{VO.ingOpen=e.target.open});
       box.querySelector('#vTts').onclick=()=>{VO.tts=!VO.tts;LS.set('vk-voice',{tts:VO.tts});if(!VO.tts)try{speechSynthesis.cancel()}catch(e){}draw()};
       box.querySelector('#vStt').onclick=()=>{if(VO.stt){sttStop();draw()}else if(sttStart())draw()};
       if(VO.tts&&VO.last!==i+'|'+r.id){VO.last=i+'|'+r.id;say(`Schritt ${i+1}. ${st}`)}
