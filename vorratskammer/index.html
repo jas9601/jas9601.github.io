@@ -109,6 +109,7 @@ textarea{min-height:140px;resize:vertical}
 .chip[aria-pressed=true]{background:var(--g);color:var(--on);border-color:transparent}
 .tag{font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;background:var(--rs);color:var(--r);white-space:nowrap}
 .tag.g{background:var(--gs);color:var(--g)}
+.btn.w{white-space:normal;line-height:1.25}#app{overflow-x:clip}
 .gbig{font-size:30px;font-weight:800;line-height:1.1}.gbig small{font-size:14px;font-weight:400;color:var(--mute)}
 .gtrack{display:block;height:8px;border-radius:6px;background:var(--line);overflow:hidden}.gfill{display:block;height:100%;border-radius:6px;background:var(--g)}.gfill.warn{background:var(--y)}.gfill.over{background:var(--r)}
 button.grow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;color:inherit;font:inherit;text-align:left;cursor:pointer}button.grow:first-of-type{border-top:0}button.grow .gtrack{grid-column:1/-1}button.grow[aria-pressed=true]{background:color-mix(in srgb,var(--g) 10%,transparent)}.gvm{grid-column:1/-1;color:var(--mute);font-size:12px}
@@ -192,7 +193,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=93;
+const APP_V=94;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -660,7 +661,7 @@ function wasteCard(){const W=wasteHints();if(!W.length)return '';
 function tueteCard(){const T=D.tuete||[];if(!T.length)return '';return `<div class="card" style="border-color:var(--g)"><h2>🛍️ Noch einräumen</h2>${T.map(t=>`<div class="row"><span class="st">🛍️</span><div class="t"><b>${t.shop?esc(t.shop):'Einkauf'} · ${t.L.length} ${t.L.length===1?'Sache':'Sachen'}</b><small>${t.d===today()?'heute':fmt(t.d)} · ${esc(t.L.slice(0,4).map(e=>e.name).join(', '))}${t.L.length>4?' …':''}</small></div><button class="btn sm p" data-act="einr" data-id="${t.id}">Einräumen</button></div>`).join('')}</div>`}
 function heuteCard(){const t=today(),nkT=!inTrip(t)&&noCook(t),dr=nkT?null:recOf(D.plan[t]),l=lunchOf(t),E=D.cooked.filter(c=>c.d===t&&c.frei),skipT=D.lunch[t]&&D.lunch[t].skip&&!D.lunch[t].r,gb=`${E.map(c=>`<div class="row"><span class="st">✓</span><div class="t"><small>Gegessen</small><b>${esc(c.name)}</b></div></div>`).join('')}<button class="btn sm w" data-act="gegessen" style="margin-top:8px">🍽️ Was anderes gegessen? Eintragen</button>`;if(!dr&&!l&&!skipT)return `<div class="card"><h2>🍽️ Heute</h2>${nkT?`<div class="row"><span class="st">🍴</span><div class="t"><b>Heute wird nicht gekocht</b><small>${esc(nkT.name||'Genieß es!')}</small></div></div>`:''}${gb}</div>`;
   const line=(ic,lab,r,p)=>{const k=rank(r),fo=fertigOf(r);if(!fo&&cookedNear(r,t))return `<div class="row wr"><span class="st">✅</span><div class="t"><small>${lab}</small><b>${esc(rn(r))}</b><small>gekocht und aufgegessen 😋</small></div><div class="acts"><button class="btn sm" data-act="recipe" data-id="${r.id}">📖</button></div></div>`;return `<div class="row wr"><span class="st">${ic}</span><div class="t" data-act="recipe" data-id="${r.id}" style="cursor:pointer"><small>${lab}</small><b>${esc(rn(r))}</b><small>${fo?`🍲 fertig: noch ${fo.n} ${fo.u}`:k.miss?`fehlt: ${k.miss} Zutat${k.miss===1?'':'en'}`:'alles da ✅'}</small></div><div class="acts"><button class="btn sm" data-act="recipe" data-id="${r.id}">📖 Öffnen</button>${fo?'':`<button class="btn sm p" data-act="cooknow" data-id="${r.id}" data-p="${p}">👩‍🍳 Kochen</button>`}</div></div>`};
-  const sk=l&&l.src==='serie'&&!fertigOf(l.r)&&!cookedNear(l.r,t)?`<button class="btn sm w" data-act="serskip" data-sid="${l.sid}" data-d="${t}" style="margin-top:6px">⏭️ Nicht vorbereitet? Heute erst vorbereiten, Mittag was anderes</button>`:'';
+  const sk=l&&l.src==='serie'&&!fertigOf(l.r)&&!cookedNear(l.r,t)?`<button class="btn sm w" data-act="serskip" data-sid="${l.sid}" data-d="${t}" style="margin-top:6px">⏭️ Nicht vorbereitet? Erst heute vorbereiten</button>`:'';
   const us=D.lunch[t]&&D.lunch[t].skip&&!D.lunch[t].r?`<div class="row"><span class="st">🥡</span><div class="t"><small>Mittag</small><b>Meal-Prep ausgesetzt</b><small>${esc(rn(recOf((D.series.find(x=>x.id===D.lunch[t].skip)||{}).r)||{name:'Meal-Prep'}))} wird heute vorbereitet</small></div><div class="acts"><button class="btn sm" data-act="lunchpick" data-d="${t}">Aussuchen</button><button class="btn sm" data-act="serunskip" data-sid="${D.lunch[t].skip}" data-d="${t}">↩︎</button></div></div>`:'';
   return `<div class="card"><h2>🍽️ Heute auf dem Plan</h2>${l?line('🥡','Mittag',l.r,l.p)+sk:us}${dr?line('🌙','Abend',dr,dinnerP(t,dr)):''}${gb}</div>`}
 const pfOf=m=>{const v=D.set.pf&&+D.set.pf[m];return v>0?v:1};
