@@ -100,7 +100,19 @@ body[data-area=fit]{--ac:var(--fit)}body[data-area=git]{--ac:var(--git)}body[dat
 .wc{flex:none;min-width:42px;padding:8px 6px;border-radius:10px;background:var(--card2);color:var(--tx2);font-size:13px;font-weight:700}
 .wc.on{background:transparent;color:var(--ac);box-shadow:inset 0 0 0 2px var(--ac),0 0 10px -3px var(--ac)}
 .wksum{display:flex;align-items:center;gap:4px;margin:6px 0}.wksum b{width:26px}.wksum span{flex:1;text-align:center;background:var(--card2);border-radius:8px;padding:3px 0;font-weight:700;font-size:13px}.wksum span small{display:block;font-size:10px;color:var(--tx3);font-weight:500}.wksum span.off{opacity:.45}
-.dsrow{margin:14px 0}.dsrow b{display:block;margin-bottom:8px}
+.dsrow{margin:14px 0}
+.kh{border-color:color-mix(in srgb,var(--sing) 50%,var(--line))}
+.ytw{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin-bottom:8px}.ytw iframe,.ytw>div{position:absolute;inset:0;width:100%;height:100%}
+.karhead{display:flex;align-items:flex-end;gap:10px}.kscore{font-size:34px;font-weight:800;color:var(--sing);text-shadow:0 0 14px var(--sing);font-variant-numeric:tabular-nums;line-height:1}.knote{font-size:22px;font-weight:800;color:var(--fit);text-shadow:0 0 10px var(--fit)}
+.kcv{height:190px}.lyr{text-align:center;margin:8px 0}#ly1{font-size:21px;font-weight:700;min-height:30px}#ly1 .sd{color:var(--sing);text-shadow:0 0 8px var(--sing)}#ly1 .sc{color:#fff;text-decoration:underline 3px var(--fit)}#ly2{color:var(--tx3);font-size:15px;min-height:22px;margin-top:4px}
+.kstats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:13px}.kstats span{background:var(--card2);border-radius:99px;padding:5px 10px}
+.kres{text-align:center;border-color:var(--sing);box-shadow:0 0 18px -6px var(--sing)}.kres .big{font-size:44px}
+.card.ear{border-color:color-mix(in srgb,var(--git) 40%,var(--line));margin-top:10px}.earres{font-size:19px;font-weight:800;margin:6px 0}.earres.ok{color:var(--ok)}.earres.no{color:#ffd166}
+.strchk{display:flex;gap:5px;margin-top:6px}.strchk span{flex:1;text-align:center;background:var(--card2);border-radius:10px;padding:5px 0;font-size:15px}.strchk b{display:block;font-size:12px;color:var(--tx3)}
+.strchk .ok{box-shadow:inset 0 0 0 2px var(--ok)}.strchk .weak{box-shadow:inset 0 0 0 2px #ffd166}.strchk .bad{box-shadow:inset 0 0 0 2px var(--fit)}.strchk .mute{opacity:.5}
+.cpb{flex:none;padding:8px 12px;border-radius:10px;background:var(--card2);font-weight:800}.cpb.on{color:var(--git);box-shadow:inset 0 0 0 2px var(--git)}
+.focuscard{border-color:color-mix(in srgb,var(--fit) 45%,var(--line))}.fchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.fchips .pill{font-size:13px;padding:7px 11px}
+.plist{padding-left:20px;margin:8px 0}.plist li{margin:6px 0}.plist small{display:block;color:var(--tx2);font-size:12px}.dsrow b{display:block;margin-bottom:8px}
 /* Overlay & Player */
 #ov{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px)}
 #ov.on{display:flex}
@@ -171,10 +183,12 @@ input.txt:focus,textarea.txt:focus{border-color:var(--ac,var(--git));box-shadow:
 <nav><button data-t="fit" class="on"><span>💪</span>Sport</button><button data-t="git"><span>🎸</span>Gitarre</button><button data-t="sing"><span>🎤</span>Singen</button><button data-t="kal"><span>📅</span>Kalender</button><button data-t="mehr"><span>⚙️</span>Mehr</button></nav>
 <div id="ov"><div class="ghead"><button class="x" id="ovx">✕</button><div class="t" id="ovt"></div><div class="pg" id="ovp"></div></div><div id="ob"></div><div id="of"></div></div>
 <div id="toast"></div>
-<script src="data.js?v=4"></script>
-<script src="core.js?v=4"></script>
-<script src="plan.js?v=4"></script>
-<script src="player.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="core.js?v=5"></script>
+<script src="ear.js?v=5"></script>
+<script src="plan.js?v=5"></script>
+<script src="player.js?v=5"></script>
+<script src="karaoke.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

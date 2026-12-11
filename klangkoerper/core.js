@@ -1,6 +1,6 @@
 // Klangkörper – Grundlagen: Helfer, Speicher, Ton, Mikrofon, Tonhöhe, Akkordbilder
 'use strict';
-const VERSION='2.2';
+const VERSION='3.0';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -73,7 +73,8 @@ async function micOn(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('Mikrofon wird hier nicht unterstützt');
   const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const a=ac(),src=a.createMediaStreamSource(st),an=a.createAnalyser();an.fftSize=4096;src.connect(an);
-  MIC={st,an,buf:new Float32Array(an.fftSize),sr:a.sampleRate};return MIC}
+  const an2=a.createAnalyser();an2.fftSize=16384;an2.smoothingTimeConstant=0;src.connect(an2);
+  MIC={st,an,an2,buf:new Float32Array(an.fftSize),sr:a.sampleRate};return MIC}
 function micOff(){if(MIC){MIC.st.getTracks().forEach(t=>t.stop());MIC=null}}
 // YIN-Tonhöhenerkennung → {f, clar, rms} oder null
 function detect(lo=60,hi=1100){

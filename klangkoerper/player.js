@@ -63,9 +63,9 @@ function fitSummary(){
   for(const c in R_.reps){const arr=R_.reps[c],id=arr.ex,e=EX[id],vals=arr.v;if(!vals.length)continue;
     const cs=chS(c);(cs.h=cs.h||[]).push({d:dkey(),ex:id,v:vals,kg:R_.kg[c]||null});cs.h=cs.h.slice(-30);
     const top=(e.r||e.s)[1],low=(e.r||e.s)[0],u=e.s?' Sek.':'';const all=vals.every(v=>v>=top),weak=vals.every(v=>v<low);
-    const nx=CHAINS[c].l[cs.lv+1],pv=CHAINS[c].l[cs.lv-1];
+    const nx=CHAINS[c]?CHAINS[c].l[cs.lv+1]:null,pv=CHAINS[c]?CHAINS[c].l[cs.lv-1]:null;
     h+=`<div class="card"><b>${esc(e.n)}</b><div class="small muted">${vals.map(v=>v+u).join(' · ')}${R_.kg[c]?' · '+R_.kg[c]+' kg':''}</div>`;
-    if(all)h+=`<div class="small" style="margin-top:6px">🔥 Alle Sätze am oberen Ende! ${e.db?'Nimm nächstes Mal schwerere Hanteln':''}${e.db&&nx?' oder ':''}${nx?'Zeit für die nächste Stufe:':''}</div>${nx?`<div class="row" style="margin-top:8px"><button class="btn sm fit" data-lv="${c}:1">⬆️ ${esc(EX[nx].n)}</button></div>`:''}`;
+    if(all)h+=`<div class="small" style="margin-top:6px">🔥 Alle Sätze am oberen Ende! ${e.db?'Nimm nächstes Mal schwerere Hanteln':nx?'':'Nächstes Mal langsamer (3 Sek. runter) oder mehr Wiederholungen.'}${e.db&&nx?' oder ':''}${nx?'Zeit für die nächste Stufe:':''}</div>${nx?`<div class="row" style="margin-top:8px"><button class="btn sm fit" data-lv="${c}:1">⬆️ ${esc(EX[nx].n)}</button></div>`:''}`;
     else if(weak&&pv)h+=`<div class="small" style="margin-top:6px">Noch zu schwer? Kein Problem, eine Stufe zurück bringt mehr.</div><div class="row" style="margin-top:8px"><button class="btn sm ghost" data-lv="${c}:-1">⬇️ ${esc(EX[pv].n)}</button></div>`;
     h+='</div>'}
   if(P.sess.id==='cardio')h+=`<div class="card"><b>Wie war's?</b><div class="row" style="margin-top:8px;gap:8px"><button class="btn sm ghost" data-cd="1">😴 Zu leicht</button><button class="btn sm fit" data-cd="0">👌 Passend</button><button class="btn sm ghost" data-cd="-1">🥵 Zu hart</button></div></div>`;
@@ -133,17 +133,19 @@ R.tune=c=>{const STR=[['E',40],['A',45],['D',50],['G',55],[S.set.hnames?'H':'B',
 function micErr(e){return`<div class="card warn">🎙️ Mikrofon geht nicht: ${esc(e.message||e.name||e)}.<br><span class="small">Erlaube der App den Mikrofonzugriff (Android-Einstellungen → Apps → Klangkörper → Berechtigungen). Bis dahin klappt alles andere trotzdem, nur ohne Live-Messung.</span></div>`}
 
 R.chord=c=>{const ch=c.st.c,d=CHORDS[ch];c.el.innerHTML=`<div class="stephead"><span class="kick">Neuer Akkord</span><h2>${esc(cn(ch))} greifen</h2></div><div class="center bigchord">${chordSVG(ch,170)}</div><p class="center">${esc(d?d.d:'')}</p><div class="row center" style="gap:8px"><button class="btn sm git" id="hear">🔊 So klingt er</button></div>
-  <ul class="cues"><li>Greifen, einmal langsam anschlagen</li><li>Dann jede Saite einzeln zupfen: Klingt sie? Schnarrt sie?</li><li>Hand weg, ausschütteln, neu greifen. 10× wiederholen</li><li>Die Zahlen sind die Finger: 1 Zeige-, 2 Mittel-, 3 Ring-, 4 kleiner Finger</li></ul><div id="rg" class="smallring"></div>`;
-  $('#hear').onclick=()=>strum(ch);c.timer=mkTimer(90,l=>$('#rg').innerHTML=ring(l/90,mmss(l),''),()=>{beep(880,.15)});c.clean(()=>c.timer.stop())};
+  <ul class="cues"><li>Greifen, einmal langsam anschlagen</li><li>Dann jede Saite einzeln zupfen: Klingt sie? Schnarrt sie?</li><li>Hand weg, ausschütteln, neu greifen. 10× wiederholen</li><li>Die Zahlen sind die Finger: 1 Zeige-, 2 Mittel-, 3 Ring-, 4 kleiner Finger</li></ul>${earPanelHTML()}<div id="rg" class="smallring"></div>`;
+  $('#hear').onclick=()=>strum(ch);earPanel(c,()=>ch);c.timer=mkTimer(90,l=>$('#rg').innerHTML=ring(l/90,mmss(l),''),()=>{beep(880,.15)});c.clean(()=>c.timer.stop())};
 
 R.change=c=>{const{a,b}=c.st,best=bestCpm(a,b),les=LESSONS.find(l=>l.pairs.some(p=>pairKey(p[0],p[1])===pairKey(a,b)));const goal=les?les.cpm:30;
   c.el.innerHTML=`<div class="stephead"><span class="kick">Wechsel-Minute</span><h2>${cn(a)} ↔ ${cn(b)}</h2></div><div class="row center pair">${chordSVG(a,120)}${chordSVG(b,120)}</div>
-  <p class="center small muted">60 Sekunden so oft wie möglich wechseln, jedes Mal einmal anschlagen. Rekord: <b>${best}</b> · Ziel: <b>${goal}</b></p><div id="rg"></div><div id="cnt"></div><div class="btns"><button class="btn git" id="go">▶ Minute starten</button></div>`;
-  let n=best||Math.round(goal/2);
-  const ask=()=>{$('#go').remove();$('#rg').innerHTML='';$('#cnt').innerHTML=`<p class="center"><b>Wie viele Wechsel hast du geschafft?</b></p><div class="stepper"><button id="m">−</button><b id="n">${n}</b><button id="p">+</button></div><div class="row center" style="gap:6px;margin-bottom:10px">${[-5,5].map(d=>`<button class="btn sm ghost" data-d="${d}">${d>0?'+':''}${d}</button>`).join('')}</div><div class="btns"><button class="btn git" id="sv">Speichern ✓</button></div>`;
+  <p class="center small muted">60 Sekunden so oft wie möglich wechseln, jedes Mal einmal anschlagen. Rekord: <b>${best}</b> · Ziel: <b>${goal}</b></p><div id="rg"></div><p class="center small" id="det"></p><div id="cnt"></div><div class="btns"><button class="btn git" id="go">▶ Minute starten</button></div>`;
+  let n=best||Math.round(goal/2),det=0,lastLab=null,ear=null;
+  const stopEar=()=>{if(ear){ear.stop();ear=null}micOff()};c.clean(stopEar);
+  const ask=()=>{stopEar();if(det>0)n=det;$('#go').remove();$('#rg').innerHTML='';$('#det').innerHTML='';$('#cnt').innerHTML=`${det>0?`<p class="center small muted">🎧 Die App hat <b>${det}</b> Wechsel gehört. Passt das ungefähr? Sonst korrigieren.</p>`:''}<p class="center"><b>Wie viele Wechsel hast du geschafft?</b></p><div class="stepper"><button id="m">−</button><b id="n">${n}</b><button id="p">+</button></div><div class="row center" style="gap:6px;margin-bottom:10px">${[-5,5].map(d=>`<button class="btn sm ghost" data-d="${d}">${d>0?'+':''}${d}</button>`).join('')}</div><div class="btns"><button class="btn git" id="sv">Speichern ✓</button></div>`;
     const u=()=>$('#n').textContent=n;$('#m').onclick=()=>{n=Math.max(0,n-1);u()};$('#p').onclick=()=>{n++;u()};$$('[data-d]').forEach(x=>x.onclick=()=>{n=Math.max(0,n+(+x.dataset.d));u()});
     $('#sv').onclick=()=>{const k=pairKey(a,b);(S.git.ch[k]=S.git.ch[k]||[]).push({d:dkey(),n});S.git.ch[k]=S.git.ch[k].slice(-60);save();P.res.changes.push({a,b,n,best:Math.max(best,n)});if(n>best&&best>0){confetti(40);toast('Neuer Rekord! 🏆')}else good();c.next()}};
   $('#go').onclick=()=>{$('#go').textContent='Läuft …';$('#go').disabled=true;say('Los');let lastS=-1;
+    micOn().then(()=>{const d0=$('#det');if(d0)d0.textContent='🎧 hört zu und zählt mit …';ear=Ear(ch=>{const r=classify(ch,[a,b]);if(r[0].s<.45||r[0].s-r[1].s<.02)return;const lab=r[0].c;if(lastLab&&lab!==lastLab){det++;vib(8)}lastLab=lab;const d=$('#det');if(d)d.innerHTML='🎧 '+cn(lab)+' · gezählt: <b>'+det+'</b>'})}).catch(()=>{});
     c.timer=mkTimer(60,l=>{$('#rg').innerHTML=ring(l/60,Math.ceil(l)+'','Sekunden');const s=Math.ceil(l);if(s!==lastS){lastS=s;if(s<=3&&s>0)beep(660,.08)}},()=>{beep(990,.4);vib(200);ask()});
     c.clean(()=>c.timer.stop())}};
 
@@ -251,3 +253,19 @@ R.metro=c=>{let bpm=S.set.bpm||80;c.el.innerHTML=`<div class="stephead"><span cl
   const M=Metro({bpm,slots:8,onSlot:s=>{if(s%2===0)$$('.mdots i').forEach((e,i)=>e.classList.toggle('on',i===s/2))}});
   const setB=v=>{bpm=clamp(+v,40,200);M.bpm=bpm;S.set.bpm=bpm;$('#bpm').textContent=bpm;$('#rg2').value=bpm};$('#rg2').oninput=e=>setB(e.target.value);$$('[data-b]').forEach(b=>b.onclick=()=>setB(b.dataset.b));
   $('#go').onclick=()=>{if(M.on){M.stop();$('#go').textContent='▶ Start'}else{M.start();$('#go').textContent='⏹ Stopp'}};c.clean(()=>{M.stop();save()})};
+
+/* ----- Akkord-Check (Beta) ----- */
+const SNAME=()=>['E','A','D','G',S.set.hnames?'H':'B','e'];
+function earPanelHTML(){return`<div class="card ear"><div class="row"><b>🎧 Klang prüfen</b><span class="tag">Beta</span><span class="sp"></span><button class="btn sm git" id="earb">Start</button></div><div id="earo" class="small muted" style="margin-top:6px">Greifen, einmal kräftig anschlagen und klingen lassen. Die App sagt dir, ob der Akkord sauber klingt.</div></div>`}
+function earPanel(c,target){let ear=null;const stop=()=>{if(ear){ear.stop();ear=null}micOff()};c.clean(stop);
+  $('#earb').onclick=()=>{if(ear){stop();$('#earb').textContent='Start';return}
+    micOn().then(()=>{$('#earb').textContent='Stopp';$('#earo').innerHTML='👂 Hört zu … jetzt anschlagen!';
+      ear=Ear((ch,F)=>{const t=target();const cands=[...new Set([t,...knownChords(),'C','G','D','A','E','Am','Em','Dm','F','Bm'])];const r=classify(ch,cands),simT=chordSim(ch,t);
+        if(r[0].s<.4){$('#earo').innerHTML='🤔 Das war kein klarer Akkord. Nochmal kräftig anschlagen.';return}
+        const ok=r[0].c===t||simT>=r[0].s*.97,sc=stringCheck(t,F);
+        let tips=[];if(sc)sc.forEach(x=>{const nm=SNAME()[x.s];if(x.mute&&x.bad)tips.push(`Die ${nm}-Saite bitte <b>nicht</b> anschlagen.`);else if(x.miss)tips.push(`Die ${nm}-Saite ist kaum zu hören: Finger steiler stellen, damit kein anderer Finger sie abdämpft.`);else if(x.weak)tips.push(`Die ${nm}-Saite klingt gedämpft: etwas fester drücken, dicht hinter dem Bundstäbchen.`)});
+        $('#earo').innerHTML=`<div class="earres ${ok?'ok':'no'}">${ok?'✅ Klingt nach '+esc(cn(t))+'!':'🤔 Klingt eher nach '+esc(cn(r[0].c))}</div>${sc?`<div class="strchk">${sc.map(x=>`<span class="${x.mute?(x.bad?'bad':'mute'):x.ok?'ok':x.weak?'weak':'bad'}"><b>${SNAME()[x.s]}</b>${x.mute?(x.bad?'⚠️':'×'):x.ok?'✓':x.weak?'~':'✗'}</span>`).join('')}</div>`:''}${tips.length?`<p class="small" style="margin:6px 0 0">${tips.slice(0,2).join('<br>')}</p>`:ok?'<p class="small muted" style="margin:6px 0 0">Sauber! Jetzt loslassen, neu greifen, nochmal.</p>':''}`;
+        if(ok)good();else vib([20,40,20])})}).catch(e=>{$('#earo').innerHTML=micErr(e)})}}
+R.ccheck=c=>{let t=c.st.c||(LESSONS[S.git.lesson].ch[0]||'C');const opts=[...new Set([...knownChords(),'C','G','D','Am','Em','E','A','Dm','F','Bm'])].filter(x=>CHORDS[x]);
+  const draw=()=>{c.el.innerHTML=`<div class="stephead"><span class="kick">Akkord-Check</span><h2>Klingt mein ${esc(cn(t))}?</h2></div><div class="chrow" id="cpick">${opts.map(x=>`<button class="cpb${x===t?' on':''}" data-c="${x}">${esc(cn(x))}</button>`).join('')}</div><div class="center bigchord">${chordSVG(t,150)}</div>${earPanelHTML()}<p class="tiny center">Tipp: Handy ca. 30–50 cm vor das Schallloch legen, ruhige Umgebung.</p>`;
+    $$('#cpick [data-c]').forEach(b=>b.onclick=()=>{stepClean();SC=[];t=b.dataset.c;draw()});earPanel(c,()=>t)};draw()};

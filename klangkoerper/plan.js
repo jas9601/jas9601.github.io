@@ -133,3 +133,17 @@ function singSession(min){
   if(min>=20&&m.id!=='hit'&&m.id!=='range')st.push({k:'hit',n:6});
   if(min>=20&&S.git.lesson>=7)st.push({k:'info',n:'Bonus: Singen zur Gitarre',html:'Schnapp dir die Gitarre und ein Lied aus dem Songbuch. Erst spielen, dann summen, dann singen. 🎤🎸'});
   return{k:'sing',id:m.id,t:'Singen · '+m.n,steps:st}}
+
+/* ---------- Fokus-Training ---------- */
+function parseFocus(txt){const t=' '+txt.toLowerCase()+' ';const hit=w=>w.endsWith('!')?new RegExp('[^a-zäöüß]'+w.slice(0,-1)+'[^a-zäöüß]').test(t):new RegExp('[^a-zäöüß]'+w).test(t);let f=null;for(const k in FOCUS){if(FOCUS[k].k.some(hit)){f=k;break}}const m=/(\d{1,3})\s*(min|m\b|minuten)?/.exec(t);return{f,min:m?clamp(+m[1],10,120):null}}
+function focusEx(item){return item.startsWith('ch:')?{ch:item.slice(3),ex:curEx(item.slice(3))}:{ch:'x:'+item,ex:item}}
+function focusSession(f,min){
+  const F=FOCUS[f];if(F.cardio)return Object.assign(fitSession('cardio',min),{id:'focus:'+f,t:'Fokus: '+F.n});
+  if(F.mob)return Object.assign(fitSession('mob',min),{id:'focus:'+f,t:'Fokus: '+F.n});
+  const B=min*60,sets=min>=20?3:2,st=[...warm(min>=30?5:3)],stT=Math.min(300,Math.max(120,B*.12));
+  const items=[],seen=new Set();for(const it of F.l){const x=focusEx(it);if(seen.has(x.ex))continue;seen.add(x.ex);items.push(x)}
+  const build=(its,s)=>{const o=[];its.forEach((x,i)=>{const e=EX[x.ex];for(let k=1;k<=s;k++){o.push({k:e.s?'hold':'reps',ch:x.ch,ex:x.ex,set:k,of:s,n:e.n,c:e.c});if(!(i===its.length-1&&k===s))o.push({k:'rest',s:k===s?45:60,nx:k===s?EX[its[i+1].ex].n:e.n})}});return o};
+  let use=items.slice(0,2);for(const x of items.slice(2)){if(total(st)+total(build([...use,x],sets))+stT<=B)use.push(x)}
+  let s2=sets;if(use.length===items.length&&total(st)+total(build(use,4))+stT<=B)s2=4;
+  st.push(...build(use,s2));st.push(...stretchFill(F.st.concat(STRETCH_ORDER),Math.max(stT,B-total(st))));
+  return{k:'fit',id:'focus:'+f,t:'Fokus: '+F.n,steps:st}}

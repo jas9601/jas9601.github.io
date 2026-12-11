@@ -44,7 +44,27 @@ const EX = {
   calf1:{n:'Einbeiniges Wadenheben',r:[10,15],side:1,c:['Auf einer Treppenstufe geht noch mehr Weg','Langsam runter','Hand an Wand oder Geländer']},
   lunge0:{n:'Ausfallschritt rückwärts (mit Halt)',r:[6,10],side:1,c:['Eine Hand an Stuhl oder Wand','Ein Bein großen Schritt nach hinten','Hinteres Knie fast bis zum Boden']},
   lunge:{n:'Ausfallschritt rückwärts',r:[8,12],side:1,c:['Ohne Festhalten','Oberkörper aufrecht','Vorderes Knie bleibt über dem Fuß']},
-  dblunge:{n:'Ausfallschritt rückwärts mit Hanteln',r:[8,12],db:1,side:1,c:['Hanteln seitlich hängen lassen','Ruhig und kontrolliert','Kraft kommt aus der vorderen Ferse']}
+  dblunge:{n:'Ausfallschritt rückwärts mit Hanteln',r:[8,12],db:1,side:1,c:['Hanteln seitlich hängen lassen','Ruhig und kontrolliert','Kraft kommt aus der vorderen Ferse']},
+  // Einzelübungen für das Fokus-Training
+  ohext:{n:'Trizepsdrücken über Kopf',r:[8,12],db:1,c:['Eine Hantel mit beiden Händen hinter dem Kopf','Ellbogen zeigen nach oben und bleiben eng','Nur die Unterarme bewegen']},
+  dips:{n:'Trizeps-Dips am Stuhl',r:[6,12],c:['Hände auf die Stuhlkante, Finger nach vorn','Po dicht am Stuhl runter, bis die Ellbogen ca. 90° haben','Stuhl an die Wand stellen, damit er nicht rutscht']},
+  kick:{n:'Trizeps-Kickbacks',r:[10,15],db:1,c:['Vorgebeugt, Oberarm parallel zum Körper','Unterarm nach hinten strecken','Oben kurz halten']},
+  conc:{n:'Konzentrations-Curls',r:[8,12],db:1,side:1,c:['Im Sitzen, Ellbogen innen am Oberschenkel','Langsam hoch und runter','Nicht mit dem Oberkörper helfen']},
+  closepu:{n:'Enge Liegestütz (zur Not auf Knien)',r:[5,12],c:['Hände nur eine Handbreit auseinander','Ellbogen streifen am Körper entlang','Der Trizeps macht die Arbeit']},
+  lat:{n:'Seitheben',r:[10,15],db:1,c:['Leichte Hanteln, Arme fast gestreckt','Seitlich bis Schulterhöhe heben','Schultern nicht hochziehen']},
+  front:{n:'Frontheben',r:[10,12],db:1,c:['Hanteln vor dem Körper bis Schulterhöhe','Abwechselnd oder beide gleichzeitig','Nicht schwingen']},
+  rfly:{n:'Vorgebeugtes Seitheben (hintere Schulter)',r:[10,15],db:1,c:['Oberkörper weit vorgebeugt, Rücken gerade','Arme seitlich öffnen wie Flügel','Gut für Haltung und Gitarrenschultern']},
+  floorpress:{n:'Bodendrücken mit Hanteln',r:[8,12],db:1,c:['Rückenlage, Knie angewinkelt','Hanteln von der Brust nach oben drücken','Ellbogen tippen unten kurz den Boden an']},
+  fly:{n:'Fliegende am Boden',r:[10,12],db:1,c:['Rückenlage, Arme leicht gebeugt','Weit öffnen bis die Ellbogen den Boden berühren','Wie eine große Umarmung zurück']},
+  superman:{n:'Superman (Rückenstrecker)',r:[10,15],c:['Bauchlage, Arme lang nach vorn','Arme und Beine gleichzeitig leicht anheben','Blick zum Boden, kurz halten']},
+  glutekick:{n:'Po-Kickbacks im Vierfüßlerstand',r:[12,15],side:1,c:['Ein Bein angewinkelt Richtung Decke drücken','Rücken bleibt gerade','Oben Po anspannen']},
+  sumo:{n:'Sumo-Kniebeuge mit Hantel',r:[10,15],db:1,c:['Breiter Stand, Fußspitzen nach außen','Hantel hängt zwischen den Beinen','Knie zeigen nach außen']},
+  wallsit:{n:'Wandsitzen',s:[30,60],c:['Rücken an die Wand, Knie 90°','Wie auf einem unsichtbaren Stuhl','Brennt! Ist gewollt 🔥']},
+  stepup:{n:'Step-ups auf Stuhl oder Stufe',r:[8,12],side:1,c:['Ganzer Fuß auf die Erhöhung','Aus dem oberen Bein hochdrücken, nicht abspringen','Stabilen Untergrund nehmen']},
+  crunch:{n:'Crunches',r:[12,20],c:['Rückenlage, Knie angewinkelt','Schultern leicht abheben, Blick zur Decke','Nicht am Kopf ziehen']},
+  legraise:{n:'Beinheben im Liegen',r:[8,15],c:['Hände unter den Po','Beine langsam heben und senken','Unterer Rücken bleibt am Boden']},
+  russian:{n:'Russian Twist',r:[16,30],c:['Sitzend, Oberkörper leicht nach hinten','Abwechselnd links und rechts drehen (zählt je Seite)','Mit Hantel schwerer']},
+  bicycle:{n:'Fahrrad-Crunch',r:[16,30],c:['Ellbogen zum gegenüberliegenden Knie','Langsam, nicht reißen','Zählt je Seite']}
 };
 // Progressionsketten: Wer oben ankommt, steigt eine Stufe auf
 const CHAINS = {
@@ -63,6 +83,23 @@ const CHAINS = {
 const WORKOUTS = {
   A:{n:'Ganzkörper A',ch:['squat','push','row','core'],x:['hinge','calf','arms']},
   B:{n:'Ganzkörper B',ch:['lunge','hinge','press','row'],x:['push','side','arms']},
+};
+
+
+// Fokus-Training: „Ich will heute … trainieren“. ch: = aktuelle Stufe einer Kette, sonst Einzelübung
+const FOCUS = {
+  arme:{n:'Arme',ic:'💪',k:['arm','bizeps','trizeps','oberarm','unterarm'],l:['ch:arms','ohext','dips','conc','kick','closepu'],st:['shoulder','wrist','chest']},
+  brust:{n:'Brust',ic:'🦾',k:['brust','pecs'],l:['ch:push','floorpress','fly','closepu'],st:['chest','shoulder']},
+  schultern:{n:'Schultern',ic:'🏔️',k:['schulter','delta','nacken'],l:['ch:press','lat','front','rfly'],st:['shoulder','neck','chest']},
+  ruecken:{n:'Rücken',ic:'🦴',k:['rücken','ruecken','haltung','kreuz'],l:['ch:row','rfly','superman','ch:hinge'],st:['cat','child','thread']},
+  beine:{n:'Beine',ic:'🦵',k:['bein','oberschenkel','wade','knie'],l:['ch:squat','ch:lunge','sumo','stepup','wallsit','ch:calf'],st:['quad','ham','calf','hipflex']},
+  po:{n:'Po',ic:'🍑',k:['po!','popo','hintern','gesäß','gesaess','glute'],l:['ch:hinge','glutekick','sumo','ch:lunge','stepup'],st:['fig4','hipflex','ham']},
+  bauch:{n:'Bauch & Rumpf',ic:'🍫',k:['bauch','sixpack','six-pack','core','rumpf','abs!'],l:['ch:core','crunch','ch:side','legraise','russian','bicycle'],st:['cobra','child','twist']},
+  oben:{n:'Oberkörper',ic:'👕',k:['oberkörper','oberkoerper','upper'],l:['ch:push','ch:row','ch:press','ch:arms','rfly','dips'],st:['chest','shoulder','thread']},
+  unten:{n:'Unterkörper',ic:'👖',k:['unterkörper','unterkoerper','lower'],l:['ch:squat','ch:hinge','ch:lunge','glutekick','ch:calf'],st:['quad','ham','fig4','calf']},
+  ganz:{n:'Ganzkörper',ic:'🏋️',k:['ganz','alles','komplett','full'],l:['ch:squat','ch:push','ch:row','ch:hinge','ch:press','ch:core'],st:['quad','ham','chest','child']},
+  ausdauer:{n:'Ausdauer',ic:'🫀',k:['ausdauer','cardio','kardio','puste','kondition','schwitzen','fett','abnehmen'],cardio:1},
+  dehnen:{n:'Beweglichkeit',ic:'🧘',k:['dehn','beweglich','mobil','stretch','yoga','locker'],mob:1},
 };
 
 const WARMUP = [
