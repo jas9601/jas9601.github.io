@@ -115,24 +115,41 @@ function newPlayer(club, pos, target, ageWanted) {
 }
 const newStats = () => ({ ap: 0, mn: 0, g: 0, as: 0, rt: 0, rn: 0, y: 0, r: 0 });
 
+const MV_PTS = [[40, 5e3], [45, 15e3], [50, 60e3], [55, 180e3], [60, 450e3], [65, 1.2e6], [70, 3.2e6], [75, 8e6], [80, 19e6], [85, 45e6], [88, 75e6], [90, 105e6], [92, 140e6], [95, 185e6], [99, 220e6]];
+function lerpLog(pts, x) {
+  if (x <= pts[0][0]) return pts[0][1] * Math.exp((x - pts[0][0]) * 0.2);
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, va] = pts[i - 1], [b, vb] = pts[i]; const t = (x - a) / (b - a); return Math.exp(Math.log(va) + t * (Math.log(vb) - Math.log(va))); }
+  return pts[pts.length - 1][1];
+}
+// Marktwert: Stärke (bei Jungen inkl. Potenzial), Alter, Liga-Sichtbarkeit, Restlaufzeit, Leistung
 function marketValue(p) {
-  const o = ovr(p), ag = age(p, G.season);
-  let v = 80e6 * Math.exp(0.17 * (o - 85));
-  const af = ag <= 21 ? 1.15 : ag <= 27 ? 1 : ag === 28 ? 0.9 : ag === 29 ? 0.8 : ag === 30 ? 0.65 : ag === 31 ? 0.5 : ag === 32 ? 0.38 : ag === 33 ? 0.28 : 0.18;
-  v *= af;
-  if (ag <= 23) v *= 1 + Math.max(0, p.pot - o) * 0.035;
-  const ctrLeft = p.ctr - G.season;
-  if (ctrLeft <= 0) v *= 0.55;
+  const o = ovrAt(p, p.pos), ag = age(p, G.season);
+  let e = o; if (ag <= 24) e += Math.max(0, p.pot - o) * (ag <= 19 ? 0.45 : ag <= 21 ? 0.35 : ag <= 23 ? 0.22 : 0.1);
+  let v = lerpLog(MV_PTS, e);
+  v *= ag <= 27 ? 1 : ag === 28 ? 0.88 : ag === 29 ? 0.76 : ag === 30 ? 0.63 : ag === 31 ? 0.5 : ag === 32 ? 0.38 : ag === 33 ? 0.28 : ag === 34 ? 0.2 : 0.13;
+  const c = p.club && G.clubs[p.club];
+  v *= c && typeof LG_ECO !== 'undefined' ? LG_ECO[ecoKey(c)].vis : 0.7;
+  const left = p.ctr - G.season; const sh = ymd(G.day)[1] < 7;
+  v *= left >= 2 ? 1 : left === 1 ? (sh ? 0.85 : 0.92) : (sh ? 0.55 : 0.7);
+  if (p.st && p.st.rn >= 6) v *= 1 + clamp((p.st.rt / p.st.rn - 6.7) * 0.15, -0.15, 0.2);
+  if (p.injD > 60) v *= 0.85;
   if (v < 25e3) return Math.max(5e3, Math.round(v / 5e3) * 5e3);
-  const mag = v >= 1e7 ? 1e6 : v >= 1e6 ? 1e5 : 25e3;
+  const mag = v >= 1e7 ? 5e5 : v >= 1e6 ? 1e5 : 25e3;
   return Math.round(v / mag) * mag;
 }
+// Gehalt (brutto pro Jahr): Niveau der Liga, Stärke relativ zur Liga, Finanzkraft des Vereins
 function wageFor(p, club) {
-  const tier = club && club.tier ? club.tier : 2;
-  const min = [0, 300e3, 150e3, 60e3, 15e3][Math.min(tier, 4)] || 100e3;
-  let w = Math.max(min, marketValue(p) * 0.12);
-  if (club && club.land !== 'DE' && tier === 1) w *= 1.25;
-  return Math.round(w / 5e3) * 5e3;
+  if (typeof LG_ECO === 'undefined') return 100e3;
+  const k = ecoKey(club); const L = LG_ECO[k];
+  const o = ovrAt(p, p.pos), ag = age(p, G.season);
+  const e = o + (ag <= 21 ? Math.max(0, p.pot - o) * 0.15 : 0);
+  let w = L.wref * Math.exp(0.14 * (e - L.ref));
+  if (club) w *= wealthOf(club);
+  if (k === 'EU' && club) w *= EU_NAT[club.land] || 0.75;
+  if (ag <= 18) w *= 0.5; else if (ag <= 20) w *= 0.8;
+  w = clamp(w, L.min * (ag <= 19 ? 0.4 : 1), 45e6);
+  const m = w >= 1e6 ? 5e4 : w >= 1e5 ? 5e3 : 1e3;
+  return Math.round(w / m) * m;
 }
 
 function addClub(def, league, extra) {
@@ -147,6 +164,7 @@ function addClub(def, league, extra) {
   };
   G.clubs[id] = c;
   fillSquad(c, true);
+  if (G.v3) { econClub(c); c.players.forEach(pid => G.players[pid].wage = wageFor(G.players[pid], c)); c.opr = oprBase(c, expRev(c).tot); setBudgets(c); c.led = newLed(); }
   return c;
 }
 
@@ -195,6 +213,7 @@ function newWorld(opts) {
   G.base = { RKN: 51, RKO: 51, RKW: 51, RKS: 51 }; for (const lg of LEAGUES.filter(l => !l.kompass)) G.base[lg.id] = CLUBS[lg.id].reduce((s, d) => s + d[4], 0) / CLUBS[lg.id].length;
   scheduleSeason();
   G.anchor = topMean(); G.r10 = true; G.v2 = true;
+  econInit(false);
   G.rs = RS;
   return G;
 }
@@ -390,6 +409,7 @@ function advanceDay() {
   }
   // Spiele des Tages (sofern nicht schon live gespielt)
   playUnplayed(day, out);
+  econDay();
 
   // Monatswechsel: Entwicklung
   G.day++;
@@ -397,6 +417,7 @@ function advanceDay() {
   if (d2 === 1) { develop(); if (m2 === 4) youthIntake(); }
   if (m2 === 6 && d2 === 1) endSeason(out);
   if (m2 === 7 && d2 === 1) newSeason(out);
+  if (d2 === 1) econMonthHook(m2);
   G.rs = RS;
   return out;
 }
@@ -668,6 +689,7 @@ function newSeason(out) {
     G.free = G.free.filter(x => x !== p.id);
     delete G.players[p.id];
   }
+  if (G.v3) applyPending();
   // Vereinslose ohne neuen Klub nach einer Saison: Karriereende
   G.free = G.free.filter(id => { const p = G.players[id]; if (!p) return false; if (p.freeSince != null && p.freeSince < s - 1) { delete G.players[id]; return false; } return true; });
   for (const cid in G.clubs) {
@@ -676,6 +698,7 @@ function newSeason(out) {
     const med = sq.map(ovr).sort((a, b) => b - a)[Math.min(15, sq.length - 1)] || 50;
     for (const p of sq) {
       if (p.ctr >= s) continue;
+      if (c === my && G.v3 && (myRole() === 'sd' || myRole() === 'both')) { c.players = c.players.filter(x => x !== p.id); p.club = null; p.freeSince = s; p.tl = false; G.free.push(p.id); news('vertrag', `Der Vertrag von ${p.fn} ${p.ln} ist ausgelaufen. Er verlässt den Verein ablösefrei.`); continue; }
       const o = ovr(p), ag = age(p, s);
       const keep = (o >= med - 2 && ag <= 32) || (ag <= 21 && p.pot >= c.str - 3) || rnd() < 0.15;
       if (keep) { p.ctr = s + (ag <= 24 ? ri(2, 4) : ag <= 30 ? ri(1, 3) : 1); p.wage = wageFor(p, c); if (c === my) news('vertrag', `${p.fn} ${p.ln} hat seinen Vertrag bis ${p.ctr} verlängert.`); }
@@ -687,6 +710,7 @@ function newSeason(out) {
     // neue Spieler im eigenen Verein melden
   }
   anchorWorld();
+  if (G.v3) econSeason();
   if (G.free.length > 400) { G.free.sort((a, b) => ovr(G.players[a]) - ovr(G.players[b])); const drop = G.free.splice(0, G.free.length - 400); drop.forEach(id => delete G.players[id]); }
   G.manager.years++;
   scheduleSeason();
@@ -724,6 +748,7 @@ function setWorld(g) {
     for (const id in G.clubs) ensureTactic(G.clubs[id]);
     G.v2 = true;
   }
+  if (!G.v3) econInit(true);
 }
 const ENGINE = { setWorld, newWorld, advanceDay, table, scorers, nextMatchOf, ovr, ovrAt, age, marketValue, money, fmtDate, ymd, wday, dayOf, myClub, myRole, potRange };
 if (typeof module !== 'undefined') module.exports = { ENGINE, setG: g => { G = g; RS = g.rs; }, getG: () => G };

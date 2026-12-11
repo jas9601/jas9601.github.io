@@ -1,0 +1,406 @@
+// Kabinenpredigt – Wirtschaft und Transfers (Etappe 3)
+// Reputation, Stadien, Einnahmen/Ausgaben, Budgets, Wechselbereitschaft, Ablöse, Verträge, KI-Transfermarkt
+'use strict';
+
+// Stadionkapazität in Tausend (echte Werte, gerundet). Alle anderen werden geschätzt.
+const STADIUM = {
+  'FC Bayern München': 75, 'Borussia Dortmund': 81.4, 'Bayer 04 Leverkusen': 30.2, 'RB Leipzig': 47.1, 'VfB Stuttgart': 60.4, 'Eintracht Frankfurt': 59.5, 'SC Freiburg': 34.7, 'TSG Hoffenheim': 30.2,
+  'Borussia Mönchengladbach': 54, 'SV Werder Bremen': 42.1, '1. FSV Mainz 05': 33.3, '1. FC Union Berlin': 22, 'FC Augsburg': 30.7, 'Hamburger SV': 57, '1. FC Köln': 50, 'FC Schalke 04': 62.3,
+  'SV Elversberg': 10, 'SC Paderborn 07': 15, 'VfL Wolfsburg': 28.9, 'FC St. Pauli': 29.5, '1. FC Heidenheim': 15, 'Hannover 96': 49, '1. FC Kaiserslautern': 49.3, 'Hertha BSC': 74.5, 'VfL Bochum': 26,
+  'SV Darmstadt 98': 17.6, '1. FC Nürnberg': 50, 'Holstein Kiel': 15, '1. FC Magdeburg': 30, 'DSC Arminia Bielefeld': 26.5, 'Karlsruher SC': 34.3, 'SG Dynamo Dresden': 32, 'Eintracht Braunschweig': 23.3,
+  'SpVgg Greuther Fürth': 16.6, 'FC Energie Cottbus': 22.5, 'VfL Osnabrück': 15.7, 'Fortuna Düsseldorf': 54.6, 'SC Preußen Münster': 14.3, 'Rot-Weiss Essen': 19.9, 'MSV Duisburg': 31.5, 'F.C. Hansa Rostock': 29,
+  'Alemannia Aachen': 32.9, 'SV Wehen Wiesbaden': 15.3, 'SV Waldhof Mannheim': 24.3, 'FC Ingolstadt 04': 15.2, 'SSV Jahn Regensburg': 15.2, '1. FC Saarbrücken': 16, 'SC Verl': 5.2, 'FC Viktoria Köln': 8.3,
+  'SV Meppen': 13.7, 'Würzburger Kickers': 13, 'SG Sonnenhof Großaspach': 10, 'SC Fortuna Köln': 14.9, 'TSV Havelse': 5, 'TSV 1860 München': 15, 'Rot-Weiß Oberhausen': 21.3, 'Wuppertaler SV': 23, 'Kickers Offenbach': 20.5,
+  'FC Erzgebirge Aue': 16.5, 'Hallescher FC': 15, '1. FC Lokomotive Leipzig': 10.9, 'FC Carl Zeiss Jena': 15, 'FC Rot-Weiß Erfurt': 18.6, 'Chemnitzer FC': 15, 'BFC Dynamo': 10, 'VfB Lübeck': 17.8, 'VfB Oldenburg': 15,
+  'SV Sandhausen': 15.4, 'SpVgg Unterhaching': 15, 'SSV Ulm 1846': 17.4, 'KSV Hessen Kassel': 18.7, 'Stuttgarter Kickers': 11.4, '1. FC Schweinfurt 05': 15, 'SpVgg Bayreuth': 21.5, 'FSV Zwickau': 10, 'KFC Uerdingen 05': 12,
+  'SV Eintracht Trier': 10, 'FC 08 Homburg': 16, 'SV Babelsberg 03': 10.5, 'BSG Chemie Leipzig': 7, 'Sportfreunde Siegen': 18.5, 'SG Wattenscheid 09': 16.2, 'Wormatia Worms': 6, 'VfR Aalen': 14.5,
+  'Manchester United': 74, 'Tottenham Hotspur': 62.8, 'Arsenal': 60.7, 'West Ham United': 62.5, 'Liverpool': 61.3, 'Manchester City': 53.4, 'Newcastle United': 52.3, 'Sunderland': 49, 'Aston Villa': 42.7, 'Chelsea': 40.3, 'Everton': 52.9, 'Leeds United': 37.6,
+  'FC Barcelona': 99, 'Real Madrid': 83, 'Atlético Madrid': 70.4, 'Real Betis': 60, 'Valencia': 49, 'Athletic Club': 53, 'Sevilla': 43.8,
+  'AC Milan': 75.8, 'Inter': 75.8, 'AS Roma': 70.6, 'Lazio': 70.6, 'Napoli': 54.7, 'Juventus': 41.5,
+  'Olympique de Marseille': 67.4, 'Paris Saint-Germain': 47.9, 'Olympique Lyonnais': 59.2, 'LOSC Lille': 50.2, 'RC Lens': 38.2,
+  'Benfica': 64.6, 'FC Porto': 50, 'Sporting CP': 50, 'Celtic': 60.4, 'Rangers': 50.8, 'Galatasaray': 52.2, 'Fenerbahçe': 47.4, 'Beşiktaş': 42.6, 'Ajax': 55.9, 'Feyenoord': 47.5, 'PSV Eindhoven': 35, 'Borussia Dortmund II': 3,
+};
+// Weltweite Strahlkraft großer Namen (zusätzlich zur sportlichen Stärke)
+const GIANT = { 'Real Madrid': 6, 'FC Barcelona': 5, 'Manchester United': 6, 'FC Bayern München': 3, 'Juventus': 4, 'AC Milan': 4, 'Inter': 3, 'Paris Saint-Germain': 3, 'Liverpool': 3, 'Borussia Dortmund': 3, 'Chelsea': 2, 'Arsenal': 2, 'Manchester City': 1, 'Atlético Madrid': 1, 'Benfica': 3, 'FC Porto': 3, 'Ajax': 4, 'Celtic': 2, 'Rangers': 1, 'Galatasaray': 2, 'Fenerbahçe': 2, 'Tottenham Hotspur': 1, 'Hamburger SV': 2, 'FC Schalke 04': 3, '1. FC Köln': 1, 'Hertha BSC': 1, 'Borussia Mönchengladbach': 1, '1. FC Kaiserslautern': 1 };
+
+// Ligen: Reputationsabschlag, Gehaltsniveau (wref = Jahresgehalt eines typischen Stammspielers mit Stärke ref), Sichtbarkeit für Marktwerte,
+// TV-Geld [Sockel, leistungsabhängig, Kurve], Ticketpreis, Sponsoring (Durchschnitt), sonstige Erträge, Anteil Betriebskosten, Auslastung
+const LG_ECO = {
+  BL1: { adj: 0, ref: 73.5, wref: 1.8e6, min: 120e3, vis: 1, tv: [32e6, 70e6, 1.2], price: 48, spo: 55e6, son: 15e6, ops: 0.5, fill: 0.97, games: 17 },
+  BL2: { adj: -3, ref: 66, wref: 0.62e6, min: 70e3, vis: 0.8, tv: [9e6, 14e6, 1.2], price: 27, spo: 12e6, son: 5e6, ops: 0.55, fill: 0.88, games: 17 },
+  BL3: { adj: -8, ref: 59, wref: 0.18e6, min: 30e3, vis: 0.6, tv: [1.3e6, 0.3e6, 1], price: 15, spo: 3.6e6, son: 3.5e6, ops: 0.55, fill: 0.7, games: 19 },
+  RL: { adj: -14, ref: 50, wref: 22e3, min: 6e3, vis: 0.45, tv: [0, 0.05e6, 1], price: 9, spo: 0.55e6, son: 0.35e6, ops: 0.42, fill: 0.38, games: 17 },
+  PL: { adj: 3, ref: 77, wref: 4e6, min: 300e3, vis: 1.25, tv: [105e6, 80e6, 1.2], price: 80, spo: 60e6, son: 20e6, ops: 0.38, fill: 0.97, games: 19 },
+  LL: { adj: 1, ref: 75, wref: 1.9e6, min: 150e3, vis: 1.05, tv: [40e6, 130e6, 2], price: 45, spo: 40e6, son: 12e6, ops: 0.42, fill: 0.8, games: 19 },
+  SA: { adj: 1, ref: 74.5, wref: 1.6e6, min: 120e3, vis: 1, tv: [30e6, 70e6, 1.3], price: 35, spo: 32e6, son: 10e6, ops: 0.4, fill: 0.78, games: 19 },
+  L1: { adj: -1, ref: 73.5, wref: 1.3e6, min: 100e3, vis: 0.95, tv: [12e6, 40e6, 1.3], price: 30, spo: 28e6, son: 10e6, ops: 0.42, fill: 0.78, games: 17 },
+  EU: { adj: -4, ref: 73, wref: 1.1e6, min: 50e3, vis: 0.75, tv: [5e6, 25e6, 1.3], price: 25, spo: 12e6, son: 6e6, ops: 0.4, fill: 0.8, games: 17 },
+};
+const EU_NAT = { PT: 0.75, NL: 0.7, TR: 0.95, BE: 0.65, AT: 0.55, SC: 0.7, GR: 0.55, NO: 0.45, CZ: 0.4, SK: 0.3, HR: 0.4, RS: 0.4, UA: 0.6 };
+const ROLE_NAMES = ['Schlüsselspieler', 'Stammspieler', 'Rotationsspieler', 'Ergänzungsspieler', 'Perspektivspieler'];
+const START_N = { TW: 1, IV: 2, LV: 1, RV: 1, ZDM: 1, ZM: 2, ZOM: 1, LA: 1, RA: 1, ST: 1 };
+
+function ecoKey(c) { if (!c) return 'EU'; if (c.league) { if (LG_ECO[c.league]) return c.league; return 'RL'; } return 'EU'; }
+function capOf(c) {
+  if (c.cap) return c.cap;
+  if (STADIUM[c.name] != null) return STADIUM[c.name];
+  if (c.ii) return 3;
+  const k = ecoKey(c);
+  if (k === 'BL1') return 28; if (k === 'BL2') return 22; if (k === 'BL3') return 12;
+  if (k === 'RL') return Math.round((3 + Math.max(0, c.str - 45) * 0.8) * 10) / 10;
+  return Math.round(15 + Math.max(0, c.str - 68) * 2.8);
+}
+function popAdj(c) { return c.land === 'DE' ? clamp((capOf(c) - 30) / 12, -3, 4) : 0; }
+function repBase(c, s) { const L = LG_ECO[ecoKey(c)]; return clamp(50 + ((s == null ? c.str : s) - 65) * 1.9 + L.adj + popAdj(c) + (GIANT[c.name] || 0) - (c.ii ? 8 : 0), 1, 99); }
+const repOf = c => c.rep != null ? c.rep : repBase(c);
+const lrepOf = k => (G.lrep && G.lrep[k]) || ({ BL1: 74, BL2: 54, BL3: 40, RL: 18, PL: 82, LL: 76, SA: 76, L1: 72, EU: 70 })[k];
+function wealthOf(c) { if (!c) return 0.8; const k = ecoKey(c); return clamp(1 + (repOf(c) - lrepOf(k)) / 45, 0.72, 1.5) * (c.ii ? 0.6 : 1); }
+function calcLrep() { const s = {}, n = {}; for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii) continue; const k = ecoKey(c); s[k] = (s[k] || 0) + repOf(c); n[k] = (n[k] || 0) + 1; } G.lrep = {}; for (const k in s) G.lrep[k] = s[k] / n[k]; }
+const roundMoney = v => { const a = Math.abs(v); const m = a >= 1e7 ? 1e5 : a >= 1e6 ? 5e4 : a >= 1e5 ? 5e3 : 1e3; return Math.round(v / m) * m; };
+
+// ---------- Einnahmen und Budgets ----------
+function relF(c) { const k = ecoKey(c); return clamp((repOf(c) - (lrepOf(k) - 15)) / 30, 0, 1); }
+function lastPlace(c) {
+  const h = G.history && G.history[0]; if (!h || !c.league || !h.leagues[c.league]) return null;
+  const i = h.leagues[c.league].t.findIndex(r => r[0] === c.name); return i >= 0 ? i + 1 : null;
+}
+function expRev(c) {
+  const k = ecoKey(c); const L = LG_ECO[k]; const fr = relF(c);
+  const tv = L.tv[0] + L.tv[1] * Math.pow(fr, L.tv[2]);
+  let intl = 0;
+  if (k === 'EU') intl = 8e6 * (0.5 + fr);
+  else if (c.tier === 1 && !c.ii) {
+    let pl = lastPlace(c);
+    if (pl == null) { const lg = G.leagues[c.league]; pl = lg ? lg.teams.map(id => G.clubs[id]).sort((a, b) => repOf(b) - repOf(a)).indexOf(c) + 1 : 99; }
+    const cl = k === 'L1' ? 3 : 4;
+    intl = pl <= cl ? 50e6 + 30e6 * fr : pl === cl + 1 ? 18e6 : pl === cl + 2 ? 9e6 : 0;
+  }
+  const g = G.leagues[c.league] ? G.leagues[c.league].teams.length : L.games * 2;
+  const att = Math.min(capOf(c), capOf(c) * L.fill * (c.ii ? 0.25 : 1)) * 1000;
+  const tix = (g - 1) * att * L.price * (0.85 + 0.3 * fr);
+  const spo = L.spo * Math.exp((repOf(c) - lrepOf(k)) / 15) * (c.ii ? 0.1 : 1) * (1 + Math.max(0, repOf(c) - 85) / 16);
+  const mer = 0.12 * (spo + tix) + 0.03 * tv;
+  const son = L.son * (c.ii ? 0.3 : 1);
+  const r = { tv, intl, tix, spo, mer, son }; r.tot = tv + intl + tix + spo + mer + son; r.att = att;
+  return r;
+}
+const payroll = c => c.players.reduce((s, id) => s + (G.players[id] ? G.players[id].wage : 0), 0);
+const oprBase = (c, R) => clamp(1 - 1.12 * payroll(c) / R - 0.04, 0.25, 0.7);
+const oprOf = c => c.opr != null ? c.opr : LG_ECO[ecoKey(c)].ops;
+function setBudgets(c) {
+  const R = expRev(c); const W = payroll(c); const O = oprOf(c) * R.tot;
+  const sur = R.tot - W * 1.12 - O;
+  c.erev = Math.round(R.tot);
+  c.tb = Math.max(0, roundMoney(0.35 * Math.max(0, c.money) + 0.6 * Math.max(0, sur) + (c.money < 0 ? 0.5 * c.money : 0)));
+  c.wb = roundMoney(Math.max(W * 1.02, W + 0.35 * Math.max(0, sur)));
+}
+const newLed = () => ({ tv: 0, intl: 0, tix: 0, spo: 0, mer: 0, son: 0, trfIn: 0, wag: 0, staff: 0, ops: 0, trfOut: 0, abf: 0 });
+function book(c, k, v) { if (!c.led) c.led = newLed(); c.led[k] = (c.led[k] || 0) + v; }
+function bookMonth(m) {
+  const tixMonth = m >= 8 || m <= 5;
+  for (const id in G.clubs) {
+    const c = G.clubs[id]; const R = expRev(c); const L = LG_ECO[ecoKey(c)];
+    const add = (k, v) => { c.money += v; book(c, k, Math.abs(v)); };
+    add('tv', R.tv / 12); add('intl', R.intl / 12); add('spo', R.spo / 12); add('mer', R.mer / 12); add('son', R.son / 12);
+    if (tixMonth) add('tix', R.tix / 10);
+    const W = payroll(c);
+    add('wag', -W / 12); add('staff', -W * 0.12 / 12); add('ops', -oprOf(c) * R.tot / 12);
+    c.money = Math.round(c.money);
+  }
+}
+
+// ---------- Welt einrichten / alte Spielstände umstellen ----------
+function econClub(c) {
+  c.cap = capOf(c); c.rep = Math.round(repBase(c) * 10) / 10;
+  if (G.v3 && c.players.length) c.opr = oprBase(c, expRev(c).tot);
+}
+function econInit(migrate) {
+  for (const id in G.clubs) econClub(G.clubs[id]);
+  calcLrep();
+  for (const id in G.players) { const p = G.players[id]; const c = p.club ? G.clubs[p.club] : null; p.wage = wageFor(p, c); if (age(p, G.season) <= 17 && c) p.wage = Math.max(LG_ECO[ecoKey(c)].min * 0.3, roundMoney(p.wage * 0.4)); }
+  for (const id in G.clubs) { const c = G.clubs[id]; const R = expRev(c); c.opr = oprBase(c, R.tot); c.money = roundMoney(R.tot * (0.06 + 0.12 * rnd())); c.led = newLed(); setBudgets(c); }
+  G.tlog = G.tlog || []; G.offers = G.offers || []; G.negs = G.negs || {}; G.pend = G.pend || []; G.watch = G.watch || []; G.wish = G.wish || [];
+  if (!migrate) bookMonth(ymd(G.day)[1]);
+  G.v3 = true;
+}
+// Saisonwechsel (1. Juli, nach Vertragsläufen): Reputation anpassen, Budgets neu, KI-Überschüsse investieren
+function econSeason() {
+  for (const id in G.clubs) {
+    const c = G.clubs[id];
+    const top = c.players.map(i => ovr(G.players[i])).sort((a, b) => b - a).slice(0, 11);
+    const s = top.length ? top.reduce((a, b) => a + b, 0) / top.length + 1.5 : c.str;
+    const target = repBase(c, 0.5 * s + 0.5 * c.str);
+    const pl = lastPlace(c); const bonus = pl === 1 ? 2 : 0;
+    c.rep = Math.round(clamp(c.rep + 0.3 * (target - c.rep) + bonus, 1, 99) * 10) / 10;
+    c.ledPrev = c.led; c.led = newLed();
+    const R = expRev(c).tot;
+    if (c.opr == null) c.opr = oprBase(c, R);
+    if (c !== myClub()) { c.opr += 0.25 * (oprBase(c, R) - c.opr); if (c.money > 0.25 * R) c.money = Math.round(c.money - 0.8 * (c.money - 0.25 * R)); }
+    else if (c.oprL && c.oprL !== c.league) c.opr = oprBase(c, R);
+    c.oprL = c.league;
+  }
+  calcLrep();
+  for (const id in G.clubs) setBudgets(G.clubs[id]);
+  G.tlog = (G.tlog || []).filter(t => t.s >= G.season - 1);
+  G.negs = {}; G.offers = [];
+}
+
+// ---------- Spieler: Anspruch, Rolle, Wechselbereitschaft ----------
+function plvl(p) { const o = ovrAt(p, p.pos), ag = age(p, G.season); let v = o; if (ag <= 23) v += Math.max(0, p.pot - o) * (ag <= 20 ? 0.5 : 0.3); return 50 + (v - 65) * 1.9; }
+function playShare(p) {
+  const c = p.club && G.clubs[p.club]; if (!c) return 0;
+  let mx = 0; for (const id of c.players) { const q = G.players[id]; if (q && q.st.mn > mx) mx = q.st.mn; }
+  return mx < 270 ? 0.6 : p.st.mn / mx;
+}
+function expRole(p, c) {
+  const o = ovr(p); let better = 0, betterPos = 0;
+  for (const id of c.players) { if (id === p.id) continue; const q = G.players[id]; if (!q) continue; const oq = ovr(q); if (oq > o) { better++; if (q.pos === p.pos) betterPos++; } }
+  let r = better < 3 ? 0 : better < 11 ? 1 : better < 16 ? 2 : 3;
+  if (betterPos >= START_N[p.pos]) r = Math.max(r, 2);
+  if (betterPos >= START_N[p.pos] + 1) r = Math.max(r, 3);
+  if (r >= 3 && age(p, G.season) <= 21) r = 4;
+  return r;
+}
+function interest(p, c) {
+  if (p.club === c.id) return 99;
+  const cur = p.club ? G.clubs[p.club] : null; const ag = age(p, G.season); const lvl = plvl(p);
+  let need = cur ? Math.min(lvl, cur.rep + 6) : lvl - 4;
+  let tol = 7 + Math.max(0, ag - 29) * 2.5 - (p.amb - 50) / 8;
+  if (!cur) tol += 6;
+  else {
+    const sh = playShare(p); if (sh < 0.3) tol += 5; else if (sh > 0.75) need += 2;
+    need += (p.loy - 50) / 12;
+    if (cur.tier === 1 && c.tier !== 1 && c.league && ag < 30) need += 3;
+  }
+  if (c.land === 'DE' && p.nat === 'DE') tol += 1.5;
+  if (c.ii && ag > 23) need += 8;
+  const r = expRole(p, c); if (r >= 3 && ag <= 30) need += (r - 2) * 3; else if (r <= 1) tol += 2;
+  return c.rep - (need - tol);
+}
+const INT_TXT = s => s >= 10 ? ['sehr interessiert', 'acc'] : s >= 4 ? ['interessiert', 'acc'] : s >= 0 ? ['zögerlich', 'amb'] : ['kein Interesse', 'red'];
+function wageDemand(p, c) {
+  const cur = p.club ? G.clubs[p.club] : null; const lvl = plvl(p);
+  let w = wageFor(p, c) * (1 + clamp((lvl - c.rep) / 60, 0, 0.35));
+  if (cur && cur !== c) w = Math.max(w, p.wage * (c.rep >= cur.rep + 8 ? 0.85 : 1.08));
+  else if (!cur) w = Math.max(w * 0.92, p.wage * 0.7);
+  else w = Math.max(w, p.wage * (lvl >= c.rep - 5 ? 1.08 : 0.95));
+  w *= 1 + (p.amb - 50) / 400;
+  return Math.max(LG_ECO[ecoKey(c)].min * (age(p, G.season) <= 19 ? 0.4 : 1), roundMoney(w));
+}
+function prefYears(p) { const ag = age(p, G.season); return ag <= 28 ? 4 : ag <= 30 ? 3 : ag <= 32 ? 2 : 1; }
+// Bewertung eines Vertragsangebots aus Spielersicht: >= 1 heißt Zusage
+function evalContract(p, c, o) {
+  const d = wageDemand(p, c); const eff = o.wage * (1 + (o.hg || 0) / o.yrs);
+  let v = eff / d;
+  const er = expRole(p, c);
+  v += o.role < er ? (er - o.role) * 0.06 : -(o.role - er) * 0.12;
+  const dy = o.yrs - prefYears(p); v -= Math.abs(dy) * (age(p, G.season) >= 29 && dy < 0 ? 0.08 : 0.03);
+  if (o.cl) v += 0.04;
+  const needW = roundMoney(Math.max(o.wage, (1 - (v - eff / d)) * d / (1 + (o.hg || 0) / o.yrs)));
+  return { v, d, needW, er, lure: clamp((eff / d - 1) * 12, 0, 5) };
+}
+
+// ---------- Ablöse ----------
+function sqRank(p) { const c = G.clubs[p.club]; const o = ovr(p); let n = 0; for (const id of c.players) { const q = G.players[id]; if (q && id !== p.id && ovr(q) > o) n++; } return n; }
+function inWindow(d) { const [, m, dd] = ymd(d == null ? G.day : d); return m === 7 || m === 8 || (m === 9 && dd === 1) || m === 1 || (m === 2 && dd <= 2); }
+function windowInfo() {
+  const [y, m, d] = ymd(G.day);
+  if (m === 7 || m === 8 || (m === 9 && d === 1)) return { open: true, name: 'Sommer', end: dayOf(y, 9, 1) };
+  if (m === 1 || (m === 2 && d <= 2)) return { open: true, name: 'Winter', end: dayOf(y, 2, 2) };
+  const next = m >= 9 ? dayOf(y + 1, 1, 1) : dayOf(y, 7, 1);
+  return { open: false, next };
+}
+const inSecondHalf = () => ymd(G.day)[1] < 7;
+function askingFee(p, buyer) {
+  const s = G.clubs[p.club]; if (!s) return 0;
+  const mv = marketValue(p); const ag = age(p, G.season); const left = p.ctr - G.season; const rank = sqRank(p);
+  let f = left >= 3 ? 1.35 : left === 2 ? 1.2 : left === 1 ? 1.0 : inSecondHalf() ? 0.55 : 0.75;
+  f *= rank < 3 ? 1.3 : rank < 11 ? 1.12 : rank > 16 ? 0.85 : 1;
+  if (ag <= 22 && p.pot - ovr(p) >= 6) f *= 1.15;
+  if (s.money < 0) f *= 0.85;
+  if (buyer && buyer.league && buyer.league === s.league) f *= 1.1;
+  let unsell = false;
+  if (buyer && repOf(s) >= repOf(buyer) + 6 && rank < 5 && left >= 2) { f *= 1.6; unsell = true; }
+  if (p.cl && p.cl > 0) return { fee: p.cl, clause: true, unsell: false };
+  if (p.tl) f *= 0.85;
+  const wi = windowInfo(); if (wi.open && wi.end - G.day <= 7) f *= 1.08;
+  return { fee: roundMoney(Math.max(mv * f, 10e3)), unsell };
+}
+
+// ---------- Transfer ausführen ----------
+function addLog(p, from, to, fee, kind) {
+  const e = { d: G.day, s: G.season, pid: p.id, n: `${p.fn} ${p.ln}`, pos: p.pos, ag: age(p, G.season), o: ovr(p), f: from ? from.id : null, fn: from ? from.name : 'vereinslos', t: to ? to.id : null, tn: to ? to.name : 'vereinslos', fee, k: kind || '' };
+  G.tlog.unshift(e); if (G.tlog.length > 1500) G.tlog.length = 1500;
+  return e;
+}
+let _newsToday = 0, _newsDay = -1;
+function transferNews(e, to, from) {
+  const my = myClub(); const mine = my && (to === my || from === my);
+  if (mine) return; // eigene Transfers werden direkt gemeldet
+  if (_newsDay !== G.day) { _newsDay = G.day; _newsToday = 0; }
+  const rel = my && ((to && to.league === my.league) || (from && from.league === my.league));
+  if ((e.fee >= 40e6 || (rel && e.fee >= 1e6) || (rel && to && to.tier <= 2 && e.o >= 70)) && _newsToday < 4) {
+    _newsToday++;
+    news('transfer', `${e.n} wechselt ${e.fee ? 'für ' + money(e.fee) : 'ablösefrei'} von ${e.fn} zu ${e.tn}.`);
+  }
+}
+function doTransfer(p, to, fee, wage, yrs, role, opts) {
+  const from = p.club ? G.clubs[p.club] : null; opts = opts || {};
+  if (from) {
+    from.players = from.players.filter(x => x !== p.id); from.money += fee; book(from, 'trfIn', fee);
+    from.tb = roundMoney((from.tb || 0) + fee * (from.money < 0 ? 0.5 : 0.7));
+    if (from.tc && from.tc.xi) from.tc.xi = from.tc.xi.map(x => x === p.id ? null : x);
+  } else G.free = G.free.filter(x => x !== p.id);
+  to.players.push(p.id); to.money -= fee; book(to, 'trfOut', fee); to.tb = Math.max(0, roundMoney((to.tb || 0) - fee));
+  p.club = to.id; p.wage = wage; p.ctr = G.season + yrs - 1; p.prom = role; p.cl = opts.cl || 0; p.tl = false; p.joined = G.day; delete p.freeSince; p.form = 50; p.tw = G.day;
+  G.wish = (G.wish || []).filter(x => x !== p.id); G.watch = (G.watch || []).filter(x => x !== p.id);
+  G.offers = (G.offers || []).filter(o => o.pid !== p.id); if (G.negs) delete G.negs[p.id];
+  const e = addLog(p, from, to, fee, opts.kind);
+  transferNews(e, to, from);
+  if (from && from.players.length < 18) fillSquad(from, false);
+  return e;
+}
+function releasePlayer(p, cost) {
+  const c = G.clubs[p.club]; if (!c) return;
+  c.players = c.players.filter(x => x !== p.id); if (cost) { c.money -= cost; book(c, 'abf', cost); }
+  if (c.tc && c.tc.xi) c.tc.xi = c.tc.xi.map(x => x === p.id ? null : x);
+  addLog(p, c, null, 0, 'frei');
+  p.club = null; p.freeSince = G.season; p.tl = false; G.free.push(p.id);
+}
+const severance = p => roundMoney(p.wage * (Math.max(0, p.ctr - G.season) + (inSecondHalf() ? 0.4 : 0.9)) * 0.6);
+function contractYearsAI(p) { const ag = age(p, G.season); return ag <= 23 ? ri(3, 5) : ag <= 28 ? ri(2, 4) : ag <= 31 ? ri(1, 3) : ri(1, 2); }
+
+// ---------- KI-Transfermarkt ----------
+function starterOvr(sq, pos) { const a = sq.filter(p => p.pos === pos).map(ovr).sort((x, y) => y - x); return a[START_N[pos] - 1] != null ? a[START_N[pos] - 1] : (a[0] != null ? a[0] - 6 : 0); }
+function buildIndex() {
+  const idx = {}; POS.forEach(p => idx[p] = []);
+  for (const id in G.players) { const p = G.players[id]; idx[p.pos].push(+id); }
+  return idx;
+}
+function aiBuy(c, idx, mineOk) {
+  const sq = c.players.map(id => G.players[id]).filter(Boolean);
+  if (sq.length >= 30 || c.tb == null) return null;
+  const cnt = {}; POS.forEach(p => cnt[p] = 0); sq.forEach(p => cnt[p.pos]++);
+  let pos = null, dmax = -99, st = 0;
+  for (const ps of POS) { const so = starterOvr(sq, ps); const d = (c.str - 2) - so + (cnt[ps] < NEED[ps] ? 4 : 0); if (d > dmax) { dmax = d; pos = ps; st = so; } }
+  let minO;
+  if (dmax < 0) { if (rnd() > 0.2) return null; pos = pick(POS); st = starterOvr(sq, pos); minO = st + 3; }
+  else minO = Math.max(st + 2, c.str - 6);
+  const maxO = c.str + 7;
+  const room = c.wb * 1.03 - payroll(c);
+  const my = myClub();
+  const list = idx[pos]; if (!list.length) return null;
+  let best = null, bs = -1e9, found = 0;
+  const start = Math.floor(rnd() * list.length);
+  for (let k = 0; k < Math.min(list.length, 700) && found < 14; k++) {
+    const p = G.players[list[(start + k) % list.length]]; if (!p || p.club === c.id) continue;
+    if (my && p.club === my.id && !mineOk) continue;
+    if (p.tw && G.day - p.tw < 120) continue;
+    if ((G.pend || []).some(x => x.pid === p.id)) continue;
+    const o = ovr(p), ag = age(p, G.season);
+    if (ag > 33) continue;
+    const young = ag <= 21 && p.pot >= c.str + 2;
+    if (o > maxO || (o < minO && !(young && o >= minO - 5))) continue;
+    const s = p.club ? G.clubs[p.club] : null;
+    if (s && s.players.length <= 18) continue;
+    if (interest(p, c) < 0) continue;
+    const af = s ? askingFee(p, c) : { fee: 0 }; const fee = af.fee; if (fee > c.tb) continue;
+    if (af.unsell && rnd() > 0.1) continue;
+    if (fee > marketValue(p) * 1.8) continue;
+    const w = wageDemand(p, c); if (w > room) continue;
+    found++;
+    const sc = (o - minO) * 2 + (ag <= 23 ? (p.pot - o) * 0.3 : 0) - Math.max(0, ag - 29) * 1.5 - fee / Math.max(1, c.tb) * 4 + (s ? 0 : 1.5) + rnd();
+    if (sc > bs) { bs = sc; best = { p, fee, w }; }
+  }
+  if (!best) return null;
+  const fee = best.fee ? roundMoney(best.fee * (0.92 + rnd() * 0.12)) : 0;
+  const e = doTransfer(best.p, c, fee, best.w, contractYearsAI(best.p), expRole(best.p, c));
+  if (c.players.length > 28) {
+    const worst = c.players.map(id => G.players[id]).sort((a, b) => (ovr(a) - Math.max(0, age(a, G.season) - 29) * 2 + Math.max(0, a.pot - ovr(a)) * 0.4) - (ovr(b) - Math.max(0, age(b, G.season) - 29) * 2 + Math.max(0, b.pot - ovr(b)) * 0.4))[0];
+    if (worst && worst !== best.p && !(my && c === my)) releasePlayer(worst, 0);
+  }
+  return e;
+}
+// Angebote anderer Vereine für Spieler des Nutzers (nur Sportdirektor / Trainer & SD)
+function aiOfferForMine(my, keys) {
+  const mine = my.players.map(id => G.players[id]).filter(p => p && !(p.tw && G.day - p.tw < 120));
+  if (!mine.length) return;
+  const listed = mine.filter(p => p.tl);
+  const p = listed.length && rnd() < 0.6 ? pick(listed) : mine.sort((a, b) => marketValue(b) - marketValue(a))[Math.floor(Math.pow(rnd(), 2) * Math.min(mine.length, 18))];
+  if (!p || G.offers.some(o => o.pid === p.id)) return;
+  const mv = marketValue(p);
+  for (let t = 0; t < 40; t++) {
+    const b = G.clubs[pick(keys)]; if (!b || b === my || b.tb == null) continue;
+    if (!p.tl && repOf(b) < repOf(my) - 10) continue;
+    if (b.tb < mv * 0.7) continue;
+    const sq = b.players.map(id => G.players[id]); const st = starterOvr(sq, p.pos);
+    if (ovr(p) < st + (p.tl ? -3 : 1)) continue;
+    if (interest(p, b) < 0) continue;
+    if (wageDemand(p, b) > b.wb * 1.03 - payroll(b)) continue;
+    const ask = askingFee(p, b).fee;
+    const fee = roundMoney(Math.min(b.tb, mv * (p.tl ? 0.75 + rnd() * 0.25 : 0.85 + rnd() * 0.3)));
+    const max = roundMoney(Math.min(b.tb, Math.max(fee, ask * (0.95 + rnd() * 0.3))));
+    G.offers.push({ id: G.day * 1000 + ri(0, 999), pid: p.id, from: b.id, fee, max, d: G.day, exp: G.day + 6 });
+    news('angebot', `${b.name} bietet ${money(fee)} für ${p.fn} ${p.ln}. Du hast eine Woche Zeit für eine Antwort (Transfers › Angebote).`);
+    return;
+  }
+}
+function trainerWish(my) {
+  const pid = G.wish[0]; const p = G.players[pid]; G.wish.shift(); if (!p) return;
+  const sdn = 'Der Sportdirektor';
+  if (p.club === my.id) return;
+  if (interest(p, my) < 0) { news('transfer', `${sdn}: ${p.fn} ${p.ln} hat kein Interesse an einem Wechsel zu ${my.name}.`); return; }
+  const s = p.club ? G.clubs[p.club] : null; const fee = s ? askingFee(p, my).fee : 0; const w = wageDemand(p, my);
+  if (fee > my.tb) { news('transfer', `${sdn}: ${p.fn} ${p.ln} ist mit ${money(fee)} Ablöse zu teuer für unser Transferbudget (${money(my.tb)}).`); return; }
+  if (w > my.wb * 1.03 - payroll(my)) { news('transfer', `${sdn}: Das Gehalt von ${p.fn} ${p.ln} (${money(w)} pro Jahr) passt nicht in unseren Gehaltsrahmen.`); return; }
+  if (s && !inWindow()) { news('transfer', `${sdn}: Für ${p.fn} ${p.ln} müssen wir bis zum nächsten Transferfenster warten.`); G.wish.push(pid); return; }
+  doTransfer(p, my, fee, w, contractYearsAI(p), expRole(p, my));
+  news('transfer', `${sdn} hat deinen Wunschspieler ${p.fn} ${p.ln} verpflichtet${fee ? ' – Ablöse ' + money(fee) : ' – ablösefrei'}.`);
+}
+function econDay() {
+  if (!G.v3) return;
+  const my = myClub(); const role = myRole(); const userSD = role === 'sd' || role === 'both';
+  // abgelaufene Angebote
+  if (G.offers.length) G.offers = G.offers.filter(o => { if (o.exp < G.day) { const p = G.players[o.pid]; if (p) news('angebot', `Das Angebot von ${G.clubs[o.from] ? G.clubs[o.from].name : '?'} für ${p.fn} ${p.ln} ist verfallen.`); return false; } return true; });
+  if (!userSD && my && G.wish && G.wish.length && rnd() < 0.3) trainerWish(my);
+  // Vereinslose kann man jederzeit holen – KI auch außerhalb der Fenster ganz selten
+  if (!inWindow()) { if (rnd() < 0.15) { const keys = Object.keys(G.clubs); const c = G.clubs[pick(keys)]; if (c !== my || !userSD) { const idx = { }; POS.forEach(ps => idx[ps] = []); G.free.forEach(id => { const p = G.players[id]; if (p) idx[p.pos].push(id); }); aiBuy(c, idx, false); } } return; }
+  const idx = buildIndex(); const keys = Object.keys(G.clubs);
+  const summer = ymd(G.day)[1] >= 7;
+  const n = summer ? 11 : 5;
+  for (let i = 0; i < n; i++) {
+    const c = G.clubs[pick(keys)]; if (!c) continue;
+    if (c === my && userSD) continue;
+    const e = aiBuy(c, idx, !userSD);
+    if (e && my && c === my) news('transfer', `Der Sportdirektor hat ${e.n} (${e.pos}, ${e.ag}) von ${e.fn} verpflichtet${e.fee ? ' – Ablöse ' + money(e.fee) : ' – ablösefrei'}.`);
+    if (e && my && e.f === my.id) news('transfer', `Der Sportdirektor hat ${e.n} für ${money(e.fee)} an ${e.tn} verkauft.`);
+  }
+  if (my && userSD && rnd() < 0.12 + 0.05 * my.players.filter(id => G.players[id].tl).length) aiOfferForMine(my, keys);
+}
+function econMonthHook(m) {
+  if (!G.v3) return;
+  bookMonth(m);
+  const my = myClub(); const role = myRole();
+  if (!my) return;
+  if (m === 1 && (role === 'sd' || role === 'both')) {
+    const exp = my.players.map(id => G.players[id]).filter(p => p.ctr === G.season && !(G.pend || []).some(x => x.pid === p.id));
+    if (exp.length) news('vertrag', `Im Sommer laufen ${exp.length} Verträge aus: ${exp.map(p => p.fn.charAt(0) + '. ' + p.ln).join(', ')}. Ab jetzt dürfen andere Vereine mit ihnen Vorverträge schließen – verlängere rechtzeitig.`);
+    news('transfer', 'Das Winter-Transferfenster ist geöffnet (bis 2. Februar).');
+  }
+  if (m === 7 && (role === 'sd' || role === 'both')) news('transfer', `Das Sommer-Transferfenster ist geöffnet (bis 1. September). Transferbudget: ${money(my.tb)}.`);
+  if (my.money < -0.15 * (my.erev || 1)) news('finanzen', `Der Vorstand ist besorgt: Der Kontostand liegt bei ${money(my.money)}. Wir müssen Einnahmen erzielen oder Kosten senken.`);
+}
+// Vorverträge (Bosman) am 1. Juli umsetzen – vor den Vertragsabläufen
+function applyPending() {
+  const my = myClub();
+  for (const x of (G.pend || [])) {
+    const p = G.players[x.pid]; const to = G.clubs[x.to]; if (!p || !to) continue;
+    const from = p.club ? G.clubs[p.club] : null;
+    if (from) { from.players = from.players.filter(i => i !== p.id); if (from.tc && from.tc.xi) from.tc.xi = from.tc.xi.map(i => i === p.id ? null : i); }
+    else G.free = G.free.filter(i => i !== p.id);
+    to.players.push(p.id); p.club = to.id; p.wage = x.wage; p.ctr = G.season + x.yrs - 1; p.prom = x.role; p.cl = x.cl || 0; p.tl = false; p.tw = G.day; delete p.freeSince;
+    addLog(p, from, to, 0, 'Vorvertrag');
+    if (my && to === my) news('transfer', `${p.fn} ${p.ln} ist ab heute offiziell bei uns (ablösefrei von ${from ? from.name : 'vereinslos'}).`);
+  }
+  G.pend = [];
+}
