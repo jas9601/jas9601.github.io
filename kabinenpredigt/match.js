@@ -102,7 +102,7 @@ function tick(M, s) {
       if (rnd() < 8e-7 * s * (0.5 + m.p.inj / 60) * (m.fit < 45 ? 1.8 : 1)) injure(M, T, m);
     }
   }
-  if (M.clock >= M.nextFlow) { M.nextFlow = M.clock + ri(200, 420); ev(M, 'flow', M.att, { y: M.by, snap: { poss: M.st.poss.slice(), sh: M.st.sh.slice(), sc: M.sc.slice() } }); }
+  if (M.clock >= M.nextFlow) { M.nextFlow = M.clock + ri(320, 560); ev(M, 'flow', M.att, { y: M.by, snap: { poss: M.st.poss.slice(), sh: M.st.sh.slice(), sc: M.sc.slice() } }); }
 }
 function injure(M, T, m) {
   m.inj = true; if (T.user && M.live) m.fit = Math.min(m.fit, 25); const sev = rnd(); m.p.injD = sev < 0.55 ? ri(3, 10) : sev < 0.85 ? ri(11, 35) : ri(36, 150); m.p.injT = injName(m.p.injD);

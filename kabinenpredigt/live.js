@@ -314,6 +314,7 @@ function start2D() {
     const [qx, qy] = P(clamp(bx, -1, 101), clamp(by, -1, 101)); const hgt = bz * 2.2;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + bz * 0.25, 2.2 + bz * 0.12, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
     g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + Math.min(3, bz * 0.3), 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke();
+    if (f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText('🟨 ' + f0.call, w / 2, 28); }
     if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
   };
@@ -397,6 +398,7 @@ function start2D() {
     const [qx, qy] = P(bx, by); const hgt = arc * 14;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + arc * 2, 2.2 + arc, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
     g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + arc * 2, 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke();
+    if (f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText('🟨 ' + f0.call, w / 2, 28); }
     if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
     requestAnimationFrame(draw);

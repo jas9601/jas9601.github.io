@@ -205,7 +205,8 @@ function tickerLine(M, e) {
       else if (dom >= 0) arr = [`${tn} hat mehr vom Spiel, ${pct} Prozent Ballbesitz bisher. ${on} ${lowBlock ? 'steht tief in zwei Ketten und lauert auf Konter.' : 'kommt kaum hinterher.'}`, `${tn} lässt den Ball geduldig laufen und sucht die Lücke. ${sh[ds] <= 2 ? 'Durchschlagskraft fehlt aber noch, erst ' + sh[ds] + ' Torschüsse.' : 'Schon ' + sh[ds] + ' Abschlüsse, das Tor liegt in der Luft.'}`, `${on} ist fast nur mit Verteidigen beschäftigt. ${tn} kontrolliert Ball und Gegner.`];
       else arr = [`Ausgeglichene Partie, beide Teams neutralisieren sich weitgehend im Mittelfeld. Torschüsse ${sh[0]}:${sh[1]}.`, 'Viele Zweikämpfe, wenig Spielfluss. Der Schiedsrichter hat einiges zu tun.', `Offener Schlagabtausch: ${SHORTN(M.h)} und ${SHORTN(M.a)} suchen beide den direkten Weg nach vorne.`];
       if (press && m <= 80) arr = arr.concat([`${tn} presst hoch und aggressiv, ${on} bekommt im Aufbau kaum Zeit am Ball.`]);
-      return out('🎙️', tpick(arr, e).replace('{R}', String(Math.max(1, 90 - m))));
+      M._flowUsed = M._flowUsed || []; const fresh = arr.filter(t => !M._flowUsed.includes(t)); const pickT = tpick(fresh.length ? fresh : arr, e); M._flowUsed.push(pickT); if (M._flowUsed.length > 4) M._flowUsed.shift();
+      return out('🎙️', pickT.replace('{R}', String(Math.max(1, 90 - m))));
     }
     default: return null;
   }
