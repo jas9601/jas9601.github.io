@@ -43,16 +43,21 @@ function renderTaktik() {
   bindPitch(lu, mode);
 }
 function pitchLines() {
-  return `<div class="pl" style="left:4%;right:4%;top:2.5%;bottom:2.5%;border:2px solid rgba(255,255,255,.28)"></div><div class="pl" style="left:4%;right:4%;top:50%;border-top:2px solid rgba(255,255,255,.28)"></div>
-  <div class="pl" style="left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.28);border-radius:50%"></div>
-  <div class="pl" style="left:22%;right:22%;top:2.5%;height:15%;border:2px solid rgba(255,255,255,.28);border-top:0"></div><div class="pl" style="left:22%;right:22%;bottom:2.5%;height:15%;border:2px solid rgba(255,255,255,.28);border-bottom:0"></div>`;
+  const L = 'border:2px solid rgba(255,255,255,.28)';
+  return `<div class="pl" style="left:4%;right:4%;top:7%;bottom:7%;${L}"></div><div class="pl" style="left:4%;right:4%;top:50%;border-top:2px solid rgba(255,255,255,.28)"></div>
+  <div class="pl" style="left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);${L};border-radius:50%"></div>
+  <div class="pl" style="left:22%;right:22%;top:7%;height:13.8%;${L};border-top:0"></div><div class="pl" style="left:22%;right:22%;bottom:7%;height:13.8%;${L};border-bottom:0"></div>
+  <div class="pl" style="left:38%;right:38%;top:7%;height:4.7%;${L};border-top:0"></div><div class="pl" style="left:38%;right:38%;bottom:7%;height:4.7%;${L};border-bottom:0"></div>`;
 }
+// Spielfeld mit Rand: unten bleibt Platz für Torwart samt Name und Rolle
+const pitchTop = y => 93 - y * 0.86;
+const pitchY = top => (93 - top) / 0.86;
 const ROLE_SHORT = r => (PROLES[r] ? PROLES[r].n : r).replace('Inverser ', 'Inv. ').replace('Kompromissloser ', 'Kompr. ').replace('Mittelfeldspieler', 'MF').replace('Defensiver ', 'Def. ').replace('Zentraler ', 'Zentr. ').replace('Ballspielender ', 'Ballsp. ').replace(' (Zielspieler)', '').replace(' (Mezzala)', '').replace('Spielmacher auf dem Flügel', 'Flügel-Spielmacher').replace('Kompletter ', 'Kompl. ').replace('Aufrückender ', 'Aufr. ');
 function token(x, mode) {
   const tc = myTactic();
   const [px, py] = mode === 'b' ? ((tc.posB && tc.posB[x.slot]) || autoPosB(x.pos, x.g[0], x.g[1], x.role, x.duty)) : x.g;
   const v = Math.round(roleOvr(x.p, x.pos, x.role));
-  return `<div class="tok" data-s="${x.slot}" style="left:${px}%;top:${100 - py}%"><div class="tc ${posCls(x.pos)}">${v}</div><div class="tn">${esc(x.p.ln)}</div><div class="tr">${esc(ROLE_SHORT(x.role))}</div></div>`;
+  return `<div class="tok" data-s="${x.slot}" style="left:${px}%;top:${pitchTop(py)}%"><div class="tc ${posCls(x.pos)}">${v}</div><div class="tn">${esc(x.p.ln)}</div><div class="tr">${esc(ROLE_SHORT(x.role))}</div></div>`;
 }
 function bindPitch(lu, mode) {
   const pitch = $('#pitch'); const tc = myTactic(); const F = FORMATIONS[tc.f];
@@ -61,10 +66,10 @@ function bindPitch(lu, mode) {
     el.onpointerdown = ev => { ev.preventDefault(); el.setPointerCapture(ev.pointerId); sx = ev.clientX; sy = ev.clientY; moved = false; const r = pitch.getBoundingClientRect(); ox = r.left; oy = r.top; el.classList.add('drag'); };
     el.onpointermove = ev => {
       if (sx == null) return; if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) moved = true; if (!moved) return;
-      const r = pitch.getBoundingClientRect(); let x = (ev.clientX - r.left) / r.width * 100, y = 100 - (ev.clientY - r.top) / r.height * 100;
+      const r = pitch.getBoundingClientRect(); let x = (ev.clientX - r.left) / r.width * 100, y = pitchY((ev.clientY - r.top) / r.height * 100);
       if (mode === 'g') { const base = F[slot]; x = clamp(x, base[1] - 12, base[1] + 12); y = clamp(y, base[2] - 10, base[2] + 10); }
       x = clamp(x, 3, 97); y = clamp(y, 2, 96);
-      el.style.left = x + '%'; el.style.top = (100 - y) + '%'; el.dataset.x = Math.round(x); el.dataset.y = Math.round(y);
+      el.style.left = x + '%'; el.style.top = pitchTop(y) + '%'; el.dataset.x = Math.round(x); el.dataset.y = Math.round(y);
     };
     el.onpointerup = () => {
       el.classList.remove('drag'); const was = sx != null; sx = null; if (!was) return;

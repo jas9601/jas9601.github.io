@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '0.5 · Etappe 2.5';
+const VERSION = '0.5.1 · Etappe 2.5';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -190,7 +190,7 @@ function renderNav() {
 }
 function renderGo() {
   const gb = $('#go'); const my = myClub();
-  if (!my) { gb.innerHTML = ''; return; }
+  if (!my || (UI.tab === 'taktik' && !UI.view)) { gb.innerHTML = ''; return; }
   if (UI.live && !UI.live.done) { gb.innerHTML = `<div class="in"><button class="btn acc" id="g1">🔴 Zurück zum Livespiel</button></div>`; $('#g1').onclick = () => go(() => { UI.view = viewLive; }); return; }
   if (hubWorthy()) {
     const mine = matchesOn(G.day).find(x => isMine(x.m) && x.m[2] == null);
