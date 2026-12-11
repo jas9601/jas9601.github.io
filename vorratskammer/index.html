@@ -195,7 +195,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=102;
+const APP_V=103;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -380,11 +380,21 @@ let prepT=0;const commit=()=>{alltagUpdate();learn();save();render();clearTimeou
 function logUse(it){it.uses=(it.uses||[]).concat(today()).slice(-40)}
 function useOne(it,thrown,quiet){
   if(!thrown)logUse(it);
-  if(qOn(it)){const m=qNow(it);qSet(it,Math.max(0,(Math.ceil(m/it.pg-0.001)-1)*it.pg),!thrown)}else{
+  if(qOn(it)){const m=qNow(it);qSet(it,Math.max(0,(Math.ceil(m/it.pg-0.001)-1)*it.pg),!thrown);if(!/Gewürze/.test(it.ort))it.geoeffnet=''}else{
   it.anz=Math.max(0,(it.anz||0)-1);it.geoeffnet='';it.lvl=it.anz>0?1:null;
   if(it.anz===0)it.stand='leer'}
   if(!quiet)lowCheck(it);
 }
+/* „Eine Packung leer, noch 2 da“: die übrigen sind ungeöffnet */
+function packLeer(it,n){if(n==null)n=Math.max(0,(+it.anz||0)-1);n=Math.max(0,Math.round(n));logUse(it);
+  if(qOn(it)){qSet(it,n*it.pg,false)}else{it.anz=n;it.lvl=n>0?1:null;it.stand=n>0?'da':'leer'}
+  it.geoeffnet='';lowCheck(it);return n}
+const ZWN=w=>/^\d+$/.test(w)?+w:({kein:0,keine:0,ein:1,eine:1,einer:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10})[w];
+function packLokal(t){const out=[];const NOCH='(?:\\s*[,;.]?\\s*(?:und\\s+)?(?:es\\s+)?(?:sind|ist|hab(?:e)?|habe ich|hab ich)?\\s*noch\\s+(\\d+|keine?|eine?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)\\s*(?:packungen?|stück|flaschen?|dosen?|gläser)?\\s*(?:da|übrig|im vorrat|zu hause)?)?';
+  const RE=[new RegExp('(?:eine?|1)?\\s*(?:packung|flasche|dose|glas|tüte|beutel)\\s+(?:von\\s+)?(?:der|den|dem|die|das)?\\s*([a-zäöüß][\\wäöüß\\-]*(?:\\s+[a-zäöüß][\\wäöüß\\-]*){0,2}?)\\s+(?:ist\\s+)?(?:leer|alle|aufgebraucht)'+NOCH,'i'),
+    new RegExp('([a-zäöüß][\\wäöüß\\-]*(?:\\s+[a-zäöüß][\\wäöüß\\-]*){0,2}?)\\s*[:,]?\\s+(?:eine?|1)\\s+(?:packung|flasche|dose|glas|tüte|beutel)\\s+(?:ist\\s+)?(?:leer|alle|aufgebraucht)'+NOCH,'i')];
+  let rest=t;for(const re of RE){let m;while((m=rest.match(re))){const nm=m[1].replace(/^(die|der|das|den|von|meine?)\s+/i,'').trim(),it=nm&&([findItem(nm),matchItem(nm)].find(x=>x&&inStock(x))||candOf(nm).find(inStock));if(!it)break;const n=m[2]!=null?ZWN(m[2].toLowerCase()):null;const before={anz:it.anz,menge:it.menge,stand:it.stand,geoeffnet:it.geoeffnet,lvl:it.lvl};const left=packLeer(it,n);out.push({it,left,before});rest=rest.replace(m[0],' ')}}
+  return{out,rest:rest.replace(/^[\s,;.]+|[\s,;.]+$/g,'').trim()}}
 function setStand(it,s,quiet){
   if(s==='leer'){if(it.stand!=='leer')logUse(it);if(qOn(it))qSet(it,0,true);it.anz=0;it.geoeffnet=''}
   else if(!(it.anz>0))it.anz=1;
@@ -1182,6 +1192,7 @@ function editItem(it,isNew){
   <label for="fN">Name</label><input id="fN" value="${esc(it.name)}">
   <label for="fI">Zählt in Rezepten als</label><input id="fI" placeholder="z. B. Butter, Margarine" value="${esc((it.ist||[]).join(', '))}">
   <p class="hint">${(it.ist||[]).length&&!it.istOk?'Von der KI eingeordnet. Passt was nicht? Einfach ändern. ':''}Damit erkennen Rezepte z. B. „Alsan-S“ als Butter. Mehrere Begriffe mit Komma trennen.</p>
+  ${!isNew&&inStock(it)?`<div class="card" style="margin:8px 0;padding:10px"><b>📦 ${it.anz} ${it.anz===1?'Packung':'Packungen'}</b>${it.geoeffnet?` <small>· eine offen seit ${fmt(it.geoeffnet)}</small>`:` <small>· alle zu</small>`}<div class="bar" style="margin-top:8px"><button type="button" class="btn sm" id="pkLeer">🗑️ Eine Packung leer${it.anz>1?` → noch ${it.anz-1}`:''}</button>${it.geoeffnet?'<button type="button" class="btn sm" id="pkZu">↩ Doch nicht offen</button>':'<button type="button" class="btn sm" id="pkAuf">📂 Eine aufgemacht</button>'}<button type="button" class="btn sm" id="pkPlus">＋ 1 Packung</button></div></div>`:''}
   <label>Stand</label>${seg('st',[['da','Da'],['wenig','Fast leer'],['leer','Leer']],it.stand)}
   <div class="two"><div><label for="fA">Packungen zu Hause</label><input id="fA" type="number" min="0" inputmode="numeric" value="${it.anz||0}"></div><div><label for="fO">Wo?</label><select id="fO">${ORTE.map(o=>`<option ${o===it.ort?'selected':''}>${esc(o)}</option>`).join('')}</select></div></div>
   <div class="two"><div><label for="fS">Sollbestand</label><input id="fS" type="number" min="0" inputmode="numeric" placeholder="auto${it.soll?' ('+it.soll+')':''}" value="${it.sollFix||''}"></div><div><label for="fL">Laden</label><select id="fL"><option value="">automatisch</option>${D.set.laeden.map(l=>`<option ${l===it.laden?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
@@ -1191,14 +1202,21 @@ function editItem(it,isNew){
   <div class="two"><div><label for="fPg">Packungsgröße</label><input id="fPg" type="number" min="0" step="any" inputmode="decimal" placeholder="z. B. 1000" value="${+it.pg>0?it.pg:''}"></div><div><label for="fPu">Einheit</label><select id="fPu">${[['','pauschal'],['stk','Stück'],['g','g'],['ml','ml']].map(([v,l])=>`<option value="${v}" ${(it.pu||'')===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
   ${qOn(it)?`<label for="fQm">Gerade da (gesamt)</label><input id="fQm" type="number" min="0" step="any" inputmode="decimal" value="${Math.round(qNow(it)*10)/10}"><p class="hint">${it.side>0?`Gelernt: Nebenbei verbrauchst du ca. ${fmtQ(it.side,it.pu)} pro Tag. `:''}Die App zieht beim Kochen automatisch ab.</p>`:'<p class="hint">Mit Packungsgröße rechnet die App in Stück, Gramm oder Milliliter und zieht beim Kochen automatisch ab. Für Gewürze, Öl & Co. einfach leer lassen.</p>'}
   <div id="fEzBox" style="display:${it.ort==='Gefrierfach'?'block':'none'}"><label for="fEz">❄️ Eingefroren am</label><input id="fEz" type="date" value="${it.eingefroren||''}"><p class="hint">Die App erinnert dich nach ca. 3 Monaten.</p></div>
-  <div class="two"><div><label for="fOf">Geöffnet am</label><input id="fOf" type="date" value="${it.geoeffnet||''}"></div><div><label for="fH">Hält offen (Tage)</label><input id="fH" type="number" min="0" inputmode="numeric" placeholder="auto${autoOffen(it)?' ('+autoOffen(it)+')':''}" value="${it.haelt||''}"></div></div>
+  <div class="two"><div><label for="fOf">Geöffnet am <button type="button" class="lnk" id="fOfX" style="font-size:12px${it.geoeffnet?'':';display:none'}">✕ entfernen</button></label><input id="fOf" type="date" value="${it.geoeffnet||''}"></div><div><label for="fH">Hält offen (Tage)</label><input id="fH" type="number" min="0" inputmode="numeric" placeholder="auto${autoOffen(it)?' ('+autoOffen(it)+')':''}" value="${it.haelt||''}"></div></div>
   <p class="hint" id="fHint"></p>${(()=>{const {k}=limits(it);if(!k||it.mhd||/Bad|Putzen/.test(it.ort))return '';const b=it.gekauft?addD(it.gekauft,k):'';return `<p class="hint">Ungeöffnet ca. ${k>=60?Math.round(k/30)+' Monate':k+' Tage'} haltbar${b?`, also etwa bis ${fmt(b)}${pd(b).getFullYear()!==pd(today()).getFullYear()?' '+pd(b).getFullYear():''}`:''} (${+it.kiHalt>0?'von der KI geschätzt':'Faustregel'}). Trägst du das echte MHD ein, gilt das.</p>`})()}
   <button type="button" class="btn sm" id="fOpen" style="margin-top:8px">Heute geöffnet</button>
   ${(it.codes||[]).length?`<p class="hint">Strichcode${it.codes.length>1?'s':''}: ${it.codes.map(esc).join(', ')} <button type="button" class="btn sm" id="fNoCode">entfernen</button></p>`:''}
   ${isNew?'':'<button type="button" class="btn w" id="fDeal" style="margin-top:12px">🏷️ Im Angebot – Vorrat aufstocken</button>'}
   <div class="bar" style="margin-top:16px">${isNew?'':`<button class="btn r" id="fDel">Löschen</button>${it.stand!=='leer'?'<button class="btn r" id="fWaste">Weggeworfen</button>':''}`}<button class="btn p" id="fSave">Speichern</button></div>`,(b,close)=>{
     segBind(b);
-    b.querySelector('#fOpen').onclick=()=>{b.querySelector('#fOf').value=today()};
+    b.querySelector('#fOpen').onclick=()=>{b.querySelector('#fOf').value=today();b.querySelector('#fOfX').style.display=''};
+    b.querySelector('#fOfX').onclick=()=>{b.querySelector('#fOf').value='';b.querySelector('#fOfX').style.display='none'};
+    b.querySelector('#fOf').addEventListener('change',e=>{b.querySelector('#fOfX').style.display=e.target.value?'':'none'});
+    const pk=(fn,msg)=>{const before={anz:it.anz,menge:it.menge,stand:it.stand,geoeffnet:it.geoeffnet,lvl:it.lvl,mAt:it.mAt};fn();close();commit();toast(msg(),'Rückgängig',()=>{Object.assign(it,before);commit()})};
+    b.querySelector('#pkLeer')?.addEventListener('click',()=>pk(()=>packLeer(it),()=>it.anz>0?`📦 ${it.name}: noch ${it.anz} ${it.anz===1?'Packung':'Packungen'}, ungeöffnet.`:`${it.name} ist jetzt leer.`));
+    b.querySelector('#pkAuf')?.addEventListener('click',()=>pk(()=>{it.geoeffnet=today()},()=>`📂 ${it.name}: eine Packung offen.`));
+    b.querySelector('#pkZu')?.addEventListener('click',()=>pk(()=>{it.geoeffnet=''},()=>`${it.name}: alle Packungen zu.`));
+    b.querySelector('#pkPlus')?.addEventListener('click',()=>pk(()=>stockUp(it,1,false),()=>`${it.name}: jetzt ${it.anz} Packungen.`));
     b.querySelector('#fMhdF').onclick=()=>mhdFoto(d=>{const m=document.querySelector('#fM');if(m){m.value=d;toast('MHD '+fmt(d)+' erkannt ✓ Jetzt noch speichern.')}else mhdSet(it,d)});
     const hint=()=>{const t={...it,name:b.querySelector('#fN').value,ort:b.querySelector('#fO').value,haelt:''},a=autoOffen(t),h=b.querySelector('#fH');
       h.placeholder='auto'+(a?' ('+a+')':'');b.querySelector('#fHint').textContent=h.value?`Hält offen: eigene Angabe, ${h.value} Tage.`:a?`Hält offen: automatisch geschätzt, ca. ${a} Tage nach dem Öffnen. Feld leer lassen = auto.`:'Hält offen: keine Schätzung, z. B. bei Haushaltssachen. Bei Bedarf selbst eintragen.'};
@@ -1212,7 +1230,7 @@ function editItem(it,isNew){
       const v=id=>b.querySelector(id).value.trim();
       if(!v('#fN'))return;
       {const ni=v('#fI').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);if(ni.join()!==(it.ist||[]).join()){it.ist=ni;it.istOk=1}}{const pg=+v('#fPg'),pu=v('#fPu');if(pg>0&&pu){if(+it.pg!==pg||it.pu!==pu){if(it.pu&&it.pu!==pu)delete it.menge;it.pg=pg;it.pu=pu;it.pgOk=1}}else if(!pu||!(pg>0)){if(it.pg||it.pu)it.pgOk=1;it.pg=0;it.pu='';delete it.menge}}
-      it.eingefroren=v('#fO')==='Gefrierfach'?(v('#fEz')||it.eingefroren||today()):'';it.name=v('#fN');it.ort=v('#fO');it.laden=v('#fL');{const a0=it.anz||0,q0=qNow(it),a1=Math.max(0,+v('#fA')||0);it.anz=a1;if(q0!=null&&a1!==a0&&+it.pg>0){it.menge=Math.max(0,q0+(a1-a0)*it.pg);it.mAt=Date.now()}}{const mk=b.querySelector('#fMahl').checked;if(mk)it.mahl=1;else if(MAHL.test(it.name+' '+(it.ist||[]).join(' ')))it.mahl=0;else delete it.mahl}it.gekauft=v('#fG');it.mhd=v('#fM');it.geoeffnet=v('#fOf');it.haelt=v('#fH');it.sollFix=v('#fS');
+      it.eingefroren=v('#fO')==='Gefrierfach'?(v('#fEz')||it.eingefroren||today()):'';it.name=v('#fN');it.ort=v('#fO');it.laden=v('#fL');{const a0=it.anz||0,q0=qNow(it),a1=Math.max(0,+v('#fA')||0);it.anz=a1;if(q0!=null&&a1!==a0&&+it.pg>0){it.menge=a1<a0?a1*it.pg:Math.max(0,q0+(a1-a0)*it.pg);it.mAt=Date.now()}if(a1<a0&&b.querySelector('#fOf').value===(it.geoeffnet||'')&&!/Gewürze/.test(v('#fO')))b.querySelector('#fOf').value=''}{const mk=b.querySelector('#fMahl').checked;if(mk)it.mahl=1;else if(MAHL.test(it.name+' '+(it.ist||[]).join(' ')))it.mahl=0;else delete it.mahl}it.gekauft=v('#fG');it.mhd=v('#fM');it.geoeffnet=v('#fOf');it.haelt=v('#fH');it.sollFix=v('#fS');
       const qm=b.querySelector('#fQm');const qmv=qm&&qm.value!==''?+qm.value:null;
       const st=segVal(b,'st');
       if(isNew){D.items.push(it);it.stand=st;if(st==='da'&&!it.anz)it.anz=1;if(st==='leer')it.anz=0}
@@ -2410,6 +2428,7 @@ function dParse(t){const lo=String(t).toLowerCase(),r={d:'',z:''};const T=today(
     else{const i=WTL.findIndex(w=>new RegExp('(?<![\\wäöüß])'+w+'(?![\\wäöüß])').test(lo));if(i>=0){let k=(i-pd(T).getDay()+7)%7;if(k===0||/nächst/.test(lo))k+=k===0?7:0;r.d=addD(T,k)}}}
   const z=lo.match(/um\s+(\d{1,2})(?::(\d\d)|\s*uhr\s*(\d\d)?)?/)||lo.match(/(\d{1,2}):(\d\d)/);if(z)r.z=String(z[1]).padStart(2,'0')+':'+String(z[2]||z[3]||'00').padStart(2,'0');return r}
 async function sagsApp(t){t=String(t||'').trim();if(!t)return;
+  {const P=packLokal(t);if(P.out.length){commit();toast(P.out.map(x=>`📦 ${x.it.name}: ${x.left?`noch ${x.left} ${x.left===1?'Packung':'Packungen'}, ungeöffnet`:'jetzt leer'}`).join(' · '),'Rückgängig',()=>{for(const x of P.out)Object.assign(x.it,x.before);commit()});t=P.rest;if(!t||t.length<3)return}}
   /* Gesundheit bleibt auf dem Handy: diese Teile gehen nicht an die KI */
   const teile=t.split(/\s*(?:[.;!?](?!\d)|,(?!\d)|\bund dann\b|\bdann\b|\baußerdem\b)\s*/i).map(x=>x.trim()).filter(Boolean);
   const lokal=teile.filter(x=>GESUND.test(x));
@@ -2569,7 +2588,8 @@ function bon(tid){
   });
 }
 async function quickText(t){
-  t=String(t||'').trim();if(!t)return;const busy=aiBusy('Verstehe …');
+  t=String(t||'').trim();if(!t)return;
+  {const P=packLokal(t);if(P.out.length){commit();toast(P.out.map(x=>`📦 ${x.it.name}: ${x.left?`noch ${x.left} ${x.left===1?'Packung':'Packungen'}, ungeöffnet`:'jetzt leer'}`).join(' · '),'Rückgängig',()=>{for(const x of P.out)Object.assign(x.it,x.before);commit()});t=P.rest;if(!t||t.length<3)return}}const busy=aiBusy('Verstehe …');
   try{const j=await askRaw({modus:'text',text:t.slice(0,500),bekannt:knownNames()});busy();
     const L=(j.aktionen||[]).filter(x=>x&&x.name&&AKT[x.aktion]).map(x=>({name:String(x.name),aktion:x.aktion,menge:Math.max(1,parseInt(x.menge)||1)}));
     if(!L.length)throw new Error('Das habe ich nicht verstanden. Z. B.: „Milch leer, 2 Joghurt gekauft“.');review(L,'Verstanden')}
