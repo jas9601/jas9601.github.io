@@ -39,6 +39,7 @@ function recommend(area,m){const o=[];
   return o}
 function act(code){const[a,b,c,d]=code.split(':');
   if(a==='tab'){TAB=b;render();scrollTo(0,0);return}
+  if(a==='week')return openWeek(b);
   if(a==='plan'){const t=areaToday(b);if(t.build)runSession(t.build(),{plan:true});return}
   if(a==='rout')return runSession(routineSession(b));
   if(a==='lv'){chS(b).lv++;save();toast('Ab jetzt: '+EX[curEx(b)].n+' 💪');render();return}
@@ -76,7 +77,7 @@ function vArea(a){
   else{s+=`<div class="row" style="margin:4px 0 8px"><b>Heute · ${T.M} Min.</b><span class="sp"></span><button class="link" data-day="${k}">ändern</button></div>
     <button class="blk ${a}${T.done?' dn':''}" data-act="plan:${a}"><span class="ic">${T.done?'✅':T.ic}</span><span class="tx"><b>${esc(T.t)}</b><small>${esc(T.sub)}</small></span><span class="mn">▶</span></button>`;
     if(T.done)s+=`<p class="center small muted">Erledigt! „Läuft bei dir.“ 😎 Mehr geht immer, muss aber nicht.</p>`}
-  s+=`<h2>Die nächsten Tage</h2>${nextDays(a)}`;
+  s+=`<div class="row"><h2>Die nächsten Tage</h2><span class="sp"></span><button class="link" data-act="week:${a}">normale Woche ✏️</button></div>${nextDays(a)}`;
   const H=hints(a);if(H.length)s+=`<h2>Dein Coach sagt</h2>`+H.slice(0,2).map(x=>`<div class="card hint"><div class="row"><span class="he">${x.e}</span><b>${esc(x.t)}</b></div><p class="small">${esc(x.x)}</p>${x.a?`<button class="btn sm ghost" data-act="${x.a}">${esc(x.al)}</button>`:''}</div>`).join('');
   s+=`<h2>Ich hab gerade …</h2><div class="pills">${[5,10,20,30,60].filter(m=>a==='fit'||m<=30).map(m=>`<button class="pill" data-rec="${m}">${m} Min.</button>`).join('')}</div><div id="rec"></div>`;
   s+=`<h2>🧰 Baukasten</h2>`+baukasten(a);
@@ -97,14 +98,15 @@ function stand(a){
 function vKal(){
   const now=new Date();if(!CALM)CALM=[now.getFullYear(),now.getMonth()];const[y,m]=CALM,first=new Date(y,m,1,12),off=(first.getDay()+6)%7,dim=new Date(y,m+1,0).getDate(),tdy=dkey();
   const plan={};const from=dkey(Math.max(first.getTime()-14*DAY,Date.now()));planDays(70,tdy).forEach(d=>plan[d.k]=d);
-  let s=head('📅 Kalender','Tippe auf einen Tag, um Zeiten oder „frei“ einzutragen');
+  let s=head('📅 Kalender','Tag antippen = nur diesen Tag ändern');
+  s+=`<button class="btn ghost wkbtn" data-act="week">🗓️ Meine normale Woche einstellen</button>`;
   s+=`<div class="calnav"><button class="btn sm ghost" id="cprev">◀</button><b>${['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'][m]} ${y}</b><button class="btn sm ghost" id="cnext">▶</button></div>`;
   s+=`<div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(x=>`<div class="ch">${x}</div>`).join('')}`;
   for(let i=0;i<off;i++)s+='<div></div>';
   for(let d=1;d<=dim;d++){const k=dkey(new Date(y,m,d,12).getTime()),L=logsOn(k),p=plan[k],ov=S.day[k]&&Object.keys(S.day[k]).length;
     s+=`<button class="cd${k===tdy?' td':''}${k<tdy?' past':''}" data-day="${k}"><b>${d}${ov?'<i class="ovd"></i>':''}</b><span class="cbars">${AREAS.map(a=>{const done=L.some(l=>l.k===a),M=dayMin(k,a);return`<i class="${a}${done?' on':M>0&&k>=tdy?' pl':''}"></i>`}).join('')}</span><small>${p&&p.ft&&!p.free?FT[p.ft].ic:''}</small></button>`}
   s+=`</div><div class="legend"><span><i class="fit pl"></i>geplant</span><span><i class="fit on"></i>erledigt</span><span><i class="ovd"></i>geändert</span></div>`;
-  s+=`<h2>Standard-Woche</h2><div class="card"><p class="small muted">So viel Zeit planst du normalerweise ein. Einzelne Tage im Kalender ändern geht immer.</p><div class="wtab"><span></span>${AREAS.map(a=>`<span class="wth">${AN[a].ic}</span>`).join('')}${[1,2,3,4,5,6,0].map(i=>`<span>${WD[i]}</span>${AREAS.map(a=>`<button class="minbtn ${a}" data-wd="${a}:${i}">${S.set.wd[a][i]||'–'}</button>`).join('')}`).join('')}</div></div>
+  s+=`<h2>Meine normale Woche</h2><div class="card">${AREAS.map(x=>`<div class="wksum"><b>${AN[x].ic}</b>${[1,2,3,4,5,6,0].map(i=>`<span class="${S.set.wd[x][i]?'':'off'}"><small>${WD[i]}</small>${S.set.wd[x][i]||'–'}</span>`).join('')}</div>`).join('')}<div class="btns"><button class="btn git" data-act="week">✏️ Normale Woche anpassen</button></div></div>
   <div class="card small muted">💡 <b>So plant die App den Sport:</b> Kraft 2–3× pro Woche mit mindestens einem Tag Pause, dazwischen Ausdauer oder lockere Tage. Fällt ein Tag aus oder trainierst du stattdessen am Wochenende, rutscht alles einfach weiter.</div>`;
   return s}
 
@@ -114,6 +116,7 @@ function vMehr(){
   return head('⚙️ Mehr')+`<div class="card"><b>📊 Statistik</b><div class="stat"><div><b>${minsIn(7)}</b><small>Min. diese Woche</small></div><div><b>${minsIn(30)}</b><small>Min. in 30 Tagen</small></div><div><b>${Math.round(tot/60)}</b><small>Stunden gesamt</small></div></div>
   ${AREAS.map(a=>`<div class="bar ${a}"><i style="width:${minsIn(30,a)/mx*100}%"></i><span>${AN[a].ic} ${AN[a].n}: ${minsIn(30,a)} Min. (30 Tage)</span></div>`).join('')}</div>
   <div class="card"><b>👤 Du</b><div class="set"><span>Name</span><button class="minbtn" id="nm">${esc(S.name||'–')}</button></div><div class="set"><span>Stimmlage (grob)</span><button class="minbtn" id="vc">${{low:'eher tief',high:'eher hoch',mid:'weiß nicht'}[S.voice]}</button></div></div>
+  <div class="card"><b>🗓️ Meine normale Woche</b><p class="small muted">Wie viel Zeit du an welchem Wochentag normalerweise hast, je Bereich.</p><button class="btn ghost" data-act="week">Anpassen</button></div>
   <div class="card">${tog('snd','🔊 Töne & Signale')}${tog('vib','📳 Vibration')}${tog('talk','🗣️ Sprachansagen beim Training')}${tog('hnames','🇩🇪 Deutsche Notennamen (H statt B)')}</div>
   <div class="card"><b>🎙️ Mikrofon-Test</b><p class="small muted">Für Stimmgerät und Singen braucht die App das Mikro. Hier kannst du's ausprobieren.</p><button class="btn ghost" data-act="sing:live">Mikro testen</button></div>
   <div class="card"><b>💾 Sicherung</b><p class="small muted">Alles bleibt nur auf diesem Handy, auch deine Lieder. Wenn du die App löschst, ist alles weg. Sichere also ab und zu!</p><div class="btns"><button class="btn" id="exp">Als Datei sichern</button><button class="btn ghost" id="imp">Aus Datei laden</button></div><input type="file" id="file" accept=".json,application/json" hidden></div>
@@ -157,6 +160,22 @@ function pickChains(){const sel=new Set();sheet(`<h2>🎯 Muskelgruppen wählen<
   $('#cgo').onclick=()=>{if(!sel.size)return toast('Wähl mindestens eine Gruppe');s.remove();runSession(chainSession([...sel],n))}})}
 function logWalk(){sheet(`<h2>🚶 Bewegung eintragen</h2><p class="small muted">Spaziergang, Radfahren, Fußball, Tanzen: Alles zählt!</p><div class="mins">${[15,20,30,45,60,90].map(m=>`<button class="pill" data-w="${m}">${m} Min.</button>`).join('')}</div>`,s=>{s.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.log.push({t:Date.now(),d:dkey(),k:'fit',id:'walk',min:+b.dataset.w});save();s.remove();guard();toast('Eingetragen 💪');render()})})}
 
+
+/* ---------- Meine normale Woche ---------- */
+const WK_OPTS={fit:[0,15,20,30,45,60,75,90,120],git:[0,5,10,15,20,30,45,60],sing:[0,5,10,15,20,30,45]};
+function openWeek(focus){
+  const draw=()=>{const tot=a=>[0,1,2,3,4,5,6].reduce((s,i)=>s+S.set.wd[a][i],0);
+    $('#ob').innerHTML=`<p class="small muted">So viel Zeit hast du <b>normalerweise</b>. Danach plant die App jede Woche automatisch. Ausnahmen (Urlaub, ein voller Tag) trägst du einfach im Kalender ein.</p>`+
+    AREAS.map(a=>`<div class="card wkarea ${a}" id="wk-${a}"><div class="row"><b class="wkt">${AN[a].ic} ${AN[a].n}</b><span class="sp"></span><span class="small muted">${tot(a)} Min./Woche</span></div>
+      <div class="small muted" style="margin:10px 0 6px">Schnell für alle:</div><div class="mins">
+        <button class="pill" data-q="${a}:wd">Mo–Fr gleich …</button><button class="pill" data-q="${a}:we">Sa+So gleich …</button><button class="pill" data-q="${a}:all">Jeden Tag gleich …</button></div>
+      ${[1,2,3,4,5,6,0].map(i=>`<div class="wkrow"><span>${WD[i]}</span><div class="wkch">${WK_OPTS[a].map(m=>`<button class="wc${S.set.wd[a][i]===m?' on':''}" data-w="${a}:${i}:${m}">${m||'frei'}</button>`).join('')}</div></div>`).join('')}</div>`).join('')+
+    `<div class="card small muted">💡 Beispiel: Sport Mo–Fr 60, am Wochenende frei. Klappt es unter der Woche mal nicht, trägst du im Kalender den Tag als frei ein und dafür Samstag 60 Minuten. Der Plan rutscht automatisch.</div>`;
+    $$('[data-w]').forEach(b=>b.onclick=()=>{const[a,i,m]=b.dataset.w.split(':');S.set.wd[a][i]=+m;save();const y=$('#ob').scrollTop;draw();$('#ob').scrollTop=y});
+    $$('[data-q]').forEach(b=>b.onclick=()=>{const[a,q]=b.dataset.q.split(':');const days={wd:[1,2,3,4,5],we:[6,0],all:[0,1,2,3,4,5,6]}[q];
+      minSheet(AN[a].ic+' '+AN[a].n+': '+{wd:'Montag bis Freitag',we:'Samstag und Sonntag',all:'jeden Tag'}[q],S.set.wd[a][days[0]],v=>{days.forEach(i=>S.set.wd[a][i]=v);save();const y=$('#ob').scrollTop;draw();$('#ob').scrollTop=y;toast('Übernommen ✅')},a)})};
+  page('Meine normale Woche','git','',()=>{draw();$('#of').innerHTML='<button class="btn git wide" id="wkok">Fertig ✓</button>';$('#wkok').onclick=closeOv;if(focus){const el=$('#wk-'+focus);if(el)$('#ob').scrollTop=el.offsetTop-70}})}
+
 /* ---------- Gitarren-Seiten (eigene Overlays) ---------- */
 function page(title,col,html,init){openOv(title,col);$('#ob').innerHTML=html;$('#of').innerHTML='';P=null;init&&init()}
 function openChords(){const L=S.git.lesson,used=new Set();LESSONS.forEach(l=>l.ch.forEach(c=>used.add(c)));const more=Object.keys(CHORDS).filter(c=>!used.has(c));
@@ -182,9 +201,9 @@ const firstLine=txt=>(txt.split('\n').find(l=>l.trim()&&!/^\{/.test(l.trim()))||
 /* ---------- Einrichtung ---------- */
 function onboarding(){let step=0;const d={name:'',voice:'mid',wd:JSON.parse(JSON.stringify(S.set.wd)),goals:[]};
   const bg=sheet('',null);bg.classList.add('ob');const box=bg.querySelector('.sheet');
-  const wdRows=a=>[1,2,3,4,5,6,0].map(i=>`<div class="set"><span>${WDL[i]}</span><span class="row" style="gap:4px">${(a==='fit'?[0,30,45,60]:[0,10,15,30]).map(m=>`<button class="pill${d.wd[a][i]===m?' on':''}" data-a="${a}" data-d="${i}" data-m="${m}">${m||'frei'}</button>`).join('')}</span></div>`).join('');
+  const wdRows=a=>[1,2,3,4,5,6,0].map(i=>`<div class="set"><span>${WDL[i]}</span><span class="row" style="gap:4px">${(a==='fit'?[0,30,45,60,90]:[0,10,15,20,30]).map(m=>`<button class="pill${d.wd[a][i]===m?' on':''}" data-a="${a}" data-d="${i}" data-m="${m}">${m||'frei'}</button>`).join('')}</span></div>`).join('');
   const draw=()=>{if(step===0)box.innerHTML=`<div class="center"><img src="icon-192.png" class="obicon"><h2>Willkommen bei Klangkörper!</h2><p class="muted">Sport, Gitarre und Singen. Drei Bereiche, jeder mit eigenem Tagesplan, eigenem Baukasten und einem Coach, der mitdenkt.</p></div><input class="txt" id="n" placeholder="Wie heißt du?" maxlength="20" value="${esc(d.name)}"><div class="btns"><button class="btn git" id="go">Weiter</button></div>`;
-    if(step===1)box.innerHTML=`<h2>💪 Zeit für Sport</h2><p class="small muted">Minuten pro Tag als Standard. Einzelne Tage änderst du später im Kalender.</p>${wdRows('fit')}<div class="btns"><button class="btn fit" id="go">Weiter</button></div>`;
+    if(step===1)box.innerHTML=`<h2>💪 Zeit für Sport</h2><p class="small muted">Minuten pro Tag als Standard. Später jederzeit änderbar unter Kalender → „Meine normale Woche“.</p>${wdRows('fit')}<div class="btns"><button class="btn fit" id="go">Weiter</button></div>`;
     if(step===2)box.innerHTML=`<h2>🎸 Zeit für Gitarre</h2><p class="small muted">Tipp: lieber täglich kurz als selten lang.</p>${wdRows('git')}<div class="btns"><button class="btn git" id="go">Weiter</button></div>`;
     if(step===3)box.innerHTML=`<h2>🎤 Zeit fürs Singen</h2>${wdRows('sing')}<div class="btns"><button class="btn sing" id="go">Weiter</button></div>`;
     if(step===4)box.innerHTML=`<h2>Was willst du erreichen?</h2><p class="small muted">Mehrere gehen. Kannst du jederzeit ändern.</p>${AREAS.map(a=>`<div class="small muted" style="margin:12px 0 6px">${AN[a].ic} ${AN[a].n}</div><div class="goals">${GOALS.filter(g=>g.a===a).map(g=>`<button class="goal${d.goals.includes(g.id)?' on':''}" data-g="${g.id}">${g.e} ${esc(g.n)}</button>`).join('')}</div>`).join('')}<div class="btns"><button class="btn git" id="go">Weiter</button></div>`;
