@@ -1,6 +1,6 @@
 // Klangkörper – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'klangkoerper-v3';
+const CACHE = 'klangkoerper-v4';
 const FILES = ['./', './index.html', './manifest.json', './data.js?v=3', './core.js?v=3', './plan.js?v=3', './player.js?v=3', './app.js?v=3', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
