@@ -10,6 +10,7 @@
 :root{--bg:#0b0b12;--bg2:#12111b;--card:#16151f;--card2:#211f30;--line:#33304a;--tx:#ece9ff;--tx2:#a5a0c2;--tx3:#6d6890;
 --fit:#ff4fa3;--fitd:#3a0a22;--git:#2de2e6;--gitd:#03302f;--sing:#a98bff;--singd:#1d1250;--ok:#5DCAA5;--bad:#F09595;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.4;overscroll-behavior:none}
 body{min-height:100vh;user-select:none;-webkit-user-select:none}
 button,a.btn{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;text-decoration:none}
@@ -106,7 +107,7 @@ body[data-area=fit]{--ac:var(--fit)}body[data-area=git]{--ac:var(--git)}body[dat
 .karhead{display:flex;align-items:flex-end;gap:10px}.kscore{font-size:34px;font-weight:800;color:var(--sing);text-shadow:0 0 14px var(--sing);font-variant-numeric:tabular-nums;line-height:1}.knote{font-size:22px;font-weight:800;color:var(--fit);text-shadow:0 0 10px var(--fit)}
 .kcv{height:190px}.lyr{text-align:center;margin:8px 0}#ly1{font-size:21px;font-weight:700;min-height:30px}#ly1 .sd{color:var(--sing);text-shadow:0 0 8px var(--sing)}#ly1 .sc{color:#fff;text-decoration:underline 3px var(--fit)}#ly2{color:var(--tx3);font-size:15px;min-height:22px;margin-top:4px}
 .kstats{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;font-size:13px}.kstats span{background:var(--card2);border-radius:99px;padding:5px 10px}
-.kres{text-align:center;border-color:var(--sing);box-shadow:0 0 18px -6px var(--sing)}.kres .big{font-size:44px}
+.kch b{font-size:46px;color:var(--git);text-shadow:0 0 14px var(--git)}.kres{text-align:center;border-color:var(--sing);box-shadow:0 0 18px -6px var(--sing)}.kres .big{font-size:44px}
 .card.ear{border-color:color-mix(in srgb,var(--git) 40%,var(--line));margin-top:10px}.earres{font-size:19px;font-weight:800;margin:6px 0}.earres.ok{color:var(--ok)}.earres.no{color:#ffd166}
 .strchk{display:flex;gap:5px;margin-top:6px}.strchk span{flex:1;text-align:center;background:var(--card2);border-radius:10px;padding:5px 0;font-size:15px}.strchk b{display:block;font-size:12px;color:var(--tx3)}
 .strchk .ok{box-shadow:inset 0 0 0 2px var(--ok)}.strchk .weak{box-shadow:inset 0 0 0 2px #ffd166}.strchk .bad{box-shadow:inset 0 0 0 2px var(--fit)}.strchk .mute{opacity:.5}
@@ -183,12 +184,12 @@ input.txt:focus,textarea.txt:focus{border-color:var(--ac,var(--git));box-shadow:
 <nav><button data-t="fit" class="on"><span>💪</span>Sport</button><button data-t="git"><span>🎸</span>Gitarre</button><button data-t="sing"><span>🎤</span>Singen</button><button data-t="kal"><span>📅</span>Kalender</button><button data-t="mehr"><span>⚙️</span>Mehr</button></nav>
 <div id="ov"><div class="ghead"><button class="x" id="ovx">✕</button><div class="t" id="ovt"></div><div class="pg" id="ovp"></div></div><div id="ob"></div><div id="of"></div></div>
 <div id="toast"></div>
-<script src="data.js?v=5"></script>
-<script src="core.js?v=5"></script>
-<script src="ear.js?v=5"></script>
-<script src="plan.js?v=5"></script>
-<script src="player.js?v=5"></script>
-<script src="karaoke.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="core.js?v=6"></script>
+<script src="ear.js?v=6"></script>
+<script src="plan.js?v=6"></script>
+<script src="player.js?v=6"></script>
+<script src="karaoke.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

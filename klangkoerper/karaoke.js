@@ -59,12 +59,13 @@ function rating(sc){return sc>=9000?'🌟 Superstar':sc>=7500?'🎤 Rampensau':s
 function openKaraoke(){
   const L=kar();
   page('Karaoke','sing',`<div class="card small kh">🎧 <b>Kopfhörer auf!</b> Sonst hört das Mikro die Musik mit und die Bewertung wird Murks.</div>
-  <div class="btns" style="margin-top:4px"><button class="btn sing" id="kus">＋ UltraStar-Lied (.txt + MP3)</button><button class="btn ghost" id="kyt">＋ YouTube-Karaoke-Link</button></div><input type="file" id="kfile" multiple hidden>
-  ${L.length?'':`<div class="card small muted" style="margin-top:12px"><b>Zwei Arten:</b><br>• <b>UltraStar</b> (wie SingStar): eine .txt-Datei mit Text, Tönen und Timing plus die passende MP3 (oder ein YouTube-Link). Echte Bewertung Note für Note.<br>• <b>YouTube-Karaoke:</b> irgendein Karaoke-Video. Bewertet wird grob, ob du sauber und in der Tonart singst.</div>`}
-  <div style="margin-top:12px">${L.map(k=>`<button class="opt" data-k="${k.id}"><b>${k.type==='us'?'🎼':'▶️'} ${esc(k.t)}</b><small>${esc(k.by||'')}${k.by?' · ':''}${k.type==='us'?(k.audio?'MP3':k.yt?'YouTube':'⚠️ Musik fehlt'):'YouTube'}${k.best?' · 🏆 '+k.best:''}</small></button>`).join('')}</div>`,()=>{
+  <div class="btns" style="margin-top:4px"><button class="btn sing" id="kmp">＋ Lied als MP3 (Akkorde erkennen)</button><button class="btn ghost" id="kus">＋ UltraStar-Lied (.txt + MP3)</button><button class="btn ghost" id="kyt">＋ YouTube-Karaoke-Link</button></div><input type="file" id="kfile" multiple hidden><input type="file" id="kmpf" accept="audio/*,.mp3,.m4a,.ogg" hidden>
+  ${L.length?'':`<div class="card small muted" style="margin-top:12px"><b>Drei Arten:</b><br>• <b>MP3 mit Akkord-Erkennung:</b> Die App hört das Lied durch, erkennt die Akkorde und prüft beim Singen, ob deine Töne dazu passen. Geht mit jedem Lied.<br>• <b>UltraStar</b> (wie SingStar): eine .txt-Datei mit Text, Tönen und Timing plus die passende MP3 (oder ein YouTube-Link). Echte Bewertung Note für Note.<br>• <b>YouTube-Karaoke:</b> irgendein Karaoke-Video. Bewertet wird grob, ob du sauber und in der Tonart singst.</div>`}
+  <div style="margin-top:12px">${L.map(k=>`<button class="opt" data-k="${k.id}"><b>${k.type==='us'?'🎼':k.type==='mp3'?'🎵':'▶️'} ${esc(k.t)}</b><small>${esc(k.by||'')}${k.by?' · ':''}${k.type==='mp3'?'Akkorde · '+keyName(k.key):k.type==='us'?(k.audio?'MP3':k.yt?'YouTube':'⚠️ Musik fehlt'):'YouTube'}${k.best?' · 🏆 '+k.best:''}</small></button>`).join('')}</div>`,()=>{
     $('#kus').onclick=()=>{$('#kfile').accept='.txt,audio/*';$('#kfile').click()};
     $('#kfile').onchange=async e=>{const fs=[...e.target.files];e.target.value='';await importUS(fs);openKaraoke()};
     $('#kyt').onclick=()=>ytSheet(null);
+    $('#kmp').onclick=()=>$('#kmpf').click();$('#kmpf').onchange=async e=>{const fs=[...e.target.files];e.target.value='';await importMP3(fs)};
     $$('[data-k]').forEach(b=>b.onclick=()=>karSheet(L.find(x=>x.id===b.dataset.k)))})}
 async function importUS(files){
   const txts=files.filter(f=>/\.txt$/i.test(f.name)),auds=files.filter(f=>/^audio\//.test(f.type)||/\.(mp3|m4a|ogg|opus|wav|aac|flac)$/i.test(f.name));let n=0,bad=0,noA=0;
@@ -79,7 +80,7 @@ function ytSheet(item){sheet(`<h2>${item?'YouTube-Link ändern':'YouTube-Karaoke
   $('#yt_ok').onclick=()=>{const y=ytId($('#yt_u').value);if(!y)return toast('Das ist kein YouTube-Link 🤔');
     if(item){item.yt=y;save();s.remove();guard();openKaraoke();return}
     const t=$('#yt_t').value.trim()||'YouTube-Karaoke';kar().push({id:'k'+Date.now()+rnd(1e4),type:'yt',t,yt:y,best:0});save();s.remove();guard();openKaraoke();toast('Gespeichert 🎤')}})}
-function karSheet(k){const us=k.type==='us';
+function karSheet(k){if(k.type==='mp3')return mp3Sheet(k);const us=k.type==='us';
   sheet(`<h2>${esc(k.t)}</h2><p class="small muted">${esc(k.by||'')}${k.best?' · Bestwert '+k.best+' Punkte':''}</p><div class="btns"><button class="btn sing" id="ks">🎤 Singen</button>
     ${us?`<button class="btn ghost" id="ka">🎵 MP3 ${k.audio?'ersetzen':'auswählen'}</button><button class="btn ghost" id="ky">▶️ ${k.yt?'YouTube-Link ändern':'Stattdessen YouTube-Link'}</button>`:`<button class="btn ghost" id="ky">▶️ Link ändern</button>`}
     <button class="btn bad" id="kd">🗑️ Löschen</button></div><input type="file" id="kaf" accept="audio/*,.mp3,.m4a,.ogg" hidden>`,s=>{
@@ -138,3 +139,87 @@ R.kara=c=>{const k=kar().find(x=>x.id===c.st.id);if(!k){c.el.innerHTML='<p>Lied 
     $('#merr').innerHTML=`<div class="card kres"><div class="big">${rating(sc).split(' ')[0]}</div><b>${sc} Punkte · ${rating(sc).split(' ').slice(1).join(' ')}</b>${nb&&sc>0?'<div class="small">🏆 Neuer Bestwert!</div>':''}${!us&&voiced>20?`<p class="small muted">Gesungen hast du vermutlich in <b>${keyName(guessKey(hist))}</b>. Grobe Bewertung: wie sauber du die Töne hältst und ob sie in die Tonart passen.</p>`:''}</div>`;if(sc>=6000)confetti();good()};
   $('#kgo').onclick=async()=>{if(!started){try{await micOn()}catch(e){$('#merr').innerHTML=micErr(e);return}started=true;last=performance.now();M.play();$('#kgo').textContent='⏸ Pause';const ke=$('#kend');if(ke){ke.hidden=false;ke.onclick=()=>{if(fin)return;if(voiced<20)return toast('Erst ein bisschen singen 🎤');fin=true;done()}}if(!us)M.onstate=st=>{if(st===0&&!fin&&voiced>20){fin=true;done()}};loop();return}
     if(fin)return;if(M.playing){M.pause();$('#kgo').textContent='▶ Weiter'}else{M.play();$('#kgo').textContent='⏸ Pause'}}};
+
+/* ================= MP3: Akkorde erkennen & Gesang dazu bewerten ================= */
+function fft(re,im){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){[re[i],re[j]]=[re[j],re[i]];[im[i],im[j]]=[im[j],im[i]]}}
+  for(let len=2;len<=n;len<<=1){const a=-2*Math.PI/len,wr=Math.cos(a),wi=Math.sin(a);for(let i=0;i<n;i+=len){let cr=1,ci=0;for(let j=0;j<len/2;j++){const k=i+j,l=k+len/2,tr=re[l]*cr-im[l]*ci,ti=re[l]*ci+im[l]*cr;re[l]=re[k]-tr;im[l]=im[k]-ti;re[k]+=tr;im[k]+=ti;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t}}}}
+const CHORD_STATES=[];for(let r=0;r<12;r++){CHORD_STATES.push({r,q:'',pcs:[r,(r+4)%12,(r+7)%12]});CHORD_STATES.push({r,q:'m',pcs:[r,(r+3)%12,(r+7)%12]})}
+const stName=s=>ROOTS[s.r]+s.q;
+// Lied analysieren: liefert Akkord-Abschnitte [[start,akkord],…] und die Tonart
+async function analyzeSong(blob,prog){
+  const buf=await ac().decodeAudioData(await blob.arrayBuffer());const sr=buf.sampleRate,fac=Math.max(1,Math.floor(sr/11000)),fs=sr/fac;
+  const chs=[];for(let c=0;c<buf.numberOfChannels;c++)chs.push(buf.getChannelData(c));
+  const n=Math.floor(buf.length/fac),x=new Float32Array(n);
+  for(let i=0;i<n;i++){let s=0;for(let k=0;k<fac;k++){const j=i*fac+k;for(const ch of chs)s+=ch[j]||0}x[i]=s/(fac*chs.length)}
+  const N=4096,H=2048,win=new Float32Array(N).map((_,i)=>.5-.5*Math.cos(2*Math.PI*i/N)),frames=[],re=new Float64Array(N),im=new Float64Array(N);
+  const k0=Math.ceil(55*N/fs),k1=Math.floor(1700*N/fs),total=Math.floor((n-N)/H);
+  for(let f=0;f<total;f++){const o=f*H;for(let i=0;i<N;i++){re[i]=x[o+i]*win[i];im[i]=0}fft(re,im);
+    const c=new Float32Array(12),b=new Float32Array(12);let e=0;
+    for(let k=k0;k<=k1;k++){const mg=Math.hypot(re[k],im[k]);e+=mg;const m=ftom(k*fs/N),r=Math.round(m),w=Math.max(0,1-2*Math.abs(m-r));const pc=((r%12)+12)%12;c[pc]+=mg*w;if(k*fs/N<200)b[pc]+=mg*w}
+    frames.push({c,b,e});if(f%60===0){prog&&prog(f/total);await new Promise(r=>setTimeout(r,0))}}
+  // glätten
+  const sm=frames.map((_,i)=>{const c=new Float32Array(12),b=new Float32Array(12);let e=0;for(let d=-2;d<=2;d++){const fr=frames[clamp(i+d,0,frames.length-1)];for(let p=0;p<12;p++){c[p]+=fr.c[p];b[p]+=fr.b[p]}e+=fr.e}return{c,b,e}});
+  const es=sm.map(f=>f.e).sort((a,b)=>a-b),quiet=es[Math.floor(es.length*.5)]*.12;
+  // Ähnlichkeit je Akkord + Viterbi (Wechsel kosten etwas, damit es nicht flackert)
+  const S2=CHORD_STATES.length,emit=sm.map(f=>{if(f.e<quiet)return null;let nn=0,bm=0;for(let p=0;p<12;p++){nn+=f.c[p]*f.c[p];bm=Math.max(bm,f.b[p])}nn=Math.sqrt(nn)||1;
+    return CHORD_STATES.map(s=>s.pcs.reduce((a,p)=>a+f.c[p],0)/(nn*Math.sqrt(3))+(bm?.15*f.b[s.r]/bm:0))});
+  const PEN=.18;let best=new Float32Array(S2+1),back=[];
+  emit.forEach(em=>{const nb=new Float32Array(S2+1),bk=new Int16Array(S2+1);let mx=-1e9,mi=0;for(let s=0;s<=S2;s++)if(best[s]>mx){mx=best[s];mi=s}
+    for(let s=0;s<=S2;s++){const stay=best[s],sw=mx-PEN;const e=s===S2?(em?.35:1):(em?em[s]:0);if(stay>=sw){nb[s]=stay+e;bk[s]=s}else{nb[s]=sw+e;bk[s]=mi}}best=nb;back.push(bk)});
+  let s=0;for(let i=1;i<=S2;i++)if(best[i]>best[s])s=i;const path=new Array(emit.length);for(let i=emit.length-1;i>=0;i--){path[i]=s;s=back[i][s]}
+  const dt=H/fs,seg=[];path.forEach((p,i)=>{const nm=p===S2?'':stName(CHORD_STATES[p]);if(!seg.length||seg[seg.length-1][1]!==nm)seg.push([i*dt+N/2/fs,nm])});
+  // sehr kurze Abschnitte wegfiltern
+  const out=[];seg.forEach((g,i)=>{const len=(seg[i+1]?seg[i+1][0]:buf.duration)-g[0];if(len<.6&&out.length)return;if(out.length&&out[out.length-1][1]===g[1])return;out.push(g)});
+  const hist=new Array(12).fill(0);sm.forEach(f=>{if(f.e>=quiet)for(let p=0;p<12;p++)hist[p]+=f.c[p]});
+  prog&&prog(1);return{chords:out,key:out.some(g=>g[1])?keyFromChords(out,buf.duration):guessKey(hist),dur:buf.duration}}
+
+// Tonart aus den erkannten Akkorden: welche Tonart erklärt die meisten Akkorde (Stufenakkorde), mit Bonus für den Grundakkord
+function keyFromChords(seg,dur){const d={};seg.forEach((g,i)=>{if(!g[1])return;const len=(seg[i+1]?seg[i+1][0]:dur)-g[0];d[g[1]]=(d[g[1]]||0)+len});
+  const name=(r,q)=>ROOTS[((r%12)+12)%12]+q,first=(seg.find(g=>g[1])||[])[1],lastC=([...seg].reverse().find(g=>g[1])||[])[1];let best=null;
+  for(let r=0;r<12;r++)for(const q of['maj','min']){const dia=q==='maj'?[name(r,''),name(r+2,'m'),name(r+4,'m'),name(r+5,''),name(r+7,''),name(r+9,'m')]:[name(r,'m'),name(r+3,''),name(r+5,'m'),name(r+7,'m'),name(r+7,''),name(r+8,''),name(r+10,'')];
+    const tonic=dia[0];let s=0;for(const c in d)if(dia.includes(c))s+=d[c];s+=.5*(d[tonic]||0);if(first===tonic)s+=.08*dur;if(lastC===tonic)s+=.08*dur;if(!best||s>best.c)best={r,q,c:s}}
+  return best}
+const chordAt=(ch,t)=>{let c='';for(const g of ch){if(g[0]>t)break;c=g[1]}return c};
+const nextChord=(ch,t)=>ch.find(g=>g[0]>t+.05);
+async function importMP3(files){const f=files.find(x=>/^audio\//.test(x.type)||/\.(mp3|m4a|ogg|opus|wav|aac|flac)$/i.test(x.name));if(!f)return toast('Bitte eine Musikdatei (MP3) auswählen');
+  const id='k'+Date.now()+rnd(1e4);let s=null;
+  s=sheet(`<h2>🎧 Ich höre mir das Lied an …</h2><p class="small muted">${esc(f.name)}</p><div class="bar sing"><i id="anp" style="width:0%"></i><span id="ant">0 %</span></div><p class="tiny">Dauert je nach Handy 10–60 Sekunden.</p>`,null);
+  try{const r=await analyzeSong(f,p=>{const el=$('#anp');if(el){el.style.width=Math.round(p*100)+'%';$('#ant').textContent=Math.round(p*100)+' %'}});
+    await audioPut(id,f);kar().push({id,type:'mp3',t:f.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' '),by:'',audio:1,chords:r.chords,key:r.key,dur:r.dur,best:0});save();
+    s.remove();guard();openKaraoke();const n=new Set(r.chords.map(g=>g[1]).filter(Boolean)).size;toast(`Fertig! ${n} verschiedene Akkorde, Tonart ${keyName(r.key)} 🎸`,3500)}
+  catch(e){s.remove();guard();toast('Konnte die Datei nicht lesen 😬 '+(e.message||''),3500)}}
+
+R.karh=c=>{const k=kar().find(x=>x.id===c.st.id);if(!k){c.el.innerHTML='<p>Lied nicht gefunden.</p>';return}
+  let M=null,alive=true,raf=null,started=false,fin=false,last=0;const pts=[],cnt={ok:0,meh:0,off:0};const key=k.key;
+  c.el.innerHTML=`<div class="karhead"><div><span class="kick">Singen zu den Akkorden</span><div class="kscore" id="ksc">0</div></div><span class="sp"></span><div class="knote" id="knote">–</div></div>
+    <div class="curch kch"><b id="kc">–</b><span id="kn"></span></div><div id="kcv"></div>
+    <div class="kstats"><span>🟢 passt <b id="c1">0%</b></span><span>🟡 okay <b id="c2">0%</b></span><span>🔴 daneben <b id="c3">0%</b></span></div>
+    <div class="row center" style="gap:8px;margin:12px 0"><button class="btn sing" id="kgo" disabled>⏳ Lädt …</button><button class="btn ghost" id="kend" hidden>🏁 Auswerten</button></div>
+    <p class="tiny center">🟢 Ton gehört zum Akkord · 🟡 passt zur Tonart (${esc(keyName(key))}) · 🔴 schief. Kopfhörer auf! 🎧</p><div id="merr"></div>`;
+  const cv=document.createElement('canvas');cv.className='pc kcv';$('#kcv').appendChild(cv);const dpr=devicePixelRatio||1,CW=cv.clientWidth||340,CH=190;cv.width=CW*dpr;cv.height=CH*dpr;const g=cv.getContext('2d');g.scale(dpr,dpr);
+  const rd=pitchReader();c.clean(()=>{alive=false;cancelAnimationFrame(raf);if(M)M.kill();micOff()});
+  (async()=>{try{const b=await audioGet(k.id);if(!b)throw new Error('MP3 nicht gefunden');M=mkAudio(b);M.el.onended=()=>{if(!fin)done()};$('#kgo').disabled=false;$('#kgo').textContent='▶ Start'}catch(e){$('#merr').innerHTML=`<div class="card warn">${esc(e.message||e)}</div>`}})();
+  const[l,h]=range(),lo=l-5,hi=h+5,Y=m=>CH-10-(m-lo)/(hi-lo)*(CH-20),COL={ok:'#5DCAA5',meh:'#ffe14f',off:'#ff4fa3'};
+  const judge=(m,ch)=>{const pc=((Math.round(m)%12)+12)%12,st=ch&&CHORD_STATES.find(s=>stName(s)===ch);if(st&&st.pcs.includes(pc))return'ok';if(key&&inKey(pc,key))return st?'meh':'ok';return'off'};
+  const sc=()=>{const n=cnt.ok+cnt.meh+cnt.off;return n?Math.round(10000*(cnt.ok+.5*cnt.meh)/n):0};
+  const draw=(t,ch)=>{g.clearRect(0,0,CW,CH);const st=ch&&CHORD_STATES.find(s=>stName(s)===ch);
+    for(let m=Math.ceil(lo);m<=hi;m++){const pc=((m%12)+12)%12;if(st&&st.pcs.includes(pc)){g.fillStyle='rgba(93,202,165,.16)';g.fillRect(0,Y(m)-5,CW,10)}else if(key&&inKey(pc,key)){g.strokeStyle='rgba(255,255,255,.06)';g.beginPath();g.moveTo(0,Y(m));g.lineTo(CW,Y(m));g.stroke()}}
+    g.lineWidth=3;g.lineCap='round';for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if(a[1]==null||b[1]==null)continue;const xa=(a[0]-(t-6))/6*CW,xb=(b[0]-(t-6))/6*CW;g.strokeStyle=COL[b[2]];g.shadowColor=g.strokeStyle;g.shadowBlur=8;g.beginPath();g.moveTo(xa,Y(a[1]));g.lineTo(xb,Y(b[1]));g.stroke()}g.shadowBlur=0};
+  const loop=()=>{if(!alive)return;const now=performance.now();last=now;const t=M.time(),ch=chordAt(k.chords,t),nx=nextChord(k.chords,t),m=M.playing?rd():null;
+    $('#kc').textContent=ch?cn(ch):'–';$('#kn').textContent=nx&&nx[1]?'gleich: '+cn(nx[1]):'';
+    let j=null;if(m!=null){j=judge(m,ch);cnt[j]++;$('#knote').textContent=nname(m);$('#knote').style.color=COL[j]}
+    pts.push([t,m,j]);while(pts.length&&pts[0][0]<t-6)pts.shift();draw(t,ch);
+    const n=cnt.ok+cnt.meh+cnt.off;if(n){$('#c1').textContent=Math.round(cnt.ok/n*100)+'%';$('#c2').textContent=Math.round(cnt.meh/n*100)+'%';$('#c3').textContent=Math.round(cnt.off/n*100)+'%'}$('#ksc').textContent=sc();
+    raf=requestAnimationFrame(loop)};
+  const done=()=>{fin=true;M.pause();$('#kend').hidden=true;const s=sc(),nb=s>(k.best||0);if(nb){k.best=s;save()}const n=cnt.ok+cnt.meh+cnt.off;
+    $('#kgo').textContent='🔁 Nochmal';$('#kgo').onclick=()=>{stepClean();SC=[];R.karh(c)};
+    $('#merr').innerHTML=`<div class="card kres"><div class="big">${rating(s).split(' ')[0]}</div><b>${s} Punkte · ${rating(s).split(' ').slice(1).join(' ')}</b>${nb&&s>0?'<div class="small">🏆 Neuer Bestwert!</div>':''}<p class="small muted">${n?Math.round(cnt.off/n*100):0}% deiner Töne lagen daneben. ${n&&cnt.off/n<.15?'Sehr sauber! 🎯':n&&cnt.off/n<.35?'Gute Basis, dranbleiben!':'Tipp: Erst die Melodie summen, dann singen.'}</p></div>`;if(s>=6000)confetti();good()};
+  $('#kgo').onclick=async()=>{if(!started){try{await micOn()}catch(e){$('#merr').innerHTML=micErr(e);return}started=true;M.play();$('#kgo').textContent='⏸ Pause';$('#kend').hidden=false;$('#kend').onclick=()=>{if(!fin)done()};loop();return}
+    if(fin)return;if(M.playing){M.pause();$('#kgo').textContent='▶ Weiter'}else{M.play();$('#kgo').textContent='⏸ Pause'}}};
+
+function mp3Sheet(k){const chs=[...new Set(k.chords.map(g=>g[1]).filter(Boolean))];
+  sheet(`<h2>${esc(k.t)}</h2><p class="small muted">Tonart ${esc(keyName(k.key))}${k.best?' · Bestwert '+k.best:''}</p><div class="chrow">${chs.map(x=>chordSVG(x,58)).join('')}</div>
+  <div class="btns"><button class="btn sing" id="ms">🎤 Singen</button><button class="btn ghost" id="mr">✏️ Umbenennen</button><button class="btn bad" id="md">🗑️ Löschen</button></div>`,s=>{
+    $('#ms').onclick=()=>{s.remove();runSession({k:'tool',area:'sing',col:'sing',id:'kara',t:k.t,steps:[{k:'karh',id:k.id}]},{back:openKaraoke})};
+    $('#mr').onclick=()=>{s.remove();sheet(`<h2>Name</h2><input class="txt" id="mn" value="${esc(k.t)}"><div class="btns"><button class="btn sing" id="mok">Speichern</button></div>`,s2=>{$('#mok').onclick=()=>{k.t=$('#mn').value.trim()||k.t;save();s2.remove();guard();openKaraoke()}})};
+    $('#md').onclick=()=>{S.sing.kar=kar().filter(x=>x.id!==k.id);audioDel(k.id).catch(()=>{});save();s.remove();guard();openKaraoke()}})}

@@ -1,6 +1,6 @@
 // Klangkörper – Grundlagen: Helfer, Speicher, Ton, Mikrofon, Tonhöhe, Akkordbilder
 'use strict';
-const VERSION='3.0';
+const VERSION='3.1';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
