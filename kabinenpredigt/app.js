@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '0.7.0 · Etappe 3';
+const VERSION = '0.8.0 · Etappe 3';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -160,7 +160,7 @@ function render() {
   bindBack();
 }
 // ---------- Zurück (Pfeil und Android-Taste) ----------
-function snap() { return { tab: UI.tab, view: UI.view, clubView: UI.clubView, liga: UI.liga, ligaMode: UI.ligaMode, round: UI.round }; }
+function snap() { return { tab: UI.tab, view: UI.view, clubView: UI.clubView, liga: UI.liga, ligaMode: UI.ligaMode, round: UI.round, ksq: UI.ksq, mkt: UI.mkt, sy: window.scrollY }; }
 function pushHist() { UI.hist = UI.hist || []; UI.hist.push(snap()); if (UI.hist.length > 60) UI.hist.shift(); }
 function go(fn) { pushHist(); fn(); render(); window.scrollTo(0, 0); }
 function bindBack() { const b = $('#back'); if (b) b.onclick = () => goBack(); }
@@ -171,12 +171,12 @@ function goBack() {
     return false;
   }
   const prev = (UI.hist || []).pop();
-  if (prev) { Object.assign(UI, prev); render(); window.scrollTo(0, 0); return true; }
+  if (prev) { const sy = prev.sy || 0; delete prev.sy; Object.assign(UI, prev); render(); window.scrollTo(0, sy); return true; }
   if (UI.tab !== 'buero' || UI.view) { UI.tab = 'buero'; UI.view = null; render(); window.scrollTo(0, 0); return true; }
   save(true); renderMenu(); return true;
 }
 let lastBack = 0;
-try { history.replaceState({ kp: 0 }, ''); history.pushState({ kp: 1 }, ''); } catch (e) { }
+try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; history.replaceState({ kp: 0 }, ''); history.pushState({ kp: 1 }, ''); } catch (e) { }
 window.addEventListener('popstate', () => {
   if (goBack()) { history.pushState({ kp: 1 }, ''); return; }
   const now = Date.now();

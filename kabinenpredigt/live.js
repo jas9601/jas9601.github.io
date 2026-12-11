@@ -109,6 +109,7 @@ function collect(L) {
     while (k < M.ev.length && visible(L, M.ev[k])) {
       const e = M.ev[k++];
       const ln = tickerLine(M, e); if (ln) L.lines[i].unshift(ln);
+      const cat = ckCat(e); if (cat && ln) { L.ck = L.ck || []; L.ck.unshift({ i, cat, min: ln.min, ic: ln.ic, txt: ln.txt, big: ln.big || e.t === 'goal', sc: liveScoreTxt(M, L) }); if (L.ck.length > 400) L.ck.length = 400; }
       if (i !== L.focus) { const c = confLine(M, e, lvl); if (c) { L.feed.unshift(c); if (CS().confMode === 'einzeln' || c.goal) L.banners.push({ c, until: Date.now() + 3800 }); else L.unread++; } }
       else if (e.t === 'goal') L.flash = { until: Date.now() + 2500, side: e.side };
       if (e.t === 'inj' && L.playing && i === L.focus && myLiveSide(M) === e.side && canCoach()) { L.playing = false; toast('Verletzung! Wechsle unter „Team“ aus.'); L.tab = 'team'; }
@@ -135,7 +136,7 @@ function renderLive(full) {
   const minute = L.half === 1 && L.clock < 1 ? "0'" : minuteTxt(L.half, Math.min(L.clock, M.clock + 0.1, halfEnd(M)));
   const st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : clockTxt(L.half, L.half === 1 && L.clock < 1 ? 0 : Math.min(L.clock, M.clock + 0.1, halfEnd(M)));
   if (full || !$('#lhead')) {
-    const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ['conf', 'Konferenz'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
+    const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ['conf', 'Konferenz'], ['ck', 'Konferenzticker'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
     const coach = myLiveSide(M) >= 0 && canCoach(); if (coach) tabs.push(['team', 'Team']);
     $('#go').innerHTML = '';
     app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button><span class="tiny sp" style="text-align:center">${esc(lgName(M.fx.lid))} · ${timeTxt(M.fx.m[5])} Uhr</span><span style="width:40px"></span></div>
@@ -161,7 +162,7 @@ function renderLive(full) {
   // Konferenz-Einblendungen
   const now = Date.now(); L.banners = L.banners.filter(b => b.until > now);
   const bn = $('#lban');
-  if (bn) { const b = L.banners[0]; bn.innerHTML = b ? `<div class="banner ${b.c.goal ? 'goal' : ''}"><span class="tiny">${b.c.min}</span> ${esc(b.c.txt)}</div>` : (L.flash && L.flash.until > now ? `<div class="banner goal big">⚽ TOR für ${esc(club(L.flash.side === 0 ? M.h : M.a).name)}!</div>` : ''); }
+  if (bn) { const b = L.banners[0]; const fl = !b && L.flash && L.flash.until > now; const key = b ? 'b' + b.until : fl ? 'f' + L.flash.until : ''; if (bn.dataset.k !== key) { bn.dataset.k = key; bn.innerHTML = b ? `<div class="banner ${b.c.goal ? 'goal' : ''}"><span class="tiny">${b.c.min}</span> ${esc(b.c.txt)}</div>` : fl ? `<div class="banner goal big">⚽ TOR für ${esc(club(L.flash.side === 0 ? M.h : M.a).name)}!</div>` : ''; } }
 }
 function needTalk(M) { return myLiveSide(M) >= 0 && canCoach(); }
 function renderLiveBody(full) {
@@ -181,6 +182,13 @@ function renderLiveBody(full) {
     body.innerHTML = `<div class="card list">${L.Ms.map((m, i) => { const s = liveScoreTxt(m, L); return `<button class="it tap ${i === L.focus ? 'me' : ''}" style="width:100%" data-fo="${i}">${badge(club(m.h), 'sm')}<span class="sp small" style="text-align:left">${esc(club(m.h).name)}</span><b>${s[0]}:${s[1]}</b><span class="sp small" style="text-align:right">${esc(club(m.a).name)}</span>${badge(club(m.a), 'sm')}</button>`; }).join('')}</div>
     <h2>Meldungen von den anderen Plätzen</h2><div class="card" style="padding:4px 12px">${L.feed.length ? L.feed.slice(0, 60).map(c => `<div class="tk ${c.goal ? 'goal' : ''}"><span class="m">${c.min}</span><span class="sp">${esc(c.txt)}</span></div>`).join('') : '<div class="empty">Noch ruhig auf den anderen Plätzen</div>'}</div>`;
     body.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { L.focus = +b.dataset.fo; L.tab = 'ticker'; renderLive(true); });
+  } else if (L.tab === 'ck') {
+    const on = CS().ckf || (G.settings.ckf = Object.keys(CK_CAT));
+    const l = (L.ck || []).filter(x => on.includes(x.cat)).slice(0, 120);
+    body.innerHTML = `<div class="chips" style="flex-wrap:wrap">${Object.entries(CK_CAT).map(([k, n]) => `<button class="chip ${on.includes(k) ? 'on' : ''}" data-ckf="${k}">${n}</button>`).join('')}</div>
+    <div class="card" style="padding:4px 12px">${l.length ? l.map(x => { const m = L.Ms[x.i]; return `<button class="tk tap ${x.big ? 'big' : ''} ${x.cat === 'tore' ? 'goal' : ''}" data-cki="${x.i}" style="width:100%;text-align:left;display:flex"><span class="m">${x.min}</span><span class="ic">${x.ic}</span><span class="sp"><span class="tiny"><b>${esc(club(m.h).short)} ${x.sc[0]}:${x.sc[1]} ${esc(club(m.a).short)}</b>${x.i === L.focus ? ' · dein Spiel' : ''}</span><br>${esc(x.txt)}</span></button>`; }).join('') : '<div class="empty">Noch nichts los – oder alle Filter aus</div>'}</div>`;
+    body.querySelectorAll('[data-ckf]').forEach(b => b.onclick = () => { const k = b.dataset.ckf; const a = G.settings.ckf; const j = a.indexOf(k); if (j >= 0) a.splice(j, 1); else a.push(k); renderLive(true); });
+    body.querySelectorAll('[data-cki]').forEach(b => b.onclick = () => { L.focus = +b.dataset.cki; L.tab = 'ticker'; renderLive(true); });
   } else if (L.tab === 'stats') {
     const st = M.st; const tot = st.poss[0] + st.poss[1] || 1;
     const rows = [['Ballbesitz', Math.round(st.poss[0] / tot * 100) + '%', Math.round(st.poss[1] / tot * 100) + '%'], ['Torschüsse', st.sh[0], st.sh[1]], ['Aufs Tor', st.sot[0], st.sot[1]], ['Expected Goals', st.xg[0].toFixed(2).replace('.', ','), st.xg[1].toFixed(2).replace('.', ',')], ['Ecken', st.ec[0], st.ec[1]], ['Fouls', st.fo[0], st.fo[1]], ['Abseits', st.off[0], st.off[1]], ['Passquote', Math.round(st.po[0] / Math.max(1, st.pa[0]) * 100) + '%', Math.round(st.po[1] / Math.max(1, st.pa[1]) * 100) + '%']];
@@ -278,10 +286,40 @@ function start2D() {
     for (const [m, p] of ctx.D) out.set(m, side === 1 ? p : [100 - p[0], 100 - p[1]]);
     return out;
   };
+  // Durchgehende Simulation: echte Positionen aus den Aufzeichnungen, zwischen zwei Schritten weich überblendet
+  const drawSim = (M, now) => {
+    const F = M.sf; let i1 = F.length - 1;
+    while (i1 > 0 && (F[i1].h > L.half || (F[i1].h === L.half && F[i1].c > now))) i1--;
+    const f0 = F[i1], f1 = F[Math.min(F.length - 1, i1 + 1)];
+    const k = f1 !== f0 && f1.h === f0.h ? clamp((now - f0.c) / Math.max(0.01, f1.c - f0.c), 0, 1) : 0;
+    const ip = (a, b) => a + (b - a) * k;
+    g2.drawImage(bg, 0, 0, w, h);
+    const colA = club(M.h).c1, colB = (Math.abs(lum(club(M.a).c1) - lum(colA)) > 0.25) ? club(M.a).c1 : club(M.a).c2;
+    const bx = ip(f0.b[0], f1.b[0]) / 68 * 100, by = ip(f0.b[1], f1.b[1]) / 105 * 100, bz = ip(f0.b[2], f1.b[2]);
+    if (f0.t) { const [a1, b1] = P(f0.b[0] / 68 * 100, f0.b[1] / 105 * 100), [c1, d1] = P(f0.t[0] / 68 * 100, f0.t[1] / 105 * 100); g2.strokeStyle = 'rgba(255,255,255,.16)'; g2.setLineDash([4, 5]); g2.beginPath(); g2.moveTo(a1, b1); g2.lineTo(c1, d1); g2.stroke(); g2.setLineDash([]); }
+    const list = [];
+    for (let s = 0; s < 2; s++) { const T = M.T[s]; T.pl.forEach((m, j) => { if (j >= f0.n[s] || j >= f1.n[s]) return; const o0 = 2 * (s ? f0.n[0] + j : j), o1 = 2 * (s ? f1.n[0] + j : j); const x0 = f0.p[o0], y0 = f0.p[o0 + 1], x1 = f1.p[o1], y1 = f1.p[o1 + 1]; if (x0 !== x0 || x1 !== x1) return; list.push([m, s, ip(x0, x1) / 68 * 100, ip(y0, y1) / 105 * 100, f0.car === m.id]); }); }
+    list.sort((a, b) => b[3] - a[3]);
+    for (const [m, s, x, y, isCar] of list) {
+      const T = M.T[s]; const [px, py] = P(clamp(x, 0.5, 99.5), clamp(y, 0.5, 99.5));
+      g2.beginPath(); g2.arc(px + 1, py + 2, 8, 0, 7); g2.fillStyle = 'rgba(0,0,0,.25)'; g2.fill();
+      g2.beginPath(); g2.arc(px, py, 8, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? '#f6c453' : '#b58cff') : (s === 0 ? colA : colB); g2.fill();
+      g2.lineWidth = isCar ? 2.5 : 1.3; g2.strokeStyle = isCar ? '#ffffff' : 'rgba(0,0,0,.45)'; g2.stroke();
+      const fc = m.pos === 'TW' ? '#111' : (lum(s === 0 ? colA : colB) > 0.6 ? '#111' : '#fff');
+      g2.fillStyle = fc; g2.font = '700 9px system-ui'; g2.textAlign = 'center'; g2.fillText(String(shirtNo(T, m)), px, py + 3.2);
+      if (L.names || isCar) { g2.fillStyle = 'rgba(255,255,255,.95)'; g2.font = (isCar ? '700 10px' : '9px') + ' system-ui'; g2.fillText(m.p.ln, px, py - 11); }
+    }
+    const [qx, qy] = P(clamp(bx, -1, 101), clamp(by, -1, 101)); const hgt = bz * 2.2;
+    g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + bz * 0.25, 2.2 + bz * 0.12, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
+    g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + Math.min(3, bz * 0.3), 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke();
+    if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
+    if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
+  };
   const draw = () => {
     if (!UI.live || UI.live.tab !== '2d' || !document.body.contains(cv)) return;
     const M = L.Ms[L.focus];
     const now = L.clock;
+    if (M.sim && M.sf && M.sf.length) { drawSim(M, now); requestAnimationFrame(draw); return; }
     const dG = L.lastDraw == null ? 0 : Math.max(0, now - L.lastDraw); L.lastDraw = now;
     // Aktionen rund um die aktuelle Spielzeit
     const tr = M.trk; let f0 = null, f1 = null;
@@ -410,4 +448,17 @@ function liveFormation(M, T, f) {
   }
   T.form = f; T.rot = null;
   ev(M, 'form', T.side, { f });
+}
+
+// Konferenzticker: alle Meldungen aus allen Spielen, nach Art filterbar
+const CK_CAT = { tore: '⚽ Tore', chancen: '🔥 Großchancen', elfer: '🎯 Elfmeter', karten: '🟥 Karten', verl: '🚑 Verletzungen', wechsel: '🔄 Wechsel', sonst: '📋 Sonstiges' };
+function ckCat(e) {
+  if (e.t === 'goal') return 'tore';
+  if (e.t === 'pen' || e.t === 'pensave' || e.t === 'penmiss') return 'elfer';
+  if (e.t === 'post' || ((e.t === 'save' || e.t === 'miss' || e.t === 'block') && e.xg >= 0.15)) return 'chancen';
+  if (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') return 'karten';
+  if (e.t === 'inj') return 'verl';
+  if (e.t === 'sub') return 'wechsel';
+  if (e.t === 'ht' || e.t === 'ft' || e.t === 'form' || e.t === 'ko') return 'sonst';
+  return null;
 }

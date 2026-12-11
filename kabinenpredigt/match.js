@@ -73,6 +73,7 @@ function createMatch(hId, aId, opt) {
     att: rnd() < 0.5 ? 0 : 1, bx: 50, by: 50, car: null, counter: false, lastErr: null, trk: [], nextFlow: ri(240, 420), kick2: 0,
   };
   if (opt.brain || (myId && (hId === myId || aId === myId) && opt.brain !== false)) M.T.forEach(T => T.brain = true);
+  if (opt.sim || (myId && (hId === myId || aId === myId) && opt.sim !== false && opt.brain !== false && typeof simStepTo === 'function')) M.sim = true;
   M.kick2 = 1 - M.att;
   ev(M, 'ko', M.att, {});
   return M;
@@ -401,6 +402,7 @@ function penalty(M, A, D, victim) {
 // ---------- Ablauf ----------
 // Läuft bis zur angegebenen Spieluhr (Sekunden) in der aktuellen Halbzeit
 function stepTo(M, half, clock) {
+  if (M.sim && typeof simStepTo === 'function') return simStepTo(M, half, clock);
   let guard = 0;
   while (M.phase === 'live' && guard++ < 400) {
     if (M.half > half || (M.half === half && M.clock >= clock)) break;
@@ -417,6 +419,7 @@ function secondHalf(M) {
   M.half = 2; M.clock = HALF; M.phase = 'live'; M.att = M.kick2; M.bx = 50; M.by = 50; M.car = null; M.nextFlow = HALF + ri(200, 400);
   for (const T of M.T) for (const m of T.pl) if (m.on) m.fit = Math.min(100, m.fit + 4);
   ev(M, 'ko2', M.att, {});
+  if (M.sim && M.S) simKickoff(M, M.att);
 }
 function runToEnd(M) { stepTo(M, 1, 99999); secondHalf(M); stepTo(M, 2, 99999); }
 
