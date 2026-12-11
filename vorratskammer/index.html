@@ -195,7 +195,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=98;
+const APP_V=99;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1888,6 +1888,8 @@ function profilZeilen(p,mitFokus){
   return z;
 }
 function kiAnfrage(b){
+  if(b.modus==='kat'){const K=(b.kats||[]).map(k=>k[0]+' = '+k[1]).join('\n');return{modelle:KI_TEXT,max:1500,temp:.1,messages:[{role:'system',content:`Du ordnest Namen von Läden, Firmen und Diensten (so wie sie auf Kontoauszügen stehen) einer Ausgabenkategorie zu. Antworte ausschließlich mit JSON ohne Erklärtext: {"zuordnung":[{"name":"REWE Markt","kat":"lebensmittel"}]}. Nimm den Namen genau so, wie er in der Liste steht. Erlaubte Kategorien (nimm nur den Schlüssel vor dem =):\n${K}\nWenn du einen Namen nicht sicher kennst, nimm "sonstiges". Rate nicht.`},{role:'user',content:'Namen:\n'+(b.namen||[]).join('\n')}],
+    lies:j=>({zuordnung:(Array.isArray(j.zuordnung)?j.zuordnung:[]).map(z=>({name:kz(z&&z.name,60),kat:kz(z&&z.kat,30)})).filter(z=>z.name&&z.kat)})}}
   const p=b.profil||{},bek=ls(b.bekannt,150,40),namen=bek.length?` Wenn ein Name aus dieser Liste passt, nimm genau diesen: ${bek.join(', ')}.`:'';
   const pics=(b.bilder||[b.bild]).filter(Boolean).slice(0,3),bild=t=>[{type:'text',text:t+(pics.length>1?` Es sind ${pics.length} Fotos desselben ${b.modus==='bon'?'Kassenbons, zähle Artikel, die auf zwei Fotos zu sehen sind, nur einmal':'Rezepts (z. B. zwei Seiten), fasse alles zu einem Rezept zusammen'}.`:'')},...pics.map(u=>({type:'image_url',image_url:{url:u}}))];
   if(b.modus==='wunsch'||b.modus==='vorrat'){
@@ -2427,7 +2429,7 @@ async function bPdf(buf){const pdfjs=await import('./lib/pdf.min.mjs');pdfjs.Glo
   const res=out.filter(x=>x.b&&!isNaN(x.b)).map(x=>{const art=(x.txt[0].match(/^(Kartenzahlung|Lastschrift|Gutschrift|Überweisung|Dauerauftrag|Bargeldauszahlung|Geldautomat|Lohn\/Gehalt|Gehalt|Entgelt|Abschluss|Echtzeitüberweisung|SEPA[\w\- ]*)/i)||[''])[0],t0=x.txt[0].replace(art,'').trim(),T=t0?[t0,...x.txt.slice(1)]:x.txt.slice(1),wer=(T[0]||'').replace(/\s+\d{4}-\d\d-\d\d.*$/,''),zw=T.slice(1).join(' ');
     return{d:x.d,b:x.b,wer:bWer(wer||zw.slice(0,40),zw),zweck:(zw||wer).slice(0,140),art,mandat:/lastschrift/i.test(art)}});res.saldo=saldo;return res}
 const bKey=x=>x.d+'|'+Math.round(x.b*100)+'|'+canon(x.wer).slice(0,20);
-function bKat(x){const lo=(x.wer+' '+x.zweck+' '+x.art).toLowerCase();if(/geldautomat|bargeld|auszahlung|atm/.test(lo))return 'bargeld';if(/umbuchung|übertrag|eigenes konto|sparplan|depot|kreditkartenabrechnung|ausgleich kreditkarte/.test(lo))return 'umbuchung';const L=G().lern,c=canon(x.wer);if(L[c])return L[c];return gGuess(lo)}
+function bKat(x){const lo=(x.wer+' '+x.zweck+' '+x.art).toLowerCase();if(/geldautomat|bargeld|auszahlung|atm/.test(lo))return 'bargeld';if(/umbuchung|übertrag|eigenes konto|sparplan|depot|kreditkartenabrechnung|ausgleich kreditkarte/.test(lo))return 'umbuchung';const L=G().lern,c=canon(x.wer);if(L[c])return L[c];const k1=gGuess(x.wer);return k1!=='sonstiges'?k1:gGuess(lo)}
 async function bankImport(){const inp=document.createElement('input');inp.type='file';inp.accept='.csv,.txt,.pdf,text/csv,application/pdf';inp.multiple=true;inp.style.display='none';document.body.appendChild(inp);
   inp.onchange=async()=>{const fs=[...inp.files];inp.remove();if(!fs.length)return;let A=[],bad=[];const busy=aiBusy('Lese deinen Kontoauszug');aiStep('🔒 Alles passiert auf deinem Handy, nichts wird verschickt.');
     try{for(const f of fs){const buf=await f.arrayBuffer();let L=null;
@@ -2436,10 +2438,14 @@ async function bankImport(){const inp=document.createElement('input');inp.type='
         if(L&&L.saldo&&(!A.saldo||L.saldo.d>A.saldo.d)){const sv=L.saldo;A=A.concat(L);A.saldo=sv}else if(L&&L.length){const sv=A.saldo;A=A.concat(L);A.saldo=sv}else bad.push(f.name)}}finally{busy()}
     if(!A.length){toast(bad.length?'In der Datei habe ich keine Umsätze gefunden. Am besten klappt der CSV-Export aus dem Online-Banking.':'Keine Umsätze gefunden.');return}
     bankReview(A,bad,A.saldo)};inp.click()}
+/* Nur Namen an die KI: keine Beträge, kein Datum, keine IBAN, kein Verwendungszweck. Gesundheit und Privatpersonen bleiben auf dem Handy. */
+const BGES=/apotheke|(?<!schw)arzt|ärzt|praxis|klinik|krankenh|physio|therap|zahn|optik|fielmann|apollo|labor|psych|logopäd|heilprakt|orthopäd|hörgerät|sanitätshaus|krankenkasse|\baok\b|barmer|\bdak\b|\bikk\b|\bbkk\b|techniker kr|\btk\b|kkh|medizin|pflege|reha\b|hospital|doc ?morris|shop ?apotheke|medpex/i;
+const BFIRMA=/gmbh|\bag\b|\bkg\b|\bse\b|e\.?\s?v\.?|ohg|\bug\b|ltd|inc|markt|shop|store|bank|versicher|stadtwerke|\.de\b|\.com|online|service|center|filiale|tankst|gaststätte|restaurant|bäckerei|metzgerei|paypal|amazon|verlag|club|verein|zentrum|apotheke|hotel|kiosk|\d/i;
+function bPrivat(x){const w=String(x.wer||'').trim();if(BFIRMA.test(w))return false;if(GKW.some(([,re])=>re.test(w.toLowerCase())))return false;const ws=w.split(/\s+/);if(/überweisung|ueberweisung|dauerauftrag|echtzeit|gutschrift|umbuchung/i.test(x.art||''))return true;if(/karte|lastschrift|abbuchung|pos\b|ec\b/i.test(x.art||''))return false;return ws.length>=2&&ws.length<=3&&ws.every(v=>/^[A-ZÄÖÜ][a-zäöüß\-]+$/.test(v))}
 function bankReview(A,bad,saldo){const g=G(),seen=new Set(g.imp||[]);A=A.filter((x,i)=>A.findIndex(y=>bKey(y)===bKey(x))===i).sort((a,c)=>a.d<c.d?1:-1);
   const neu=A.filter(x=>!seen.has(bKey(x))&&!g.tx.some(t=>t.src==='import'&&t.d===x.d&&Math.abs(t.b-Math.abs(x.b))<.015&&!!t.ein===(x.b>0))),alt=A.length-neu.length;
   /* gleiche Ausgabe schon per Bon, Ansage oder Abo eingetragen? */
-  for(const x of neu){const hit=g.tx.find(t=>!t.bank&&t.src!=='import'&&Math.abs(t.b-Math.abs(x.b))<.015&&Math.abs(ago(t.d)-ago(x.d))<=4&&!!t.ein===(x.b>0));if(hit){x.dup=hit.id;x.dupT=hit.t}x.k=x.b>0?'ein':bKat(x)}
+  for(const x of neu){const hit=g.tx.find(t=>!t.bank&&t.src!=='import'&&Math.abs(t.b-Math.abs(x.b))<.015&&Math.abs(ago(t.d)-ago(x.d))<=4&&!!t.ein===(x.b>0));if(hit){x.dup=hit.id;x.dupT=hit.t}x.k=x.b>0?'ein':bKat(x);if(x.b<0&&x.k==='sonstiges'&&BGES.test(x.wer))x.k='gesundheit'}
   /* Wiederkehrendes erkennen → Abo/Fixkosten vorschlagen */
   const grp={};for(const x of A.filter(x=>x.b<0)){const k=canon(x.wer).split(' ').slice(0,2).join(' ');if(k)(grp[k]=grp[k]||[]).push(x)}
   const sug=[];for(const[k,L]of Object.entries(grp)){if(L.length<2&&!(L.length===1&&L[0].mandat&&/abo|netflix|spotify|disney|dazn|versicherung|beitrag|miete|strom|telekom|vodafone|o2|1&1|fitness|gym|rundfunk/i.test(L[0].wer+' '+L[0].zweck)))continue;
@@ -2454,10 +2460,17 @@ function bankReview(A,bad,saldo){const g=G(),seen=new Set(g.imp||[]);A=A.filter(
   ${neu.length?`<p class="sub" style="margin:0 0 8px">Ausgaben: <b>${eur(sumA)}</b> · Häkchen weg = nicht übernehmen. Bargeld und Umbuchungen sind aus, damit nichts doppelt zählt.</p>`:''}
   ${sug.length?`<div class="grp">🔁 Erkannte Abos & Fixkosten</div><div class="card">${sug.map((x,i)=>`<label class="row lrow" style="align-items:flex-start"><input type="checkbox" class="chk bkS" data-i="${i}" checked><span class="t"><b>${esc(x.name)}</b><small>${eur(x.b)} ${gIv(x.rh)} · ${x.n}× gefunden · nächste ca. ${fmt(x.next)}</small></span></label>`).join('')}</div>`:''}
   ${neu.length?`<div class="grp">Umsätze</div><div class="card">${neu.map((x,i)=>`<div class="row bk" style="flex-wrap:wrap" data-i="${i}"><input type="checkbox" class="chk" ${x.dup||x.k==='bargeld'||x.k==='umbuchung'?'':'checked'} aria-label="übernehmen"><div class="t" style="flex:1"><b>${esc(x.wer)}</b><small>${fmt(x.d)}${x.art?' · '+esc(x.art):''}${x.dup?` · <span style="color:var(--y)">schon eingetragen: ${esc(x.dupT||'')}</span>`:''}</small></div><b style="white-space:nowrap;color:${x.b>0?'var(--g)':'inherit'}">${x.b>0?'+':'−'}${eur(Math.abs(x.b))}</b>${x.b<0?ksel(x.k,i):''}</div>`).join('')}</div>`:'<p class="sub">Alles schon bekannt. 👍</p>'}
-  <button class="btn p w" id="bkOk" style="margin-top:12px">Übernehmen</button>`,(b,close)=>{
+  <p class="hint" id="bkAi" hidden></p><button class="btn p w" id="bkOk" style="margin-top:12px">Übernehmen</button>`,(b,close)=>{
+    const KI={};{const frag=neu.filter(x=>x.b<0&&!x.dup&&x.k==='sonstiges'&&!bPrivat(x)&&!BGES.test(x.wer)),namen=[...new Set(frag.map(x=>x.wer.trim()).filter(n=>n.length>=2))].slice(0,60);
+      if(namen.length&&meta.helper&&navigator.onLine){const ai=b.querySelector('#bkAi');ai.hidden=false;ai.textContent=`🤖 Die KI ordnet ${namen.length} Name${namen.length>1?'n':''} zu (nur die Namen, ohne Beträge, Datum oder Kontodaten) …`;
+        for(let i=namen.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[namen[i],namen[j]]=[namen[j],namen[i]]}
+        const ks=gKats().filter(k=>!['sonstiges'].includes(k[0])).map(k=>[k[0],k[2]]).concat([['sonstiges','Sonstiges / unklar']]),ok=new Set(ks.map(k=>k[0]));
+        askRaw({modus:'kat',namen,kats:ks}).then(r=>{if(!b.isConnected)return;const M={};for(const z of r.zuordnung)if(ok.has(z.kat)&&z.kat!=='sonstiges')M[z.name.trim().toLowerCase()]=z.kat;let n=0;
+          neu.forEach((x,i)=>{const k=M[x.wer.trim().toLowerCase()];if(!k||!frag.includes(x))return;const sel=b.querySelector(`.bkK[data-i="${i}"]`);if(!sel||sel.value!==x.k)return;sel.value=k;x.k=k;KI[i]=k;n++;const sm=sel.closest('.bk').querySelector('small');if(sm&&!sm.textContent.includes('🤖'))sm.insertAdjacentHTML('beforeend',' · 🤖');});
+          ai.textContent=n?`🤖 ${n} Umsätze hat die KI zugeordnet (mit 🤖 markiert). Gefragt wurden nur Namen. Die App merkt sich das, nächstes Mal geht's ohne KI.`:'🤖 Die KI war sich bei keinem Namen sicher.'}).catch(()=>{if(b.isConnected)ai.textContent='🤖 KI gerade nicht erreichbar, bitte selbst zuordnen.'})}}
     b.querySelector('#bkOk').onclick=()=>{let n=0,s2=0,cf=0;
       const K=kto();for(const r of b.querySelectorAll('.bk')){const x=neu[+r.dataset.i];if(!r.querySelector('.chk').checked){if(x.dup){const t=g.tx.find(y=>y.id===x.dup);if(t){t.bank=1;delete t.bar;cf++}}else K.mv.push({id:uid(),d:x.d,b:Math.round(x.b*100)/100,t:x.k==='bargeld'?'Bargeld abgehoben':x.wer});continue}
-        const sel=r.querySelector('.bkK'),k=x.b>0?'ein':sel?sel.value:x.k;if(sel&&k!==x.k&&!['bargeld','umbuchung'].includes(k))gLearn(x.wer,k);
+        const sel=r.querySelector('.bkK'),k=x.b>0?'ein':sel?sel.value:x.k;if(sel&&(k!==x.k||KI[+r.dataset.i]===k)&&!['bargeld','umbuchung','sonstiges'].includes(k))gLearn(x.wer,k);
         if(k==='bargeld'||k==='umbuchung'){K.mv.push({id:uid(),d:x.d,b:Math.round(x.b*100)/100,t:k==='bargeld'?'Bargeld abgehoben':x.wer});continue}g.tx.push({id:uid(),d:x.d,b:Math.round(Math.abs(x.b)*100)/100,k:x.b>0?'ein':k,t:x.wer,ein:x.b>0?1:0,src:'import',bank:1,zweck:x.zweck.slice(0,80)});n++}
       for(const x of b.querySelectorAll('.bkS'))if(x.checked){const s=sug[+x.dataset.i];g.fix.push({id:uid(),name:s.name,b:Math.round(s.b*100)/100,typ:s.typ,rh:s.rh,next:s.next,kat:s.kat,start:today(),src:'import'});s2++}
       g.imp=[...new Set([...(g.imp||[]),...A.map(bKey)])].slice(-4000);let st='';if(saldo&&(!K.a||saldo.d>=K.a.d)){const app=K.a?ktoStand(saldo.d):null;ktoSet(saldo.b,saldo.d);st=` Kontostand ${eur(saldo.b)} übernommen${app!=null&&Math.abs(app-saldo.b)>=.01?` (App lag ${eur(Math.abs(app-saldo.b))} daneben)`:''}.`}close();commit();
