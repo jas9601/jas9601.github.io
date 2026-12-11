@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '0.9.1 · Etappe 4';
+const VERSION = '0.10.0 · Etappe 4';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -234,6 +234,7 @@ async function advance(mode) {
 function renderBuero() {
   const my = myClub();
   if (my && G.v3 && !G.um && typeof umInit === 'function') umInit();
+  if (my && G.v3 && typeof mdInit === 'function') mdInit();
   const role = ROLES[myRole()];
   if (!my) {
     app.innerHTML = `<div class="top"><h1>Büro</h1></div><div class="card"><b>Du bist gerade ohne Verein.</b><div class="small muted" style="margin:6px 0 12px">Dein Verein hat die Spielwelt verlassen. Such dir einen neuen Arbeitgeber.</div><button class="btn acc" id="pick">Neuen Verein wählen</button></div>${newsHtml()}`;
@@ -248,12 +249,14 @@ function renderBuero() {
   <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:6px"><span class="pill">${fmtDate(G.day, true)}</span><span class="pill acc">${role.icon} ${role.name}</span><span class="pill">${esc(G.manager.name)} · ${G.manager.years + 1}. Dienstjahr</span></div>
   <h2>Nächstes Spiel</h2><div class="card">${next}</div>${last}
   ${typeof moodCard === 'function' ? moodCard() : ''}
+  ${typeof mediaCard === 'function' ? mediaCard() : ''}
   ${G.v3 ? `<h2>Finanzen</h2><button class="card tap" id="fin" style="width:100%;text-align:left"><div class="grid2"><div><div class="tiny">Kontostand</div><b>${money(my.money)}</b></div><div><div class="tiny">Transferbudget</div><b>${money(my.tb)}</b></div></div><div class="tiny" style="margin-top:6px">Einnahmen, Ausgaben, Gehaltsrahmen ›</div></button>` : ''}
   <h2>Saisonziel</h2><div class="card row"><div class="sp col"><b>${expectation(my)}</b><span class="tiny">Vorgabe des Vorstands</span></div>${pl ? `<span class="pill">aktuell ${ord(pl)}</span>` : ''}</div>
   ${newsHtml()}`;
   if ($('#lastm')) $('#lastm').onclick = () => go(() => { UI.view = viewMatch; });
   if ($('#fin')) $('#fin').onclick = () => go(() => { UI.view = viewFinanzen; });
   if (typeof bindMood === 'function') bindMood();
+  if (typeof bindMediaCard === 'function') bindMediaCard();
   bindNews();
 }
 const NEWS_IC = { gespraech: '🗣️', medien: '🎙️', fans: '🏟️', scout: '🔭', transfer: '💸', angebot: '📨', finanzen: '💶', spiel: '⚽', verletzung: '🚑', sperre: '🟥', vertrag: '✍️', jugend: '🌱', karriere: '👋', liga: '🏆', saison: '📆', wichtig: '📣' };

@@ -110,26 +110,27 @@ const INS_SEG = {
   fokus: ['Angriffe über', [['fluegel', 'Flügel'], ['gemischt', 'Gemischt'], ['mitte', 'Mitte']]],
   flanke: ['Flanken', [['frueh', 'Früh'], ['normal', 'Von der Grundlinie'], ['flach', 'Flach zurück']]],
   gew: ['Nach Ballgewinn', [['konter', 'Kontern'], ['aufbau', 'Ball sichern']]],
-  verl: ['Nach Ballverlust', [['gegenpress', 'Gegenpressing'], ['ordnen', 'Zurückfallen']]],
+  verl: ['Nach Ballverlust', [['ordnen', 'Absichern'], ['kalkuliert', 'Kalkuliert'], ['gegenpress', 'Alles rein']]],
+  rest: ['Restverteidigung (bleiben bei Ballbesitz hinten)', [['2', '2 · volles Risiko'], ['3', '3 · Standard'], ['4', '4 · sicher']]],
+  falle: ['Abseitsfalle', [['aus', 'Aus'], ['situativ', 'Situativ'], ['aggressiv', 'Aggressiv']]],
   deck: ['Deckung', [['raum', 'Raum'], ['gemischt', 'Gemischt'], ['mann', 'Mann']]],
 };
 function insHtml(tc, edit) {
   const I = insFull(tc.ins); const dis = edit ? '' : 'disabled';
   const sl = ([k, n, lo, hi]) => `<div class="sl"><div class="row"><span class="sp small">${n}</span><b class="small" id="v_${k}">${I[k]}</b></div><input type="range" min="0" max="100" step="5" value="${I[k]}" data-i="${k}" ${dis}><div class="row tiny"><span class="sp">${lo}</span><span>${hi}</span></div></div>`;
-  const sg = k => { const [n, o] = INS_SEG[k]; return `<div style="padding:8px 0 4px"><div class="small" style="margin-bottom:6px">${n}</div><div class="seg" style="margin:0">${o.map(([v, t]) => `<button class="${I[k] === v ? 'on' : ''}" data-sg="${k}" data-v="${v}" ${dis}>${t}</button>`).join('')}</div></div>`; };
+  const sg = k => { const [n, o] = INS_SEG[k]; return `<div style="padding:8px 0 4px"><div class="small" style="margin-bottom:6px">${n}</div><div class="seg" style="margin:0">${o.map(([v, t]) => `<button class="${String(I[k]) === v ? 'on' : ''}" data-sg="${k}" data-v="${v}" ${dis}>${t}</button>`).join('')}</div></div>`; };
   return `<h2>Mannschaftsanweisungen</h2>
   ${edit ? `<div class="chips">${Object.entries(INS_PRESETS).map(([k, p]) => `<button class="chip" data-pre="${k}">${esc(p.n)}</button>`).join('')}</div><div class="tiny" style="margin:-2px 4px 8px">Vorlage antippen übernimmt alle Werte – danach kannst du frei nachjustieren.</div>` : ''}
   <div class="card"><b class="small">⚽ Mit Ball</b>${sg('aufbau')}${INS_SL.ball.map(sl).join('')}${sg('fokus')}${sg('flanke')}
-  <div class="tiny" style="margin-top:6px">Positionsfreiheit: Auf „völlig frei“ ist die Formation nur der Startpunkt – die Spieler suchen sich selbst freie Räume und Anspielwinkel. Zwei Spieler sichern immer hinten ab. Klappt am besten mit spielintelligenten Spielern.</div></div>
-  <div class="card"><b class="small">🔄 Umschalten</b>${sg('gew')}${sg('verl')}</div>
+  <div class="tiny" style="margin-top:6px">Positionsfreiheit: Auf „völlig frei“ ist die Formation nur der Startpunkt – die Spieler suchen sich selbst freie Räume und Anspielwinkel. Die Restverteidigung (unter „Umschalten“) sichert immer hinten ab. Klappt am besten mit spielintelligenten Spielern.</div></div>
+  <div class="card"><b class="small">🔄 Umschalten</b>${sg('gew')}${sg('verl')}${sg('rest')}<div class="tiny" style="margin-top:6px">Absichern: sofort ordnen. Kalkuliert: zwei jagen den Ball, der Rest sichert die Mitte. Alles rein: alle in der Nähe jagen – inklusive taktischer Fouls gegen Konter.</div></div>
   <div class="card"><b class="small">🛡️ Gegen den Ball</b>${INS_SL.gegen.map(sl).join('')}${sg('deck')}
-  <div class="day" style="border:0"><div class="sp col"><span class="small">Abseitsfalle</span><span class="tiny">Kette rückt gemeinsam heraus – riskant gegen schnelle Stürmer</span></div><button class="sw ${I.falle ? 'on' : ''}" id="falle" ${dis}><i></i></button></div>
+${sg('falle')}<div class="tiny" style="margin-bottom:6px">Situativ: Kette rückt bei Rückpässen gemeinsam heraus. Aggressiv: schiebt dauernd hoch – viele Abseitsstellungen, aber ein Timingfehler und der Stürmer ist durch. Das Timing hängt an der Antizipation deiner Verteidiger.</div>
   <div class="tiny">Hohe Rotation und Freiheit kosten Kraft und klappen nur mit taktisch klugen Spielern und viel Taktiktraining.</div></div>`;
 }
 function bindIns(tc) {
   const I = tc.ins = insFull(tc.ins);
   app.querySelectorAll('[data-i]').forEach(r => { r.oninput = () => { $('#v_' + r.dataset.i).textContent = r.value; }; r.onchange = () => { I[r.dataset.i] = +r.value; save(); }; });
-  app.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { I[b.dataset.sg] = b.dataset.v; save(); render(); });
+  app.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { I[b.dataset.sg] = b.dataset.sg === 'rest' ? +b.dataset.v : b.dataset.v; save(); render(); });
   app.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { Object.assign(I, INS_PRESETS[b.dataset.pre].v); const c = myClub(); if (c) c.tac = Math.max(0, c.tac - 3); save(); render(); toast('Vorlage „' + INS_PRESETS[b.dataset.pre].n + '“ übernommen'); });
-  if ($('#falle')) $('#falle').onclick = () => { I.falle = !I.falle; save(); render(); };
 }

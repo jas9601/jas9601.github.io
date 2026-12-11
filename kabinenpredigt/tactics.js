@@ -124,18 +124,20 @@ function insFull(ins) {
   if (i.frei == null) i.frei = clamp(i.rot + 15, 10, 95);
   if (i.pint == null) i.pint = i.press;
   if (i.falle == null) i.falle = i.line > 70;
+  if (i.falle === true) i.falle = 'situativ'; else if (i.falle === false) i.falle = 'aus';
+  if (i.rest == null) i.rest = i.line > 75 && i.verl === 'gegenpress' ? 2 : i.line < 35 ? 4 : 3;
   if (i.deck == null) i.deck = 'raum';
   if (i.kompakt == null) i.kompakt = clamp(100 - i.width * 0.6, 20, 90);
   return i;
 }
 // Vorlagen für die Mannschaftsanweisungen
 const INS_PRESETS = {
-  walter: { n: 'Walter-Ball', d: 'Torwart spielt mit, IV fächern auf, Geduld, Dreiecke, hohe Linie, Gegenpressing', v: { press: 80, line: 78, tempo: 35, width: 85, pass: 12, rot: 75, hart: 50, aufbau: 'kurz', geduld: 85, risiko: 40, fokus: 'gemischt', flanke: 'normal', dist: 30, frei: 85, pint: 82, falle: true, deck: 'raum', kompakt: 60, gew: 'aufbau', verl: 'gegenpress' } },
-  ballbesitz: { n: 'Ballbesitz', d: 'Kurze Pässe, viel Geduld, Kontrolle', v: { press: 62, line: 64, tempo: 38, width: 65, pass: 20, rot: 35, hart: 45, aufbau: 'kurz', geduld: 80, risiko: 35, fokus: 'gemischt', flanke: 'flach', dist: 30, frei: 60, pint: 60, falle: false, deck: 'raum', kompakt: 60, gew: 'aufbau', verl: 'gegenpress' } },
-  gegenpress: { n: 'Gegenpressing', d: 'Hoch anlaufen, schnell umschalten, direkt zum Tor', v: { press: 85, line: 70, tempo: 78, width: 50, pass: 45, rot: 20, hart: 65, aufbau: 'gemischt', geduld: 30, risiko: 65, fokus: 'mitte', flanke: 'normal', dist: 55, frei: 45, pint: 88, falle: true, deck: 'gemischt', kompakt: 75, gew: 'konter', verl: 'gegenpress' } },
-  konter: { n: 'Konter', d: 'Tief stehen, Ball erobern, schnell und lang', v: { press: 32, line: 34, tempo: 75, width: 45, pass: 72, rot: 8, hart: 58, aufbau: 'lang', geduld: 20, risiko: 70, fokus: 'gemischt', flanke: 'frueh', dist: 55, frei: 25, pint: 45, falle: false, deck: 'raum', kompakt: 82, gew: 'konter', verl: 'ordnen' } },
-  mauern: { n: 'Mauern', d: 'Ganz tief, kompakt, Mann gegen Mann', v: { press: 18, line: 20, tempo: 40, width: 35, pass: 70, rot: 4, hart: 65, aufbau: 'lang', geduld: 40, risiko: 30, fokus: 'gemischt', flanke: 'frueh', dist: 60, frei: 10, pint: 35, falle: false, deck: 'mann', kompakt: 92, gew: 'aufbau', verl: 'ordnen' } },
-  fluegel: { n: 'Flügelspiel', d: 'Breit, Flanken, Außenverteidiger hinterlaufen', v: { press: 52, line: 52, tempo: 60, width: 90, pass: 55, rot: 12, hart: 55, aufbau: 'gemischt', geduld: 45, risiko: 55, fokus: 'fluegel', flanke: 'normal', dist: 40, frei: 30, pint: 55, falle: false, deck: 'raum', kompakt: 50, gew: 'konter', verl: 'ordnen' } },
+  walter: { n: 'Walter-Ball', d: 'Torwart spielt mit, IV fächern auf, Geduld, Dreiecke, hohe Linie, Gegenpressing', v: { press: 80, line: 78, tempo: 35, width: 85, pass: 12, rot: 75, hart: 50, aufbau: 'kurz', geduld: 85, risiko: 40, fokus: 'gemischt', flanke: 'normal', dist: 30, frei: 85, pint: 82, falle: 'aggressiv', rest: 2, deck: 'raum', kompakt: 60, gew: 'aufbau', verl: 'gegenpress' } },
+  ballbesitz: { n: 'Ballbesitz', d: 'Kurze Pässe, viel Geduld, Kontrolle', v: { press: 62, line: 64, tempo: 38, width: 65, pass: 20, rot: 35, hart: 45, aufbau: 'kurz', geduld: 80, risiko: 35, fokus: 'gemischt', flanke: 'flach', dist: 30, frei: 60, pint: 60, falle: 'situativ', rest: 3, deck: 'raum', kompakt: 60, gew: 'aufbau', verl: 'kalkuliert' } },
+  gegenpress: { n: 'Gegenpressing', d: 'Hoch anlaufen, schnell umschalten, direkt zum Tor', v: { press: 85, line: 70, tempo: 78, width: 50, pass: 45, rot: 20, hart: 65, aufbau: 'gemischt', geduld: 30, risiko: 65, fokus: 'mitte', flanke: 'normal', dist: 55, frei: 45, pint: 88, falle: 'situativ', rest: 3, deck: 'gemischt', kompakt: 75, gew: 'konter', verl: 'gegenpress' } },
+  konter: { n: 'Konter', d: 'Tief stehen, Ball erobern, schnell und lang', v: { press: 32, line: 34, tempo: 75, width: 45, pass: 72, rot: 8, hart: 58, aufbau: 'lang', geduld: 20, risiko: 70, fokus: 'gemischt', flanke: 'frueh', dist: 55, frei: 25, pint: 45, falle: 'aus', rest: 4, deck: 'raum', kompakt: 82, gew: 'konter', verl: 'ordnen' } },
+  mauern: { n: 'Mauern', d: 'Ganz tief, kompakt, Mann gegen Mann', v: { press: 18, line: 20, tempo: 40, width: 35, pass: 70, rot: 4, hart: 65, aufbau: 'lang', geduld: 40, risiko: 30, fokus: 'gemischt', flanke: 'frueh', dist: 60, frei: 10, pint: 35, falle: 'aus', rest: 4, deck: 'mann', kompakt: 92, gew: 'aufbau', verl: 'ordnen' } },
+  fluegel: { n: 'Flügelspiel', d: 'Breit, Flanken, Außenverteidiger hinterlaufen', v: { press: 52, line: 52, tempo: 60, width: 90, pass: 55, rot: 12, hart: 55, aufbau: 'gemischt', geduld: 45, risiko: 55, fokus: 'fluegel', flanke: 'normal', dist: 40, frei: 30, pint: 55, falle: 'aus', rest: 3, deck: 'raum', kompakt: 50, gew: 'konter', verl: 'kalkuliert' } },
 };
 function ensureTactic(c) {
   if (!c.coach) c.coach = newCoach(c);
