@@ -1,7 +1,9 @@
 // Kabinenpredigt – Spieltag: Übersicht, Vorschau, Livespiel mit Ticker, 2D-Ansicht und Konferenz, Spielbericht
 'use strict';
 
-const SPEEDS = [['Langsam', 25], ['Normal', 45], ['Schnell', 100], ['Turbo', 300]];
+const SPEEDS = [['Echtzeit', 1], ['3×', 3], ['10×', 10], ['Langsam', 25], ['Normal', 45], ['Schnell', 100], ['Turbo', 300]];
+const HL_T = { goal: 1, pen: 1, pensave: 1, penmiss: 1, post: 1, red: 1, gelbrot: 1 };
+const isHL = e => HL_T[e.t] || (e.t === 'save' && e.xg > 0.18) || (e.t === 'miss' && e.xg > 0.25) || (e.t === 'fk');
 const CONF_LEVELS = [[1, 'Nur Tore'], [2, 'Tore, Platzverweise, Elfmeter'], [3, 'Dazu Großchancen und Aluminium'], [4, 'Alles inklusive Halbzeit- und Endstände']];
 function CS() { const s = G.settings; if (s.confLevel == null) s.confLevel = 2; if (!s.confMode) s.confMode = 'einzeln'; if (!s.confL) s.confL = []; if (!s.speed) s.speed = 45; return s; }
 function interestLeagues() { const my = myClub(); const l = new Set(CS().confL); if (my && my.league) l.add(my.league); return l; }
@@ -72,7 +74,7 @@ function startLive(items, focusId) {
   if (!items.length) { toast('Diese Spiele sind schon gelaufen'); return render(); }
   const Ms = items.map(x => { const M = createMatch(x.m[0], x.m[1], { live: true }); M.fx = x; return M; });
   let focus = Ms.findIndex(M => M.h === focusId || M.a === focusId); if (focus < 0) focus = 0;
-  UI.live = { Ms, focus, half: 1, clock: 0, speed: CS().speed, playing: true, tab: Ms[focus] && isMine([Ms[focus].h, Ms[focus].a]) ? 'ticker' : (Ms.length > 1 ? 'conf' : 'ticker'), seen: Ms.map(() => 0), feed: [], lines: Ms.map(() => []), banners: [], unread: 0, ht: false, done: false, sel: null, pos: {} };
+  UI.live = { Ms, focus, half: 1, clock: 0, speed: CS().speed, mode: CS().hl ? 'hl' : 'full', hlSpeed: CS().hlSpeed || 3, playing: true, tab: Ms[focus] && isMine([Ms[focus].h, Ms[focus].a]) ? 'ticker' : (Ms.length > 1 ? 'conf' : 'ticker'), seen: Ms.map(() => 0), feed: [], lines: Ms.map(() => []), banners: [], unread: 0, ht: false, done: false, sel: null, pos: {} };
   pushHist(); UI.view = viewLive; render(); window.scrollTo(0, 0);
   clearInterval(UI.liveTimer); UI.liveTimer = setInterval(liveTick, 100);
 }
@@ -81,7 +83,13 @@ function visible(L, e) { return e.h < L.half || (e.h === L.half && e.c <= L.cloc
 function liveTick() {
   const L = UI.live; if (!L || UI.view !== viewLive) { clearInterval(UI.liveTimer); return; }
   if (!L.playing) return;
-  L.clock += L.speed * 0.1;
+  if (L.mode === 'hl') {
+    // Nur Highlights: zwischen den Szenen vorspulen, Szenen im gewählten Tempo zeigen
+    const F = L.Ms[L.focus]; stepTo(F, L.half, L.clock + 150);
+    const hl = F.ev.find(e => e.h === L.half && e.c > L.clock - 7 && isHL(e));
+    if (hl && L.clock >= hl.c - 16) { L.clock += L.hlSpeed * 0.1; L.inScene = true; }
+    else { L.inScene = false; const lim = hl ? hl.c - 16 : L.clock + 60; L.clock = Math.min(L.clock + 60, Math.max(L.clock + 0.1, lim)); }
+  } else L.clock += L.speed * 0.1;
   for (const M of L.Ms) stepTo(M, L.half, L.clock + 1);
   // Halbzeit / Abpfiff, wenn alle Spiele so weit sind
   const allStopped = L.Ms.every(M => M.phase !== 'live' || M.half > L.half);
@@ -126,7 +134,8 @@ function renderLive(full) {
     $('#go').innerHTML = '';
     app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button><span class="tiny sp" style="text-align:center">${esc(lgName(M.fx.lid))} · ${timeTxt(M.fx.m[5])} Uhr</span><span class="pill" id="lmin">${st}</span></div>
     <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)}</b><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><b class="small sp">${esc(A.name)}</b>${badge(A)}</div>
-    <div class="row" style="margin-top:8px;gap:6px">${L.done ? `<button class="btn acc" id="lfin">Ergebnisse übernehmen ›</button>` : L.ht ? `<button class="btn acc" id="l2h">▶ 2. Halbzeit</button>` : `<button class="btn sm" id="lplay" style="min-width:46px">${L.playing ? '⏸' : '▶'}</button><div class="chips" style="margin:0;padding:0;flex:1">${SPEEDS.map(([n, v]) => `<button class="chip ${L.speed === v ? 'on' : ''}" data-sp="${v}">${n}</button>`).join('')}</div><button class="btn sm" id="lend">⏭</button>`}</div>
+    <div class="seg" style="margin:8px 0 0"><button class="${L.mode === 'full' ? 'on' : ''}" data-mo="full">Ganzes Spiel</button><button class="${L.mode === 'hl' ? 'on' : ''}" data-mo="hl">Nur Highlights${L.mode === 'hl' && !L.inScene && L.playing ? ' ⏩' : ''}</button></div>
+    <div class="row" style="margin-top:8px;gap:6px">${L.done ? `<button class="btn acc" id="lfin">Ergebnisse übernehmen ›</button>` : L.ht ? `<button class="btn acc" id="l2h">▶ 2. Halbzeit</button>` : `<button class="btn sm" id="lplay" style="min-width:46px">${L.playing ? '⏸' : '▶'}</button><div class="chips" style="margin:0;padding:0;flex:1">${(L.mode === 'hl' ? SPEEDS.slice(0, 4) : SPEEDS).map(([n, v]) => `<button class="chip ${(L.mode === 'hl' ? L.hlSpeed : L.speed) === v ? 'on' : ''}" data-sp="${v}">${n}</button>`).join('')}</div><button class="btn sm" id="lend">⏭</button>`}</div>
     <div class="chips" style="margin:8px 0 0">${tabs.map(([k, n]) => `<button class="chip ${L.tab === k ? 'on' : ''}" data-lt="${k}">${n}${k === 'conf' && L.unread ? ` (${L.unread})` : ''}</button>`).join('')}</div></div>
     <div id="lban"></div><div id="lbody"></div>`;
     $('#lback').onclick = () => { L.playing = false; goBack(); };
@@ -134,11 +143,13 @@ function renderLive(full) {
     if ($('#lend')) $('#lend').onclick = () => toEnd();
     if ($('#l2h')) $('#l2h').onclick = () => { if (needTalk(M) && !L.talked) { toast('Erst die Halbzeitansprache halten'); return; } L.Ms.forEach(m => { if (m.phase === 'ht') secondHalf(m); }); L.half = 2; L.clock = HALF; L.ht = false; L.playing = true; L.talked = false; renderLive(true); };
     if ($('#lfin')) $('#lfin').onclick = finishLive;
-    app.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { L.speed = +b.dataset.sp; CS().speed = L.speed; renderLive(true); });
+    app.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (L.mode === 'hl') { L.hlSpeed = +b.dataset.sp; CS().hlSpeed = L.hlSpeed; } else { L.speed = +b.dataset.sp; CS().speed = L.speed; } renderLive(true); });
+    app.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { L.mode = b.dataset.mo; CS().hl = L.mode === 'hl'; if (L.mode === 'hl' && L.tab === 'conf') L.tab = '2d'; renderLive(true); });
     app.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { L.tab = b.dataset.lt; if (L.tab === 'conf') L.unread = 0; renderLive(true); });
     renderLiveBody(true);
   } else {
     $('#lmin').textContent = st; $('#lsc').textContent = `${sc[0]}:${sc[1]}`;
+    if (L.mode === 'hl' && L.lastScene !== L.inScene) { L.lastScene = L.inScene; const b = app.querySelector('[data-mo="hl"]'); if (b) b.textContent = 'Nur Highlights' + (!L.inScene && L.playing ? ' ⏩' : ''); }
     renderLiveBody(false);
   }
   // Konferenz-Einblendungen
@@ -258,14 +269,18 @@ function start2D() {
         let [x, y] = s === side ? shapeB(T, m) : shapeG(T, m);
         if (s === 1) { x = 100 - x; y = 100 - y; }
         x += (bx - 50) * 0.25; y += (by - 50) * (m.pos === 'TW' ? 0.08 : 0.32);
+        // leichtes Pendeln, damit niemand wie angewurzelt steht
+        const ph = (m.id % 97) * 0.7, tt = L.clock / 6; x += Math.sin(tt + ph) * 1.4; y += Math.cos(tt * 0.8 + ph) * 1.2;
         if (m.id === car) { x = bx; y = by; }
-        const key = m.id; const prev = L.pos[key]; if (prev) { x = prev[0] + (x - prev[0]) * 0.12; y = prev[1] + (y - prev[1]) * 0.12; } L.pos[key] = [x, y];
+        else if (s !== side && m.pos !== 'TW') { const d = Math.hypot(x - bx, y - by); if (d < 16) { const k = 0.55 * (1 - d / 16); x += (bx - x) * k; y += (by - y) * k; } }
+        const key = m.id; const prev = L.pos[key]; const sm = L.mode === 'full' && L.speed <= 10 ? 0.06 : 0.14; if (prev) { x = prev[0] + (x - prev[0]) * sm; y = prev[1] + (y - prev[1]) * sm; } L.pos[key] = [x, y];
         const [px, py] = P(clamp(x, 1, 99), clamp(y, 1, 99));
         ctx.beginPath(); ctx.arc(px, py, 7.5, 0, 7); ctx.fillStyle = m.pos === 'TW' ? '#f6c453' : (s === 0 ? colA : colB); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = s === 0 ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.8)'; ctx.stroke();
         if (m.id === car) { ctx.fillStyle = '#fff'; ctx.font = '600 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(m.p.ln, px, py - 11); }
       }
     });
-    const pb = L.pos.ball ? [L.pos.ball[0] + (bx - L.pos.ball[0]) * 0.25, L.pos.ball[1] + (by - L.pos.ball[1]) * 0.25] : [bx, by]; L.pos.ball = pb;
+    const pb = L.pos.ball ? [L.pos.ball[0] + (bx - L.pos.ball[0]) * 0.3, L.pos.ball[1] + (by - L.pos.ball[1]) * 0.3] : [bx, by]; L.pos.ball = pb;
+    if (L.mode === 'hl' && !L.inScene && L.playing) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, w, 26); ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, 17); }
     const [qx, qy] = P(pb[0], pb[1]); ctx.beginPath(); ctx.arc(qx, qy, 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
     if (L.flash && L.flash.until > Date.now()) { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, h / 2 - 34, w, 68); ctx.fillStyle = '#2ee59d'; ctx.font = '800 34px system-ui'; ctx.textAlign = 'center'; ctx.fillText('TOR!', w / 2, h / 2 + 12); }
     requestAnimationFrame(draw);
