@@ -237,54 +237,119 @@ function finishLive() {
 }
 
 // ---------- 2D-Ansicht ----------
+// Spielfeld 68 × 105 m. Bewegungen werden in Metern gerechnet, damit Tempo und Beschleunigung echten Werten entsprechen:
+// Traben 2–4 m/s, Laufen 5–6 m/s, Sprint bis gut 8 m/s, Beschleunigung etwa 4 m/s².
+const MX = 0.68, MY = 1.05;
+function shirtNo(T, m) { const i = T.pl.indexOf(m); const base = [1, 2, 4, 5, 3, 6, 8, 7, 10, 11, 9]; return i >= 0 && i < 11 ? base[i] : 12 + i; }
 function start2D() {
   const cv = $('#cv'); if (!cv) return;
   const L = UI.live; const dpr = window.devicePixelRatio || 1;
   const w = cv.clientWidth || 340, h = Math.round(w * 1.42); cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
   const g2 = cv.getContext('2d'); g2.scale(dpr, dpr);
+  L.mv = L.mv || {}; L.lastDraw = null;
+  const P = (x, y) => [x / 100 * (w - 16) + 8, (1 - y / 100) * (h - 16) + 8];
+  // Hintergrund einmal vorzeichnen
+  const bg = document.createElement('canvas'); bg.width = w * dpr; bg.height = h * dpr; const b2 = bg.getContext('2d'); b2.scale(dpr, dpr);
+  b2.fillStyle = '#1d6b3a'; b2.fillRect(0, 0, w, h);
+  for (let i = 0; i < 12; i++) if (i % 2) { b2.fillStyle = 'rgba(0,0,0,.07)'; b2.fillRect(0, i * h / 12, w, h / 12); }
+  b2.strokeStyle = 'rgba(255,255,255,.7)'; b2.lineWidth = 1.5;
+  const rect = (x1, y1, x2, y2) => { const [a, b] = P(x1, y1), [c, d] = P(x2, y2); b2.strokeRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); };
+  rect(0, 0, 100, 100); b2.beginPath(); { const [a, b] = P(0, 50), [c] = P(100, 50); b2.moveTo(a, b); b2.lineTo(c, b); } b2.stroke();
+  b2.beginPath(); { const [cx, cy] = P(50, 50); b2.arc(cx, cy, 9.15 / 68 * (w - 16), 0, 7); } b2.stroke();
+  rect(20.4, 0, 79.6, 15.7); rect(20.4, 84.3, 79.6, 100); rect(36.5, 0, 63.5, 5.2); rect(36.5, 94.8, 63.5, 100);
+  [[50, 10.5], [50, 89.5], [50, 50]].forEach(([x, y]) => { const [a, b] = P(x, y); b2.beginPath(); b2.arc(a, b, 1.8, 0, 7); b2.fillStyle = 'rgba(255,255,255,.8)'; b2.fill(); });
+  { const [a, b] = P(44.6, 100), [c, d] = P(55.4, 100); b2.fillStyle = 'rgba(255,255,255,.9)'; b2.fillRect(a, b - 4, c - a, 4); const [e, f] = P(44.6, 0), [g] = P(55.4, 0); b2.fillRect(e, f, g - e, 4); }
+
+  // Ziel-Positionen beider Teams im Bezugssystem der Heimmannschaft
+  const targetsFor = (M, side, bx, by, carM) => {
+    const At = M.T[side], Dt = M.T[1 - side];
+    const abx = side === 0 ? bx : 100 - bx, aby = side === 0 ? by : 100 - by;
+    const ctx = teamCtx(At, Dt, abx, aby, carM, false);
+    const out = new Map();
+    for (const [m, p] of ctx.A) out.set(m, side === 0 ? p : [100 - p[0], 100 - p[1]]);
+    for (const [m, p] of ctx.D) out.set(m, side === 1 ? p : [100 - p[0], 100 - p[1]]);
+    return out;
+  };
   const draw = () => {
     if (!UI.live || UI.live.tab !== '2d' || !document.body.contains(cv)) return;
     const M = L.Ms[L.focus];
-    // Ballposition aus den aufgezeichneten Aktionen
-    const tr = M.trk.filter(f => f[0] === L.half || (f[0] < L.half));
-    let f0 = null, f1 = null;
-    for (const f of tr) { const tt = f[0] < L.half ? -1 : f[1]; if (tt <= L.clock) f0 = f; else { f1 = f; break; } }
-    let bx = 50, by = 50, side = 0, car = 0;
-    if (f0) { bx = f0[2]; by = f0[3]; side = f0[4]; car = f0[5]; if (f1 && f1[0] === L.half) { const k = clamp((L.clock - f0[1]) / Math.max(1, f1[1] - f0[1]), 0, 1); bx = f0[2] + (f1[2] - f0[2]) * k; by = f0[3] + (f1[3] - f0[3]) * k; } }
-    if (L.ht || (L.half === 1 && L.clock < 2)) { bx = 50; by = 50; }
-    // Spielfeld
-    g2.fillStyle = '#14532d'; g2.fillRect(0, 0, w, h);
-    for (let i = 0; i < 10; i++) { if (i % 2) { g2.fillStyle = 'rgba(255,255,255,.035)'; g2.fillRect(0, i * h / 10, w, h / 10); } }
-    g2.strokeStyle = 'rgba(255,255,255,.55)'; g2.lineWidth = 1.5;
-    const P = (x, y) => [x / 100 * (w - 16) + 8, (1 - y / 100) * (h - 16) + 8];
-    const rect = (x1, y1, x2, y2) => { const [a, b] = P(x1, y1), [c, d] = P(x2, y2); g2.strokeRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); };
-    rect(0, 0, 100, 100); g2.beginPath(); const [l1, l2] = P(0, 50), [l3] = P(100, 50); g2.moveTo(l1, l2); g2.lineTo(l3, l2); g2.stroke();
-    g2.beginPath(); const [cx, cy] = P(50, 50); g2.arc(cx, cy, w * 0.12, 0, 7); g2.stroke();
-    rect(22, 0, 78, 16); rect(22, 84, 78, 100); rect(38, 0, 62, 5.5); rect(38, 94.5, 62, 100);
-    // Spieler: dieselben Laufwege wie in der Simulation
-    const colA = club(M.h).c1, colB = (lum(club(M.a).c1) - lum(colA) > 0.25 || lum(colA) - lum(club(M.a).c1) > 0.25) ? club(M.a).c1 : club(M.a).c2;
-    const At = M.T[side], Dt = M.T[1 - side];
-    const abx = side === 0 ? bx : 100 - bx, aby = side === 0 ? by : 100 - by;
-    const carM = At.pl.find(m => m.id === car && m.on) || null;
-    const kick = L.ht || (L.half === 1 && L.clock < 2);
-    const ctx = teamCtx(At, Dt, kick ? 50 : abx, kick ? 50 : aby, kick ? null : carM, false);
-    const dG = Math.max(0, L.clock - (L.lastDraw == null ? L.clock : L.lastDraw)); L.lastDraw = L.clock;
-    const maxStep = 8.5 * dG + 0.03;
-    const drawP = (m, p, s) => {
-      let [x, y] = s === 0 ? p : [100 - p[0], 100 - p[1]];
-      if (!kick && m === carM) { x = L.pos.ball ? L.pos.ball[0] : bx; y = L.pos.ball ? L.pos.ball[1] : by; }
-      else { const prev = L.pos[m.id]; if (prev) { const dx = x - prev[0], dy = y - prev[1], d = Math.hypot(dx, dy); if (d > maxStep) { x = prev[0] + dx / d * maxStep; y = prev[1] + dy / d * maxStep; } } }
-      L.pos[m.id] = [x, y];
-      const [px, py] = P(clamp(x, 1, 99), clamp(y, 1, 99));
-      g2.beginPath(); g2.arc(px, py, 7.5, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? '#f6c453' : '#b58cff') : (s === 0 ? colA : colB); g2.fill(); g2.lineWidth = m === carM ? 2.5 : 1.5; g2.strokeStyle = m === carM ? '#2ee59d' : (s === 0 ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.85)'); g2.stroke();
-      if (L.names || m === carM) { g2.fillStyle = '#fff'; g2.font = (m === carM ? '600 10px' : '9px') + ' system-ui'; g2.textAlign = 'center'; g2.fillText(m.p.ln, px, py - 10); }
-    };
-    
-    for (const [m, p] of ctx.A) drawP(m, p, side);
-    for (const [m, p] of ctx.D) drawP(m, p, 1 - side);
-    const pb = L.pos.ball ? [L.pos.ball[0] + (bx - L.pos.ball[0]) * 0.3, L.pos.ball[1] + (by - L.pos.ball[1]) * 0.3] : [bx, by]; L.pos.ball = pb;
-    if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fillRect(0, 0, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, 17); }
-    const [qx, qy] = P(pb[0], pb[1]); g2.beginPath(); g2.arc(qx, qy, 4.5, 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#000'; g2.lineWidth = 1; g2.stroke();
+    const now = L.clock;
+    const dG = L.lastDraw == null ? 0 : Math.max(0, now - L.lastDraw); L.lastDraw = now;
+    // Aktionen rund um die aktuelle Spielzeit
+    const tr = M.trk; let f0 = null, f1 = null;
+    for (let i = 0; i < tr.length; i++) { const f = tr[i]; if (f[0] > L.half) break; const tt = f[0] < L.half ? -1e9 : f[1]; if (tt <= now) f0 = f; else { if (f[0] === L.half) f1 = f; break; } }
+    const kick = L.ht || (L.half === 1 && now < 2) || !f0;
+    let bx = 50, by = 50, side = f0 ? f0[4] : M.att, carId = f0 ? f0[5] : 0, flying = false, arc = 0, from = null, to = null, recvId = 0;
+    if (!kick) {
+      bx = f0[2]; by = f0[3];
+      if (f1) {
+        const dx = (f1[2] - f0[2]) * MX, dy = (f1[3] - f0[3]) * MY, dist = Math.hypot(dx, dy);
+        const span = Math.max(0.01, f1[1] - f0[1]);
+        if (f1[5] && f1[5] === f0[5]) { // Ball am Fuß: Spieler dribbelt
+          const k = clamp((now - f0[1]) / span, 0, 1); bx = f0[2] + (f1[2] - f0[2]) * k; by = f0[3] + (f1[3] - f0[3]) * k;
+        } else { // Pass, Schuss oder Ballverlust: der Ball fliegt kurz vor dem nächsten Ereignis los
+          const travel = Math.min(span, Math.max(0.35, dist / (dist > 30 ? 21 : 14)));
+          const t0 = f1[1] - travel;
+          if (now >= t0) {
+            const k = clamp((now - t0) / travel, 0, 1), e = 1 - (1 - k) * (1 - k);
+            bx = f0[2] + (f1[2] - f0[2]) * e; by = f0[3] + (f1[3] - f0[3]) * e; flying = true; arc = dist > 28 ? Math.sin(Math.PI * k) * Math.min(1, dist / 45) : 0;
+            from = [f0[2], f0[3]]; to = [f1[2], f1[3]]; recvId = f1[5]; if (f1[4] !== f0[4] && k > 0.6) side = f1[4];
+            carId = 0;
+          }
+          if (f1[5]) recvId = f1[5];
+        }
+      }
+    }
+    // Übergänge: nach Ballverlust schalten die Teams über ein paar Sekunden um, nicht schlagartig
+    if (L.trSide == null) L.trSide = side;
+    if (side !== L.trSide) { L.trFrom = L.trSide; L.trAt = now; L.trSide = side; }
+    const kT = L.trAt == null ? 1 : clamp((now - L.trAt) / 5, 0, 1);
+    const carT = M.T[side]; const carM = carId ? carT.pl.find(m => m.id === carId && m.on) || null : null;
+    let tgt = targetsFor(M, side, kick ? 50 : bx, kick ? 50 : by, kick ? null : carM);
+    if (kT < 1 && L.trFrom != null && !kick) { const old = targetsFor(M, L.trFrom, bx, by, null); for (const [m, p] of tgt) { const o = old.get(m); if (o) tgt.set(m, [o[0] + (p[0] - o[0]) * kT, o[1] + (p[1] - o[1]) * kT]); } }
+    // Empfänger läuft dem Pass entgegen
+    if (recvId) for (const m of tgt.keys()) if (m.id === recvId && f1) tgt.set(m, [f1[2], f1[3]]);
+    // Bewegung: Beschleunigen, Abbremsen, Höchsttempo je nach Spieler und Lage
+    const snap = dG > 2.5 || kick && dG > 0.5;
+    g2.drawImage(bg, 0, 0, w, h);
+    const colA = club(M.h).c1, colB = (Math.abs(lum(club(M.a).c1) - lum(colA)) > 0.25) ? club(M.a).c1 : club(M.a).c2;
+    const drawn = [];
+    for (const [m, t] of tgt) {
+      let st = L.mv[m.id];
+      if (!st || snap) { st = L.mv[m.id] = { x: t[0], y: t[1], vx: 0, vy: 0 }; }
+      const isCar = carM && m === carM && !flying;
+      if (isCar) { st.vx = (bx - st.x) * MX / Math.max(0.05, dG || 0.05); st.vy = (by - st.y) * MY / Math.max(0.05, dG || 0.05); st.x = bx; st.y = by; }
+      else if (dG > 0) {
+        const steps = Math.ceil(dG / 0.1); const dt = dG / steps;
+        const urgent = m.id === recvId || Math.hypot((t[0] - bx) * MX, (t[1] - by) * MY) < 18 || kT < 1;
+        const vmax = (urgent ? 8.2 : 5.2) * (0.85 + m.p.a[AI.spd] / 400) * (0.85 + 0.15 * m.fit / 100) * (m.pos === 'TW' ? 0.75 : 1);
+        for (let i = 0; i < steps; i++) {
+          const ex = (t[0] - st.x) * MX, ey = (t[1] - st.y) * MY, d = Math.hypot(ex, ey);
+          const sp = Math.min(vmax, d * 1.1); const dvx = d > 0.01 ? ex / d * sp : 0, dvy = d > 0.01 ? ey / d * sp : 0;
+          let ax = dvx - st.vx, ay = dvy - st.vy; const al = Math.hypot(ax, ay), amax = 4.5 * dt; if (al > amax) { ax *= amax / al; ay *= amax / al; }
+          st.vx += ax; st.vy += ay; st.x += st.vx * dt / MX; st.y += st.vy * dt / MY;
+        }
+      }
+      drawn.push([m, st, m.p.club === M.h ? 0 : 1, isCar]);
+    }
+    // Passlinie
+    if (flying && from && to) { const [a, b] = P(from[0], from[1]), [c, d] = P(to[0], to[1]); g2.strokeStyle = 'rgba(255,255,255,.18)'; g2.setLineDash([4, 5]); g2.beginPath(); g2.moveTo(a, b); g2.lineTo(c, d); g2.stroke(); g2.setLineDash([]); }
+    // Spieler (Torwart in eigener Farbe), mit Rückennummer
+    drawn.sort((a, b) => b[1].y - a[1].y);
+    for (const [m, st, s, isCar] of drawn) {
+      const T = M.T[s]; const [px, py] = P(clamp(st.x, 0.5, 99.5), clamp(st.y, 0.5, 99.5));
+      g2.beginPath(); g2.arc(px + 1, py + 2, 8, 0, 7); g2.fillStyle = 'rgba(0,0,0,.25)'; g2.fill();
+      g2.beginPath(); g2.arc(px, py, 8, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? '#f6c453' : '#b58cff') : (s === 0 ? colA : colB); g2.fill();
+      g2.lineWidth = isCar ? 2.5 : 1.3; g2.strokeStyle = isCar ? '#ffffff' : 'rgba(0,0,0,.45)'; g2.stroke();
+      const fc = m.pos === 'TW' ? '#111' : (lum(s === 0 ? colA : colB) > 0.6 ? '#111' : '#fff');
+      g2.fillStyle = fc; g2.font = '700 9px system-ui'; g2.textAlign = 'center'; g2.fillText(String(shirtNo(T, m)), px, py + 3.2);
+      if (L.names || isCar || m.id === recvId) { g2.fillStyle = 'rgba(255,255,255,.95)'; g2.font = (isCar ? '700 10px' : '9px') + ' system-ui'; g2.fillText(m.p.ln, px, py - 11); }
+    }
+    // Ball mit Schatten, bei hohen Bällen in der Luft
+    const [qx, qy] = P(bx, by); const hgt = arc * 14;
+    g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + arc * 2, 2.2 + arc, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
+    g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + arc * 2, 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke();
+    if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, 0, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, 17); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
     requestAnimationFrame(draw);
   };
