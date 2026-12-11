@@ -201,7 +201,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=106;
+const APP_V=107;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -3076,7 +3076,7 @@ function settings(){
   <div class="bar"><button class="btn" id="sCopy">Daten kopieren</button><button class="btn" id="sPaste">Daten einfügen</button></div>
   <input type="file" id="sIn" accept="application/json,.json" hidden><textarea id="sT" hidden placeholder="Gesicherte Daten hier einfügen"></textarea>
   <p class="hint">${meta.lastBackup?'Letzte Sicherung: '+fmt(meta.lastBackup):'Noch keine Sicherung.'} Belegter Speicher: ${(()=>{const kb=storageKB();return kb<1024?kb+' KB':(kb/1024).toFixed(1).replace('.',',')+' MB'})()} von ca. 5 MB (${D.recipes.length} Rezepte).</p>
-  <label>App-Version</label><div class="bar"><button class="btn" id="sUpd">Version ${APP_V} · Nach Update suchen</button></div>
+  <label>App-Version</label><div class="bar"><button class="btn" id="sUpd">Version ${APP_V} · Nach Update suchen</button></div><p class="hint" id="sOff" style="margin:4px 0 0">📶 Offline: wird geprüft …</p>
   <label>Ausprobieren</label><div class="bar"><button class="btn" id="sDemo">Beispieldaten laden</button><button class="btn r" id="sWipe">Haushalt leeren</button></div>
   <button class="btn p w" id="sOk" style="margin-top:14px">Speichern</button>`,(b,close)=>{
     segBind(b);
@@ -3096,6 +3096,7 @@ function settings(){
     b.querySelector('#sPaste').onclick=e=>{const a=b.querySelector('#sT');if(a.hidden||e.target.dataset.go!=='1'){a.hidden=false;a.value='';a.focus();e.target.dataset.go='1';e.target.textContent='Einfügen übernehmen';return}
       try{restore(a.value);close();commit();toast('Daten wiederhergestellt.')}catch(x){toast('Das sieht nicht nach einer Sicherung aus.')}};
     b.querySelector('#sUpd').onclick=()=>checkUpdate(true);
+    (async()=>{const el=b.querySelector('#sOff');try{const ok=!!(window.caches&&await caches.match('./index.html')),ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),per=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():false;el.textContent=ok&&ctl?`📶 Offline: bereit ✓ Die App startet auch ohne Netz${per?' (dauerhaft gespeichert)':''}.`:ok?'📶 Offline: gespeichert, wird beim nächsten Öffnen aktiv.':'📶 Offline: noch nicht gespeichert. Einmal mit Internet öffnen.'}catch(e){el.textContent='📶 Offline-Status unbekannt.'}})();
     sure(b.querySelector('#sWegReset'),()=>{D.route={};save();toast('Gelernter Ladenweg vergessen.')});
     b.querySelector('#sPing').onclick=async e=>{const h=b.querySelector('#sH').value.trim();if(!h){toast('Erst die Adresse eintragen.');return}const old=meta.helper;meta.helper=h;e.target.textContent='Prüfe …';const p=await helperPing();meta.helper=old;
       e.target.textContent=p.offline?'❌ Nicht erreichbar – Adresse oder Internet prüfen':p.version<2?'⚠️ Alter Code – bitte neuen Code einspielen':p.ki?'✅ Helfer läuft, KI verbunden':'⚠️ Helfer läuft, aber KI-Bindung fehlt'};
@@ -3345,6 +3346,8 @@ learn();save();render();
 try{const sp=new URLSearchParams(location.search),txt=[sp.get('title'),sp.get('text'),sp.get('url')].filter(Boolean).join('\n');
   if(txt){history.replaceState({tab:'home'},'',location.pathname);tab='home';goTab('rezepte');const u=urlIn(txt);setTimeout(()=>u&&meta.helper?fromLink(u):importRecipe(txt),50)}}catch(e){}
 if(!framed&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Android soll den Offline-Speicher nicht aufräumen */
+try{if(!framed&&navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}
 /* Update-Check: fragt die aktuelle Versionsnummer ab, an allen Zwischenspeichern vorbei */
 function freshLoad(){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})}catch(e){}save();location.replace(location.pathname+'?u='+Date.now())}
 async function checkUpdate(manual){
