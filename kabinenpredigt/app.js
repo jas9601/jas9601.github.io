@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '0.6.1 · Etappe 3a';
+const VERSION = '0.7.0 · Etappe 3';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -154,7 +154,7 @@ function render() {
   done();
   renderNav(); renderGo();
   if (UI.view) UI.view();
-  else ({ buero: renderBuero, kader: renderKader, taktik: renderTaktik, markt: renderMarkt, liga: renderLiga, kalender: renderKalender, mehr: renderMehr })[UI.tab]();
+  else ({ buero: renderBuero, kader: typeof renderKaderX === 'function' ? renderKaderX : renderKader, taktik: renderTaktik, markt: renderMarkt, liga: renderLiga, kalender: renderKalender, mehr: renderMehr })[UI.tab]();
   const top = app.querySelector('.top');
   if (top && !app.querySelector('#back') && (UI.view || UI.tab !== 'buero')) top.insertAdjacentHTML('afterbegin', '<button class="btn sm" id="back" aria-label="Zurück">‹</button>');
   bindBack();
@@ -253,7 +253,7 @@ function renderBuero() {
   if ($('#fin')) $('#fin').onclick = () => go(() => { UI.view = viewFinanzen; });
   bindNews();
 }
-const NEWS_IC = { transfer: '💸', angebot: '📨', finanzen: '💶', spiel: '⚽', verletzung: '🚑', sperre: '🟥', vertrag: '✍️', jugend: '🌱', karriere: '👋', liga: '🏆', saison: '📆', wichtig: '📣' };
+const NEWS_IC = { scout: '🔭', transfer: '💸', angebot: '📨', finanzen: '💶', spiel: '⚽', verletzung: '🚑', sperre: '🟥', vertrag: '✍️', jugend: '🌱', karriere: '👋', liga: '🏆', saison: '📆', wichtig: '📣' };
 function newsHtml() { const n = G.news.slice(0, 25); return `<h2>Nachrichten</h2><div class="card">${n.length ? n.map((x, i) => `<div class="newsi ${x.rd ? '' : 'unread'}"><div class="row" style="align-items:flex-start"><span>${NEWS_IC[x.t] || '📰'}</span><div class="sp"><div class="small">${esc(x.txt)}</div><div class="tiny">${fmtDate(x.d)}</div></div></div></div>`).join('') : '<div class="empty">Noch keine Nachrichten</div>'}</div>`; }
 function bindNews() { setTimeout(() => { if (G) G.news.forEach(n => n.rd = true); }, 1500); }
 
@@ -278,7 +278,7 @@ function squadList(c, own) {
   return `<div class="seg">${[['pos', 'Position'], ['ovr', 'Stärke'], ['age', 'Alter'], ['mw', 'Marktwert']].map(([k, n]) => `<button class="${s === k ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div>
   <div class="card list">${ps.map(p => { const f = p.form; const fi = f >= 62 ? '▲' : f <= 38 ? '▼' : '►'; const fc = f >= 62 ? 'var(--acc)' : f <= 38 ? 'var(--red)' : 'var(--tx3)';
     return `<button class="it tap" style="width:100%;text-align:left" data-p="${p.id}"><span class="pos ${posCls(p.pos)}">${p.pos}</span><div class="sp col"><span><b>${esc(pname(p))}</b> <span class="tiny">${flag(natOf(p))}</span></span><span class="tiny">${age(p, G.season)} J. · ${s === 'mw' ? money(marketValue(p)) : 'Vertrag bis ' + (p.ctr + 1)}${own && p.ctr === G.season ? ' · <b style="color:var(--amb)">läuft aus</b>' : ''}${own && p.tl ? ' · 🏷️' : ''}${own ? ` · <span style="color:${fc}">${fi}</span> Form` : ''}</span></div>
-    ${p.injD > 0 ? '<span title="verletzt">🚑</span>' : p.sus > 0 ? '<span>🟥</span>' : ''}${own ? `<div style="width:38px"><div class="bar"><i style="width:${p.fit}%;background:${barCol(p.fit)}"></i></div></div>` : ''}${ovrBox(ovr(p))}</button>`; }).join('')}</div>`;
+    ${p.injD > 0 ? '<span title="verletzt">🚑</span>' : p.sus > 0 ? '<span>🟥</span>' : ''}${own ? `<div style="width:38px"><div class="bar"><i style="width:${p.fit}%;background:${barCol(p.fit)}"></i></div></div>` : ''}${typeof ovrShow === 'function' ? ovrShow(p) : ovrBox(ovr(p))}</button>`; }).join('')}</div>`;
 }
 function bindSquad() {
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { UI.sort = b.dataset.s; render(); });
@@ -296,23 +296,26 @@ function renderKader() {
 }
 function playerSheet(id) {
   const p = G.players[id]; if (!p) return;
-  const c = p.club ? club(p.club) : null; const own = c && c === myClub(); const ed = G.settings.editor;
-  const o = ovr(p); const cc = natOf(p);
-  const groups = {}; ATTR.forEach((a, i) => { if (p.pos !== 'TW' && a[2] === 'Torwart') return; (groups[a[2]] = groups[a[2]] || []).push([a[1], p.a[i]]); });
+  const c = p.club ? club(p.club) : null; const own = typeof isMineOrg === 'function' ? isMineOrg(p) : c && c === myClub(); const ed = G.settings.editor;
+  const fz = !own && !ed && typeof estVal === 'function' && knOf(p) < 98;
+  const ev0 = (v, k) => fz ? estVal(p, v, k) : { e: Math.round(v), lo: Math.round(v), hi: Math.round(v), exact: true };
+  const o = ev0(ovrAt(p, p.pos), 99).e; const cc = natOf(p);
+  const groups = {}; ATTR.forEach((a, i) => { if (p.pos !== 'TW' && a[2] === 'Torwart') return; (groups[a[2]] = groups[a[2]] || []).push([a[1], ev0(p.a[i], i)]); });
   if (p.pos === 'TW') { const order = ['Torwart', 'Körper', 'Kopf', 'Technik', 'Defensive']; for (const k of Object.keys(groups)) if (!order.includes(k)) delete groups[k]; }
-  const posRatings = POS.map(ps => [ps, Math.round(ovrAt(p, ps))]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const posRatings = POS.map((ps, i) => [ps, ev0(ovrAt(p, ps), 60 + i).e]).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const [lo, hi] = potRange(p);
-  const potTxt = ed ? `<b>${p.pot}</b>` : own ? `<b>${lo}–${hi}</b> <span class="tiny">(Einschätzung Trainerteam)</span>` : '<span class="muted">unbekannt – Scouting folgt im nächsten Schritt</span>';
+  const rp = G.reps && G.reps[p.id];
+  const potTxt = ed ? `<b>${p.pot}</b>` : own ? `<b>${lo}–${hi}</b> <span class="tiny">(Einschätzung Trainerteam)</span>` : rp ? `<b>${rp.pot[0]}–${rp.pot[1]}</b> <span class="tiny">(Scoutbericht)</span>` : '<span class="muted">unbekannt – Scout schicken</span>';
   const st = p.st; const avgN = st.rn ? (st.rt / st.rn).toFixed(1).replace('.', ',') : '–';
   const hidden = ed ? `<h2>Versteckte Werte (Editor)</h2><div class="card">${[['Potenzial', p.pot], ['Charakter', p.cha], ['Ehrgeiz', p.amb], ['Loyalität', p.loy], ['Verletzungsanfälligkeit', p.inj]].map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar"><i style="width:${v}%;background:${n.startsWith('Verl') ? barCol(100 - v) : barCol(v)}"></i></div><b>${v}</b></div>`).join('')}</div>` : '';
   const box = document.createElement('div'); box.className = 'sheet';
   box.innerHTML = `<div class="box"><div class="grab"></div>
-  <div class="row"><span class="pos ${posCls(p.pos)}" style="width:48px;font-size:13px;padding:8px 0">${p.pos}</span><div class="sp col"><b style="font-size:18px">${esc(fullname(p))}</b><span class="small muted">${flag(cc)} ${esc(NAT_NAME[cc] || cc)} · ${age(p, G.season)} Jahre · ${p.ft === 'L' ? 'Linksfuß' : 'Rechtsfuß'}</span></div><span class="ovr" style="font-size:22px;padding:8px 10px;background:var(--card2)">${o}</span></div>
+  <div class="row"><span class="pos ${posCls(p.pos)}" style="width:48px;font-size:13px;padding:8px 0">${p.pos}</span><div class="sp col"><b style="font-size:18px">${esc(fullname(p))}</b><span class="small muted">${flag(cc)} ${esc(NAT_NAME[cc] || cc)} · ${age(p, G.season)} Jahre · ${p.ft === 'L' ? 'Linksfuß' : 'Rechtsfuß'}</span></div><span class="ovr" style="font-size:22px;padding:8px 10px;background:var(--card2)">${fz ? '~' : ''}${o}</span></div>
   <div class="row" style="margin:10px 0 4px;flex-wrap:wrap;gap:6px">${c ? `<span class="pill">${esc(c.name)}</span>` : '<span class="pill">vereinslos</span>'}<span class="pill">${esc(POS_NAME[p.pos])}</span>${p.injD > 0 ? `<span class="pill red">🚑 ${esc(p.injT)} · ${p.injD} Tage</span>` : ''}${p.sus > 0 ? `<span class="pill red">🟥 gesperrt</span>` : ''}</div>
   <div class="card" style="margin-top:10px"><div class="grid2"><div><div class="tiny">Marktwert</div><b>${money(marketValue(p))}</b></div><div><div class="tiny">Gehalt pro Jahr</div><b>${money(p.wage)}</b></div><div><div class="tiny">Vertrag bis</div><b>30.06.${p.ctr + 1}</b></div><div><div class="tiny">Potenzial</div>${potTxt}</div></div></div>
   ${own ? `<div class="card"><div class="att"><span>Fitness</span><div class="bar"><i style="width:${p.fit}%;background:${barCol(p.fit)}"></i></div><b>${Math.round(p.fit)}</b></div><div class="att"><span>Form</span><div class="bar"><i style="width:${p.form}%;background:${barCol(p.form)}"></i></div><b>${Math.round(p.form)}</b></div></div>` : ''}
   <h2>Stärke nach Position</h2><div class="card row" style="justify-content:space-around">${posRatings.map(([ps, v]) => `<div class="col" style="align-items:center;gap:6px"><span class="pos ${posCls(ps)}">${ps}</span>${ovrBox(v)}</div>`).join('')}</div>
-  ${Object.entries(groups).map(([g, list]) => `<h2>${g}</h2><div class="card">${list.map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar"><i style="width:${v}%;background:${barCol(v)}"></i></div><b>${Math.round(v)}</b></div>`).join('')}</div>`).join('')}
+  ${Object.entries(groups).map(([g, list]) => `<h2>${g}</h2><div class="card">${list.map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar">${v.exact ? '' : `<i style="position:absolute;left:0;top:0;width:${v.hi}%;background:${barCol(v.e)};opacity:.25"></i>`}<i style="width:${v.exact ? v.e : v.lo}%;background:${barCol(v.e)}"></i></div><b style="${v.exact ? '' : 'width:52px;font-weight:600;color:var(--tx2)'}">${v.exact ? v.e : v.lo + '–' + v.hi}</b></div>`).join('')}</div>`).join('')}${fz ? `<div class="tiny" style="margin:-4px 4px 10px">Werte geschätzt (Kenntnis ${knOf(p)} %). Ein Scout macht sie genau.</div>` : ''}
   ${hidden}
   ${typeof trBlock === 'function' ? trBlock(p) : ''}
   <h2>Saison ${G.season}/${String(G.season + 1).slice(2)}</h2><div class="card"><table><tr><th class="l">Spiele</th><th>Min.</th><th>Tore</th><th>Vorl.</th><th>Ø Bew.</th><th>🟨</th><th>🟥</th></tr><tr><td class="l">${st.ap}</td><td>${st.mn}</td><td>${st.g}</td><td>${st.as}</td><td>${avgN}</td><td>${st.y}</td><td>${st.r}</td></tr></table></div>

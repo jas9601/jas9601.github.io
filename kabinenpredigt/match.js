@@ -51,6 +51,7 @@ function pressure(D, X, Y, bx, by, counter, A) {
   }
   if (counter) n *= 0.55;
   if (A && A.ins.rot > 20) n *= 1 - (A.ins.rot / 100) * 0.28 * clamp((A.tak - 40) / 40, 0.2, 1.2) * (0.5 + A.fam * 0.5);
+  if (D.brain) n *= BR_T.dp;
   return { n, sk: wsum ? sk / wsum : 50, best };
 }
 function pickW(list, wf) { let s = 0; const w = list.map(x => { const v = Math.max(0, wf(x)); s += v; return v; }); if (!s) return list[0]; let r = rnd() * s; for (let i = 0; i < list.length; i++) { r -= w[i]; if (r <= 0) return list[i]; } return list[list.length - 1]; }
@@ -71,6 +72,7 @@ function createMatch(hId, aId, opt) {
     st: { poss: [0, 0], sh: [0, 0], sot: [0, 0], xg: [0, 0], ec: [0, 0], fo: [0, 0], off: [0, 0], pa: [0, 0], po: [0, 0], tk: [0, 0] },
     att: rnd() < 0.5 ? 0 : 1, bx: 50, by: 50, car: null, counter: false, lastErr: null, trk: [], nextFlow: ri(240, 420), kick2: 0,
   };
+  if (opt.brain || (myId && (hId === myId || aId === myId) && opt.brain !== false)) M.T.forEach(T => T.brain = true);
   M.kick2 = 1 - M.att;
   ev(M, 'ko', M.att, {});
   return M;
@@ -153,6 +155,7 @@ function pressureCtx(ctx, D, X, Y, counter, A) {
   }
   if (counter) n *= 0.6;
   if (A && A.rot) n *= 1 - (A.ins.rot / 100) * 0.22 * clamp((A.tak - 40) / 40, 0.2, 1.2) * (0.5 + A.fam * 0.5);
+  if (D.brain) n *= BR_T.dp;
   return { n, sk: wsum ? sk / wsum : 50, best };
 }
 function pickCarrier(T, x, y) { return pickW(onP(T), m => { const [px, py] = shapeB(T, m); const d = Math.hypot(px - x, py - y); return Math.exp(-d / 13) * PROLES[m.role].inv; }); }
@@ -180,10 +183,14 @@ function runChain(M) {
     const inBox = y > 83 && cx < 22;
     let pShot = 0;
     if (car.pos !== 'TW' && y > 68 && cx < 32) pShot = (inBox ? 0.115 : y > 76 ? 0.034 : 0.015) * (0.6 + r.sh * 0.45) * (1 + (car.p.a[AI.abs] - 60) / 200) * (prC.n < 0.6 ? 1.08 : 1);
-    if (rnd() < pShot) return shot(M, A, D, car, x, y, { assist: lastPass, counter, kp: keyPasser, ctx, via: counter ? 'counter' : drib >= 1 ? 'dribble' : longLast ? 'long' : path.length >= 3 ? 'combo' : 'pass', prev: path.slice(-4, -1) });
-    if ((x < 20 || x > 80) && y > 62 && car.pos !== 'TW' && rnd() < 0.26 * (0.55 + A.ins.width / 110) * (0.7 + (r.wid || 0.8) * 0.3)) return cross(M, A, D, car, x, y, ctx, { counter, prev: path.slice(-3) });
+    const wideOk = (x < 20 || x > 80) && y > 62 && car.pos !== 'TW'; const pCr = wideOk ? 0.26 * (0.55 + A.ins.width / 110) * (0.7 + (r.wid || 0.8) * 0.3) : 0;
+    const pDr0 = car.pos === 'TW' ? 0.01 : 0.1 + r.dr * 0.32 + (car.p.a[AI.dri] - 60) / 320;
+    const longP0 = clamp(A.ins.pass / 100 * 0.42 + (car.pos === 'TW' ? 0.2 + A.ins.pass / 200 - (r === PROLES.atw || r === PROLES.mtw ? 0.25 : 0) : 0) + (counter ? 0.12 : 0) + (D.ins.line > 65 && y > 35 ? 0.06 : 0), 0.02, 0.85);
+    const act = A.brain ? brainDecide(M, A, D, car, x, y, ctx, prC, counter, { sh: pShot, cr: pCr, dr: pDr0, longP: longP0 }) : null;
+    if (act ? act.a === 'shot' : rnd() < pShot) return shot(M, A, D, car, x, y, { assist: lastPass, counter, kp: keyPasser, ctx, via: counter ? 'counter' : drib >= 1 ? 'dribble' : longLast ? 'long' : path.length >= 3 ? 'combo' : 'pass', prev: path.slice(-4, -1) });
+    if (act ? act.a === 'cross' : (x < 20 || x > 80) && y > 62 && car.pos !== 'TW' && rnd() < 0.26 * (0.55 + A.ins.width / 110) * (0.7 + (r.wid || 0.8) * 0.3)) return cross(M, A, D, car, x, y, ctx, { counter, prev: path.slice(-3) });
     let pDr = car.pos === 'TW' ? 0.01 : 0.1 + r.dr * 0.32 + (car.p.a[AI.dri] - 60) / 320;
-    if (rnd() < pDr) {
+    if (act ? act.a === 'drib' : rnd() < pDr) {
       const pr = prC;
       const att = attr(car, 'dri') * 0.5 + attr(car, 'bal') * 0.2 + attr(car, 'ant') * 0.2 + attr(car, 'spd') * 0.1;
       const p = 0.66 + (att - pr.sk) * 0.006 - pr.n * 0.085 + (counter ? 0.08 : 0);
@@ -198,8 +205,8 @@ function runChain(M) {
     }
     // Pass
     const longP = clamp(A.ins.pass / 100 * 0.42 + (car.pos === 'TW' ? 0.2 + A.ins.pass / 200 - (r === PROLES.atw || r === PROLES.mtw ? 0.25 : 0) : 0) + (counter ? 0.12 : 0) + (D.ins.line > 65 && y > 35 ? 0.06 : 0), 0.02, 0.85);
-    const long = rnd() < longP;
-    const res = pass(M, A, D, car, x, y, long, counter, ctx);
+    const long = act ? !!act.long : rnd() < longP;
+    const res = pass(M, A, D, car, x, y, long, counter, ctx, act);
     M.st.pa[A.side]++;
     if (!res.ok) {
       if (res.offside) { M.st.off[A.side]++; tick(M, 1); frame(M, res.x, res.y, null); ev(M, 'off', A.side, { p: res.to.id }); return restart(M, D, 100 - res.y, 100 - res.x, 'fk'); }
@@ -217,14 +224,14 @@ function runChain(M) {
   }
   M.bx = x; M.by = y; M.car = car;
 }
-function pass(M, A, D, car, x, y, long, counter, ctx) {
+function pass(M, A, D, car, x, y, long, counter, ctx, act) {
   const tempo = A.ins.tempo / 100;
   const dy = long ? 18 + rnd() * 26 : (rnd() < 0.3 ? -8 + rnd() * 7 : 2 + rnd() * 10 * (0.6 + tempo));
   const ty = clamp(y + dy, 3, 97);
   const rot = A.ins.rot / 100;
   const cand = [...ctx.A.keys()].filter(m => m !== car && (m.pos !== 'TW' || ty < 30));
   // Anspielstation: wer steht in der Nähe des Zielraums und ist frei?
-  const rec = pickW(cand, m => { const [px, py] = ctx.A.get(m); const d = Math.abs(py - ty) + Math.abs(px - x) * (long ? 0.18 : 0.33); const fr = ctx.free.get(m) || 20; return Math.exp(-d / 11) * PROLES[m.role].inv * (0.75 + Math.min(1, fr / 16) * 0.5); });
+  const rec = act && act.to && act.to.on ? act.to : pickW(cand, m => { const [px, py] = ctx.A.get(m); const d = Math.abs(py - ty) + Math.abs(px - x) * (long ? 0.18 : 0.33); const fr = ctx.free.get(m) || 20; return Math.exp(-d / 11) * PROLES[m.role].inv * (0.75 + Math.min(1, fr / 16) * 0.5); });
   let [rx, ry] = ctx.A.get(rec); rx = clamp(rx + (rnd() - 0.5) * 6, 3, 97); ry = clamp(ry + (rnd() - 0.5) * 5, 2, 97);
   const pr = pressureCtx(ctx, D, 100 - rx, 100 - ry, counter, A);
   const passSk = long ? attr(car, 'lpa') * 0.6 + attr(car, 'ueb') * 0.2 + attr(car, 'kpa') * 0.2 : attr(car, 'kpa') * 0.65 + attr(car, 'ueb') * 0.15 + attr(car, 'ent') * 0.2;
@@ -235,12 +242,14 @@ function pass(M, A, D, car, x, y, long, counter, ctx) {
   let p = 0.955 - pr.n * 0.078 - lane * (long ? 0.05 : 0.09) - (long ? 0.15 : 0) - Math.max(0, ry - 58) * 0.0072 + (passSk - 60) * 0.003 + (recSk - 60) * 0.0015 - (pr.sk - 60) * 0.0025 * Math.min(pr.n, 2) + (A.fam - 0.5) * 0.06;
   if (rot > 0.3) p -= (rot - 0.3) * 0.12 * clamp((60 - A.tak) / 30, 0, 1.2);
   if (!long) p += (1 - A.ins.pass / 100) * 0.035 * (0.6 + A.fam * 0.6);
+  if (D.brain) p -= Math.max(0, ry - 66) * 0.01 * BR_T.box;
+  if (A.brain) p += BR_T.pq;
   let through = false, offside = false;
   const runner = ['ms', 'kn', 'ist', 'rd', 'sst', 'pst', 'kst', 'fl', 'fv', 'kav', 'mez', 'auf'].includes(rec.role);
   if (long && ry > ctx.offY - 8 && car.pos !== 'TW') {
     const space = ctx.lineY; const defSpd = avgAttr(D, ['IV', 'LV', 'RV'], 'spd');
     const pTh = 0.3 * (0.02 + (space - 14) / 130 + (attr(rec, 'spd') - defSpd) / 260 + PROLES[car.role].cr * 0.06 + (attr(car, 'ueb') - 60) / 400) * (runner ? 1.3 : 0.6);
-    if (rnd() < clamp(pTh, 0.01, 0.4)) {
+    if (rnd() < (act && act.th ? clamp(pTh * 3 + 0.25, 0.2, 0.8) : act && act.to ? clamp(pTh * 0.5, 0.005, 0.2) : clamp(pTh, 0.01, 0.4))) {
       if (rnd() < 0.24 - (attr(rec, 'ant') - 60) / 300) offside = true; else { through = true; p += 0.04; ry = Math.max(ry, 82); rx = clamp(50 + (rx - 50) * 0.5, 25, 75); }
     }
   }
@@ -304,6 +313,7 @@ function shot(M, A, D, sh, x, y, o) {
   const gk = keeper(D); const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
   let pGoal = xg * (0.78 + q / 280) * (1.3 - gq / 190);
   if (o.pen) pGoal = 0.62 + (q - 60) / 250 - (gq - 60) / 400;
+  if (A.brain && !o.pen) pGoal *= BR_T.fin;
   pGoal = clamp(pGoal, 0.005, 0.96);
   M.st.sh[A.side]++; M.st.xg[A.side] += xg; sh.s.sh++; sh.s.xg += xg;
   const pBlock = o.pen || o.fk || o.oneOnOne ? 0 : Math.min(0.35, pr.n * 0.1);

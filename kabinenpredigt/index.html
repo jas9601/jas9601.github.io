@@ -36,7 +36,7 @@ h2{font-size:16px;margin:20px 2px 8px;font-weight:700;color:var(--tx2);text-tran
 .pTW{background:#3b2f0d;color:#f6c453}.pD{background:#0d2b40;color:#5aa9ff}.pM{background:#0c3324;color:#2ee59d}.pA{background:#3d1520;color:#ff7b8f}
 .list .it{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
 .list .it:last-child{border-bottom:0}
-.bar{height:6px;background:var(--card2);border-radius:9px;overflow:hidden;flex:1}.bar>i{display:block;height:100%;border-radius:9px}
+.bar{position:relative;height:6px;background:var(--card2);border-radius:9px;overflow:hidden;flex:1}.bar>i{display:block;height:100%;border-radius:9px}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{font-size:11px;color:var(--tx3);font-weight:600;text-align:right;padding:6px 4px}
 td{padding:8px 4px;text-align:right;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
@@ -105,17 +105,20 @@ nav button{font-size:10.5px}
 <div id="app"></div>
 <div id="go" class="go"></div>
 <nav id="nav"></nav>
-<script src="data.js?v=13"></script>
-<script src="engine.js?v=13"></script>
-<script src="economy.js?v=13"></script>
-<script src="tactics.js?v=13"></script>
-<script src="movement.js?v=13"></script>
-<script src="match.js?v=13"></script>
-<script src="ticker.js?v=13"></script>
-<script src="taktik_ui.js?v=13"></script>
-<script src="live.js?v=13"></script>
-<script src="transfer_ui.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="data.js?v=14"></script>
+<script src="engine.js?v=14"></script>
+<script src="economy.js?v=14"></script>
+<script src="youth.js?v=14"></script>
+<script src="tactics.js?v=14"></script>
+<script src="movement.js?v=14"></script>
+<script src="brain.js?v=14"></script>
+<script src="match.js?v=14"></script>
+<script src="ticker.js?v=14"></script>
+<script src="taktik_ui.js?v=14"></script>
+<script src="live.js?v=14"></script>
+<script src="transfer_ui.js?v=14"></script>
+<script src="youth_ui.js?v=14"></script>
+<script src="app.js?v=14"></script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

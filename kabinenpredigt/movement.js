@@ -100,6 +100,7 @@ function teamCtx(A, D, bx, by, car, counter) {
     [[n1, d1, 0.55, -2], [n2, d2, 0.35, 4]].forEach(([m, d, f, dy]) => { if (m && d > 11) { const [x, y] = pA.get(m); const k = (d - 11) / d * f; pA.set(m, [x + (bx - x) * k, Math.min(y + (by - y) * k + dy, cap)]); } });
   }
   for (const m of D.pl) if (m.on) { pD.set(m, defPos(D, m, dbx, dby, lineY)); dL.push(m); }
+  if (A.brain && typeof brainSpace === 'function') brainSpace(A, aL, pA, pD, dL, car, offY);
   // Deckung: Feldspieler übernehmen Gegner in ihrem Raum (zwischen Gegner und eigenem Tor)
   const ax = [], ay = [];
   for (const m of aL) if (m.pos !== 'TW') { const p = pA.get(m); ax.push(100 - p[0]); ay.push(100 - p[1]); }

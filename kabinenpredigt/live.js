@@ -123,17 +123,23 @@ function viewLive() {
   clearInterval(UI.liveTimer); UI.liveTimer = setInterval(liveTick, 100);
   renderLive(true);
 }
+// Spieluhr wie im Fernsehen: 67:42, in der Nachspielzeit 90:00 +2:13
+function clockTxt(half, c) {
+  const mmss = t => { t = Math.max(0, Math.floor(t)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  const lim = half === 1 ? HALF : 2 * HALF;
+  return c < lim ? mmss(c) : `${mmss(lim)} +${mmss(c - lim).replace(/^0/, '')}`;
+}
 function renderLive(full) {
   const L = UI.live; const M = L.Ms[L.focus]; const sc = liveScoreTxt(M, L);
   const H = club(M.h), A = club(M.a);
   const minute = L.half === 1 && L.clock < 1 ? "0'" : minuteTxt(L.half, Math.min(L.clock, M.clock + 0.1, halfEnd(M)));
-  const st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : minute;
+  const st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : clockTxt(L.half, L.half === 1 && L.clock < 1 ? 0 : Math.min(L.clock, M.clock + 0.1, halfEnd(M)));
   if (full || !$('#lhead')) {
     const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ['conf', 'Konferenz'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
     const coach = myLiveSide(M) >= 0 && canCoach(); if (coach) tabs.push(['team', 'Team']);
     $('#go').innerHTML = '';
-    app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button><span class="tiny sp" style="text-align:center">${esc(lgName(M.fx.lid))} · ${timeTxt(M.fx.m[5])} Uhr</span><span class="pill" id="lmin">${st}</span></div>
-    <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)}</b><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><b class="small sp">${esc(A.name)}</b>${badge(A)}</div>
+    app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button><span class="tiny sp" style="text-align:center">${esc(lgName(M.fx.lid))} · ${timeTxt(M.fx.m[5])} Uhr</span><span style="width:40px"></span></div>
+    <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)}</b><div class="col" style="align-items:center"><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><span id="lmin" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc);font-size:13px">${st}</span></div><b class="small sp">${esc(A.name)}</b>${badge(A)}</div>
     <div class="seg" style="margin:8px 0 0"><button class="${L.mode === 'full' ? 'on' : ''}" data-mo="full">Ganzes Spiel</button><button class="${L.mode === 'hl' ? 'on' : ''}" data-mo="hl">Nur Highlights${L.mode === 'hl' && !L.inScene && L.playing ? ' ⏩' : ''}</button></div>
     <div class="row" style="margin-top:8px;gap:6px">${L.done ? `<button class="btn acc" id="lfin">Ergebnisse übernehmen ›</button>` : L.ht ? `<button class="btn acc" id="l2h">▶ 2. Halbzeit</button>` : `<button class="btn sm" id="lplay" style="min-width:46px">${L.playing ? '⏸' : '▶'}</button><div class="chips" style="margin:0;padding:0;flex:1">${(L.mode === 'hl' ? SPEEDS.slice(0, 4) : SPEEDS).map(([n, v]) => `<button class="chip ${(L.mode === 'hl' ? L.hlSpeed : L.speed) === v ? 'on' : ''}" data-sp="${v}">${n}</button>`).join('')}</div><button class="btn sm" id="lend">⏭</button>`}</div>
     <div class="chips" style="margin:8px 0 0">${tabs.map(([k, n]) => `<button class="chip ${L.tab === k ? 'on' : ''}" data-lt="${k}">${n}${k === 'conf' && L.unread ? ` (${L.unread})` : ''}</button>`).join('')}</div></div>
@@ -208,6 +214,7 @@ function renderTeamTab(body, M, L) {
   body.innerHTML = `<div class="card small">Wechsel: ${T.subs}/5 · Wechselfenster: ${win}/3 <span class="tiny">(Halbzeit zählt nicht)</span></div>
   <h2>Auf dem Platz ${sel ? '· wähle den Einwechselspieler' : '· tippe zum Auswechseln'}</h2><div class="card list">${ons.map(m => `<button class="it tap ${sel === m.id ? 'me' : ''}" style="width:100%;text-align:left" data-out="${m.id}"><span class="pos ${posCls(m.pos)}">${m.pos}</span><div class="sp col"><span class="small"><b>${esc(pname(m.p))}</b>${m.inj ? ' 🚑' : ''}${m.yel ? ' 🟨' : ''}</span><span class="tiny">${esc(PROLES[m.role].n)} · Note ${liveNote(m).toFixed(1).replace('.', ',')}</span></div><div style="width:46px"><div class="bar"><i style="width:${m.fit}%;background:${barCol(m.fit)}"></i></div></div></button>`).join('')}</div>
   <h2>Bank</h2><div class="card list">${T.bench.map(id => G.players[id]).filter(Boolean).map(p => `<button class="it tap" style="width:100%;text-align:left" data-in="${p.id}" ${sel && can ? '' : 'disabled'}><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp small">${esc(pname(p))}</span>${ovrBox(ovr(p))}</button>`).join('') || '<div class="empty">Bank leer</div>'}</div>
+  <h2>Formation</h2><div class="chips" style="flex-wrap:wrap">${Object.keys(FORMATIONS).map(f => `<button class="chip ${(T.form || T.tc.f) === f ? 'on' : ''}" data-fm="${f}">${f}</button>`).join('')}</div>
   <h2>Ausrichtung</h2><div class="card"><div class="grid2">${[['mauern', '🧱 Mauern'], ['ausgewogen', '⚖️ Ausgewogen'], ['offensiv', '🔥 Offensiv'], ['brechstange', '🚀 Alles nach vorne']].map(([k, n]) => `<button class="btn" data-ment="${k}">${n}</button>`).join('')}</div>
   ${[['press', 'Pressinghöhe'], ['line', 'Abwehrlinie'], ['tempo', 'Tempo'], ['rot', 'Positionsrotation']].map(([k, n]) => `<div class="sl"><div class="row"><span class="sp small">${n}</span><b class="small" id="lv_${k}">${T.ins[k]}</b></div><input type="range" min="0" max="100" step="5" value="${T.ins[k]}" data-li="${k}"></div>`).join('')}</div>`;
   body.querySelectorAll('[data-out]').forEach(b => b.onclick = () => { if (!can) { toast(T.subs >= 5 ? 'Alle Wechsel verbraucht' : 'Keine Wechselfenster mehr'); return; } L.sel = L.sel === +b.dataset.out ? null : +b.dataset.out; renderLive(true); });
@@ -217,6 +224,7 @@ function renderTeamTab(body, M, L) {
     const keepClock = M.clock; M.clock = Math.max(Math.min(M.clock, L.clock), 0); subIn(M, T, out, +b.dataset.in, out.inj ? 'inj' : ''); M.clock = keepClock; L.sel = null; toast('Wechsel durchgeführt'); renderLive(true);
   });
   const PRE = { mauern: { press: 25, line: 25, tempo: 40, width: 40 }, ausgewogen: Object.assign({}, myTactic().ins), offensiv: { press: 70, line: 65, tempo: 70, width: 65 }, brechstange: { press: 88, line: 82, tempo: 85, width: 72, pass: 70 } };
+  body.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { liveFormation(M, T, b.dataset.fm); toast('Umgestellt auf ' + b.dataset.fm); renderLive(true); });
   body.querySelectorAll('[data-ment]').forEach(b => b.onclick = () => { Object.assign(T.ins, PRE[b.dataset.ment]); toast('Ausrichtung geändert'); renderLive(true); });
   body.querySelectorAll('[data-li]').forEach(r => { r.oninput = () => { $('#lv_' + r.dataset.li).textContent = r.value; }; r.onchange = () => { T.ins[r.dataset.li] = +r.value; }; });
 }
@@ -349,13 +357,6 @@ function start2D() {
     const [qx, qy] = P(bx, by); const hgt = arc * 14;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + arc * 2, 2.2 + arc, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
     g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + arc * 2, 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke();
-    // Anzeigetafel: Minute und Spielstand
-    { const sc = liveScoreTxt(M, L); const mt = L.ht ? 'HZ' : L.done ? 'Ende' : (L.half === 1 && now < 1 ? "0'" : minuteTxt(L.half, Math.min(now, halfEnd(M))));
-      const H = club(M.h), A = club(M.a); const txt = `${H.short}  ${sc[0]}:${sc[1]}  ${A.short}`;
-      g2.font = '700 12px system-ui'; const tw = g2.measureText(txt).width; const mw = g2.measureText(mt).width; const bw = tw + mw + 34, bxp = 10, byp = 10;
-      g2.fillStyle = 'rgba(8,12,16,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(bxp, byp, bw, 24, 7) : g2.rect(bxp, byp, bw, 24); g2.fill();
-      g2.fillStyle = '#2ee59d'; g2.textAlign = 'left'; g2.fillText(mt, bxp + 9, byp + 16); g2.fillStyle = '#fff'; g2.fillText(txt, bxp + 20 + mw, byp + 16);
-      g2.fillStyle = H.c1; g2.fillRect(bxp + 15 + mw, byp + 6, 3, 12); g2.fillStyle = A.c1 === H.c1 ? A.c2 : A.c1; g2.fillRect(bxp + bw - 7, byp + 6, 3, 12); }
     if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
     requestAnimationFrame(draw);
@@ -389,4 +390,24 @@ function viewMatch() {
   ${my ? `<h2>Bewertungen deiner Spieler (1–10)</h2><div class="card list">${rated.map(id => { const p = G.players[id]; const n = Ls.ratings[id]; return `<div class="it"><span class="pos ${posCls(mine[1][id])}">${mine[1][id]}</span><span class="sp">${esc(pname(p))} <span class="tiny">${mine[0][id]}'</span></span><b style="color:${n >= 8 ? 'var(--acc)' : n >= 6 ? 'var(--tx)' : 'var(--red)'}">${n.toFixed(1).replace('.', ',')}</b></div>`; }).join('')}</div>` : ''}
   ${confMode !== 'aus' && conf.length ? `<h2>Konferenz · andere Plätze</h2><div class="card list">${conf.map(m => `<div class="it" style="flex-direction:column;align-items:stretch"><div class="row">${badge(club(m.h), 'sm')}<span class="sp small">${esc(club(m.h) ? club(m.h).name : '')}</span><b>${m.hg}:${m.ag}</b><span class="sp small" style="text-align:right">${esc(club(m.a) ? club(m.a).name : '')}</span>${badge(club(m.a), 'sm')}</div>${confMode === 'tore' && (m.g.length || m.r.length) ? `<div class="tiny" style="margin-top:4px">${esc(m.g.concat(m.r).join(' · '))}</div>` : ''}</div>`).join('')}</div>` : ''}`;
   if ($('#tkt')) $('#tkt').onclick = () => { UI.showTk = !UI.showTk; render(); };
+}
+
+// Formation während des Spiels umstellen: Spieler auf dem Platz werden den neuen Positionen zugeordnet
+function liveFormation(M, T, f) {
+  const F = FORMATIONS[f]; if (!F) return;
+  const ons = T.pl.filter(m => m.on); const S = STYLES[(T.c.coach && T.c.coach.style) || 'pragmatisch'] || STYLES.pragmatisch;
+  let slots = F.map((s, i) => i);
+  while (slots.length > ons.length) { const cand = slots.filter(i => F[i][0] !== 'TW' && !(F[i][0] === 'ST' && slots.filter(j => F[j][0] === 'ST').length === 1)); cand.sort((a, b) => F[b][2] - F[a][2]); slots = slots.filter(i => i !== cand[0]); }
+  const free = new Set(ons); const asg = [];
+  const order = slots.slice().sort((a, b) => (F[a][0] === 'TW' ? -1 : 0) - (F[b][0] === 'TW' ? -1 : 0));
+  for (const i of order) {
+    const [pos, x, y] = F[i]; const role = S.roles[pos] || DEFAULT_ROLE[pos][0];
+    let best = null, bv = -1e9;
+    for (const m of free) { const v = (pos === 'TW') !== (m.pos === 'TW' || m.p.pos === 'TW') ? -999 : roleOvr(m.p, pos, role) + (m.pos === pos ? 3 : 0); if (v > bv) { bv = v; best = m; } }
+    if (!best) continue; free.delete(best);
+    const duty = DEFAULT_ROLE[pos][1]; const r = PROLES[role]; const d = r.d.includes(duty) ? duty : r.d[Math.floor(r.d.length / 2)];
+    best.pos = pos; best.role = role; best.duty = d; best.g = [x, y]; best.b = autoPosB(pos, x, y, role, d);
+  }
+  T.form = f; T.rot = null;
+  ev(M, 'form', T.side, { f });
 }

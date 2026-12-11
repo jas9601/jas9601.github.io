@@ -120,7 +120,8 @@ function ensureTactic(c) {
 function buildLineup(c, opts) {
   const tc = ensureTactic(c); const F = FORMATIONS[tc.f];
   const S = STYLES[(c.coach && c.coach.style) || 'pragmatisch'] || STYLES.pragmatisch;
-  const pool = c.players.map(id => G.players[id]).filter(p => p && avail(p));
+  let pool = c.players.map(id => G.players[id]).filter(p => p && avail(p));
+  if (c.par && typeof iiPool === 'function') pool = iiPool(c, pool);
   const used = new Set(); const slots = new Array(11);
   const fixed = opts && opts.fixed; // [pid|null x11] aus der Nutzer-Taktik
   const roleOf = i => (tc.roles && tc.roles[i]) || S.roles[F[i][0]] || DEFAULT_ROLE[F[i][0]][0];
