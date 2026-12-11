@@ -44,8 +44,8 @@ function pressure(D, X, Y, bx, by, counter, A) {
     const d = Math.sqrt(dx * dx + dy * dy);
     let w = d < 8 ? 1 : d < 15 ? 0.55 : d < 22 ? 0.18 : 0;
     if (!w) continue;
-    w *= 0.6 + 0.4 * PROLES[m.role].dw;
-    const k = attr(m, 'zwk') * 0.4 + attr(m, 'ste') * 0.35 + attr(m, 'aty') * 0.25;
+    w *= m._dw || (m._dw = 0.6 + 0.4 * PROLES[m.role].dw);
+    const k = m._dsk != null && m._dskT === M_TICK ? m._dsk : dskOf(m);
     n += w; sk += k * w; wsum += w;
     if (w * k > bw) { bw = w * k; best = m; }
   }
@@ -58,6 +58,8 @@ function nearest(T, x, y, own, exclude) {
   return pickW(onP(T).filter(m => m !== exclude && m.pos !== 'TW'), m => { const [px, py] = own ? shapeB(T, m) : shapeG(T, m); const d = Math.hypot(px - x, py - y); return Math.exp(-d / 12) * (own ? PROLES[m.role].inv : 1); });
 }
 
+let M_TICK = 0; // Zwischenspeicher der Abwehrwerte, wird jede Kette erneuert
+function dskOf(m) { m._dskT = M_TICK; return m._dsk = attr(m, 'zwk') * 0.4 + attr(m, 'ste') * 0.35 + attr(m, 'aty') * 0.25; }
 // ---------- Spiel anlegen ----------
 function createMatch(hId, aId, opt) {
   opt = opt || {};
@@ -136,33 +138,57 @@ function aiSubs(M) {
 }
 
 // ---------- Ballbesitzkette ----------
+// Druck an einem Punkt (Bezugssystem der Verteidiger) aus den echten Positionen der Laufwege
+function pressureCtx(ctx, D, X, Y, counter, A) {
+  let n = 0, sk = 0, wsum = 0, best = null, bw = 0;
+  for (const [m, p] of ctx.D) {
+    if (m.pos === 'TW') continue;
+    const d = Math.hypot(p[0] - X, p[1] - Y);
+    let w = d < 6 ? 1 : d < 11 ? 0.6 : d < 17 ? 0.22 : 0;
+    if (!w) continue;
+    w *= m._dw || (m._dw = 0.6 + 0.4 * PROLES[m.role].dw);
+    const k = m._dsk != null && m._dskT === M_TICK ? m._dsk : dskOf(m);
+    n += w; sk += k * w; wsum += w;
+    if (w * k > bw) { bw = w * k; best = m; }
+  }
+  if (counter) n *= 0.6;
+  if (A && A.rot) n *= 1 - (A.ins.rot / 100) * 0.22 * clamp((A.tak - 40) / 40, 0.2, 1.2) * (0.5 + A.fam * 0.5);
+  return { n, sk: wsum ? sk / wsum : 50, best };
+}
 function pickCarrier(T, x, y) { return pickW(onP(T), m => { const [px, py] = shapeB(T, m); const d = Math.hypot(px - x, py - y); return Math.exp(-d / 13) * PROLES[m.role].inv; }); }
 function runChain(M) {
   const A = M.T[M.att], D = M.T[1 - M.att];
+  M_TICK++;
+  updateRotation(M, A);
   let x = M.bx, y = M.by, car = M.car && M.car.on ? M.car : pickCarrier(A, x, y);
   let counter = M.counter; M.counter = false;
-  let lastPass = null, keyPasser = null;
-  const tempoF = 1.3 - A.ins.tempo / 170;
+  let lastPass = null, keyPasser = null, prevCtx = null;
+  const tempoF = 1.15 - A.ins.tempo / 260;
   if (counter) ev(M, 'counter', M.att, { p: car.id });
-  for (let step = 0; step < 14; step++) {
-    tick(M, (3 + rnd() * 5) * tempoF * (counter ? 0.6 : 1));
+  for (let step = 0; step < 24; step++) {
+    // Ballführender behauptet den Ball und trägt ihn in freie Räume (Druck aus der letzten Lage geschätzt)
+    if (car.pos !== 'TW' && prevCtx) { const n0 = pressureCtx(prevCtx, D, 100 - x, 100 - y, counter, A).n; if (n0 < 0.9) { const dr = (1 + rnd() * 4) * (1 - n0) * (counter ? 1.6 : 1); y = clamp(y + dr, 2, Math.max(prevCtx.offY, y)); } }
+    const ctx = teamCtx(A, D, x, y, car, counter); prevCtx = ctx;
+    const prC = pressureCtx(ctx, D, 100 - x, 100 - y, counter, A);
+    tick(M, (1.2 + rnd() * 3.4) * tempoF * (counter ? 0.6 : 1));
     if (M.clock >= halfEnd(M)) { M.bx = x; M.by = y; M.car = car; return; }
     frame(M, x, y, car);
+    M.lastCtx = ctx; M.lastCtxSide = A.side;
     const r = PROLES[car.role];
-    if (car.pos !== 'TW' && rnd() < 0.016 * (D.ins.hart / 55) * (0.6 + y / 100)) { const of = nearest(D, 100 - x, 100 - y, false); if (of && foul(M, A, D, car, of, x, y, true)) return; }
+    if (car.pos !== 'TW' && rnd() < 0.0105 * (D.ins.hart / 55) * (0.6 + y / 100)) { const of = prC.best || nearest(D, 100 - x, 100 - y, false); if (of && foul(M, A, D, car, of, x, y, true)) return; }
     const cx = Math.abs(x - 50);
     const inBox = y > 83 && cx < 22;
     let pShot = 0;
-    if (car.pos !== 'TW' && y > 68 && cx < 32) pShot = (inBox ? 0.15 : y > 76 ? 0.045 : 0.02) * (0.6 + r.sh * 0.45) * (1 + (car.p.a[AI.abs] - 60) / 200);
-    if (rnd() < pShot) return shot(M, A, D, car, x, y, { assist: lastPass, counter, kp: keyPasser });
-    if ((x < 20 || x > 80) && y > 62 && car.pos !== 'TW' && rnd() < 0.42 * (0.55 + A.ins.width / 110) * (0.7 + (r.wid || 0.8) * 0.3)) return cross(M, A, D, car, x, y);
+    if (car.pos !== 'TW' && y > 68 && cx < 32) pShot = (inBox ? 0.115 : y > 76 ? 0.034 : 0.015) * (0.6 + r.sh * 0.45) * (1 + (car.p.a[AI.abs] - 60) / 200) * (prC.n < 0.6 ? 1.08 : 1);
+    if (rnd() < pShot) return shot(M, A, D, car, x, y, { assist: lastPass, counter, kp: keyPasser, ctx });
+    if ((x < 20 || x > 80) && y > 62 && car.pos !== 'TW' && rnd() < 0.26 * (0.55 + A.ins.width / 110) * (0.7 + (r.wid || 0.8) * 0.3)) return cross(M, A, D, car, x, y, ctx);
     let pDr = car.pos === 'TW' ? 0.01 : 0.1 + r.dr * 0.32 + (car.p.a[AI.dri] - 60) / 320;
     if (rnd() < pDr) {
-      const pr = pressure(D, 100 - x, 100 - y, 100 - x, 100 - y, counter, A);
+      const pr = prC;
       const att = attr(car, 'dri') * 0.5 + attr(car, 'bal') * 0.2 + attr(car, 'ant') * 0.2 + attr(car, 'spd') * 0.1;
       const p = 0.66 + (att - pr.sk) * 0.006 - pr.n * 0.085 + (counter ? 0.08 : 0);
       car.s.dr++;
-      if (rnd() < clamp(p, 0.15, 0.92)) { car.s.drw++; car.sc += 0.08; M.st.tk[1 - M.att]++; y = clamp(y + 6 + rnd() * 10, 2, 97); x = clamp(x + (rnd() - 0.5) * 14 + (r === PROLES.ist || r === PROLES.ifl ? (50 - x) * 0.15 : 0), 3, 97); continue; }
+      if (rnd() < clamp(p, 0.15, 0.92)) { car.s.drw++; car.sc += 0.08; M.st.tk[1 - M.att]++; y = clamp(y + 6 + rnd() * 10, 2, 97); x = clamp(x + (rnd() - 0.5) * 14 + (r === PROLES.ist || r === PROLES.ifl ? (50 - x) * 0.15 : 0), 3, 97); tick(M, 1.5); frame(M, x, y, car); continue; }
       const tk = pr.best || nearest(D, 100 - x, 100 - y, false);
       if (tk) { tk.s.tk++; tk.s.tkw++; M.st.tk[D.side]++; }
       car.sc -= 0.05;
@@ -173,45 +199,54 @@ function runChain(M) {
     // Pass
     const longP = clamp(A.ins.pass / 100 * 0.42 + (car.pos === 'TW' ? 0.2 + A.ins.pass / 200 - (r === PROLES.atw || r === PROLES.mtw ? 0.25 : 0) : 0) + (counter ? 0.12 : 0) + (D.ins.line > 65 && y > 35 ? 0.06 : 0), 0.02, 0.85);
     const long = rnd() < longP;
-    const res = pass(M, A, D, car, x, y, long, counter);
+    const res = pass(M, A, D, car, x, y, long, counter, ctx);
     M.st.pa[A.side]++;
     if (!res.ok) {
-      if (res.offside) { M.st.off[A.side]++; ev(M, 'off', A.side, { p: res.to.id }); return restart(M, D, 100 - res.y, 100 - res.x, 'fk'); }
+      if (res.offside) { M.st.off[A.side]++; tick(M, 1); frame(M, res.x, res.y, null); ev(M, 'off', A.side, { p: res.to.id }); return restart(M, D, 100 - res.y, 100 - res.x, 'fk'); }
       if (res.by) { res.by.s.in++; res.by.sc += 0.1; }
       car.sc -= y < 30 ? 0.14 : 0.05; car.s.err += y < 30 ? 1 : 0;
+      tick(M, 0.8);
       return turnover(M, A, D, car, res.y, res.x, res.by, y < 30);
     }
     M.st.po[A.side]++;
     keyPasser = (res.y > 70 || res.through) ? car : null;
+    tick(M, 0.5 + Math.hypot(res.x - x, res.y - y) * 0.025);
     lastPass = car; car = res.to; x = res.x; y = res.y;
+    frame(M, x, y, car);
     if (res.through) return shot(M, A, D, car, x, y, { assist: lastPass, oneOnOne: true, kp: lastPass });
   }
   M.bx = x; M.by = y; M.car = car;
 }
-function pass(M, A, D, car, x, y, long, counter) {
+function pass(M, A, D, car, x, y, long, counter, ctx) {
   const tempo = A.ins.tempo / 100;
   const dy = long ? 18 + rnd() * 26 : (rnd() < 0.3 ? -8 + rnd() * 7 : 2 + rnd() * 10 * (0.6 + tempo));
   const ty = clamp(y + dy, 3, 97);
   const rot = A.ins.rot / 100;
-  const cand = onP(A).filter(m => m !== car && m.pos !== 'TW' || (m !== car && m.pos === 'TW' && ty < 30));
-  const rec = pickW(cand, m => { let [px, py] = shapeB(A, m); px += (rnd() - 0.5) * 30 * rot; py += (rnd() - 0.5) * 24 * rot; const d = Math.abs(py - ty) + Math.abs(px - x) * (long ? 0.18 : 0.33); return Math.exp(-d / 11) * PROLES[m.role].inv; });
-  let [rx, ry] = shapeB(A, rec); rx = clamp(rx + (rnd() - 0.5) * (10 + 30 * rot), 3, 97); ry = clamp(ry + (rnd() - 0.5) * (8 + 20 * rot) + (ty - ry) * 0.35, 2, 97);
-  const pr = pressure(D, 100 - rx, 100 - ry, 100 - x, 100 - y, counter, A);
+  const cand = [...ctx.A.keys()].filter(m => m !== car && (m.pos !== 'TW' || ty < 30));
+  // Anspielstation: wer steht in der Nähe des Zielraums und ist frei?
+  const rec = pickW(cand, m => { const [px, py] = ctx.A.get(m); const d = Math.abs(py - ty) + Math.abs(px - x) * (long ? 0.18 : 0.33); const fr = ctx.free.get(m) || 20; return Math.exp(-d / 11) * PROLES[m.role].inv * (0.75 + Math.min(1, fr / 16) * 0.5); });
+  let [rx, ry] = ctx.A.get(rec); rx = clamp(rx + (rnd() - 0.5) * 6, 3, 97); ry = clamp(ry + (rnd() - 0.5) * 5, 2, 97);
+  const pr = pressureCtx(ctx, D, 100 - rx, 100 - ry, counter, A);
   const passSk = long ? attr(car, 'lpa') * 0.6 + attr(car, 'ueb') * 0.2 + attr(car, 'kpa') * 0.2 : attr(car, 'kpa') * 0.65 + attr(car, 'ueb') * 0.15 + attr(car, 'ent') * 0.2;
   const recSk = attr(rec, 'bal') * 0.6 + attr(rec, 'ant') * 0.2 + attr(rec, 'kra') * 0.2;
-  let p = 0.955 - pr.n * 0.078 - (long ? 0.16 : 0) - Math.max(0, ry - 58) * 0.0075 + (passSk - 60) * 0.003 + (recSk - 60) * 0.0015 - (pr.sk - 60) * 0.0025 * Math.min(pr.n, 2) + (A.fam - 0.5) * 0.06;
+  // Passweg: Gegenspieler zwischen Ball und Empfänger
+  let lane = 0; const ax = 100 - x, ay = 100 - y, bx = 100 - rx, by = 100 - ry; const L2 = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
+  for (const [m, p] of ctx.D) { if (m.pos === 'TW') continue; const t = clamp(((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / L2, 0, 1); const d = Math.hypot(ax + t * (bx - ax) - p[0], ay + t * (by - ay) - p[1]); if (t > 0.1 && t < 0.9 && d < 4) lane += (4 - d) / 4; }
+  let p = 0.955 - pr.n * 0.078 - lane * (long ? 0.05 : 0.09) - (long ? 0.15 : 0) - Math.max(0, ry - 58) * 0.0072 + (passSk - 60) * 0.003 + (recSk - 60) * 0.0015 - (pr.sk - 60) * 0.0025 * Math.min(pr.n, 2) + (A.fam - 0.5) * 0.06;
   if (rot > 0.3) p -= (rot - 0.3) * 0.12 * clamp((60 - A.tak) / 30, 0, 1.2);
+  if (!long) p += (1 - A.ins.pass / 100) * 0.035 * (0.6 + A.fam * 0.6);
   let through = false, offside = false;
-  if (long && ry > 60 && car.pos !== 'TW') {
-    const lineH = D.ins.line; const defSpd = avgAttr(D, ['IV', 'LV', 'RV'], 'spd');
-    const pTh = 0.3 * (0.03 + (lineH - 40) / 220 + (attr(rec, 'spd') - defSpd) / 260 + PROLES[car.role].cr * 0.06 + (attr(car, 'ueb') - 60) / 400);
+  const runner = ['ms', 'kn', 'ist', 'rd', 'sst', 'pst', 'kst', 'fl', 'fv', 'kav', 'mez', 'auf'].includes(rec.role);
+  if (long && ry > ctx.offY - 8 && car.pos !== 'TW') {
+    const space = ctx.lineY; const defSpd = avgAttr(D, ['IV', 'LV', 'RV'], 'spd');
+    const pTh = 0.3 * (0.02 + (space - 14) / 130 + (attr(rec, 'spd') - defSpd) / 260 + PROLES[car.role].cr * 0.06 + (attr(car, 'ueb') - 60) / 400) * (runner ? 1.3 : 0.6);
     if (rnd() < clamp(pTh, 0.01, 0.4)) {
       if (rnd() < 0.24 - (attr(rec, 'ant') - 60) / 300) offside = true; else { through = true; p += 0.04; ry = Math.max(ry, 82); rx = clamp(50 + (rx - 50) * 0.5, 25, 75); }
     }
   }
   if (!offside && !through && long && ry > 70 && car.pos !== 'TW' && rnd() < 0.045 - (attr(rec, "ant") - 60) / 900) offside = true;
   car.s.pa++;
-  if (offside) return { ok: false, offside: true, to: rec, x: rx, y: ry };
+  if (offside) return { ok: false, offside: true, to: rec, x: rx, y: Math.min(97, ry + 4) };
   const ok = rnd() < clamp(p, 0.1, 0.975);
   if (ok) { car.s.po++; car.sc += ry - y > 15 ? 0.045 : 0.012; if (ry > 75 && ry - y > 8) { car.sc += 0.03; } }
   return { ok, to: rec, x: rx, y: ok ? ry : (y + ry) / 2, through, by: ok ? null : (pr.best || nearest(D, 100 - rx, 100 - ry, false)) };
@@ -220,14 +255,15 @@ function avgAttr(T, poss, k) { const l = onP(T).filter(m => poss.includes(m.pos)
 
 function turnover(M, A, D, car, x, y, winner, ownThird) {
   // Gegenpressing: sofortige Rückeroberung
-  if (A.ins.verl === 'gegenpress' && y > 40 && rnd() < 0.13 * (A.ins.press / 75) * (0.8 + A.fam * 0.4)) {
+  const nearN = M.lastCtx && M.lastCtxSide === A.side ? [...M.lastCtx.A.values()].filter(p => Math.hypot(p[0] - x, p[1] - y) < 14).length : 2;
+  if (A.ins.verl === 'gegenpress' && y > 40 && rnd() < 0.045 * nearN * (A.ins.press / 75) * (0.8 + A.fam * 0.4)) {
     const pr = nearest(A, x, y, true); if (pr) { pr.s.tkw++; pr.sc += 0.1; M.st.tk[A.side]++; ev(M, 'gegenpress', A.side, { p: pr.id }); M.bx = clamp(x, 3, 97); M.by = clamp(y + 3, 3, 97); M.car = pr; tick(M, 3); return; }
   }
   M.lastErr = ownThird ? { m: car, c: M.clock, side: A.side } : null;
   // Konter, wenn der Gegner hoch steht
-  const high = onP(A).filter(m => shapeB(A, m)[1] > 58).length;
+  const high = M.lastCtx && M.lastCtxSide === A.side ? [...M.lastCtx.A.values()].filter(p => p[1] > Math.max(60, y)).length : onP(A).filter(m => shapeB(A, m)[1] > 58).length;
   const gkHigh = onP(A).find(m => m.pos === 'TW' && shapeB(A, m)[1] > 14);
-  M.counter = y > 45 && rnd() < (D.ins.gew === 'konter' ? 1 : 0.4) * (0.02 + high * 0.011 + Math.max(0, A.ins.line - 50) / 600);
+  M.counter = y > 45 && rnd() < (D.ins.gew === 'konter' ? 1 : 0.4) * (0.02 + high * 0.008 + Math.max(0, A.ins.line - 50) / 600);
   M.att = D.side; M.bx = 100 - x; M.by = 100 - y; M.car = winner && winner.on ? winner : null; tick(M, 1.5); frame(M, M.bx, M.by, M.car);
   if (gkHigh && M.by > 45 && rnd() < 0.05 + (shapeB(A, gkHigh)[1] - 14) / 120) M.emptyNet = true;
 }
@@ -241,7 +277,7 @@ function foul(M, A, D, victim, offender, x, y, sure) {
   const r = rnd();
   if (r < 0.004) card(M, D, offender, 'red'); else if (r < (0.17 + (D.ins.hart - 50) / 300) * (offender.yel ? 0.45 : 1)) card(M, D, offender, 'yel');
   const inBox = y > 84 && Math.abs(x - 50) < 22;
-  if (inBox && rnd() < 0.45) { penalty(M, A, D, victim); return true; }
+  if (inBox && rnd() < 0.25) { penalty(M, A, D, victim); return true; }
   ev(M, 'foul', D.side, { p: offender.id, v: victim.id, y });
   if (y > 70 && Math.abs(x - 50) < 30 && rnd() < 0.5) { freeKickShot(M, A, D, x, y); return true; }
   M.att = A.side; M.bx = x; M.by = Math.min(y, 90); M.car = null; tick(M, ri(10, 25));
@@ -308,17 +344,18 @@ function shot(M, A, D, sh, x, y, o) {
 }
 function kickoff(M, T) { M.att = T.side; M.bx = 50; M.by = 50; M.car = null; M.counter = false; tick(M, ri(30, 60)); frame(M, 50, 50, null); }
 function goalKick(M, T) { M.att = T.side; M.bx = 50; M.by = 6; M.car = keeper(T); M.counter = false; tick(M, 3); frame(M, 50, 6, M.car); tick(M, ri(9, 25)); }
-function cross(M, A, D, car, x, y) {
+function cross(M, A, D, car, x, y, ctx) {
   const fq = attr(car, 'fla') * 0.8 + attr(car, 'ueb') * 0.2;
-  const tg = onP(A).filter(m => m !== car && m.pos !== 'TW' && shapeB(A, m)[1] > 62);
+  const tg = ctx ? [...ctx.A.entries()].filter(([m, p]) => m !== car && m.pos !== 'TW' && p[1] > 72 && Math.abs(p[0] - 50) < 26).map(([m]) => m) : onP(A).filter(m => m !== car && m.pos !== 'TW' && shapeB(A, m)[1] > 62);
   car.s.pa++; M.st.pa[A.side]++;
-  if (!tg.length) { return turnover(M, A, D, car, 90, x, null); }
+  if (!tg.length) { tick(M, 1); return turnover(M, A, D, car, 90, x, null); }
   const head = pickW(tg, m => (m.p.a[AI.kop] + m.p.a[AI.spr]) / 2 * (0.5 + PROLES[m.role].sh));
-  const defs = onP(D).filter(m => m.pos === 'IV' || m.pos === 'LV' || m.pos === 'RV' || m.pos === 'ZDM');
+  const defs = ctx ? [...ctx.D.entries()].filter(([m, p]) => m.pos !== 'TW' && p[1] < 24 && Math.abs(p[0] - 50) < 28).map(([m]) => m) : onP(D).filter(m => m.pos === 'IV' || m.pos === 'LV' || m.pos === 'RV' || m.pos === 'ZDM');
   const dk = defs.length ? defs.reduce((s, m) => s + attr(m, 'kop') * 0.6 + attr(m, 'spr') * 0.2 + attr(m, 'ste') * 0.2, 0) / defs.length : 50;
   const hk = attr(head, 'kop') * 0.6 + attr(head, 'spr') * 0.2 + attr(head, 'ant') * 0.2;
-  const p = 0.13 + (fq - 60) * 0.005 + (hk - dk) * 0.005 - Math.max(0, defs.length - 4) * 0.03;
-  if (rnd() < clamp(p, 0.08, 0.7)) { car.s.po++; M.st.po[A.side]++; return shot(M, A, D, head, 50 + (rnd() - 0.5) * 18, 89 + rnd() * 5, { assist: car, header: rnd() < 0.7, kp: car }); }
+  const p = 0.1 + (fq - 60) * 0.005 + (hk - dk) * 0.005 - Math.max(0, defs.length - 4) * 0.02 + Math.max(0, tg.length - 2) * 0.015;
+  tick(M, 1.2);
+  if (rnd() < clamp(p, 0.08, 0.7)) { car.s.po++; M.st.po[A.side]++; frame(M, clamp(50 + (rnd() - 0.5) * 16, 3, 97), 90, head); return shot(M, A, D, head, 50 + (rnd() - 0.5) * 18, 89 + rnd() * 5, { assist: car, header: rnd() < 0.7, kp: car }); }
   const cl = pickW(defs.length ? defs : onP(D), m => m.p.a[AI.kop]); if (cl) { cl.s.cl++; cl.sc += 0.06; }
   ev(M, 'cross', A.side, { p: car.id, cl: cl ? cl.id : 0 });
   return rnd() < 0.2 ? corner(M, A, D) : turnover(M, A, D, car, 88, 50, cl);

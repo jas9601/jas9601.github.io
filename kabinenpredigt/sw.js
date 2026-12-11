@@ -2,10 +2,10 @@
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
 // Offline-fest: Die App startet immer sofort aus dem Speicher, ohne aufs Netz zu warten.
 // Neue Versionen kommen über ein neues sw.js, das alle Dateien zusammen im Hintergrund lädt.
-const CACHE = 'kabinenpredigt-v7';
-const V = '?v=7';
+const CACHE = 'kabinenpredigt-v8';
+const V = '?v=8';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-  ...['data', 'engine', 'tactics', 'match', 'ticker', 'taktik_ui', 'live', 'app'].map(f => `./${f}.js${V}`)];
+  ...['data', 'engine', 'tactics', 'movement', 'match', 'ticker', 'taktik_ui', 'live', 'app'].map(f => `./${f}.js${V}`)];
 
 async function appShell() {
   const own = await caches.open(CACHE);

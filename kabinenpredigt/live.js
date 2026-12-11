@@ -170,7 +170,7 @@ function renderLiveBody(full) {
     const talk = L.talkRes ? `<div class="card small">🗣️ ${talkText(L.talkRes)}</div>` : '';
     body.innerHTML = talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
   } else if (L.tab === '2d') {
-    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span></div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); }
+    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button></div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; }
   } else if (L.tab === 'conf') {
     body.innerHTML = `<div class="card list">${L.Ms.map((m, i) => { const s = liveScoreTxt(m, L); return `<button class="it tap ${i === L.focus ? 'me' : ''}" style="width:100%" data-fo="${i}">${badge(club(m.h), 'sm')}<span class="sp small" style="text-align:left">${esc(club(m.h).name)}</span><b>${s[0]}:${s[1]}</b><span class="sp small" style="text-align:right">${esc(club(m.a).name)}</span>${badge(club(m.a), 'sm')}</button>`; }).join('')}</div>
     <h2>Meldungen von den anderen Plätzen</h2><div class="card" style="padding:4px 12px">${L.feed.length ? L.feed.slice(0, 60).map(c => `<div class="tk ${c.goal ? 'goal' : ''}"><span class="m">${c.min}</span><span class="sp">${esc(c.txt)}</span></div>`).join('') : '<div class="empty">Noch ruhig auf den anderen Plätzen</div>'}</div>`;
@@ -241,7 +241,7 @@ function start2D() {
   const cv = $('#cv'); if (!cv) return;
   const L = UI.live; const dpr = window.devicePixelRatio || 1;
   const w = cv.clientWidth || 340, h = Math.round(w * 1.42); cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
-  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  const g2 = cv.getContext('2d'); g2.scale(dpr, dpr);
   const draw = () => {
     if (!UI.live || UI.live.tab !== '2d' || !document.body.contains(cv)) return;
     const M = L.Ms[L.focus];
@@ -253,36 +253,39 @@ function start2D() {
     if (f0) { bx = f0[2]; by = f0[3]; side = f0[4]; car = f0[5]; if (f1 && f1[0] === L.half) { const k = clamp((L.clock - f0[1]) / Math.max(1, f1[1] - f0[1]), 0, 1); bx = f0[2] + (f1[2] - f0[2]) * k; by = f0[3] + (f1[3] - f0[3]) * k; } }
     if (L.ht || (L.half === 1 && L.clock < 2)) { bx = 50; by = 50; }
     // Spielfeld
-    ctx.fillStyle = '#14532d'; ctx.fillRect(0, 0, w, h);
-    for (let i = 0; i < 10; i++) { if (i % 2) { ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fillRect(0, i * h / 10, w, h / 10); } }
-    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5;
+    g2.fillStyle = '#14532d'; g2.fillRect(0, 0, w, h);
+    for (let i = 0; i < 10; i++) { if (i % 2) { g2.fillStyle = 'rgba(255,255,255,.035)'; g2.fillRect(0, i * h / 10, w, h / 10); } }
+    g2.strokeStyle = 'rgba(255,255,255,.55)'; g2.lineWidth = 1.5;
     const P = (x, y) => [x / 100 * (w - 16) + 8, (1 - y / 100) * (h - 16) + 8];
-    const rect = (x1, y1, x2, y2) => { const [a, b] = P(x1, y1), [c, d] = P(x2, y2); ctx.strokeRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); };
-    rect(0, 0, 100, 100); ctx.beginPath(); const [l1, l2] = P(0, 50), [l3] = P(100, 50); ctx.moveTo(l1, l2); ctx.lineTo(l3, l2); ctx.stroke();
-    ctx.beginPath(); const [cx, cy] = P(50, 50); ctx.arc(cx, cy, w * 0.12, 0, 7); ctx.stroke();
+    const rect = (x1, y1, x2, y2) => { const [a, b] = P(x1, y1), [c, d] = P(x2, y2); g2.strokeRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); };
+    rect(0, 0, 100, 100); g2.beginPath(); const [l1, l2] = P(0, 50), [l3] = P(100, 50); g2.moveTo(l1, l2); g2.lineTo(l3, l2); g2.stroke();
+    g2.beginPath(); const [cx, cy] = P(50, 50); g2.arc(cx, cy, w * 0.12, 0, 7); g2.stroke();
     rect(22, 0, 78, 16); rect(22, 84, 78, 100); rect(38, 0, 62, 5.5); rect(38, 94.5, 62, 100);
-    // Spieler
+    // Spieler: dieselben Laufwege wie in der Simulation
     const colA = club(M.h).c1, colB = (lum(club(M.a).c1) - lum(colA) > 0.25 || lum(colA) - lum(club(M.a).c1) > 0.25) ? club(M.a).c1 : club(M.a).c2;
-    M.T.forEach((T, s) => {
-      for (const m of T.pl) {
-        if (!m.on) continue;
-        let [x, y] = s === side ? shapeB(T, m) : shapeG(T, m);
-        if (s === 1) { x = 100 - x; y = 100 - y; }
-        x += (bx - 50) * 0.25; y += (by - 50) * (m.pos === 'TW' ? 0.08 : 0.32);
-        // leichtes Pendeln, damit niemand wie angewurzelt steht
-        const ph = (m.id % 97) * 0.7, tt = L.clock / 6; x += Math.sin(tt + ph) * 1.4; y += Math.cos(tt * 0.8 + ph) * 1.2;
-        if (m.id === car) { x = bx; y = by; }
-        else if (s !== side && m.pos !== 'TW') { const d = Math.hypot(x - bx, y - by); if (d < 16) { const k = 0.55 * (1 - d / 16); x += (bx - x) * k; y += (by - y) * k; } }
-        const key = m.id; const prev = L.pos[key]; const sm = L.mode === 'full' && L.speed <= 10 ? 0.06 : 0.14; if (prev) { x = prev[0] + (x - prev[0]) * sm; y = prev[1] + (y - prev[1]) * sm; } L.pos[key] = [x, y];
-        const [px, py] = P(clamp(x, 1, 99), clamp(y, 1, 99));
-        ctx.beginPath(); ctx.arc(px, py, 7.5, 0, 7); ctx.fillStyle = m.pos === 'TW' ? '#f6c453' : (s === 0 ? colA : colB); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = s === 0 ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.8)'; ctx.stroke();
-        if (m.id === car) { ctx.fillStyle = '#fff'; ctx.font = '600 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(m.p.ln, px, py - 11); }
-      }
-    });
+    const At = M.T[side], Dt = M.T[1 - side];
+    const abx = side === 0 ? bx : 100 - bx, aby = side === 0 ? by : 100 - by;
+    const carM = At.pl.find(m => m.id === car && m.on) || null;
+    const kick = L.ht || (L.half === 1 && L.clock < 2);
+    const ctx = teamCtx(At, Dt, kick ? 50 : abx, kick ? 50 : aby, kick ? null : carM, false);
+    const dG = Math.max(0, L.clock - (L.lastDraw == null ? L.clock : L.lastDraw)); L.lastDraw = L.clock;
+    const maxStep = 8.5 * dG + 0.03;
+    const drawP = (m, p, s) => {
+      let [x, y] = s === 0 ? p : [100 - p[0], 100 - p[1]];
+      if (!kick && m === carM) { x = L.pos.ball ? L.pos.ball[0] : bx; y = L.pos.ball ? L.pos.ball[1] : by; }
+      else { const prev = L.pos[m.id]; if (prev) { const dx = x - prev[0], dy = y - prev[1], d = Math.hypot(dx, dy); if (d > maxStep) { x = prev[0] + dx / d * maxStep; y = prev[1] + dy / d * maxStep; } } }
+      L.pos[m.id] = [x, y];
+      const [px, py] = P(clamp(x, 1, 99), clamp(y, 1, 99));
+      g2.beginPath(); g2.arc(px, py, 7.5, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? '#f6c453' : '#b58cff') : (s === 0 ? colA : colB); g2.fill(); g2.lineWidth = m === carM ? 2.5 : 1.5; g2.strokeStyle = m === carM ? '#2ee59d' : (s === 0 ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.85)'); g2.stroke();
+      if (L.names || m === carM) { g2.fillStyle = '#fff'; g2.font = (m === carM ? '600 10px' : '9px') + ' system-ui'; g2.textAlign = 'center'; g2.fillText(m.p.ln, px, py - 10); }
+    };
+    
+    for (const [m, p] of ctx.A) drawP(m, p, side);
+    for (const [m, p] of ctx.D) drawP(m, p, 1 - side);
     const pb = L.pos.ball ? [L.pos.ball[0] + (bx - L.pos.ball[0]) * 0.3, L.pos.ball[1] + (by - L.pos.ball[1]) * 0.3] : [bx, by]; L.pos.ball = pb;
-    if (L.mode === 'hl' && !L.inScene && L.playing) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, w, 26); ctx.fillStyle = '#fff'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'center'; ctx.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, 17); }
-    const [qx, qy] = P(pb[0], pb[1]); ctx.beginPath(); ctx.arc(qx, qy, 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
-    if (L.flash && L.flash.until > Date.now()) { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, h / 2 - 34, w, 68); ctx.fillStyle = '#2ee59d'; ctx.font = '800 34px system-ui'; ctx.textAlign = 'center'; ctx.fillText('TOR!', w / 2, h / 2 + 12); }
+    if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fillRect(0, 0, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, 17); }
+    const [qx, qy] = P(pb[0], pb[1]); g2.beginPath(); g2.arc(qx, qy, 4.5, 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#000'; g2.lineWidth = 1; g2.stroke();
+    if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
     requestAnimationFrame(draw);
   };
   requestAnimationFrame(draw);
