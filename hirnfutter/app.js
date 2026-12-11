@@ -77,6 +77,13 @@ const BADGES=[
  ['kreuz','✏️','Rätselfuchs','5 Kreuzworträtsel gelöst',p=>zget('kreuz')>=5],
  ['durak','🎴','Kein Durak','Eine Partie Durak gegen die KI gewonnen',p=>zget('durak_win')>=1],
  ['durak10','👑','Durak-Zar','10 Partien Durak gewonnen',p=>zget('durak_win')>=10],
+ ['mines','💣','Minenräumer','10 Minesweeper-Felder geräumt',p=>zget('mines')>=10],
+ ['nono','🔲','Pixel-Detektiv','10 Nonogramme gelöst',p=>zget('nono')>=10],
+ ['code','🔐','Codeknacker','10 Farbcodes geknackt',p=>zget('code')>=10],
+ ['c4','🔴','Vier-gewinnt-Held','5× gegen die KI gewonnen',p=>zget('c4_win')>=5],
+ ['ziel','🎯','Scharfschütze','Ziel-Klicker unter 500 ms',p=>(bestHard(p,'ziel')??9e9)<500],
+ ['batak','🔆','F1-Reflexe','40 Treffer an der Licht-Wand',p=>(bestHard(p,'batak')??0)>=40],
+ ['snake','🐍','Schlangenbeschwörer','30 Äpfel bei Snake',p=>(bestHard(p,'snake')??0)>=30],
  ['eule','🦉','Nachteule','Zwischen 0 und 4 Uhr gespielt',p=>S.res.some(r=>r.p===p&&hour(r.t)<4),1],
  ['hahn','🐓','Frühaufsteher','Vor 6 Uhr morgens gespielt',p=>S.res.some(r=>r.p===p&&hour(r.t)>=4&&hour(r.t)<6),1],
  ['pech','🐦','Pechvogel','Ein Spiel mit 0 Punkten beendet',p=>S.res.some(r=>r.p===p&&r.s===0&&G(r.g)&&G(r.g).better==='high'),1],
@@ -119,7 +126,7 @@ const badgePills=neu=>neu.map(id=>{const b=BADGES.find(x=>x[0]===id);return`<div
 
 /* ---------- Overlay ---------- */
 const ov=$('#ov'),ga=$('#ga');
-function openOv(title){ov.classList.add('on');$('#gt').textContent=title;$('#gi').hidden=true;ga.innerHTML='';ga.ontouchstart=ga.ontouchend=null;document.body.style.overflow='hidden'}
+function openOv(title){if(typeof ensureGuard==='function')ensureGuard();ov.classList.add('on');$('#gt').textContent=title;$('#gi').hidden=true;ga.innerHTML='';ga.ontouchstart=ga.ontouchend=null;document.body.style.overflow='hidden'}
 function closeOv(){killRun();ov.classList.remove('on');ga.innerHTML='';document.body.style.overflow='';if(DUEL_BACK){S.cur=DUEL_BACK;DUEL_BACK=null;save()}render()}
 $('#gx').onclick=closeOv;
 let DUEL_BACK=null;
@@ -139,7 +146,7 @@ function intro(gid,mode,next){
   if($('#sw'))$('#sw').onclick=()=>pickPlayer(()=>intro(gid,mode,next));
 }
 async function play(gid,mode,next={}){
-  const g=G(gid),run=newRun();const lv=mode==='r'||mode==='p'?1:(next.lv??me().lv);
+  const g=G(gid),run=newRun();run.scored=true;const lv=mode==='r'||mode==='p'?1:(next.lv??me().lv);
   openOv(`${g.ic} ${g.name}${mode!=='r'&&mode!=='p'?' '+LV[lv][0]:''}`);
   const ctx=mkCtx(run,ga,mode,lv,next.seed!=null);
   if(mode!=='r'){for(const n of ['3','2','1']){ga.innerHTML=`<div class="center"><div class="huge pop">${n}</div></div>`;beep(520,.08);await ctx.wait(550)}}
@@ -304,7 +311,7 @@ function runParty(teams,rounds){
 /* ---------- Spieler ---------- */
 const AVS=['🦊','🐼','🐸','🦁','🐙','🦄','🐧','🐻','🐯','🐨','🦉','🐢','🤖','👽','🧙','🦖'];
 const PCOL=['#ED93B1','#FAC775','#5DCAA5','#F0997B','#AFA9EC','#85B7EB','#C0DD97','#F7C1C1'];
-function sheet(html){const bg=document.createElement('div');bg.className='sheetbg';bg.innerHTML=`<div class="sheet">${html}</div>`;bg.onclick=e=>{if(e.target===bg)bg.remove()};document.body.appendChild(bg);return bg}
+function sheet(html){if(typeof ensureGuard==='function')ensureGuard();const bg=document.createElement('div');bg.className='sheetbg';bg.innerHTML=`<div class="sheet">${html}</div>`;bg.onclick=e=>{if(e.target===bg)bg.remove()};document.body.appendChild(bg);return bg}
 function pickPlayer(after){
   const s=sheet(`<h2 style="margin-top:0">Wer spielt?</h2>${S.players.map(p=>`<button class="lb" style="width:100%" data-id="${p.id}"><div class="av" style="background:${p.col}">${p.av}</div><b class="sp" style="text-align:left">${esc(p.name)}</b>${p.id===S.cur?'<span class="tiny">aktiv</span>':''}</button>`).join('')}<div class="btns"><button class="btn ghost" id="np">➕ Neue:r Spieler:in</button></div>`);
   s.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{S.cur=b.dataset.id;save();s.remove();render();after&&after()});
@@ -343,10 +350,11 @@ function render(){
   if(!S.players.length){$('#app').innerHTML='';$('#nav').innerHTML='';editPlayer(null);return}
   const p=me();S.cur=p.id;const s=season();W.extraPool=s?s.q:[];
   $('#nav').innerHTML=[['start','🏠','Start'],['rang',solo()?'📈':'🏆',solo()?'Rekorde':'Rangliste'],['erfolge','🏅','Erfolge'],['mehr','⚙️','Mehr']].map(([k,i,l])=>`<button data-t="${k}" class="${TAB===k?'on':''}"><span>${i}</span>${l}</button>`).join('');
-  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{TAB=b.dataset.t;render();scrollTo(0,0)});
-  const head=`<div class="top"><div class="logo"><img src="icon-192.png" alt=""><h1>Hirnfutter</h1></div><button class="chip" id="who"><div class="av" style="background:${p.col}">${p.av}</div>${esc(p.name)} ▾</button></div>`;
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=()=>{ensureGuard();TAB=b.dataset.t;render();scrollTo(0,0)});
+  const head=`<div class="top"><div class="logo">${TAB!=='start'?'<button class="x" id="bk" aria-label="Zurück">←</button>':''}<img src="icon-192.png" alt=""><h1>Hirnfutter</h1></div><button class="chip" id="who"><div class="av" style="background:${p.col}">${p.av}</div>${esc(p.name)} ▾</button></div>`;
   $('#app').innerHTML=head+({start:vStart,rang:vRang,erfolge:vErfolge,mehr:vMehr}[TAB])(p);
   $('#who').onclick=()=>pickPlayer();
+  const bk=$('#bk');if(bk)bk.onclick=()=>{TAB='start';render();scrollTo(0,0)};
   const h={start:bStart,rang:bRang,erfolge:bErfolge,mehr:bMehr}[TAB];h&&h(p);
 }
 function vStart(p){
@@ -449,6 +457,22 @@ function bMehr(){
   $('#imp').onclick=()=>$('#file').click();
   $('#file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.players)||!Array.isArray(d.res))throw 0;S=d;fix();save();toast('Sicherung geladen ✅');render()}catch(err){toast('Das ist keine Hirnfutter-Sicherung 🤔')}e.target.value=''};
 }
+
+/* ---------- Zurück-Taste (Android & App) ---------- */
+let backT=0;
+function guard(){history.pushState({hf:1},'')}
+function onBack(){
+  const sh=[...document.querySelectorAll('.sheetbg')].pop();
+  if(sh&&S.players.length){sh.remove();return guard()}
+  if(ov.classList.contains('on')){
+    if(RUN&&RUN.alive&&RUN.scored&&Date.now()-backT>2500){backT=Date.now();toast('Nochmal zurück = Spiel abbrechen',2200);return guard()}
+    backT=0;closeOv();return guard()}
+  if(TAB!=='start'){TAB='start';render();scrollTo(0,0);return guard()}
+  // Ganz oben: kein neuer Schutz-Eintrag, damit das nächste Zurück die App schließt. Nach 2,5 s kommt der Schutz wieder.
+  backT=Date.now();toast('Nochmal zurück zum Beenden 👋',2200);setTimeout(ensureGuard,2500)}
+function ensureGuard(){if(!history.state||!history.state.hf)guard()}
+addEventListener('popstate',onBack);
+if(!history.state||!history.state.hf){history.replaceState({base:1},'');guard()}
 
 /* ---------- Start ---------- */
 W.onUpdate=()=>{if(!ov.classList.contains('on')&&!document.querySelector('.sheetbg')&&(TAB==='start'||TAB==='mehr'))render()};
