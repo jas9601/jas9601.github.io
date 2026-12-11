@@ -62,34 +62,152 @@ const FLOW = {
   press: ['{T} presst früh und lässt {O} kaum Luft zum Atmen.', 'Hohes Pressing von {T}, {O} tut sich im Aufbau schwer.'],
   late: ['Die Schlussphase läuft, {T} wirft noch einmal alles nach vorne.', 'Noch wenige Minuten. {T} drängt, {O} verteidigt mit Mann und Maus.'],
 };
+// ---------- Bausteine für mehrsätzige Meldungen ----------
+const TB = {
+  // Entstehung einer Szene
+  via: {
+    cross: ['{A} setzt sich auf der {LAT}en Seite durch und bringt eine scharfe Flanke in den Strafraum.', 'Flanke von {A} von {LATV}, der Ball senkt sich gefährlich in den Fünfer.', '{A} zieht auf {LATV} bis zur Grundlinie durch und flankt.', 'Hohe Hereingabe von {A} aus dem {LAT}en Halbfeld.', '{A} schlägt eine Bogenlampe von {LATV} an den langen Pfosten.', 'Flache Hereingabe von {A}, scharf in den Rücken der Abwehr.', '{P1} schickt {A} auf {LATV}, und der flankt direkt.'],
+    through: ['{A} spielt einen herrlichen Steilpass in die Tiefe, {S} ist plötzlich durch.', 'Ein Pass von {A} hebelt die komplette Abwehrkette aus, {S} startet perfekt.', '{A} sieht die Lücke zwischen den Innenverteidigern und schickt {S} auf die Reise.', 'Langer Ball von {A} hinter die aufgerückte Kette, {S} ist auf und davon.'],
+    counter: ['Blitzschneller Konter nach Ballgewinn: {P1} treibt den Ball durchs Mittelfeld und bedient {A}.', '{T} schaltet nach einem Ballgewinn sofort um, über {A} geht es in Windeseile nach vorne.', 'Konter wie aus dem Lehrbuch: Drei Stationen, und schon ist {T} vor dem Tor.'],
+    combo: ['Schöne Kombination über {P1} und {A}, die {O}-Abwehr ist ausgespielt.', '{T} lässt den Ball laufen: {P1}, {A}, und dann geht es schnell.', 'Doppelpass zwischen {P1} und {A} am Strafraum, {S} kommt in Position.', 'Feines Kurzpassspiel von {T}, am Ende legt {A} für {S} auf.'],
+    dribble: ['{S} nimmt Tempo auf und lässt im Dribbling zwei Gegenspieler stehen.', '{S} tankt sich mit einem starken Dribbling durch die halbe Abwehr.', '{S} zieht von {LATV} nach innen, sein Gegenspieler kommt nicht hinterher.'],
+    long: ['Ein langer Ball von {A} landet bei {S}.', '{A} schlägt den Ball weit nach vorne, {S} behauptet ihn stark.'],
+    pass: ['{A} legt in den Lauf von {S}.', '{S} wird von {A} angespielt und dreht sich um seinen Gegenspieler.', 'Nach einem Zuspiel von {A} kommt {S} zum Abschluss.', '{S} behauptet den Ball am Strafraum.'],
+    corner: ['Ecke von {A} von der {LAT}en Seite.', 'Eckball {A}, der Ball kommt scharf an den ersten Pfosten.', 'Ecke von {A}, im Strafraum herrscht Gedränge.'],
+    rebound: ['Der Ball springt zurück ins Feld.', 'Abpraller im Strafraum.'],
+  },
+  finGoal: {
+    foot: ['{S} schiebt aus kurzer Distanz ins {ECKA} Eck ein.', '{S} bleibt cool und vollendet flach ins {ECKA} Eck, {K} ist chancenlos.', '{S} trifft mit einem platzierten Schuss, unhaltbar für {K}.', '{S} zieht ab, und der Ball schlägt im {ECKD} Eck ein.'],
+    head: ['{S} steigt am höchsten und köpft wuchtig ein.', '{S} ist mit dem Kopf zur Stelle und nickt ins {ECKA} Eck.', 'Am langen Pfosten wartet {S} und köpft aus wenigen Metern ein.'],
+    far: ['{S} fasst sich aus gut {D} Metern ein Herz, der Ball schlägt im {ECKD} Winkel ein!', 'Aus {D} Metern zieht {S} ab, {K} fliegt vergeblich.', 'Sonntagsschuss von {S} aus {D} Metern, ein Traumtor!'],
+    oo: ['{S} läuft allein auf {K} zu und schiebt eiskalt ein.', '{S} umkurvt {K} und schiebt ins leere Tor.', '{S} bleibt im Eins-gegen-eins ruhig und lupft den Ball über {K}.'],
+    pen: ['{S} läuft an und verwandelt sicher ins {ECKA} Eck, {K} springt in die falsche Ecke.', '{S} tritt an und hämmert den Elfmeter unter die Latte.', '{S} verlädt {K} und schiebt locker ein.'],
+    fk: ['Freistoß {S} aus {D} Metern, über die Mauer und ins {ECKA} Eck!', '{S} zirkelt den Freistoß aus {D} Metern um die Mauer in den Winkel.'],
+    rebound: ['{S} staubt ab.', '{S} reagiert am schnellsten und drückt den Ball über die Linie.'],
+  },
+  finSave: {
+    std: ['{S} zieht aus {D} Metern ab, aber {K} ist zur Stelle.', '{S} kommt zum Abschluss, {K} hält sicher.', 'Der Schuss von {S} ist zu zentral, {K} fängt den Ball.'],
+    big: ['{S} scheint schon zu jubeln, doch {K} reißt die Arme hoch und pariert glänzend!', 'Riesenchance für {S}, aber {K} kratzt den Ball mit einer Wahnsinnsparade aus dem {ECKD} Eck!', '{K} wirft sich in den Schuss von {S} und verhindert den sicher geglaubten Treffer.'],
+    head: ['{S} kommt per Kopf zum Abschluss, {K} taucht ab und hält.', 'Kopfball {S}, doch {K} ist auf dem Posten.'],
+    oo: ['{S} läuft allein auf {K} zu, doch der Keeper bleibt lange stehen und gewinnt das Duell.', 'Eins gegen eins: {K} macht sich breit und lenkt den Schuss von {S} zur Ecke.'],
+  },
+  finPost: ['{S} zieht ab, und der Ball klatscht an den Pfosten!', '{S} trifft nur die Latte!', 'Aluminium! {S} hat {K} schon überwunden, doch der Pfosten rettet.', '{S} köpft an die Latte, Riesenpech!'],
+  finMiss: {
+    std: ['{S} zieht ab, der Ball streicht knapp am {ECKD} Pfosten vorbei.', 'Der Abschluss von {S} geht deutlich über das Tor.', '{S} verzieht, Abstoß.'],
+    big: ['{S} muss den machen, setzt den Ball aber aus wenigen Metern neben das Tor!', 'Unfassbar! {S} vergibt frei vor {K}.', 'Die Riesenchance! {S} trifft den Ball nicht richtig, das hätte das Tor sein müssen.'],
+    head: ['{S} kommt mit dem Kopf an den Ball, verfehlt das Tor aber knapp.', 'Kopfball {S}, knapp drüber.'],
+    far: ['{S} versucht es aus {D} Metern, weit drüber.', 'Fernschuss {S}, ohne Gefahr am Tor vorbei.'],
+  },
+  react: {
+    first: ['Die Führung für {T}!', '{T} geht in Führung!'],
+    eq: ['Der Ausgleich!', 'Alles wieder offen!', '{T} kommt zurück!'],
+    lead2: ['{T} legt nach!', 'Der Doppelschlag!', '{T} baut die Führung aus.'],
+    late: ['Was für ein später Treffer!', 'Das könnte die Entscheidung sein!', 'In der Schlussphase, wie bitter für {O}!'],
+    back: ['Der Anschlusstreffer, {T} ist wieder dran!', 'Nur noch ein Tor Rückstand für {T}.'],
+    turn: ['{T} hat das Spiel gedreht!'],
+    rout: ['Das ist ein Klassenunterschied heute.', '{O} bricht hier komplett ein.'],
+  },
+  card: {
+    foul: ['Gelb für {S}: Er kommt {ZONE} zu spät gegen {V} und trifft ihn am Knöchel.', 'Gelbe Karte für {S} nach einem harten Einsteigen gegen {V} {ZONE}.', '{S} sieht Gelb, er hatte {V} {ZONE} von hinten umgestoßen.'],
+    tac: ['Gelb für {S}, der {V} am Trikot festhält und so einen gefährlichen Konter unterbindet. Taktisches Foul.', '{S} holt {V} {ZONE} von den Beinen, um den Gegenstoß zu stoppen. Dafür gibt es Gelb.'],
+  },
+  subWhy: {
+    muede: ['{OUT} wirkte zuletzt platt.', 'Für {OUT} ist der Tank leer.'],
+    gelb: ['{OUT} war bereits verwarnt, der Trainer geht kein Risiko ein.', 'Vorsichtsmaßnahme: {OUT} hatte schon Gelb gesehen.'],
+    offensiv: ['{T} braucht ein Tor und bringt mit {IN} mehr Offensivkraft.', 'Mit {IN} soll mehr Zug zum Tor kommen.'],
+    sichern: ['{T} will den Vorsprung über die Zeit bringen.', 'Mit {IN} kommt Stabilität für die Schlussphase.'],
+    taktisch: ['Taktischer Wechsel, {IN} soll für frischen Wind sorgen.', '{IN} bringt neue Energie ins Spiel.'],
+    inj: ['{OUT} kann nach seiner Verletzung nicht weitermachen.', 'Für {OUT} geht es nach dem Zusammenprall nicht weiter.'],
+  },
+};
+function tsub(t, M, e) {
+  const team = e.side === 0 ? M.h : M.a, opp = e.side === 0 ? M.a : M.h;
+  const lat = e.lat || 'zentral';
+  return fill(t.replace(/\{LAT\}/g, lat === 'zentral' ? 'link' : lat.replace(/s$/, '')).replace(/\{LATV\}/g, lat === 'links' ? 'links' : lat === 'rechts' ? 'rechts' : 'zentral')
+    .replace(/\{P1\}/g, e.prev && e.prev.length ? LN(e.prev[e.prev.length - 1]) : LN(e.as)).replace(/\{D\}/g, String(e.d || 16)).replace(/\{ECKA\}/g, e.ecke || 'linke').replace(/\{ECKD\}/g, (e.ecke || 'linke') + 'n')
+    .replace(/\{ZONE\}/g, e.zone || 'im Mittelfeld'), M, e);
+}
+function scoreState(M, e) {
+  const sc = e.sc || M.sc; const me = sc[e.side], ot = sc[1 - e.side]; const m = minuteOf(e.h, e.c);
+  if (me - ot >= 3) return 'rout';
+  if (me === 1 && ot === 0) return m > 80 ? 'late' : 'first';
+  if (me === ot) return 'eq';
+  if (me - ot === 1 && ot > 0 && me - 1 === ot) return m > 80 ? 'late' : (M.ev.some(x => x.t === 'goal' && x.side !== e.side && x.c < e.c) ? 'turn' : 'lead2');
+  if (me - ot === 2) return 'lead2';
+  if (me < ot) return 'back';
+  return 'lead2';
+}
+function chanceText(M, e, kind) {
+  const via = e.via || 'pass';
+  let pre = '';
+  if (via !== 'pen' && via !== 'fk') { const arr = TB.via[via === 'long' && !e.as ? 'pass' : via] || TB.via.pass; if (e.as || via === 'dribble' || via === 'counter' || via === 'rebound') pre = tsub(tpick(arr, e, 11), M, e); }
+  let fin;
+  if (kind === 'goal') { const k = via === 'pen' ? 'pen' : via === 'fk' ? 'fk' : via === 'rebound' ? 'rebound' : e.head ? 'head' : e.oo ? 'oo' : e.d > 18 ? 'far' : 'foot'; fin = tsub(tpick(TB.finGoal[k], e, 13), M, e); }
+  else if (kind === 'save') { const k = e.oo ? 'oo' : e.head ? 'head' : e.xg > 0.22 ? 'big' : 'std'; fin = tsub(tpick(TB.finSave[k], e, 13), M, e); }
+  else if (kind === 'post') fin = tsub(tpick(TB.finPost, e, 13), M, e);
+  else { const k = e.xg > 0.28 ? 'big' : e.head ? 'head' : e.d > 19 ? 'far' : 'std'; fin = tsub(tpick(TB.finMiss[k], e, 13), M, e); }
+  return (pre ? pre + ' ' : '') + fin;
+}
 function tickerLine(M, e) {
   const minute = minuteTxt(e.h, e.c);
-  let key = e.t, extra = '', big = false, ic = '';
+  const cap = t => t.replace(/(^|[.!?]\s+)([a-zäöü])/g, (m0, a, b) => a + b.toUpperCase());
+  const out = (ic, txt, big) => ({ min: minute, ic, txt: cap(txt), big: !!big, t: e.t, side: e.side });
+  const T = SHORTN(e.side === 0 ? M.h : M.a);
   switch (e.t) {
-    case 'goal': big = true; ic = '⚽'; key = e.pen ? 'goal_pen' : e.fk ? 'goal_fk' : e.head ? 'goal_head' : e.oo ? 'goal_oo' : e.cnt ? 'goal_cnt' : e.d > 18 ? 'goal_far' : 'goal'; if (e.as && !e.pen && !e.fk) extra = tpick(TT.goal_as, e, 3); break;
-    case 'save': ic = '🧤'; key = e.oo ? 'save_oo' : e.xg > 0.22 ? 'save_big' : e.head ? 'save_head' : 'save'; break;
-    case 'miss': ic = '💨'; key = e.xg > 0.28 ? 'miss_big' : e.head ? 'miss_head' : e.d > 19 ? 'miss_far' : 'miss'; if (e.xg < 0.03 && hsh(e) % 3) return null; break;
-    case 'post': ic = '🥅'; break; case 'block': ic = '🛡️'; if (hsh(e) % 2) return null; break;
-    case 'corner': ic = '🚩'; if (hsh(e) % 3) return null; break; case 'cross': ic = '↗️'; if (hsh(e) % 4) return null; break;
-    case 'foul': ic = '⚠️'; if (hsh(e) % 4) return null; break; case 'fk': ic = '🎯'; break;
-    case 'pen': ic = '❗'; big = true; break; case 'pensave': ic = '🧤'; big = true; break; case 'penmiss': ic = '❌'; big = true; break;
-    case 'off': ic = '🚩'; if (hsh(e) % 2) return null; break;
-    case 'yel': ic = '🟨'; break; case 'gelbrot': ic = '🟨🟥'; big = true; break; case 'red': ic = '🟥'; big = true; break;
-    case 'sub': ic = '🔄'; if (e.why === 'inj') key = 'sub_inj'; break; case 'inj': ic = '🚑'; break;
-    case 'counter': ic = '⚡'; if (hsh(e) % 3) return null; break; case 'gegenpress': ic = '💪'; if (hsh(e) % 5) return null; break;
-    case 'ko': case 'ko2': ic = '📣'; break; case 'ht': ic = '⏸'; big = true; break; case 'ft': ic = '🏁'; big = true; break;
+    case 'goal': {
+      const lead = e.pen ? `TOR für ${T}, ${e.sc[0]}:${e.sc[1]} durch ${FN(e.p)} vom Punkt.` : `TOR für ${T}, ${e.sc[0]}:${e.sc[1]} durch ${FN(e.p)}!`;
+      const react = tsub(tpick(TB.react[scoreState(M, e)], e, 17), M, e);
+      return out('⚽', `${lead} ${chanceText(M, e, 'goal')} ${react}`, true);
+    }
+    case 'save': if (e.xg < 0.06 && hsh(e) % 2) return null; return out('🧤', chanceText(M, e, 'save'), e.xg > 0.22);
+    case 'miss': if (e.xg < 0.05 && hsh(e) % 3) return null; return out('💨', chanceText(M, e, 'miss'), e.xg > 0.28);
+    case 'post': return out('🥅', chanceText(M, e, 'post'), true);
+    case 'block': if (hsh(e) % 2) return null; return out('🛡️', tsub(tpick(['{S} zieht aus der Drehung ab, doch {B} wirft sich mit allem, was er hat, in den Schuss.', 'Abschluss {S}, {B} blockt mutig ab.', '{S} versucht es, aber {B} ist mit dem Fuß dazwischen.'], e), M, e));
+    case 'corner': if (hsh(e) % 3) return null; return out('🚩', tsub(tpick(['Ecke für {T}. {S} legt sich den Ball zurecht.', 'Eckstoß {T}, die Großen gehen mit nach vorne.', '{T} erarbeitet sich eine Ecke.'], e), M, e));
+    case 'cross': if (hsh(e) % 7) return null; return out('↗️', tsub(tpick(['Flanke {S}, doch {C} ist mit dem Kopf zuerst am Ball und klärt.', '{S} bringt den Ball in die Mitte, zu ungenau, {C} klärt.', 'Hereingabe von {S}, im Zentrum ist niemand mitgelaufen.'], e), M, e));
+    case 'foul': if (hsh(e) % 4) return null; return out('⚠️', tsub(tpick(['Foul von {S} an {V}, Freistoß {O}.', '{S} kommt gegen {V} einen Schritt zu spät.', 'Der Schiedsrichter unterbindet das Spiel, {S} hatte {V} am Trikot gezogen.'], e), M, e));
+    case 'fk': return out('🎯', tsub(tpick(['Freistoß in aussichtsreicher Position, die Mauer stellt sich. {S} steht bereit.', 'Gefährlicher Freistoß für {T}, rund 20 Meter vor dem Tor. {S} legt sich den Ball zurecht.'], e), M, e));
+    case 'pen': return out('❗', tsub(tpick(['ELFMETER für {T}! {V} wird im Strafraum von den Beinen geholt, der Schiedsrichter zeigt sofort auf den Punkt.', 'Strafstoß! {V} geht im Sechzehner nach einem Kontakt zu Boden, und der Pfiff kommt.'], e), M, e), true);
+    case 'pensave': return out('🧤', tsub(tpick(['GEHALTEN! {S} tritt an, doch {K} ahnt die Ecke und pariert den Elfmeter!', '{K} wird zum Helden, er hält den Strafstoß von {S}!'], e), M, e), true);
+    case 'penmiss': return out('❌', tsub(tpick(['VERSCHOSSEN! {S} setzt den Elfmeter neben das Tor!', '{S} scheitert vom Punkt, der Ball geht über die Latte!'], e), M, e), true);
+    case 'off': if (hsh(e) % 2) return null; return out('🚩', tsub(tpick(['Abseits! {S} startet einen Tick zu früh, die Fahne geht hoch.', 'Der Ball in die Tiefe kommt an, doch {S} stand knapp im Abseits.', 'Die Abseitsfalle schnappt zu, {S} war zu früh losgelaufen.'], e), M, e));
+    case 'yel': return out('🟨', tsub(tpick(e.tac ? TB.card.tac : TB.card.foul, e, 19), M, e));
+    case 'gelbrot': return out('🟨🟥', tsub(tpick(['Gelb-Rot für {S}! Erneut zu spät gegen {V}, das ist die zweite Verwarnung. {T} muss die restliche Zeit in Unterzahl spielen.', 'Platzverweis! {S} war schon verwarnt und foult {V} {ZONE} erneut. Gelb-Rot.'], e), M, e), true);
+    case 'red': return out('🟥', tsub(tpick(['ROT! {S} grätscht {V} mit gestrecktem Bein um, der Schiedsrichter zögert keine Sekunde.', 'Glatt Rot für {S} nach einer Notbremse gegen {V}! {T} nur noch zu zehnt.'], e), M, e), true);
+    case 'sub': { const base = tsub(tpick(['Wechsel bei {T}: {IN} kommt für {OUT}.', '{T} wechselt: Für {OUT} ist Feierabend, {IN} ist neu im Spiel.'], e), M, e); const w = TB.subWhy[e.why]; return out('🔄', base + (w ? ' ' + tsub(tpick(w, e, 23), M, e) : '')); }
+    case 'inj': return out('🚑', tsub(tpick(['{S} bleibt nach einem Zweikampf liegen und hält sich das Knie. Die Betreuer eilen aufs Feld.', '{S} greift sich an den Oberschenkel und signalisiert, dass es nicht weitergeht.', 'Verletzungssorgen bei {T}: {S} muss behandelt werden.'], e), M, e));
+    case 'counter': if (hsh(e) % 3) return null; return out('⚡', tsub(tpick(['{T} schaltet nach einem Ballgewinn blitzschnell um, {S} treibt den Ball nach vorne.', 'Ballgewinn {T}, und jetzt muss es schnell gehen!'], e), M, e));
+    case 'gegenpress': if (hsh(e) % 5) return null; return out('💪', tsub(tpick(['{T} jagt den Ball direkt nach dem Verlust und holt ihn sich durch {S} zurück. Gegenpressing pur.', 'Sofortiges Nachsetzen von {T}, {S} erobert den Ball tief in der gegnerischen Hälfte.'], e), M, e));
+    case 'ko': {
+      const fH = M.T && M.T[0].form, fA = M.T && M.T[1].form;
+      const sty = i => { const c = G.clubs[i === 0 ? M.h : M.a]; return c && c.coach ? (STYLES[c.coach.style] || {}).n : ''; };
+      return out('📣', `Anpfiff! ${SHORTN(M.h)} gegen ${SHORTN(M.a)}, der Ball rollt.${fH ? ` ${SHORTN(M.h)} beginnt im ${fH}, ${SHORTN(M.a)} im ${fA}.` : ''}${sty(0) ? (sty(0) === sty(1) ? ` Beide Trainer setzen auf ${sty(0)}.` : ` ${SHORTN(M.h)} steht für ${sty(0)}, ${SHORTN(M.a)} für ${sty(1)}.`) : ''}`);
+    }
+    case 'ko2': return out('📣', tsub(tpick(['Weiter geht\'s, die zweite Halbzeit läuft. {T} hat Anstoß.', 'Wiederanpfiff! Mal sehen, was die Trainer ihren Teams in der Kabine mitgegeben haben.'], e), M, e));
+    case 'ht': case 'ft': {
+      const st = M.st || {}; const tot = st.poss ? (st.poss[0] + st.poss[1]) || 1 : 1;
+      const p0 = st.poss ? Math.round(st.poss[0] / tot * 100) : 50;
+      const sc = e.sc || M.sc; const lead = sc[0] === sc[1] ? 'Unentschieden' : `${SHORTN(sc[0] > sc[1] ? M.h : M.a)} vorne`;
+      const sh = st.sh ? `Torschüsse ${st.sh[0]}:${st.sh[1]}, Ballbesitz ${p0}:${100 - p0} Prozent.` : '';
+      let best = '';
+      if (e.t === 'ft' && M.T && M.T[0].pl) { const all = M.T[0].pl.concat(M.T[1].pl).filter(m => m.to == null || m.to - m.from > 1200); const b = all.sort((a, c) => c.sc - a.sc)[0]; if (b) best = ` Bester Spieler auf dem Platz: ${b.p.fn} ${b.p.ln}.`; }
+      return out(e.t === 'ht' ? '⏸' : '🏁', e.t === 'ht' ? `Halbzeit! ${sc[0]}:${sc[1]} nach 45 Minuten, ${lead}. ${sh}` : `Abpfiff! Das Spiel endet ${sc[0]}:${sc[1]}. ${sh}${best}`, true);
+    }
     case 'flow': {
-      ic = '🎙️'; const st = M.st; const tot = st.poss[0] + st.poss[1] || 1; const p0 = st.poss[0] / tot;
-      const m = minuteOf(e.h, e.c); let arr, side = e.side;
-      if (m > 80) { arr = FLOW.late; side = M.sc[0] < M.sc[1] ? 0 : M.sc[1] < M.sc[0] ? 1 : e.side; }
-      else if (p0 > 0.6 || p0 < 0.4) { arr = FLOW.dom; side = p0 > 0.5 ? 0 : 1; }
-      else if (M.T[e.side].ins.press > 68 && hsh(e) % 2) arr = FLOW.press; else arr = FLOW.even;
-      return { min: minute, ic, txt: fill(tpick(arr, e), M, Object.assign({}, e, { side })), big: false, t: e.t, side: e.side };
+      const st = e.snap || M.st; const tot = st.poss[0] + st.poss[1] || 1; const p0 = st.poss[0] / tot; const m = minuteOf(e.h, e.c); const scNow = e.snap ? e.snap.sc : M.sc;
+      const dom = p0 > 0.58 ? 0 : p0 < 0.42 ? 1 : -1; const pct = Math.round(Math.max(p0, 1 - p0) * 100);
+      const ds = dom < 0 ? e.side : dom; const ot = 1 - ds; const sh = st.sh || [0, 0];
+      const tn = SHORTN(ds === 0 ? M.h : M.a), on = SHORTN(ot === 0 ? M.h : M.a);
+      const Tm = M.T ? M.T[ot] : null; const lowBlock = Tm && Tm.ins && Tm.ins.line < 40, press = M.T && M.T[ds] && M.T[ds].ins && M.T[ds].ins.press > 68;
+      let arr;
+      if (m > 80) arr = scNow[0] === scNow[1] ? ['Die Schlussphase läuft. Beide Teams scheinen mit dem Punkt leben zu können, das Risiko wird weniger.', 'Noch {R} Minuten. Wer hat noch die Kraft für den Lucky Punch?'] : [`${SHORTN(scNow[0] < scNow[1] ? M.h : M.a)} wirft jetzt alles nach vorne, sogar die Innenverteidiger rücken mit auf.`, `Noch {R} Minuten. ${SHORTN(scNow[0] > scNow[1] ? M.h : M.a)} zieht sich weit zurück und verteidigt den Vorsprung mit Mann und Maus.`];
+      else if (dom >= 0) arr = [`${tn} hat mehr vom Spiel, ${pct} Prozent Ballbesitz bisher. ${on} ${lowBlock ? 'steht tief in zwei Ketten und lauert auf Konter.' : 'kommt kaum hinterher.'}`, `${tn} lässt den Ball geduldig laufen und sucht die Lücke. ${sh[ds] <= 2 ? 'Durchschlagskraft fehlt aber noch, erst ' + sh[ds] + ' Torschüsse.' : 'Schon ' + sh[ds] + ' Abschlüsse, das Tor liegt in der Luft.'}`, `${on} ist fast nur mit Verteidigen beschäftigt. ${tn} kontrolliert Ball und Gegner.`];
+      else arr = [`Ausgeglichene Partie, beide Teams neutralisieren sich weitgehend im Mittelfeld. Torschüsse ${sh[0]}:${sh[1]}.`, 'Viele Zweikämpfe, wenig Spielfluss. Der Schiedsrichter hat einiges zu tun.', `Offener Schlagabtausch: ${SHORTN(M.h)} und ${SHORTN(M.a)} suchen beide den direkten Weg nach vorne.`];
+      if (press && m <= 80) arr = arr.concat([`${tn} presst hoch und aggressiv, ${on} bekommt im Aufbau kaum Zeit am Ball.`]);
+      return out('🎙️', tpick(arr, e).replace('{R}', String(Math.max(1, 90 - m))));
     }
     default: return null;
   }
-  const arr = TT[key] || TT[e.t]; if (!arr) return null;
-  return { min: minute, ic, txt: fill(tpick(arr, e) + extra, M, e), big, t: e.t, side: e.side };
 }
 // Konferenz: kurze Radio-Meldungen von anderen Plätzen
 const CONF = {

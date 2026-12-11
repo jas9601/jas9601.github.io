@@ -349,7 +349,14 @@ function start2D() {
     const [qx, qy] = P(bx, by); const hgt = arc * 14;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + arc * 2, 2.2 + arc, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
     g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + arc * 2, 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke();
-    if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, 0, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, 17); }
+    // Anzeigetafel: Minute und Spielstand
+    { const sc = liveScoreTxt(M, L); const mt = L.ht ? 'HZ' : L.done ? 'Ende' : (L.half === 1 && now < 1 ? "0'" : minuteTxt(L.half, Math.min(now, halfEnd(M))));
+      const H = club(M.h), A = club(M.a); const txt = `${H.short}  ${sc[0]}:${sc[1]}  ${A.short}`;
+      g2.font = '700 12px system-ui'; const tw = g2.measureText(txt).width; const mw = g2.measureText(mt).width; const bw = tw + mw + 34, bxp = 10, byp = 10;
+      g2.fillStyle = 'rgba(8,12,16,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(bxp, byp, bw, 24, 7) : g2.rect(bxp, byp, bw, 24); g2.fill();
+      g2.fillStyle = '#2ee59d'; g2.textAlign = 'left'; g2.fillText(mt, bxp + 9, byp + 16); g2.fillStyle = '#fff'; g2.fillText(txt, bxp + 20 + mw, byp + 16);
+      g2.fillStyle = H.c1; g2.fillRect(bxp + 15 + mw, byp + 6, 3, 12); g2.fillStyle = A.c1 === H.c1 ? A.c2 : A.c1; g2.fillRect(bxp + bw - 7, byp + 6, 3, 12); }
+    if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
     requestAnimationFrame(draw);
   };
