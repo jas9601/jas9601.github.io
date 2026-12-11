@@ -10,7 +10,7 @@ function budgetCard() {
   const my = myClub(); const wi = windowInfo();
   const r = room(my);
   return `<div class="card"><div class="grid2"><div><div class="tiny">Transferbudget</div><b>${money(my.tb)}</b></div><div><div class="tiny">Gehaltsrahmen frei</div><b style="color:${r < 0 ? 'var(--red)' : 'inherit'}">${money(r)}</b><div class="tiny">pro Jahr</div></div></div>
-  <div class="tiny" style="margin-top:8px">${wi.open ? `🟢 ${wi.name}-Transferfenster offen bis ${fmtDate(wi.end)}` : `🔴 Transferfenster geschlossen – nächstes ab ${fmtDate(wi.next)}. Vereinslose Spieler kannst du jederzeit holen${inSecondHalf() ? ', Spieler mit auslaufendem Vertrag per Vorvertrag' : ''}.`}</div></div>`;
+  ${canDeal() ? '<button class="btn sm" id="tofin" style="margin-top:10px">💶 Budget umschichten</button>' : ''}<div class="tiny" style="margin-top:8px">${wi.open ? `🟢 ${wi.name}-Transferfenster offen bis ${fmtDate(wi.end)}` : `🔴 Transferfenster geschlossen – nächstes ab ${fmtDate(wi.next)}. Vereinslose Spieler kannst du jederzeit holen${inSecondHalf() ? ', Spieler mit auslaufendem Vertrag per Vorvertrag' : ''}.`}</div></div>`;
 }
 function plRow(p, extra) {
   const c = p.club ? club(p.club) : null;
@@ -33,6 +33,7 @@ function renderMarkt() {
   <div class="chips">${[['suche', '🔎 Suche'], ['beob', '⭐ Beobachtet'], ['verh', '🤝 Verhandlungen'], ['angeb', `📨 Angebote${offN ? ' (' + offN + ')' : ''}`], ['ticker', '📰 Ticker']].map(([k, n]) => `<button class="chip ${m === k ? 'on' : ''}" data-mk="${k}">${n}</button>`).join('')}</div>${body}`;
   app.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { UI.mkt = b.dataset.mk; render(); });
   app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => playerSheet(+b.dataset.p));
+  if ($('#tofin')) $('#tofin').onclick = () => go(() => { UI.view = viewFinanzen; });
   bindSearch(); bindOffers(); bindNegList();
 }
 const TS0 = { pos: '', lg: '', age: 40, omin: 0, mv: 0, will: false };
@@ -245,6 +246,7 @@ function openNeg(pid) {
 }
 
 // ---------- Finanzen ----------
+const SHIFT = 2.5;
 const LED_IN = [['tv', 'TV-Gelder'], ['intl', 'Europapokal-Prämien'], ['tix', 'Spieltag / Tickets'], ['spo', 'Sponsoren und Werbung'], ['mer', 'Merchandising'], ['son', 'Sonstiges'], ['trfIn', 'Transfererlöse']];
 const LED_OUT = [['wag', 'Spielergehälter'], ['staff', 'Trainerteam und Stab'], ['ops', 'Verwaltung, Spielbetrieb, Jugend'], ['trfOut', 'Ablösen und Handgelder'], ['abf', 'Abfindungen']];
 function viewFinanzen() {
@@ -257,6 +259,11 @@ function viewFinanzen() {
   <div class="card"><div class="tiny">Kontostand</div><b style="font-size:24px;color:${my.money < 0 ? 'var(--red)' : 'inherit'}">${money(my.money)}</b></div>
   <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Transferbudget</div><b>${money(my.tb)}</b></div><div class="card" style="margin:0"><div class="tiny">Erwarteter Umsatz</div><b>${money(R.tot)}</b><div class="tiny">pro Saison, ohne Transfers</div></div></div>
   <div class="card"><div class="row"><span class="sp">Gehälter</span><b>${money(W)}</b></div><div class="bar" style="margin:8px 0"><i style="width:${pctW}%;background:${pctW > 98 ? 'var(--red)' : 'var(--acc)'}"></i></div><div class="tiny">Gehaltsrahmen ${money(my.wb)} pro Jahr · frei ${money(my.wb - W)}</div></div>
+  ${canDeal() ? `<h2>Budget umschichten</h2><div class="card"><div class="tiny">1 € mehr Gehaltsrahmen pro Jahr kostet ${String(SHIFT).replace('.', ',')} € Transferbudget – und umgekehrt. Nicht verplante Gehälter lassen sich zurück ins Transferbudget schieben.</div>
+  <input type="range" id="shr" min="${-Math.floor(Math.max(0, my.wb - W) / 1e3)}" max="${Math.floor(my.tb / SHIFT / 1e3)}" value="0" step="1" style="width:100%;margin:14px 0 6px">
+  <div class="row tiny"><span class="sp">◀ mehr Transferbudget</span><span>mehr Gehaltsrahmen ▶</span></div>
+  <div class="grid2" style="margin-top:10px"><div><div class="tiny">Transferbudget</div><b id="sh-tb">${money(my.tb)}</b></div><div><div class="tiny">Gehaltsrahmen</div><b id="sh-wb">${money(my.wb)}</b></div></div>
+  <button class="btn acc" id="sh-ok" style="margin-top:10px" disabled>Übernehmen</button></div>` : ''}
   <h2>Saison ${G.season}/${String(G.season + 1).slice(2)} bisher</h2>
   <div class="card"><table>${LED_IN.map(([k, n]) => `<tr><td class="l">${n}</td><td>${money(Math.round(L[k] || 0))}</td></tr>`).join('')}<tr><td class="l"><b>Einnahmen</b></td><td><b>${money(Math.round(tin))}</b></td></tr></table></div>
   <div class="card"><table>${LED_OUT.map(([k, n]) => `<tr><td class="l">${n}</td><td>${money(Math.round(L[k] || 0))}</td></tr>`).join('')}<tr><td class="l"><b>Ausgaben</b></td><td><b>${money(Math.round(tout))}</b></td></tr></table></div>
@@ -264,4 +271,8 @@ function viewFinanzen() {
   <h2>Verein</h2><div class="card"><div class="grid2"><div><div class="tiny">Stadion</div><b>${Math.round(capOf(my) * 1000).toLocaleString('de-DE')} Plätze</b></div><div><div class="tiny">Zuschauer im Schnitt</div><b>${Math.round(R.att).toLocaleString('de-DE')}</b></div><div><div class="tiny">Ansehen</div><b>${Math.round(my.rep)} / 100</b></div><div><div class="tiny">Ansehen der Liga (Ø)</div><b>${Math.round(lrepOf(ecoKey(my)))}</b></div></div>
   <div class="tiny" style="margin-top:8px">Das Ansehen entscheidet, welche Spieler sich einen Wechsel vorstellen können. Es steigt mit Erfolg und Ligazugehörigkeit.</div></div>
   ${my.ledPrev ? `<h2>Vorsaison</h2><div class="card row"><span class="sp">Ergebnis</span><b>${money(Math.round(LED_IN.reduce((s, [k]) => s + (my.ledPrev[k] || 0), 0) - LED_OUT.reduce((s, [k]) => s + (my.ledPrev[k] || 0), 0)))}</b></div>` : ''}`;
+  const r = $('#shr'); if (!r) return;
+  const calc = () => { const w = +r.value * 1e3; const dw = w >= 0 ? roundMoney(w) : -roundMoney(-w); return { dw, dt: -Math.round(dw * SHIFT) }; };
+  r.oninput = () => { const { dw, dt } = calc(); $('#sh-tb').textContent = money(my.tb + dt); $('#sh-wb').textContent = money(my.wb + dw); $('#sh-ok').disabled = !dw; };
+  $('#sh-ok').onclick = () => { const { dw, dt } = calc(); if (!dw) return; if (my.tb + dt < 0 || my.wb + dw < W) { toast('Das geht nicht auf'); return; } my.tb = Math.max(0, my.tb + dt); my.wb += dw; news('finanzen', `Budget umgeschichtet: Transferbudget jetzt ${money(my.tb)}, Gehaltsrahmen ${money(my.wb)} pro Jahr.`); toast('Budget umgeschichtet 💶'); save(); render(); };
 }
