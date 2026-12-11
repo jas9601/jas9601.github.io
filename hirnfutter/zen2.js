@@ -39,14 +39,29 @@ function zMines(z){
 }
 
 /* ---------- Nonogramm ---------- */
+// Linien-Löser: Ein Rätsel kommt nur ins Spiel, wenn es sich Zeile für Zeile rein logisch und eindeutig lösen lässt (wie echte Nonogramme).
+function nnClue(a){const o=[];let n=0;for(const v of a){if(v)n++;else if(n){o.push(n);n=0}}if(n)o.push(n);return o}
+function nnLine(cl,cur){const N=cur.length;let any=null;
+  const rec=(k,pos,line)=>{if(k===cl.length){for(let i=pos;i<N;i++)if(cur[i]===1)return;const l=line.concat(Array(N-pos).fill(0));if(!any)any=l.slice();else for(let i=0;i<N;i++)if(any[i]!==l[i])any[i]=-1;return}
+    const rest=cl.slice(k+1).reduce((a,b)=>a+b+1,0);
+    for(let s=pos;s+cl[k]+rest<=N;s++){let ok=true;for(let i=pos;i<s;i++)if(cur[i]===1){ok=false;break}if(!ok)break;
+      for(let i=s;i<s+cl[k];i++)if(cur[i]===0){ok=false;break}if(!ok)continue;if(s+cl[k]<N&&cur[s+cl[k]]===1)continue;
+      rec(k+1,Math.min(N,s+cl[k]+1),line.concat(Array(s-pos).fill(0),Array(cl[k]).fill(1),s+cl[k]<N?[0]:[]))}};
+  rec(0,0,[]);return any}
+function nnSolvable(sol,N){const g=Array(N*N).fill(-1),R=[...Array(N)].map((_,r)=>nnClue(sol.slice(r*N,r*N+N))),C=[...Array(N)].map((_,c)=>nnClue([...Array(N)].map((_,r)=>sol[r*N+c])));
+  let ch=true;while(ch){ch=false;
+    for(let r=0;r<N;r++){const cur=g.slice(r*N,r*N+N),res=nnLine(R[r],cur);if(!res)return false;res.forEach((v,i)=>{if(v!==-1&&cur[i]===-1){g[r*N+i]=v;ch=true}})}
+    for(let c=0;c<N;c++){const cur=[...Array(N)].map((_,r)=>g[r*N+c]),res=nnLine(C[c],cur);if(!res)return false;res.forEach((v,r)=>{if(v!==-1&&cur[r]===-1){g[r*N+c]=v;ch=true}})}}
+  return g.every(v=>v!==-1)}
 function zNono(z){
   const SZ=[5,8,10];let lvl=zst('nonolv')??0,sol,g,mark=false;
   const clue=a=>{const o=[];let n=0;for(const v of a){if(v)n++;else if(n){o.push(n);n=0}}if(n)o.push(n);return o.length?o:[0]};
   const rows=(m,N)=>[...Array(N)].map((_,r)=>m.slice(r*N,r*N+N)),cols=(m,N)=>[...Array(N)].map((_,c)=>[...Array(N)].map((_,r)=>m[r*N+c]));
-  const mk=()=>{const N=SZ[lvl];do sol=[...Array(N*N)].map(()=>Math.random()<.58?1:0);while(sol.filter(Boolean).length<N*N*.45);g=Array(N*N).fill(0);draw()};
+  const mk=()=>{const N=SZ[lvl];for(let t=0;t<300;t++){do sol=[...Array(N*N)].map(()=>Math.random()<.58?1:0);while(sol.filter(Boolean).length<N*N*.45);if(nnSolvable(sol,N))break}g=Array(N*N).fill(0);draw()};
   z.el.innerHTML=`<div class="center" style="gap:10px;justify-content:flex-start"><div class="lvp">${SZ.map((n,i)=>`<button class="pill ${i===lvl?'on':''}" data-l="${i}">${n}×${n}</button>`).join('')}</div>
    <div class="tiny">Die Zahlen sagen, wie viele Felder am Stück gefüllt sind, in dieser Reihenfolge.</div><div id="bd"></div>
-   <div class="row" style="width:100%;max-width:360px"><button class="btn ghost" id="md">⬛ Füllen</button><button class="btn ghost" id="nw">🔄 Neu</button></div></div>`;
+   <div class="row" style="width:100%;max-width:380px"><button class="btn ghost" id="md">⬛ Füllen</button><button class="btn ghost" id="ht">💡 Tipp</button><button class="btn ghost" id="nw">🔄 Neu</button></div>
+   <div class="tiny" style="max-width:360px">Jedes Rätsel ist eindeutig und ohne Raten lösbar. Mit „✕ Markieren“ kennzeichnest du Felder, die sicher leer bleiben.</div></div>`;
   const bd=z.el.querySelector('#bd');
   function draw(){const N=SZ[lvl],rc=rows(sol,N).map(clue),cc=cols(sol,N).map(clue),gr=rows(g.map(v=>v===1?1:0),N).map(clue),gc=cols(g.map(v=>v===1?1:0),N).map(clue);
     const cw=Math.min(36,Math.floor((Math.min(innerWidth,560)-40-N*1)/(N+2.6)));
@@ -56,7 +71,12 @@ function zNono(z){
     bd.querySelectorAll('[data-i]').forEach(x=>x.onclick=()=>{const i=+x.dataset.i;g[i]=mark?(g[i]===2?0:2):(g[i]===1?0:1);beep(g[i]===1?600:400,.02);
       const f=g.map(v=>v===1?1:0);if(String(rows(f,N).map(clue))===String(rc)&&String(cols(f,N).map(clue))===String(cc)){draw();solved('nono');toast('Gelöst! 🖼️ +1 💧',2000);z.wait(1500).then(mk);return}draw()})}
   z.el.querySelectorAll('[data-l]').forEach(x=>x.onclick=()=>{lvl=+x.dataset.l;zst('nonolv',lvl);z.el.querySelectorAll('[data-l]').forEach(y=>y.classList.toggle('on',y===x));mk()});
-  z.el.querySelector('#md').onclick=()=>{mark=!mark;draw()};z.el.querySelector('#nw').onclick=mk;mk();
+  z.el.querySelector('#md').onclick=()=>{mark=!mark;draw()};z.el.querySelector('#nw').onclick=mk;
+  z.el.querySelector('#ht').onclick=()=>{const wrong=g.map((v,i)=>v===1&&!sol[i]?i:-1).filter(i=>i>=0),miss=g.map((v,i)=>sol[i]&&v!==1?i:-1).filter(i=>i>=0);
+    if(!wrong.length&&!miss.length){toast('Da gibt\'s nichts mehr zu verraten 😉',1200);return}
+    if(wrong.length){g[wrong[0]]=2;toast('Dieses Feld bleibt leer 👀',1300)}else{g[pick(miss)]=1;toast('Hier ein Feld als Tipp 💡',1300)}
+    draw();if(g.map(v=>v===1?1:0).join()===sol.join()){solved('nono');toast('Gelöst! 🖼️ +1 💧',2000);z.wait(1500).then(mk)}};
+  mk();
 }
 
 /* ---------- Code-Knacker (Mastermind) ---------- */
