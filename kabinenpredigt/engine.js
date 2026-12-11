@@ -412,6 +412,7 @@ function advanceDay() {
   // Spiele des Tages (sofern nicht schon live gespielt)
   playUnplayed(day, out);
   econDay();
+  if (G.v3 && typeof umDay === 'function') umDay();
   if (G.v4) yPlayDay();
 
   // Monatswechsel: Entwicklung
@@ -426,6 +427,7 @@ function advanceDay() {
 }
 function slimRes(r) { return { h: r.h, a: r.a, hg: r.hg, ag: r.ag, ev: r.ev, ratings: r.ratings, mh: r.RH.mins, ma: r.RA.mins, ph: r.RH.posOf, pa: r.RA.posOf, lid: r.lid, round: r.round, d: G.day, stats: r.stats || null, tk: r.tk || null }; }
 function afterMyMatch(res) {
+  if (typeof umAfterMatch === 'function' && G.v3) umAfterMatch(res);
   const my = myClub(); const home = res.h === my.id; const og = home ? res.hg : res.ag, tg = home ? res.ag : res.hg;
   const opp = G.clubs[home ? res.a : res.h];
   const word = og > tg ? 'Sieg' : og < tg ? 'Niederlage' : 'Remis';

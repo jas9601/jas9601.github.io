@@ -14,7 +14,7 @@ function mkMP(x) {
 function teamState(c, side, user, neutral) {
   const tc = ensureTactic(c);
   const lu = buildLineup(c, user ? { fixed: tc.xi, bench: tc.bench } : null);
-  const ins = Object.assign({ press: 50, line: 50, tempo: 50, width: 50, pass: 50, rot: 10, hart: 55, gew: 'konter', verl: 'ordnen' }, tc.ins);
+  const ins = insFull(Object.assign({}, tc.ins));
   const pl = lu.xi.map(mkMP); const hb = side === 0 && !neutral ? 1.025 : 1; pl.forEach(m => m.hb = hb);
   const tak = pl.reduce((s, m) => s + m.p.a[AI.tak], 0) / Math.max(1, pl.length);
   return { c, side, ins, tc, pl, bench: lu.bench.map(p => p.id), subs: 0, win: 0, fam: clamp(c.tac / 100, 0, 1), tak, user: !!user, form: c.tc.f };
@@ -74,6 +74,7 @@ function createMatch(hId, aId, opt) {
   };
   if (opt.brain || (myId && (hId === myId || aId === myId) && opt.brain !== false)) M.T.forEach(T => T.brain = true);
   if (opt.sim || (myId && (hId === myId || aId === myId) && opt.sim !== false && opt.brain !== false && typeof simStepTo === 'function')) M.sim = true;
+  if (typeof umMatchMods === 'function') umMatchMods(M);
   M.kick2 = 1 - M.att;
   ev(M, 'ko', M.att, {});
   return M;

@@ -219,6 +219,7 @@ function openNeg(pid) {
     const clubStage = kind === 'buy' && !n.clubOk;
     let inner = '';
     if (locked) inner = `<div class="empty">Die Gespräche sind abgebrochen. Neuer Anlauf frühestens am ${fmtDate(n.lock)}.</div>`;
+    else if (kind === 'renew' && p.hap != null && p.hap < 25) inner = `<div class="card"><b>Kein Interesse</b><div class="small muted" style="margin-top:6px">${esc(p.fn)} ${esc(p.ln)} ist unzufrieden und will nicht verlängern. Sprich vorher mit ihm.</div></div>`;
     else if (kind !== 'renew' && intr + lure < 0) inner = `<div class="card"><b>Kein Interesse</b><div class="small muted" style="margin-top:6px">${esc(p.fn)} ${esc(p.ln)} lässt ausrichten, dass ein Wechsel zu ${esc(my.name)} für ihn nicht in Frage kommt${plvl(p) > my.rep + 10 ? ' – er sieht sich bei einem größeren Verein' : ''}.</div></div>`;
     else if (kind === 'buy' && !inWindow()) inner = `<div class="card"><b>Transferfenster geschlossen</b><div class="small muted" style="margin-top:6px">Verhandlungen mit ${esc(club(p.club).name)} sind erst wieder ab ${fmtDate(windowInfo().next)} möglich.</div></div>`;
     else if (clubStage) inner = `<div class="tiny">Schritt 1 von 2 · Ablöse mit ${esc(club(p.club).name)} · Marktwert ${money(mv)} · ${n.pat} Versuch${n.pat === 1 ? '' : 'e'} übrig</div>

@@ -77,7 +77,7 @@ function expRev(c) {
   }
   const g = G.leagues[c.league] ? G.leagues[c.league].teams.length : L.games * 2;
   const att = Math.min(capOf(c), capOf(c) * L.fill * (c.ii ? 0.25 : 1)) * 1000;
-  const tix = (g - 1) * att * L.price * (0.85 + 0.3 * fr);
+  const tix = (g - 1) * att * L.price * (0.85 + 0.3 * fr) * (c.fan != null && c === myClub() ? 0.85 + 0.3 * c.fan / 100 : 1);
   const spo = L.spo * Math.exp((repOf(c) - lrepOf(k)) / 15) * (c.ii ? 0.1 : 1) * (1 + Math.max(0, repOf(c) - 85) / 16);
   const mer = 0.12 * (spo + tix) + 0.03 * tv;
   const son = L.son * (c.ii ? 0.3 : 1);
@@ -196,7 +196,7 @@ function wageDemand(p, c) {
   let w = wageFor(p, c) * (1 + clamp((lvl - c.rep) / 60, 0, 0.35));
   if (cur && cur !== c) w = Math.max(w, p.wage * (c.rep >= cur.rep + 8 ? 0.85 : 1.08));
   else if (!cur) w = Math.max(w * 0.92, p.wage * 0.7);
-  else w = Math.max(w, p.wage * (lvl >= c.rep - 5 ? 1.08 : 0.95));
+  else { w = Math.max(w, p.wage * (lvl >= c.rep - 5 ? 1.08 : 0.95)); const hp = p.hap == null ? 62 : p.hap; if (hp < 40) w *= 1 + (40 - hp) / 80; }
   w *= 1 + (p.amb - 50) / 400;
   return Math.max(LG_ECO[ecoKey(c)].min * (age(p, G.season) <= 19 ? 0.4 : 1), roundMoney(w));
 }
@@ -236,6 +236,7 @@ function askingFee(p, buyer) {
   if (buyer && repOf(s) >= repOf(buyer) + 6 && rank < 5 && left >= 2) { f *= 1.6; unsell = true; }
   if (p.cl && p.cl > 0) return { fee: p.cl, clause: true, unsell: false };
   if (p.tl) f *= 0.85;
+  if (p.wr) f *= 0.88;
   const wi = windowInfo(); if (wi.open && wi.end - G.day <= 7) f *= 1.08;
   return { fee: roundMoney(Math.max(mv * f, 10e3)), unsell };
 }
@@ -347,7 +348,7 @@ function aiBuy(c, idx, mineOk) {
 function aiOfferForMine(my, keys) {
   const mine = my.players.map(id => G.players[id]).filter(p => p && !p.loan && !(p.tw && G.day - p.tw < 120));
   if (!mine.length) return;
-  const listed = mine.filter(p => p.tl);
+  const listed = mine.filter(p => p.tl || p.wr);
   const p = listed.length && rnd() < 0.6 ? pick(listed) : mine.sort((a, b) => marketValue(b) - marketValue(a))[Math.floor(Math.pow(rnd(), 2) * Math.min(mine.length, 18))];
   if (!p || G.offers.some(o => o.pid === p.id)) return;
   const mv = marketValue(p);
@@ -406,6 +407,7 @@ function econMonthHook(m) {
   if (!G.v3) return;
   bookMonth(m);
   if (m === 7) payInstallments();
+  if (typeof umMonth === 'function') umMonth(m);
   const my = myClub(); const role = myRole();
   if (!my) return;
   if (m === 1 && G.v4) for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii2 && c !== my) iiShuffle(c); }

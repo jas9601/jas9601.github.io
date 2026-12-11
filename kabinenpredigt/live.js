@@ -55,11 +55,13 @@ function viewPrematch() {
   <h2>Gegner</h2><div class="card small">Trainer ${esc(opp.coach.fn + ' ' + opp.coach.ln)} lässt meist <b>${esc((STYLES[opp.coach.style] || {}).n || '')}</b> spielen, zuletzt im ${esc(opp.tc.f)}.</div>
   <h2>Deine Startelf · ${esc(tc.f)}</h2><div class="card list">${lu.xi.map(x => `<div class="it"><span class="pos ${posCls(x.pos)}">${x.pos}</span><div class="sp col"><span class="small"><b>${esc(pname(x.p))}</b></span><span class="tiny">${esc(PROLES[x.role].n)} · ${DUTY_NAME[x.duty]}</span></div>${x.p.fit < 75 ? `<span class="pill amb">${Math.round(x.p.fit)}%</span>` : ''}${ovrBox(Math.round(roleOvr(x.p, x.pos, x.role)))}</div>`).join('')}</div>
   ${repl ? `<div class="card small" style="border-color:var(--amb)">⚠️ ${repl} aufgestellte Spieler fallen aus, der beste Ersatz springt ein.</div>` : ''}
+  ${typeof pkPreOpen === 'function' && pkPreOpen() ? `<button class="btn acc" id="pkpre" style="margin-bottom:10px">🎙️ Pressekonferenz vor dem Spiel</button>` : ''}
   ${canCoach() ? `<button class="btn" id="totak" style="margin-bottom:10px">📋 Taktik und Aufstellung ändern</button>` : `<div class="tiny" style="margin:0 2px 10px">Aufgestellt von Trainer ${esc(my.coach.fn + ' ' + my.coach.ln)}.</div>`}
   ${miss.length ? `<h2>Es fehlen</h2><div class="card list">${miss.map(p => `<div class="it"><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp">${esc(pname(p))}</span><span class="pill ${p.injD > 0 ? 'red' : 'amb'}">${p.injD > 0 ? '🚑 ' + esc(p.injT) : '🟥 gesperrt'}</span></div>`).join('')}</div>` : ''}`;
   if ($('#totak')) $('#totak').onclick = () => go(() => { UI.view = null; UI.tab = 'taktik'; });
-  $('#kick').onclick = () => { const il = interestLeagues(); const items = matchesOn(G.day).filter(x => x.t === nm.t && x.m[2] == null && (il.has(x.lid) || isMine(x.m))); startLive(items, my.id); };
-  $('#quick').onclick = () => { playUnplayed(G.day, null, nm.t - 1); const x = matchesOn(G.day).find(q => isMine(q.m)); const M = createMatch(x.m[0], x.m[1], {}); runToEnd(M); const out = { matches: [] }; recordResult(x.lid, x.ri, x.m, finishMatch(M), out); playUnplayed(G.day, out, nm.t); storeConf2(out, x.lid); save(); pushHist(); UI.view = viewMatch; render(); window.scrollTo(0, 0); };
+  if ($('#pkpre')) $('#pkpre').onclick = () => openPK('pre');
+  $('#kick').onclick = () => { if (typeof pkPreSkipIfOpen === 'function') pkPreSkipIfOpen(); const il = interestLeagues(); const items = matchesOn(G.day).filter(x => x.t === nm.t && x.m[2] == null && (il.has(x.lid) || isMine(x.m))); startLive(items, my.id); };
+  $('#quick').onclick = () => { if (typeof pkPreSkipIfOpen === 'function') pkPreSkipIfOpen(); playUnplayed(G.day, null, nm.t - 1); const x = matchesOn(G.day).find(q => isMine(q.m)); const M = createMatch(x.m[0], x.m[1], {}); runToEnd(M); const out = { matches: [] }; recordResult(x.lid, x.ri, x.m, finishMatch(M), out); playUnplayed(G.day, out, nm.t); storeConf2(out, x.lid); save(); pushHist(); UI.view = viewMatch; render(); window.scrollTo(0, 0); };
 }
 function storeConf2(out, lid) {
   const nm = id => { const p = G.players[id]; return p ? pname(p) : '?'; };
@@ -420,6 +422,7 @@ function viewMatch() {
   let tkHtml = '';
   if (Ls.tk && UI.showTk) { const PM = { h: Ls.h, a: Ls.a, sc: [Ls.hg, Ls.ag], st: { poss: st ? st.poss : [50, 50] }, T: [{ ins: { press: 50 } }, { ins: { press: 50 } }] }; tkHtml = `<div class="card" style="padding:4px 12px">${Ls.tk.map(e => tickerLine(PM, e)).filter(Boolean).reverse().map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; }
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Spielbericht</h1></div>
+  ${typeof pkPostOpen === 'function' && pkPostOpen() ? `<button class="btn acc" style="margin-bottom:10px" onclick="openPK('post')">🎙️ Pressekonferenz nach dem Spiel</button>` : ''}
   <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(Ls.lid))} · ${Ls.round}. Spieltag</div>
   <div class="row" style="justify-content:center;margin-top:10px;gap:14px"><div class="col" style="align-items:center;width:34%">${badge(H, 'lg')}<b class="small" style="margin-top:6px">${esc(H ? H.name : '')}</b></div><div class="score">${Ls.hg}:${Ls.ag}</div><div class="col" style="align-items:center;width:34%">${badge(A, 'lg')}<b class="small" style="margin-top:6px">${esc(A ? A.name : '')}</b></div></div></div>
   <h2>Spielverlauf</h2><div class="card">${evHtml || '<div class="empty">Keine besonderen Vorkommnisse</div>'}</div>
