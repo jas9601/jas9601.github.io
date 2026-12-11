@@ -2,7 +2,7 @@
 'use strict';
 let TAB='fit',CALM=null;
 let tt;function toast(m,ms=2600){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms)}
-function confetti(n=70){const cs=['#FF8A65','#FFC857','#9B8CFF','#5DCAA5','#F4F1E8'];for(let i=0;i<n;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cs[i%cs.length];c.style.animationDuration=(1.6+Math.random()*1.6)+'s';c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3800)}}
+function confetti(n=70){const cs=['#ff4fa3','#2de2e6','#a98bff','#ffe14f','#ece9ff'];for(let i=0;i<n;i++){const c=document.createElement('div');c.className='conf';c.style.left=Math.random()*100+'vw';c.style.background=cs[i%cs.length];c.style.animationDuration=(1.6+Math.random()*1.6)+'s';c.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),3800)}}
 const AN={fit:{n:'Sport',ic:'💪'},git:{n:'Gitarre',ic:'🎸'},sing:{n:'Singen',ic:'🎤'}};
 
 /* ---------- Statistik ---------- */
