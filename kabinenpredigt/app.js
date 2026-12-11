@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '0.3.2 · Etappe 1';
+const VERSION = '0.4 · Etappe 2';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -154,7 +154,7 @@ function render() {
   done();
   renderNav(); renderGo();
   if (UI.view) UI.view();
-  else ({ buero: renderBuero, kader: renderKader, liga: renderLiga, kalender: renderKalender, mehr: renderMehr })[UI.tab]();
+  else ({ buero: renderBuero, kader: renderKader, taktik: renderTaktik, liga: renderLiga, kalender: renderKalender, mehr: renderMehr })[UI.tab]();
   const top = app.querySelector('.top');
   if (top && !app.querySelector('#back') && (UI.view || UI.tab !== 'buero')) top.insertAdjacentHTML('afterbegin', '<button class="btn sm" id="back" aria-label="Zurück">‹</button>');
   bindBack();
@@ -184,19 +184,24 @@ window.addEventListener('popstate', () => {
   lastBack = now; toast('Nochmal „Zurück“ zum Beenden'); history.pushState({ kp: 1 }, '');
 });
 function renderNav() {
-  const t = [['buero', '🏠', 'Büro'], ['kader', '👥', 'Kader'], ['liga', '🏆', 'Liga'], ['kalender', '📅', 'Woche'], ['mehr', '☰', 'Mehr']];
+  const t = [['buero', '🏠', 'Büro'], ['kader', '👥', 'Kader'], ['taktik', '📋', 'Taktik'], ['liga', '🏆', 'Liga'], ['kalender', '📅', 'Woche'], ['mehr', '☰', 'Mehr']];
   $('#nav').innerHTML = `<div class="in">${t.map(([k, i, n]) => `<button class="${UI.tab === k && !UI.view ? 'on' : ''}" data-t="${k}"><b>${i}</b>${n}</button>`).join('')}</div>`;
   $('#nav').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (UI.tab === b.dataset.t && !UI.view) return; go(() => { UI.tab = b.dataset.t; UI.view = null; }); });
 }
 function renderGo() {
   const gb = $('#go'); const my = myClub();
   if (!my) { gb.innerHTML = ''; return; }
-  const nm = nextMatchOf(my.id, G.day);
-  if (nm && nm.d === G.day) { gb.innerHTML = `<div class="in"><button class="btn acc" id="g1">⚽ Zum Spiel gegen ${esc(club(nm.m[0] === my.id ? nm.m[1] : nm.m[0]).name)}</button></div>`; $('#g1').onclick = () => go(() => { UI.view = viewPrematch; }); return; }
+  if (UI.live && !UI.live.done) { gb.innerHTML = `<div class="in"><button class="btn acc" id="g1">🔴 Zurück zum Livespiel</button></div>`; $('#g1').onclick = () => go(() => { UI.view = viewLive; }); return; }
+  if (hubWorthy()) {
+    const mine = matchesOn(G.day).find(x => isMine(x.m) && x.m[2] == null);
+    gb.innerHTML = `<div class="in"><button class="btn acc" id="g1">${mine ? '⚽ Spieltag: ' + esc(club(mine.m[0] === my.id ? mine.m[1] : mine.m[0]).name) + ' (' + timeTxt(mine.t) + ')' : '🏟️ Zum Spieltag'}</button>${myRole() === 'board' ? '<button class="btn" id="g3" style="flex:0 0 30%">⏭ Monat</button>' : ''}</div>`;
+    $('#g1').onclick = () => go(() => { UI.view = viewHub; }); if ($('#g3')) $('#g3').onclick = () => advance('month'); return;
+  }
   if (myRole() === 'board') gb.innerHTML = `<div class="in"><button class="btn" id="g1">Nächster Tag</button><button class="btn acc" id="g2">⏩ Spieltag</button><button class="btn" id="g3">⏭ Monat</button></div>`;
   else gb.innerHTML = `<div class="in"><button class="btn" id="g1">Nächster Tag</button><button class="btn acc" id="g2">⏩ Bis zum Spiel</button></div>`;
   $('#g1').onclick = () => advance('day'); $('#g2').onclick = () => advance('match'); if ($('#g3')) $('#g3').onclick = () => advance('month');
 }
+// mode: 'day' (ein Tag), 'match' (bis zum eigenen Spieltag), 'month' (Vorstand), 'dayfinish' (aktuellen Spieltag abschließen)
 async function advance(mode) {
   if (UI.busy) return; UI.busy = true;
   const startMonth = ymd(G.day)[1]; let n = 0; let stop = null;
@@ -204,27 +209,25 @@ async function advance(mode) {
     while (true) {
       const my = myClub();
       if (!my) { stop = 'noclub'; break; }
+      if (mode !== 'month' && mode !== 'dayfinish' && hubWorthy()) {
+        const mineToday = matchesOn(G.day).some(x => isMine(x.m) && x.m[2] == null);
+        if (mode === 'day' || mineToday) { stop = 'hub'; break; }
+      }
       const nm = nextMatchOf(my.id, G.day);
-      if (nm && nm.d === G.day && mode !== 'month') { stop = 'match'; break; }
       const out = advanceDay(); n++;
-      if (out.mine) { storeConf(out); if (mode !== 'month') stop = 'played'; }
+      if (out.mine) storeConf2(out, out.mine.lid);
       if (out.seasonEnd || out.newSeason) { stop = 'season'; break; }
-      if (stop === 'played') break;
-      if (mode === 'day') break;
+      if (mode === 'day' || mode === 'dayfinish') break;
       if (mode === 'month' && ymd(G.day)[2] === 1 && ymd(G.day)[1] !== startMonth) break;
       if (!nm && n > 40) break; // Sommerpause: höchstens 40 Tage am Stück
-      if (n % 4 === 0) { if (!$('#load')) loading(''); $('#loadt').textContent = fmtDate(G.day, true); await new Promise(r => setTimeout(r, 0)); }
+      if (n % 3 === 0) { if (!$('#load')) loading(''); $('#loadt').textContent = fmtDate(G.day, true); await new Promise(r => setTimeout(r, 0)); }
     }
   } catch (e) { console.error(e); toast('Fehler: ' + e.message); }
   UI.busy = false; done(); save();
-  if (stop === 'played') { pushHist(); UI.view = viewMatch; }
-  else if (stop === 'match') { pushHist(); UI.view = viewPrematch; }
+  if (stop === 'hub') { pushHist(); UI.view = viewHub; }
   else if (stop === 'season') { pushHist(); UI.tab = 'buero'; UI.view = null; toast('Neuer Saisonabschnitt – schau in die Nachrichten 📰'); }
+  else if (mode === 'dayfinish') { UI.view = null; UI.tab = 'buero'; }
   render(); window.scrollTo(0, 0);
-}
-function storeConf(out) {
-  const res = out.mine; const nm = id => { const p = G.players[id]; return p ? pname(p) : '?'; };
-  G.lastConf = out.matches.filter(m => m.lid === res.lid && !(m.h === res.h && m.a === res.a)).map(m => ({ h: m.h, a: m.a, hg: m.hg, ag: m.ag, g: (m.ev || []).filter(e => e.t === 'goal').map(e => `${e.m}' ${nm(e.p)}`), r: (m.ev || []).filter(e => e.t === 'red').map(e => `🟥 ${nm(e.p)}`) }));
 }
 
 // ---------- Büro ----------
@@ -237,7 +240,7 @@ function renderBuero() {
   }
   const pl = placeOf(my.id); const nm = nextMatchOf(my.id, G.day);
   let next = '<div class="small muted">Kein Spiel angesetzt – Sommerpause.</div>';
-  if (nm) { const home = nm.m[0] === my.id; const opp = club(home ? nm.m[1] : nm.m[0]); const days = nm.d - G.day; next = `<div class="row">${badge(opp)}<div class="sp col"><b>${home ? 'vs.' : '@'} ${esc(opp.name)}</b><span class="tiny">${fmtDate(nm.d)} · ${nm.r + 1}. Spieltag · ${home ? 'Heim' : 'Auswärts'} · Gegner ${placeOf(opp.id) ? ord(placeOf(opp.id)) + ' Platz' : ''}</span></div><span class="pill ${days === 0 ? 'acc' : ''}">${days === 0 ? 'heute' : days === 1 ? 'morgen' : 'in ' + days + ' Tagen'}</span></div>`; }
+  if (nm) { const home = nm.m[0] === my.id; const opp = club(home ? nm.m[1] : nm.m[0]); const days = nm.d - G.day; next = `<div class="row">${badge(opp)}<div class="sp col"><b>${home ? 'vs.' : '@'} ${esc(opp.name)}</b><span class="tiny">${fmtDate(nm.d)} ${timeTxt(nm.t)} · ${nm.r + 1}. Spieltag · ${home ? 'Heim' : 'Auswärts'} · Gegner ${placeOf(opp.id) ? ord(placeOf(opp.id)) + ' Platz' : ''}</span></div><span class="pill ${days === 0 ? 'acc' : ''}">${days === 0 ? 'heute' : days === 1 ? 'morgen' : 'in ' + days + ' Tagen'}</span></div>`; }
   let last = '';
   if (G.last && (G.last.h === my.id || G.last.a === my.id)) { const L = G.last; last = `<h2>Letztes Spiel</h2><button class="card tap" id="lastm" style="width:100%;text-align:left"><div class="row">${badge(club(L.h), 'sm')}<span class="sp small">${esc(club(L.h) ? club(L.h).name : '')}</span><b>${L.hg}:${L.ag}</b><span class="sp small" style="text-align:right">${esc(club(L.a) ? club(L.a).name : '')}</span>${badge(club(L.a), 'sm')}</div><div class="tiny" style="margin-top:6px">${fmtDate(L.d)} · Details ansehen ›</div></button>`; }
   app.innerHTML = `<div class="top">${badge(my, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(my.name)}</h1><span class="small muted">${esc(lgName(my.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
@@ -259,46 +262,6 @@ function viewPickClub() {
   <div class="card list">${L.teams.map(id => club(id)).sort((a, b) => b.str - a.str).map(c => `<button class="it tap" style="width:100%;text-align:left" data-c="${c.id}">${badge(c)}<div class="sp col"><b>${esc(c.name)}</b><span class="tiny">Ziel: ${expectation(c)}</span></div>${ovrBox(c.str)}</button>`).join('')}</div>`;
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { UI.pickL = b.dataset.l; render(); });
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { G.jobs[0].club = b.dataset.c; welcome(club(b.dataset.c)); UI.view = null; save(); render(); });
-}
-
-// ---------- Spieltag ----------
-function lineupHtml(c) {
-  const lu = pickXI(c);
-  return `<div class="list">${lu.xi.map(({ p, pos }) => `<div class="it"><span class="pos ${posCls(pos)}">${pos}</span><span class="sp">${esc(pname(p))}</span>${p.fit < 75 ? `<span class="pill amb">${Math.round(p.fit)}% fit</span>` : ''}${ovrBox(Math.round(ovrAt(p, pos)))}</div>`).join('')}</div>`;
-}
-function viewPrematch() {
-  const my = myClub(); const nm = nextMatchOf(my.id, G.day); if (!nm || nm.d !== G.day) { UI.view = null; return render(); }
-  const H = club(nm.m[0]), A = club(nm.m[1]);
-  const miss = my.players.map(id => G.players[id]).filter(p => p.injD > 0 || p.sus > 0);
-  $('#go').innerHTML = `<div class="in"><button class="btn acc" id="kick">▶ Anpfiff</button></div>`;
-  app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Spieltag</h1></div>
-  <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(nm.lid))} · ${nm.r + 1}. Spieltag · ${fmtDate(G.day, true)}</div>
-  <div class="row" style="justify-content:center;margin-top:12px;gap:18px"><div class="col" style="align-items:center;width:40%">${badge(H, 'lg')}<b class="small" style="margin-top:6px">${esc(H.name)}</b><span class="tiny">${placeOf(H.id) ? ord(placeOf(H.id)) + ' Platz' : ''}</span></div><b style="font-size:22px">vs.</b><div class="col" style="align-items:center;width:40%">${badge(A, 'lg')}<b class="small" style="margin-top:6px">${esc(A.name)}</b><span class="tiny">${placeOf(A.id) ? ord(placeOf(A.id)) + ' Platz' : ''}</span></div></div></div>
-  <h2>Deine Startelf</h2><div class="card">${lineupHtml(my)}<div class="tiny" style="margin-top:8px">Aufstellung und Taktik stellst du ab Etappe 2 selbst ein. Bis dahin stellt das Trainerteam die beste Elf im 4-2-3-1 auf.</div></div>
-  ${miss.length ? `<h2>Es fehlen</h2><div class="card list">${miss.map(p => `<div class="it"><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp">${esc(pname(p))}</span><span class="pill ${p.injD > 0 ? 'red' : 'amb'}">${p.injD > 0 ? '🚑 ' + esc(p.injT) : '🟥 gesperrt'}</span></div>`).join('')}</div>` : ''}`;
-  $('#kick').onclick = async () => { if (UI.busy) return; UI.busy = true; const out = advanceDay(); if (out.mine) storeConf(out); UI.busy = false; save(); UI.view = viewMatch; render(); window.scrollTo(0, 0); };
-}
-function viewMatch() {
-  const L = G.last; if (!L) { UI.view = null; return render(); }
-  const H = club(L.h), A = club(L.a); const my = myClub();
-  const nm = id => { const p = G.players[id]; return p ? pname(p) : 'Ehemaliger'; };
-  const evs = L.ev.filter(e => e.t !== 'sub' || true);
-  const evHtml = evs.map(e => {
-    const ic = { goal: '⚽', yel: '🟨', red: '🟥', inj: '🚑', sub: '🔄' }[e.t];
-    const txt = e.t === 'goal' ? `<b>${esc(nm(e.p))}</b>${e.pen ? ' (Elfmeter)' : ''}${e.as ? `<div class="tiny">Vorlage ${esc(nm(e.as))}</div>` : ''}` : e.t === 'sub' ? `<span class="small">${esc(nm(e.inn))} für ${esc(nm(e.out))}</span>` : e.t === 'inj' ? `<span class="small">${esc(nm(e.p))} verletzt</span>` : `<span class="small">${esc(nm(e.p))}</span>`;
-    return `<div class="ev ${e.side ? 'r' : ''}"><span class="m">${e.m}'</span><span>${ic}</span><div class="sp">${txt}</div></div>`;
-  }).join('');
-  const mine = my && L.h === my.id ? [L.mh, L.ph] : [L.ma, L.pa];
-  const rated = Object.keys(mine[0]).filter(id => L.ratings[id] && G.players[id]).sort((a, b) => L.ratings[b] - L.ratings[a]);
-  const conf = (G.lastConf || []);
-  const confMode = G.settings.conf;
-  app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Spielbericht</h1></div>
-  <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(L.lid))} · ${L.round}. Spieltag</div>
-  <div class="row" style="justify-content:center;margin-top:10px;gap:14px"><div class="col" style="align-items:center;width:34%">${badge(H, 'lg')}<b class="small" style="margin-top:6px">${esc(H ? H.name : '')}</b></div><div class="score">${L.hg}:${L.ag}</div><div class="col" style="align-items:center;width:34%">${badge(A, 'lg')}<b class="small" style="margin-top:6px">${esc(A ? A.name : '')}</b></div></div></div>
-  <h2>Spielverlauf</h2><div class="card">${evHtml || '<div class="empty">Keine besonderen Vorkommnisse</div>'}</div>
-  ${my ? `<h2>Bewertungen deiner Spieler (1–10)</h2><div class="card list">${rated.map(id => { const p = G.players[id]; const n = L.ratings[id]; return `<div class="it"><span class="pos ${posCls(mine[1][id])}">${mine[1][id]}</span><span class="sp">${esc(pname(p))} <span class="tiny">${mine[0][id]}'</span></span><b style="color:${n >= 8 ? 'var(--acc)' : n >= 6 ? 'var(--tx)' : 'var(--red)'}">${n.toFixed(1).replace('.', ',')}</b></div>`; }).join('')}</div>` : ''}
-  ${confMode !== 'aus' && conf.length ? `<h2>Konferenz · andere Plätze</h2><div class="card list">${conf.map(m => `<div class="it" style="flex-direction:column;align-items:stretch"><div class="row">${badge(club(m.h), 'sm')}<span class="sp small">${esc(club(m.h) ? club(m.h).name : '')}</span><b>${m.hg}:${m.ag}</b><span class="sp small" style="text-align:right">${esc(club(m.a) ? club(m.a).name : '')}</span>${badge(club(m.a), 'sm')}</div>${confMode === 'tore' && (m.g.length || m.r.length) ? `<div class="tiny" style="margin-top:4px">${esc(m.g.concat(m.r).join(' · '))}</div>` : ''}</div>`).join('')}</div>` : ''}
-  <div class="tiny" style="margin:6px 2px">Liveticker und 2D-Ansicht kommen in Etappe 2.</div>`;
 }
 
 // ---------- Kader ----------
@@ -370,8 +333,9 @@ function renderLiga() {
   } else if (mode === 'plan') {
     let r = UI.round; if (r == null || r >= L.rounds.length) { r = L.rounds.findIndex(x => x.m.some(m => m[2] == null)); if (r < 0) r = L.rounds.length - 1; const pr = r > 0 && L.rounds[r].d > G.day && L.rounds[r - 1].m.every(m => m[2] != null) ? r - 1 : r; r = pr; }
     const R = L.rounds[r];
+    const byDay = {}; R.m.forEach(m => { const k = mDay(R, m) * 10000 + (m[5] || 0); (byDay[k] = byDay[k] || []).push(m); });
     body = `<div class="row" style="margin-bottom:8px"><button class="btn sm" id="rp" ${r === 0 ? 'disabled' : ''}>‹</button><div class="sp" style="text-align:center"><b>${r + 1}. Spieltag</b><div class="tiny">${fmtDate(R.d, true)}</div></div><button class="btn sm" id="rn" ${r === L.rounds.length - 1 ? 'disabled' : ''}>›</button></div>
-    <div class="card list">${R.m.map(([h, a, hg, ag]) => `<div class="it ${my && (h === my.id || a === my.id) ? 'me' : ''}">${badge(club(h), 'sm')}<span class="sp small">${esc(club(h) ? club(h).name : '')}</span><b style="min-width:38px;text-align:center">${hg == null ? '–:–' : hg + ':' + ag}</b><span class="sp small" style="text-align:right">${esc(club(a) ? club(a).name : '')}</span>${badge(club(a), 'sm')}</div>`).join('')}</div>`;
+    ${Object.keys(byDay).sort((a, b) => a - b).map(k => `<div class="tiny" style="margin:8px 4px 4px">${fmtDate(Math.floor(k / 10000))} · ${timeTxt(k % 10000)} Uhr</div><div class="card list" style="margin-bottom:4px">${byDay[k].map(([h, a, hg, ag]) => `<div class="it ${my && (h === my.id || a === my.id) ? 'me' : ''}">${badge(club(h), 'sm')}<span class="sp small">${esc(club(h) ? club(h).name : '')}</span><b style="min-width:38px;text-align:center">${hg == null ? '–:–' : hg + ':' + ag}</b><span class="sp small" style="text-align:right">${esc(club(a) ? club(a).name : '')}</span>${badge(club(a), 'sm')}</div>`).join('')}</div>`).join('')}`;
     UI._r = r;
   } else {
     const sc = scorers(lid, 25);
@@ -402,7 +366,7 @@ function renderKalender() {
   const ps = my.players.map(id => G.players[id]);
   const fit = ps.reduce((s, p) => s + p.fit, 0) / ps.length, form = ps.reduce((s, p) => s + p.form, 0) / ps.length;
   const L = G.leagues[my.league]; const up = [];
-  if (L) for (const r of L.rounds) { if (r.d < G.day) continue; for (const m of r.m) if (m[0] === my.id || m[1] === my.id) up.push({ d: r.d, m }); if (up.length >= 6) break; }
+  if (L) for (const r of L.rounds) { if (r.d + 3 < G.day) continue; for (const m of r.m) if ((m[0] === my.id || m[1] === my.id) && mDay(r, m) >= G.day && m[2] == null) up.push({ d: mDay(r, m), t: m[5], m }); if (up.length >= 6) break; }
   const today = wday(G.day);
   app.innerHTML = `<div class="top"><h1 class="sp">Trainingswoche</h1></div>
   <div class="card"><div class="att"><span>Eingespieltheit</span><div class="bar"><i style="width:${my.tac}%;background:${barCol(my.tac)}"></i></div><b>${Math.round(my.tac)}</b></div>
@@ -410,7 +374,7 @@ function renderKalender() {
   <div class="att"><span>Ø Form</span><div class="bar"><i style="width:${form}%;background:${barCol(form)}"></i></div><b>${Math.round(form)}</b></div></div>
   <h2>Wochenplan</h2><div class="card">${WDL.map((d, i) => `<div class="day"><span class="sp">${i === today ? '<b>' + d + '</b> <span class="pill acc">heute</span>' : d}</span>${G.plan[i] === 'Spiel' ? '<span class="pill">⚽ Spieltag</span>' : can ? `<select data-d="${i}">${UNITS.map(u => `<option ${u === G.plan[i] ? 'selected' : ''}>${u}</option>`).join('')}</select>` : `<span class="pill">${G.plan[i]}</span>`}</div>`).join('')}
   <div class="tiny" style="margin-top:10px">${can ? 'Taktik und Spielform steigern die Eingespieltheit, Regeneration und freie Tage füllen die Fitness auf, Fitness stärkt langfristig die Ausdauer. Spiele unter der Woche ersetzen die Einheit an diesem Tag.' : 'Den Trainingsplan legt dein Trainer fest.'}</div></div>
-  <h2>Nächste Spiele</h2><div class="card list">${up.length ? up.map(({ d, m }) => { const home = m[0] === my.id; const o = club(home ? m[1] : m[0]); return `<div class="it"><span class="tiny" style="width:72px">${fmtDate(d)}</span>${badge(o, 'sm')}<span class="sp small">${home ? 'vs.' : '@'} ${esc(o ? o.name : '')}</span><span class="pill">${home ? 'H' : 'A'}</span></div>`; }).join('') : '<div class="empty">Keine Spiele angesetzt</div>'}</div>`;
+  <h2>Nächste Spiele</h2><div class="card list">${up.length ? up.map(({ d, m }) => { const home = m[0] === my.id; const o = club(home ? m[1] : m[0]); return `<div class="it"><span class="tiny" style="width:96px">${fmtDate(d)} ${timeTxt(up.find(u => u.d === d && u.m === m).t)}</span>${badge(o, 'sm')}<span class="sp small">${home ? 'vs.' : '@'} ${esc(o ? o.name : '')}</span><span class="pill">${home ? 'H' : 'A'}</span></div>`; }).join('') : '<div class="empty">Keine Spiele angesetzt</div>'}</div>`;
   app.querySelectorAll('[data-d]').forEach(s => s.onchange = () => { G.plan[+s.dataset.d] = s.value; save(); render(); });
 }
 
@@ -427,12 +391,21 @@ function renderMehr() {
   <div class="day"><div class="sp col"><span>Rauswurf abschalten</span><span class="tiny">Du kannst nicht entlassen werden</span></div><button class="sw ${S.noFire ? 'on' : ''}" data-sw="noFire"><i></i></button></div>
   <div class="day"><div class="sp col"><span>Ingame-Editor</span><span class="tiny">Zeigt versteckte Werte. Bearbeiten folgt in Etappe 5.</span></div><button class="sw ${S.editor ? 'on' : ''}" data-sw="editor"><i></i></button></div>
   <div class="day"><div class="sp col"><span>Regionalliga-Reform</span><span class="tiny">${G.kompass ? 'Seit 2028/29 aktiv: vier Staffeln nach dem Kompassmodell, alle Meister steigen auf.' : 'Kompassmodell: 2027/28 ist Qualifikationssaison, ab 2028/29 vier Staffeln à 20 Teams.'}</span></div>${G.kompass ? '<span class="pill acc">aktiv</span>' : `<button class="sw ${S.kompass !== false ? 'on' : ''}" data-sw="kompass"><i></i></button>`}</div>
-  <div class="day" style="border:0"><div class="sp col"><span>Konferenz</span><span class="tiny">Was du von anderen Plätzen siehst</span></div><select id="conf">${[['tore', 'Mit Torschützen'], ['ergebnisse', 'Nur Ergebnisse'], ['aus', 'Aus']].map(([k, n]) => `<option value="${k}" ${S.conf === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+  <div class="day"><div class="sp col"><span>Spielbericht: andere Plätze</span><span class="tiny">Was der Bericht nach deinem Spiel zeigt</span></div><select id="conf">${[['tore', 'Mit Torschützen'], ['ergebnisse', 'Nur Ergebnisse'], ['aus', 'Aus']].map(([k, n]) => `<option value="${k}" ${S.conf === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+  <h2>Konferenz und Livespiel</h2><div class="card">
+  <div class="day"><div class="sp col"><span>Meldungen</span><span class="tiny">Was von anderen Plätzen gemeldet wird</span></div><select id="clvl">${CONF_LEVELS.map(([v, n]) => `<option value="${v}" ${CS().confLevel === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="day"><div class="sp col"><span>Einblendung</span><span class="tiny">Jede Meldung kurz einblenden oder sammeln</span></div><select id="cmode"><option value="einzeln" ${CS().confMode === 'einzeln' ? 'selected' : ''}>Einzeln einblenden</option><option value="gesammelt" ${CS().confMode === 'gesammelt' ? 'selected' : ''}>Gesammelt (nur Tore einblenden)</option></select></div>
+  <div class="day"><div class="sp col"><span>Standard-Tempo</span></div><select id="cspd">${SPEEDS.map(([n, v]) => `<option value="${v}" ${CS().speed === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div style="padding:9px 2px 2px"><span>Ligen am Spieltag</span><div class="tiny">Zusätzlich zu deiner eigenen Liga. Diese Spiele siehst du in der Spieltagsübersicht und in der Konferenz.</div><div class="chips" style="flex-wrap:wrap;margin-top:8px">${LEAGUES.filter(l => G.leagues[l.id]).map(l => `<button class="chip ${CS().confL.includes(l.id) || (myClub() && myClub().league === l.id) ? 'on' : ''}" data-cl="${l.id}">${esc(l.short)}</button>`).join('')}</div></div></div>
   <h2>Historie</h2><div class="card list">${hist.length ? hist.map(h => `<div class="it"><b style="width:56px">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</b><div class="sp col"><span class="small">Meister: ${esc(h.leagues.BL1.t[0][0])}</span>${h.leagues.BL1.top && h.leagues.BL1.top[0] ? `<span class="tiny">Torschützenkönig: ${esc(h.leagues.BL1.top[0][0])} (${h.leagues.BL1.top[0][2]})</span>` : ''}</div><span class="pill">${myPlace(h)}</span></div>`).join('') : '<div class="empty">Die erste Saison läuft noch</div>'}</div>
   <h2>Spielstand</h2><div class="card"><div class="grid2"><button class="btn" id="sv">💾 Speichern</button><button class="btn" id="menu">🏠 Hauptmenü</button></div></div>
   <div class="tiny" style="text-align:center;margin-top:16px">Kabinenpredigt ${VERSION}</div>`;
   app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw; S[k] = k === 'kompass' ? S[k] === false : !S[k]; save(); render(); });
   $('#conf').onchange = e => { S.conf = e.target.value; save(); };
+  $('#clvl').onchange = e => { G.settings.confLevel = +e.target.value; save(); };
+  $('#cmode').onchange = e => { G.settings.confMode = e.target.value; save(); };
+  $('#cspd').onchange = e => { G.settings.speed = +e.target.value; save(); };
+  app.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const l = b.dataset.cl; if (myClub() && myClub().league === l) return; const a = CS().confL; const i = a.indexOf(l); if (i >= 0) a.splice(i, 1); else a.push(l); save(); render(); });
   $('#sv').onclick = async () => { await save(true); toast('Gespeichert ✅'); };
   $('#menu').onclick = async () => { await save(true); renderMenu(); };
 }

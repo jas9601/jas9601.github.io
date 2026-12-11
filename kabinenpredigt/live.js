@@ -1,0 +1,302 @@
+// Kabinenpredigt – Spieltag: Übersicht, Vorschau, Livespiel mit Ticker, 2D-Ansicht und Konferenz, Spielbericht
+'use strict';
+
+const SPEEDS = [['Langsam', 25], ['Normal', 45], ['Schnell', 100], ['Turbo', 300]];
+const CONF_LEVELS = [[1, 'Nur Tore'], [2, 'Tore, Platzverweise, Elfmeter'], [3, 'Dazu Großchancen und Aluminium'], [4, 'Alles inklusive Halbzeit- und Endstände']];
+function CS() { const s = G.settings; if (s.confLevel == null) s.confLevel = 2; if (!s.confMode) s.confMode = 'einzeln'; if (!s.confL) s.confL = []; if (!s.speed) s.speed = 45; return s; }
+function interestLeagues() { const my = myClub(); const l = new Set(CS().confL); if (my && my.league) l.add(my.league); return l; }
+function isMine(m) { const my = myClub(); return my && (m[0] === my.id || m[1] === my.id); }
+function hubWorthy() {
+  if (UI.skipHub === G.day) return false;
+  const ms = matchesOn(G.day).filter(x => x.m[2] == null); if (!ms.length) return false;
+  const il = interestLeagues();
+  return ms.some(x => isMine(x.m) || il.has(x.lid));
+}
+const DAYN = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+
+// ---------- Spieltags-Übersicht ----------
+function viewHub() {
+  const all = matchesOn(G.day); const il = interestLeagues();
+  const ms = all.filter(x => il.has(x.lid) || isMine(x.m) || UI.hubAll);
+  const times = [...new Set(ms.map(x => x.t))].sort((a, b) => a - b);
+  const openTimes = times.filter(t => ms.some(x => x.t === t && x.m[2] == null));
+  $('#go').innerHTML = `<div class="in"><button class="btn" id="dayend">${openTimes.length ? 'Rest simulieren' : 'Spieltag abschließen'} ›</button></div>`;
+  app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><div class="sp col"><h1>Spieltag</h1><span class="small muted">${fmtDate(G.day, true)}</span></div></div>
+  <div class="seg"><button class="${!UI.hubAll ? 'on' : ''}" data-all="0">Meine Ligen</button><button class="${UI.hubAll ? 'on' : ''}" data-all="1">Alle Spiele</button></div>
+  ${times.length ? times.map(t => {
+    const list = ms.filter(x => x.t === t); const open = list.filter(x => x.m[2] == null); const mine = list.find(x => isMine(x.m));
+    const byL = {}; list.forEach(x => (byL[x.lid] = byL[x.lid] || []).push(x));
+    return `<div class="card list"><div class="row" style="margin-bottom:6px"><b style="font-size:17px">${timeTxt(t)} Uhr</b><span class="sp"></span>${open.length >= 2 ? `<button class="btn sm acc" data-conf="${t}">📻 Konferenz</button>` : ''}</div>
+    ${Object.entries(byL).map(([lid, xs]) => `<div class="tiny" style="margin:6px 0 2px">${esc(lgName(lid))}</div>${xs.map(x => { const H = club(x.m[0]), A = club(x.m[1]); const played = x.m[2] != null; return `<div class="it ${isMine(x.m) ? 'me' : ''}" style="padding:7px 2px">${badge(H, 'sm')}<span class="sp small">${esc(H.name)}</span><b style="min-width:40px;text-align:center">${played ? x.m[2] + ':' + x.m[3] : '–:–'}</b><span class="sp small" style="text-align:right">${esc(A.name)}</span>${badge(A, 'sm')}${played ? '<span style="width:34px"></span>' : `<button class="btn sm" style="padding:6px 10px" data-one="${x.lid}|${x.ri}|${x.m[0]}">▶</button>`}</div>`; }).join('')}`).join('')}
+    ${mine && mine.m[2] == null ? `<button class="btn acc" style="margin-top:10px" data-mine="1">⚽ Zu deinem Spiel</button>` : ''}</div>`;
+  }).join('') : '<div class="empty">Heute keine Spiele in deinen Ligen</div>'}
+  <div class="tiny" style="margin:4px 2px">Frühere Anstoßzeiten werden automatisch fertig simuliert, wenn du eine spätere live verfolgst. Welche Ligen hier erscheinen, stellst du unter „Mehr → Konferenz“ ein.</div>`;
+  app.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { UI.hubAll = b.dataset.all === '1'; render(); });
+  app.querySelectorAll('[data-conf]').forEach(b => b.onclick = () => { const t = +b.dataset.conf; const items = ms.filter(x => x.t === t && x.m[2] == null); if (items.some(x => isMine(x.m))) return go(() => { UI.view = viewPrematch; }); startLive(items, null); });
+  app.querySelectorAll('[data-one]').forEach(b => b.onclick = () => { const [lid, ri_, h] = b.dataset.one.split('|'); const x = ms.find(q => q.lid === lid && q.ri === +ri_ && q.m[0] === h); if (isMine(x.m)) return go(() => { UI.view = viewPrematch; }); startLive([x], x.m[0]); });
+  app.querySelectorAll('[data-mine]').forEach(b => b.onclick = () => go(() => { UI.view = viewPrematch; }));
+  $('#dayend').onclick = () => { UI.skipHub = G.day; UI.view = null; advance('dayfinish'); };
+}
+
+// ---------- Vorschau auf das eigene Spiel ----------
+function viewPrematch() {
+  const my = myClub(); const nm = nextMatchOf(my.id, G.day); if (!nm || nm.d !== G.day) { UI.view = viewHub; return render(); }
+  const H = club(nm.m[0]), A = club(nm.m[1]); const opp = H === my ? A : H; ensureTactic(opp);
+  const lu = canCoach() ? curLineup() : buildLineup(my);
+  const tc = ensureTactic(my);
+  const miss = my.players.map(id => G.players[id]).filter(p => p.injD > 0 || p.sus > 0);
+  const repl = canCoach() ? (myTactic().xi || []).filter(id => { const p = G.players[id]; return p && !avail(p); }).length : 0;
+  $('#go').innerHTML = `<div class="in"><button class="btn" id="quick">⏩ Nur Ergebnis</button><button class="btn acc" id="kick">▶ Live</button></div>`;
+  app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Spieltag</h1></div>
+  <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(nm.lid))} · ${nm.r + 1}. Spieltag · ${DAYN[wday(G.day)]} ${timeTxt(nm.t)} Uhr</div>
+  <div class="row" style="justify-content:center;margin-top:12px;gap:18px"><div class="col" style="align-items:center;width:40%">${badge(H, 'lg')}<b class="small" style="margin-top:6px">${esc(H.name)}</b><span class="tiny">${placeOf(H.id) ? ord(placeOf(H.id)) + ' Platz' : ''}</span></div><b style="font-size:22px">vs.</b><div class="col" style="align-items:center;width:40%">${badge(A, 'lg')}<b class="small" style="margin-top:6px">${esc(A.name)}</b><span class="tiny">${placeOf(A.id) ? ord(placeOf(A.id)) + ' Platz' : ''}</span></div></div></div>
+  <h2>Gegner</h2><div class="card small">Trainer ${esc(opp.coach.fn + ' ' + opp.coach.ln)} lässt meist <b>${esc((STYLES[opp.coach.style] || {}).n || '')}</b> spielen, zuletzt im ${esc(opp.tc.f)}.</div>
+  <h2>Deine Startelf · ${esc(tc.f)}</h2><div class="card list">${lu.xi.map(x => `<div class="it"><span class="pos ${posCls(x.pos)}">${x.pos}</span><div class="sp col"><span class="small"><b>${esc(pname(x.p))}</b></span><span class="tiny">${esc(PROLES[x.role].n)} · ${DUTY_NAME[x.duty]}</span></div>${x.p.fit < 75 ? `<span class="pill amb">${Math.round(x.p.fit)}%</span>` : ''}${ovrBox(Math.round(roleOvr(x.p, x.pos, x.role)))}</div>`).join('')}</div>
+  ${repl ? `<div class="card small" style="border-color:var(--amb)">⚠️ ${repl} aufgestellte Spieler fallen aus, der beste Ersatz springt ein.</div>` : ''}
+  ${canCoach() ? `<button class="btn" id="totak" style="margin-bottom:10px">📋 Taktik und Aufstellung ändern</button>` : `<div class="tiny" style="margin:0 2px 10px">Aufgestellt von Trainer ${esc(my.coach.fn + ' ' + my.coach.ln)}.</div>`}
+  ${miss.length ? `<h2>Es fehlen</h2><div class="card list">${miss.map(p => `<div class="it"><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp">${esc(pname(p))}</span><span class="pill ${p.injD > 0 ? 'red' : 'amb'}">${p.injD > 0 ? '🚑 ' + esc(p.injT) : '🟥 gesperrt'}</span></div>`).join('')}</div>` : ''}`;
+  if ($('#totak')) $('#totak').onclick = () => go(() => { UI.view = null; UI.tab = 'taktik'; });
+  $('#kick').onclick = () => { const il = interestLeagues(); const items = matchesOn(G.day).filter(x => x.t === nm.t && x.m[2] == null && (il.has(x.lid) || isMine(x.m))); startLive(items, my.id); };
+  $('#quick').onclick = () => { playUnplayed(G.day, null, nm.t - 1); const x = matchesOn(G.day).find(q => isMine(q.m)); const M = createMatch(x.m[0], x.m[1], {}); runToEnd(M); const out = { matches: [] }; recordResult(x.lid, x.ri, x.m, finishMatch(M), out); playUnplayed(G.day, out, nm.t); storeConf2(out, x.lid); save(); pushHist(); UI.view = viewMatch; render(); window.scrollTo(0, 0); };
+}
+function storeConf2(out, lid) {
+  const nm = id => { const p = G.players[id]; return p ? pname(p) : '?'; };
+  G.lastConf = out.matches.filter(m => m.lid === lid && m.ev).map(m => ({ h: m.h, a: m.a, hg: m.hg, ag: m.ag, g: (m.ev || []).filter(e => e.t === 'goal').map(e => `${e.m}' ${nm(e.p)}`), r: (m.ev || []).filter(e => e.t === 'red').map(e => `🟥 ${nm(e.p)}`) }));
+}
+
+// ---------- Livespiel ----------
+function startLive(items, focusId) {
+  const t = Math.min(...items.map(x => x.m[5]));
+  playUnplayed(G.day, null, t - 1);
+  items = items.filter(x => x.m[2] == null);
+  if (!items.length) { toast('Diese Spiele sind schon gelaufen'); return render(); }
+  const Ms = items.map(x => { const M = createMatch(x.m[0], x.m[1], { live: true }); M.fx = x; return M; });
+  let focus = Ms.findIndex(M => M.h === focusId || M.a === focusId); if (focus < 0) focus = 0;
+  UI.live = { Ms, focus, half: 1, clock: 0, speed: CS().speed, playing: true, tab: Ms[focus] && isMine([Ms[focus].h, Ms[focus].a]) ? 'ticker' : (Ms.length > 1 ? 'conf' : 'ticker'), seen: Ms.map(() => 0), feed: [], lines: Ms.map(() => []), banners: [], unread: 0, ht: false, done: false, sel: null, pos: {} };
+  pushHist(); UI.view = viewLive; render(); window.scrollTo(0, 0);
+  clearInterval(UI.liveTimer); UI.liveTimer = setInterval(liveTick, 100);
+}
+function myLiveSide(M) { const my = myClub(); return my ? (M.h === my.id ? 0 : M.a === my.id ? 1 : -1) : -1; }
+function visible(L, e) { return e.h < L.half || (e.h === L.half && e.c <= L.clock); }
+function liveTick() {
+  const L = UI.live; if (!L || UI.view !== viewLive) { clearInterval(UI.liveTimer); return; }
+  if (!L.playing) return;
+  L.clock += L.speed * 0.1;
+  for (const M of L.Ms) stepTo(M, L.half, L.clock + 1);
+  // Halbzeit / Abpfiff, wenn alle Spiele so weit sind
+  const allStopped = L.Ms.every(M => M.phase !== 'live' || M.half > L.half);
+  if (allStopped) { L.clock = Math.max(L.clock, ...L.Ms.map(M => M.clock)); }
+  collect(L);
+  if (allStopped && L.Ms.every(M => M.ev.every(e => visible(L, e)))) {
+    L.playing = false;
+    if (L.half === 1) { L.ht = true; } else { L.done = true; }
+    renderLive(true); return;
+  }
+  renderLive(false);
+}
+function collect(L) {
+  const lvl = CS().confLevel;
+  L.Ms.forEach((M, i) => {
+    let k = L.seen[i];
+    while (k < M.ev.length && visible(L, M.ev[k])) {
+      const e = M.ev[k++];
+      const ln = tickerLine(M, e); if (ln) L.lines[i].unshift(ln);
+      if (i !== L.focus) { const c = confLine(M, e, lvl); if (c) { L.feed.unshift(c); if (CS().confMode === 'einzeln' || c.goal) L.banners.push({ c, until: Date.now() + 3800 }); else L.unread++; } }
+      else if (e.t === 'goal') L.flash = { until: Date.now() + 2500, side: e.side };
+      if (e.t === 'inj' && L.playing && i === L.focus && myLiveSide(M) === e.side && canCoach()) { L.playing = false; toast('Verletzung! Wechsle unter „Team“ aus.'); L.tab = 'team'; }
+    }
+    L.seen[i] = k;
+  });
+}
+function liveScoreTxt(M, L) { return M.ev.filter(e => e.t === 'goal' && visible(L, e)).reduce((s, e) => { s[e.side]++; return s; }, [0, 0]); }
+function viewLive() {
+  const L = UI.live; if (!L) { UI.view = viewHub; return render(); }
+  $('#nav').innerHTML = '';
+  clearInterval(UI.liveTimer); UI.liveTimer = setInterval(liveTick, 100);
+  renderLive(true);
+}
+function renderLive(full) {
+  const L = UI.live; const M = L.Ms[L.focus]; const sc = liveScoreTxt(M, L);
+  const H = club(M.h), A = club(M.a);
+  const minute = L.half === 1 && L.clock < 1 ? "0'" : minuteTxt(L.half, Math.min(L.clock, M.clock + 0.1, halfEnd(M)));
+  const st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : minute;
+  if (full || !$('#lhead')) {
+    const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ['conf', 'Konferenz'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
+    const coach = myLiveSide(M) >= 0 && canCoach(); if (coach) tabs.push(['team', 'Team']);
+    $('#go').innerHTML = '';
+    app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button><span class="tiny sp" style="text-align:center">${esc(lgName(M.fx.lid))} · ${timeTxt(M.fx.m[5])} Uhr</span><span class="pill" id="lmin">${st}</span></div>
+    <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)}</b><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><b class="small sp">${esc(A.name)}</b>${badge(A)}</div>
+    <div class="row" style="margin-top:8px;gap:6px">${L.done ? `<button class="btn acc" id="lfin">Ergebnisse übernehmen ›</button>` : L.ht ? `<button class="btn acc" id="l2h">▶ 2. Halbzeit</button>` : `<button class="btn sm" id="lplay" style="min-width:46px">${L.playing ? '⏸' : '▶'}</button><div class="chips" style="margin:0;padding:0;flex:1">${SPEEDS.map(([n, v]) => `<button class="chip ${L.speed === v ? 'on' : ''}" data-sp="${v}">${n}</button>`).join('')}</div><button class="btn sm" id="lend">⏭</button>`}</div>
+    <div class="chips" style="margin:8px 0 0">${tabs.map(([k, n]) => `<button class="chip ${L.tab === k ? 'on' : ''}" data-lt="${k}">${n}${k === 'conf' && L.unread ? ` (${L.unread})` : ''}</button>`).join('')}</div></div>
+    <div id="lban"></div><div id="lbody"></div>`;
+    $('#lback').onclick = () => { L.playing = false; goBack(); };
+    if ($('#lplay')) $('#lplay').onclick = () => { L.playing = !L.playing; renderLive(true); };
+    if ($('#lend')) $('#lend').onclick = () => toEnd();
+    if ($('#l2h')) $('#l2h').onclick = () => { if (needTalk(M) && !L.talked) { toast('Erst die Halbzeitansprache halten'); return; } L.Ms.forEach(m => { if (m.phase === 'ht') secondHalf(m); }); L.half = 2; L.clock = HALF; L.ht = false; L.playing = true; L.talked = false; renderLive(true); };
+    if ($('#lfin')) $('#lfin').onclick = finishLive;
+    app.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { L.speed = +b.dataset.sp; CS().speed = L.speed; renderLive(true); });
+    app.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { L.tab = b.dataset.lt; if (L.tab === 'conf') L.unread = 0; renderLive(true); });
+    renderLiveBody(true);
+  } else {
+    $('#lmin').textContent = st; $('#lsc').textContent = `${sc[0]}:${sc[1]}`;
+    renderLiveBody(false);
+  }
+  // Konferenz-Einblendungen
+  const now = Date.now(); L.banners = L.banners.filter(b => b.until > now);
+  const bn = $('#lban');
+  if (bn) { const b = L.banners[0]; bn.innerHTML = b ? `<div class="banner ${b.c.goal ? 'goal' : ''}"><span class="tiny">${b.c.min}</span> ${esc(b.c.txt)}</div>` : (L.flash && L.flash.until > now ? `<div class="banner goal big">⚽ TOR für ${esc(club(L.flash.side === 0 ? M.h : M.a).name)}!</div>` : ''); }
+}
+function needTalk(M) { return myLiveSide(M) >= 0 && canCoach(); }
+function renderLiveBody(full) {
+  const L = UI.live; const M = L.Ms[L.focus]; const body = $('#lbody'); if (!body) return;
+  if (L.ht && needTalk(M) && !L.talked) {
+    body.innerHTML = `<h2>Halbzeitansprache</h2><div class="card"><div class="small" style="margin-bottom:10px">Stand ${liveScoreTxt(M, L).join(':')}. Was sagst du deiner Mannschaft in der Kabine?</div>${Object.entries(TALKS).map(([k, n]) => `<button class="btn" style="margin-bottom:8px" data-talk="${k}">${n}</button>`).join('')}</div><div class="tiny">Auswechseln kannst du auch in der Pause, unter „Team“.</div>`;
+    body.querySelectorAll('[data-talk]').forEach(b => b.onclick = () => { const r = halftimeTalk(M, myLiveSide(M), b.dataset.talk); L.talked = true; L.talkRes = r; renderLive(true); });
+    return;
+  }
+  if (L.tab === 'ticker') {
+    const lines = L.lines[L.focus];
+    const talk = L.talkRes ? `<div class="card small">🗣️ ${talkText(L.talkRes)}</div>` : '';
+    body.innerHTML = talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
+  } else if (L.tab === '2d') {
+    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span></div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); }
+  } else if (L.tab === 'conf') {
+    body.innerHTML = `<div class="card list">${L.Ms.map((m, i) => { const s = liveScoreTxt(m, L); return `<button class="it tap ${i === L.focus ? 'me' : ''}" style="width:100%" data-fo="${i}">${badge(club(m.h), 'sm')}<span class="sp small" style="text-align:left">${esc(club(m.h).name)}</span><b>${s[0]}:${s[1]}</b><span class="sp small" style="text-align:right">${esc(club(m.a).name)}</span>${badge(club(m.a), 'sm')}</button>`; }).join('')}</div>
+    <h2>Meldungen von den anderen Plätzen</h2><div class="card" style="padding:4px 12px">${L.feed.length ? L.feed.slice(0, 60).map(c => `<div class="tk ${c.goal ? 'goal' : ''}"><span class="m">${c.min}</span><span class="sp">${esc(c.txt)}</span></div>`).join('') : '<div class="empty">Noch ruhig auf den anderen Plätzen</div>'}</div>`;
+    body.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { L.focus = +b.dataset.fo; L.tab = 'ticker'; renderLive(true); });
+  } else if (L.tab === 'stats') {
+    const st = M.st; const tot = st.poss[0] + st.poss[1] || 1;
+    const rows = [['Ballbesitz', Math.round(st.poss[0] / tot * 100) + '%', Math.round(st.poss[1] / tot * 100) + '%'], ['Torschüsse', st.sh[0], st.sh[1]], ['Aufs Tor', st.sot[0], st.sot[1]], ['Expected Goals', st.xg[0].toFixed(2).replace('.', ','), st.xg[1].toFixed(2).replace('.', ',')], ['Ecken', st.ec[0], st.ec[1]], ['Fouls', st.fo[0], st.fo[1]], ['Abseits', st.off[0], st.off[1]], ['Passquote', Math.round(st.po[0] / Math.max(1, st.pa[0]) * 100) + '%', Math.round(st.po[1] / Math.max(1, st.pa[1]) * 100) + '%']];
+    const side = Math.max(0, myLiveSide(M));
+    const T = M.T[side];
+    body.innerHTML = `<div class="card"><table>${rows.map(r => `<tr><td class="l" style="width:30%"><b>${r[1]}</b></td><td style="text-align:center" class="muted">${r[0]}</td><td><b>${r[2]}</b></td></tr>`).join('')}</table><div class="tiny" style="margin-top:6px">Stand nach Ablauf der Rechnung, kann dem Ticker kurz voraus sein.</div></div>
+    <h2>Live-Bewertungen ${esc(club(T.side === 0 ? M.h : M.a).name)}</h2><div class="card list">${T.pl.filter(m => m.on || m.to != null).map(m => [m, liveNote(m)]).sort((a, b) => b[1] - a[1]).map(([m, n]) => `<div class="it"><span class="pos ${posCls(m.pos)}">${m.pos}</span><span class="sp small">${esc(pname(m.p))}${m.on ? '' : ' <span class="tiny">(raus)</span>'}</span><span class="tiny">${m.s.g ? '⚽'.repeat(m.s.g) : ''}${m.s.a ? ' 🅰️' : ''}${m.yel ? ' 🟨' : ''}</span><b style="color:${n >= 8 ? 'var(--acc)' : n >= 6 ? 'var(--tx)' : 'var(--red)'}">${n.toFixed(1).replace('.', ',')}</b></div>`).join('')}</div>`;
+  } else if (L.tab === 'tab') {
+    const lid = M.fx.lid; const tb = liveTable(lid, L); const my = myClub();
+    body.innerHTML = `<div class="card" style="padding:6px 8px"><div class="tiny" style="margin:4px">Live-Tabelle · Stand jetzt</div><table><tr><th>#</th><th class="l">Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr>${tb.map((t, i) => `<tr class="${my && t.id === my.id ? 'me' : ''}"><td>${i + 1}${t.mv ? `<span style="color:${t.mv > 0 ? 'var(--acc)' : 'var(--red)'}">${t.mv > 0 ? '▲' : '▼'}</span>` : ''}</td><td class="l"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;display:inline-block;vertical-align:middle">${t.live ? '🔴 ' : ''}${esc(club(t.id).name)}</span></td><td>${t.sp}</td><td>${t.tf - t.tg > 0 ? '+' : ''}${t.tf - t.tg}</td><td><b>${t.pk}</b></td></tr>`).join('')}</table></div>`;
+  } else if (L.tab === 'team') {
+    renderTeamTab(body, M, L);
+  }
+}
+function talkText(r) { const a = r.avg; return a > 0.35 ? 'Die Mannschaft kommt hochmotiviert aus der Kabine.' : a > 0.1 ? 'Deine Worte kommen an, die Jungs wirken fokussiert.' : a > -0.1 ? 'Die Ansprache verpufft ein wenig.' : 'Das ging nach hinten los, einige Spieler wirken verunsichert.'; }
+function liveNote(m) { const mn = ((m.to == null ? (UI.live ? UI.live.clock : 0) : m.to) - m.from) / 60; const share = Math.min(1, Math.max(0.2, mn / 70)); let n = 5.85 + m.sc * 0.72; n = 6.4 + (n - 6.4) * (0.55 + 0.45 * share); return clamp(Math.round(n * 10) / 10, 1, 10); }
+function liveTable(lid, L) {
+  const before = table(lid); const rank0 = {}; before.forEach((t, i) => rank0[t.id] = i);
+  const T = {}; before.forEach(t => T[t.id] = Object.assign({}, t));
+  for (const M of L.Ms) { if (M.fx.lid !== lid) continue; const s = liveScoreTxt(M, L); const x = T[M.h], y = T[M.a]; if (!x || !y) continue; x.sp++; y.sp++; x.tf += s[0]; x.tg += s[1]; y.tf += s[1]; y.tg += s[0]; x.live = y.live = true; if (s[0] > s[1]) x.pk += 3; else if (s[0] < s[1]) y.pk += 3; else { x.pk++; y.pk++; } }
+  const out = Object.values(T).sort((a, b) => b.pk - a.pk || (b.tf - b.tg) - (a.tf - a.tg) || b.tf - a.tf);
+  out.forEach((t, i) => t.mv = t.live ? rank0[t.id] - i : 0);
+  return out;
+}
+function renderTeamTab(body, M, L) {
+  const side = myLiveSide(M); const T = M.T[side];
+  const win = T.winMins ? T.winMins.length : 0;
+  const can = T.subs < 5 && (win < 3 || L.ht);
+  const sel = L.sel;
+  const ons = T.pl.filter(m => m.on);
+  body.innerHTML = `<div class="card small">Wechsel: ${T.subs}/5 · Wechselfenster: ${win}/3 <span class="tiny">(Halbzeit zählt nicht)</span></div>
+  <h2>Auf dem Platz ${sel ? '· wähle den Einwechselspieler' : '· tippe zum Auswechseln'}</h2><div class="card list">${ons.map(m => `<button class="it tap ${sel === m.id ? 'me' : ''}" style="width:100%;text-align:left" data-out="${m.id}"><span class="pos ${posCls(m.pos)}">${m.pos}</span><div class="sp col"><span class="small"><b>${esc(pname(m.p))}</b>${m.inj ? ' 🚑' : ''}${m.yel ? ' 🟨' : ''}</span><span class="tiny">${esc(PROLES[m.role].n)} · Note ${liveNote(m).toFixed(1).replace('.', ',')}</span></div><div style="width:46px"><div class="bar"><i style="width:${m.fit}%;background:${barCol(m.fit)}"></i></div></div></button>`).join('')}</div>
+  <h2>Bank</h2><div class="card list">${T.bench.map(id => G.players[id]).filter(Boolean).map(p => `<button class="it tap" style="width:100%;text-align:left" data-in="${p.id}" ${sel && can ? '' : 'disabled'}><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp small">${esc(pname(p))}</span>${ovrBox(ovr(p))}</button>`).join('') || '<div class="empty">Bank leer</div>'}</div>
+  <h2>Ausrichtung</h2><div class="card"><div class="grid2">${[['mauern', '🧱 Mauern'], ['ausgewogen', '⚖️ Ausgewogen'], ['offensiv', '🔥 Offensiv'], ['brechstange', '🚀 Alles nach vorne']].map(([k, n]) => `<button class="btn" data-ment="${k}">${n}</button>`).join('')}</div>
+  ${[['press', 'Pressinghöhe'], ['line', 'Abwehrlinie'], ['tempo', 'Tempo'], ['rot', 'Positionsrotation']].map(([k, n]) => `<div class="sl"><div class="row"><span class="sp small">${n}</span><b class="small" id="lv_${k}">${T.ins[k]}</b></div><input type="range" min="0" max="100" step="5" value="${T.ins[k]}" data-li="${k}"></div>`).join('')}</div>`;
+  body.querySelectorAll('[data-out]').forEach(b => b.onclick = () => { if (!can) { toast(T.subs >= 5 ? 'Alle Wechsel verbraucht' : 'Keine Wechselfenster mehr'); return; } L.sel = L.sel === +b.dataset.out ? null : +b.dataset.out; renderLive(true); });
+  body.querySelectorAll('[data-in]').forEach(b => b.onclick = () => {
+    const out = T.pl.find(m => m.id === L.sel && m.on); if (!out) return;
+    if (!L.ht) { T.winMins = T.winMins || []; const mm = minuteOf(L.half, L.clock); if (!T.winMins.includes(mm)) T.winMins.push(mm); }
+    const keepClock = M.clock; M.clock = Math.max(Math.min(M.clock, L.clock), 0); subIn(M, T, out, +b.dataset.in, out.inj ? 'inj' : ''); M.clock = keepClock; L.sel = null; toast('Wechsel durchgeführt'); renderLive(true);
+  });
+  const PRE = { mauern: { press: 25, line: 25, tempo: 40, width: 40 }, ausgewogen: Object.assign({}, myTactic().ins), offensiv: { press: 70, line: 65, tempo: 70, width: 65 }, brechstange: { press: 88, line: 82, tempo: 85, width: 72, pass: 70 } };
+  body.querySelectorAll('[data-ment]').forEach(b => b.onclick = () => { Object.assign(T.ins, PRE[b.dataset.ment]); toast('Ausrichtung geändert'); renderLive(true); });
+  body.querySelectorAll('[data-li]').forEach(r => { r.oninput = () => { $('#lv_' + r.dataset.li).textContent = r.value; }; r.onchange = () => { T.ins[r.dataset.li] = +r.value; }; });
+}
+function toEnd() {
+  const L = UI.live; L.playing = false;
+  for (const M of L.Ms) { M.live = false; stepTo(M, 1, 99999); }
+  for (const M of L.Ms) { if (needTalk(M) && !L.talked) halftimeTalk(M, myLiveSide(M), 'ruhig'); if (M.phase === 'ht') secondHalf(M); stepTo(M, 2, 99999); }
+  L.half = 2; L.clock = 99999; L.ht = false; collect(L); L.done = true; renderLive(true);
+}
+function finishLive() {
+  const L = UI.live; clearInterval(UI.liveTimer);
+  const out = { matches: [] }; let mineLid = null;
+  for (const M of L.Ms) { if (M.phase !== 'ft') { runToEnd(M); } const res = finishMatch(M); if (M.fx.m[2] == null) recordResult(M.fx.lid, M.fx.ri, M.fx.m, res, out); if (isMine(M.fx.m)) mineLid = M.fx.lid; }
+  if (mineLid) storeConf2(out, mineLid);
+  UI.live = null; save();
+  if (mineLid) { UI.view = viewMatch; } else { UI.view = viewHub; }
+  render(); window.scrollTo(0, 0);
+}
+
+// ---------- 2D-Ansicht ----------
+function start2D() {
+  const cv = $('#cv'); if (!cv) return;
+  const L = UI.live; const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth || 340, h = Math.round(w * 1.42); cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  const draw = () => {
+    if (!UI.live || UI.live.tab !== '2d' || !document.body.contains(cv)) return;
+    const M = L.Ms[L.focus];
+    // Ballposition aus den aufgezeichneten Aktionen
+    const tr = M.trk.filter(f => f[0] === L.half || (f[0] < L.half));
+    let f0 = null, f1 = null;
+    for (const f of tr) { const tt = f[0] < L.half ? -1 : f[1]; if (tt <= L.clock) f0 = f; else { f1 = f; break; } }
+    let bx = 50, by = 50, side = 0, car = 0;
+    if (f0) { bx = f0[2]; by = f0[3]; side = f0[4]; car = f0[5]; if (f1 && f1[0] === L.half) { const k = clamp((L.clock - f0[1]) / Math.max(1, f1[1] - f0[1]), 0, 1); bx = f0[2] + (f1[2] - f0[2]) * k; by = f0[3] + (f1[3] - f0[3]) * k; } }
+    if (L.ht || (L.half === 1 && L.clock < 2)) { bx = 50; by = 50; }
+    // Spielfeld
+    ctx.fillStyle = '#14532d'; ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 10; i++) { if (i % 2) { ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fillRect(0, i * h / 10, w, h / 10); } }
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5;
+    const P = (x, y) => [x / 100 * (w - 16) + 8, (1 - y / 100) * (h - 16) + 8];
+    const rect = (x1, y1, x2, y2) => { const [a, b] = P(x1, y1), [c, d] = P(x2, y2); ctx.strokeRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); };
+    rect(0, 0, 100, 100); ctx.beginPath(); const [l1, l2] = P(0, 50), [l3] = P(100, 50); ctx.moveTo(l1, l2); ctx.lineTo(l3, l2); ctx.stroke();
+    ctx.beginPath(); const [cx, cy] = P(50, 50); ctx.arc(cx, cy, w * 0.12, 0, 7); ctx.stroke();
+    rect(22, 0, 78, 16); rect(22, 84, 78, 100); rect(38, 0, 62, 5.5); rect(38, 94.5, 62, 100);
+    // Spieler
+    const colA = club(M.h).c1, colB = (lum(club(M.a).c1) - lum(colA) > 0.25 || lum(colA) - lum(club(M.a).c1) > 0.25) ? club(M.a).c1 : club(M.a).c2;
+    M.T.forEach((T, s) => {
+      for (const m of T.pl) {
+        if (!m.on) continue;
+        let [x, y] = s === side ? shapeB(T, m) : shapeG(T, m);
+        if (s === 1) { x = 100 - x; y = 100 - y; }
+        x += (bx - 50) * 0.25; y += (by - 50) * (m.pos === 'TW' ? 0.08 : 0.32);
+        if (m.id === car) { x = bx; y = by; }
+        const key = m.id; const prev = L.pos[key]; if (prev) { x = prev[0] + (x - prev[0]) * 0.12; y = prev[1] + (y - prev[1]) * 0.12; } L.pos[key] = [x, y];
+        const [px, py] = P(clamp(x, 1, 99), clamp(y, 1, 99));
+        ctx.beginPath(); ctx.arc(px, py, 7.5, 0, 7); ctx.fillStyle = m.pos === 'TW' ? '#f6c453' : (s === 0 ? colA : colB); ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = s === 0 ? 'rgba(0,0,0,.5)' : 'rgba(255,255,255,.8)'; ctx.stroke();
+        if (m.id === car) { ctx.fillStyle = '#fff'; ctx.font = '600 10px system-ui'; ctx.textAlign = 'center'; ctx.fillText(m.p.ln, px, py - 11); }
+      }
+    });
+    const pb = L.pos.ball ? [L.pos.ball[0] + (bx - L.pos.ball[0]) * 0.25, L.pos.ball[1] + (by - L.pos.ball[1]) * 0.25] : [bx, by]; L.pos.ball = pb;
+    const [qx, qy] = P(pb[0], pb[1]); ctx.beginPath(); ctx.arc(qx, qy, 4.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
+    if (L.flash && L.flash.until > Date.now()) { ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, h / 2 - 34, w, 68); ctx.fillStyle = '#2ee59d'; ctx.font = '800 34px system-ui'; ctx.textAlign = 'center'; ctx.fillText('TOR!', w / 2, h / 2 + 12); }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+}
+
+// ---------- Spielbericht ----------
+function viewMatch() {
+  const Ls = G.last; if (!Ls) { UI.view = null; return render(); }
+  const H = club(Ls.h), A = club(Ls.a); const my = myClub();
+  const nm = id => { const p = G.players[id]; return p ? pname(p) : 'Ehemaliger'; };
+  const evHtml = Ls.ev.map(e => {
+    const ic = { goal: '⚽', yel: '🟨', red: e.gr ? '🟨🟥' : '🟥', inj: '🚑', sub: '🔄' }[e.t];
+    const txt = e.t === 'goal' ? `<b>${esc(nm(e.p))}</b>${e.pen ? ' (Elfmeter)' : ''}${e.as ? `<div class="tiny">Vorlage ${esc(nm(e.as))}</div>` : ''}` : e.t === 'sub' ? `<span class="small">${esc(nm(e.inn))} für ${esc(nm(e.out))}</span>` : e.t === 'inj' ? `<span class="small">${esc(nm(e.p))} verletzt</span>` : `<span class="small">${esc(nm(e.p))}</span>`;
+    return `<div class="ev ${e.side ? 'r' : ''}"><span class="m">${e.m}'</span><span>${ic}</span><div class="sp">${txt}</div></div>`;
+  }).join('');
+  const mine = my && Ls.h === my.id ? [Ls.mh, Ls.ph] : [Ls.ma, Ls.pa];
+  const rated = Object.keys(mine[0]).filter(id => Ls.ratings[id] && G.players[id]).sort((a, b) => Ls.ratings[b] - Ls.ratings[a]);
+  const conf = G.lastConf || []; const confMode = G.settings.conf;
+  const st = Ls.stats;
+  const stRows = st ? [['Ballbesitz', st.poss[0] + '%', st.poss[1] + '%'], ['Torschüsse', st.sh[0], st.sh[1]], ['Aufs Tor', st.sot[0], st.sot[1]], ['Expected Goals', String(st.xg[0]).replace('.', ','), String(st.xg[1]).replace('.', ',')], ['Ecken', st.ec[0], st.ec[1]], ['Fouls', st.fo[0], st.fo[1]], ['Abseits', st.off[0], st.off[1]], ['Passquote', Math.round(st.po[0] / Math.max(1, st.pa[0]) * 100) + '%', Math.round(st.po[1] / Math.max(1, st.pa[1]) * 100) + '%']] : null;
+  let tkHtml = '';
+  if (Ls.tk && UI.showTk) { const PM = { h: Ls.h, a: Ls.a, sc: [Ls.hg, Ls.ag], st: { poss: st ? st.poss : [50, 50] }, T: [{ ins: { press: 50 } }, { ins: { press: 50 } }] }; tkHtml = `<div class="card" style="padding:4px 12px">${Ls.tk.map(e => tickerLine(PM, e)).filter(Boolean).reverse().map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; }
+  app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Spielbericht</h1></div>
+  <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(Ls.lid))} · ${Ls.round}. Spieltag</div>
+  <div class="row" style="justify-content:center;margin-top:10px;gap:14px"><div class="col" style="align-items:center;width:34%">${badge(H, 'lg')}<b class="small" style="margin-top:6px">${esc(H ? H.name : '')}</b></div><div class="score">${Ls.hg}:${Ls.ag}</div><div class="col" style="align-items:center;width:34%">${badge(A, 'lg')}<b class="small" style="margin-top:6px">${esc(A ? A.name : '')}</b></div></div></div>
+  <h2>Spielverlauf</h2><div class="card">${evHtml || '<div class="empty">Keine besonderen Vorkommnisse</div>'}</div>
+  ${stRows ? `<h2>Statistik</h2><div class="card"><table>${stRows.map(r => `<tr><td class="l" style="width:30%"><b>${r[1]}</b></td><td style="text-align:center" class="muted">${r[0]}</td><td><b>${r[2]}</b></td></tr>`).join('')}</table></div>` : ''}
+  ${Ls.tk ? `<button class="btn" id="tkt" style="margin-bottom:10px">${UI.showTk ? 'Ticker ausblenden' : '📰 Ticker nachlesen'}</button>${tkHtml}` : ''}
+  ${my ? `<h2>Bewertungen deiner Spieler (1–10)</h2><div class="card list">${rated.map(id => { const p = G.players[id]; const n = Ls.ratings[id]; return `<div class="it"><span class="pos ${posCls(mine[1][id])}">${mine[1][id]}</span><span class="sp">${esc(pname(p))} <span class="tiny">${mine[0][id]}'</span></span><b style="color:${n >= 8 ? 'var(--acc)' : n >= 6 ? 'var(--tx)' : 'var(--red)'}">${n.toFixed(1).replace('.', ',')}</b></div>`; }).join('')}</div>` : ''}
+  ${confMode !== 'aus' && conf.length ? `<h2>Konferenz · andere Plätze</h2><div class="card list">${conf.map(m => `<div class="it" style="flex-direction:column;align-items:stretch"><div class="row">${badge(club(m.h), 'sm')}<span class="sp small">${esc(club(m.h) ? club(m.h).name : '')}</span><b>${m.hg}:${m.ag}</b><span class="sp small" style="text-align:right">${esc(club(m.a) ? club(m.a).name : '')}</span>${badge(club(m.a), 'sm')}</div>${confMode === 'tore' && (m.g.length || m.r.length) ? `<div class="tiny" style="margin-top:4px">${esc(m.g.concat(m.r).join(' · '))}</div>` : ''}</div>`).join('')}</div>` : ''}`;
+  if ($('#tkt')) $('#tkt').onclick = () => { UI.showTk = !UI.showTk; render(); };
+}

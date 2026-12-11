@@ -1,16 +1,27 @@
 // Kabinenpredigt – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'kabinenpredigt-v5';
-const FILES = ['./', './index.html', './manifest.json', './data.js?v=5', './engine.js?v=5', './app.js?v=5', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+// Offline-fest: Die App startet immer sofort aus dem Speicher, ohne aufs Netz zu warten.
+// Neue Versionen kommen über ein neues sw.js, das alle Dateien zusammen im Hintergrund lädt.
+const CACHE = 'kabinenpredigt-v6';
+const V = '?v=6';
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
+  ...['data', 'engine', 'tactics', 'match', 'ticker', 'taktik_ui', 'live', 'app'].map(f => `./${f}.js${V}`)];
+
+async function appShell() {
+  const own = await caches.open(CACHE);
+  let r = await own.match('./index.html') || await own.match('./');
+  if (r) return r;
+  for (const k of await caches.keys()) { if (!k.startsWith('kabinenpredigt-')) continue; const c = await caches.open(k); r = await c.match('./index.html') || await c.match('./'); if (r) return r; }
+  return null;
+}
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
   e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith('kabinenpredigt-') && k !== CACHE).map(k => caches.delete(k))))
+    caches.open(CACHE).then(c => c.match('./index.html')).then(ok => ok ? caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('kabinenpredigt-') && k !== CACHE).map(k => caches.delete(k)))) : null)
       .then(() => self.clients.claim())
   );
 });
@@ -19,12 +30,13 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.includes('/kabinenpredigt/')) return;
   if (e.request.mode === 'navigate') {
-    e.respondWith(
-      fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
-        .then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r; })
-        .catch(() => caches.match('./index.html'))
-    );
+    e.respondWith((async () => {
+      const cached = await appShell();
+      if (cached) return cached; // sofort, auch im Funkloch
+      try { return await fetch(e.request); }
+      catch (err) { return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;padding:24px;background:#0b0f14;color:#eee"><h2>📶 Gerade kein Netz</h2><p>Kabinenpredigt ist auf diesem Gerät noch nicht offline gespeichert. Öffne die App einmal mit Internet, danach läuft sie auch ohne.</p><button onclick="location.reload()" style="font-size:18px;padding:10px 16px">Nochmal versuchen</button></body>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); }
+    })());
     return;
   }
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).catch(() => caches.match(e.request, { ignoreSearch: true }))));
 });

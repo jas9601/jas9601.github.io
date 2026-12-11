@@ -1,0 +1,101 @@
+// Kabinenpredigt – Taktik-Oberfläche: Aufstellung, Taktiktafel, Rollen, Anweisungen, Standards
+'use strict';
+
+const INS_DEF = [
+  ['press', 'Pressinghöhe', 'tief', 'hoch'], ['line', 'Abwehrlinie', 'tief', 'hoch'], ['tempo', 'Tempo', 'ruhig', 'schnell'],
+  ['width', 'Breite', 'eng', 'breit'], ['pass', 'Passspiel', 'kurz', 'lang'], ['hart', 'Zweikampfhärte', 'fair', 'hart'], ['rot', 'Positionsrotation', 'fest', 'Walter-Chaos'],
+];
+const canCoach = () => myRole() === 'trainer' || myRole() === 'both';
+function myTactic() { const c = myClub(); const tc = ensureTactic(c); if (!tc.std) tc.std = {}; if (!tc.xi) { const lu = buildLineup(c); tc.xi = slotArray(lu.xi); tc.bench = lu.bench.map(p => p.id); } return tc; }
+function slotArray(xi) { const a = new Array(11).fill(null); xi.forEach(x => a[x.slot] = x.p.id); return a; }
+function curLineup() { const c = myClub(); const tc = myTactic(); return buildLineup(c, { fixed: tc.xi, bench: tc.bench }); }
+
+function renderTaktik() {
+  const c = myClub(); if (!c) { app.innerHTML = '<div class="empty">Kein Verein</div>'; return; }
+  const tc = myTactic(); const edit = canCoach();
+  const mode = UI.tboard || 'g';
+  const lu = curLineup(); const F = FORMATIONS[tc.f];
+  const missing = tc.xi.map((id, i) => { const p = id && G.players[id]; return p && (!avail(p) || p.club !== c.id) ? i : -1; }).filter(i => i >= 0);
+  const coachInfo = edit ? '' : `<div class="card"><b>${esc(c.coach.fn + ' ' + c.coach.ln)}</b><div class="small muted">Trainer · Stil: ${esc((STYLES[c.coach.style] || {}).n || '')}</div><div class="tiny" style="margin-top:6px">Aufstellung und Taktik legt dein Trainer fest. Du siehst hier, wie er spielen lässt.</div></div>`;
+  app.innerHTML = `<div class="top"><h1 class="sp">Taktik</h1><span class="pill">${esc(tc.f)}</span></div>${coachInfo}
+  ${edit ? `<div class="chips">${Object.keys(FORMATIONS).map(f => `<button class="chip ${f === tc.f ? 'on' : ''}" data-f="${f}">${f}</button>`).join('')}</div>` : ''}
+  <div class="seg"><button class="${mode === 'g' ? 'on' : ''}" data-b="g">Gegen den Ball</button><button class="${mode === 'b' ? 'on' : ''}" data-b="b">Im Ballbesitz</button></div>
+  <div class="pitch" id="pitch">${pitchLines()}${lu.xi.map(x => token(x, mode)).join('')}</div>
+  <div class="tiny" style="margin:6px 2px 0">${edit ? (mode === 'b' ? 'Zieh jeden Spieler frei dorthin, wo er im Ballbesitz stehen soll, auch den Torwart. Tippen öffnet Spieler und Rolle.' : 'Tippen öffnet Spieler, Rolle und Auftrag. Ziehen verschiebt die Grundposition gegen den Ball leicht.') : ''}</div>
+  ${missing.length ? `<div class="card" style="margin-top:10px;border-color:var(--amb)"><b class="small">⚠️ ${missing.length} Spieler fallen aus</b><div class="tiny">Für sie springt automatisch der beste Ersatz ein. Du kannst die Plätze auch selbst neu besetzen.</div></div>` : ''}
+  ${edit ? `<div class="grid2" style="margin-top:10px"><button class="btn" id="best">✨ Beste Elf</button><button class="btn" id="resetb">↺ Positionen zurücksetzen</button></div>` : ''}
+  <h2>Ersatzbank</h2><div class="card list">${lu.bench.map(p => `<div class="it"><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp">${esc(pname(p))}</span>${ovrBox(ovr(p))}</div>`).join('') || '<div class="empty">Keine Ersatzspieler</div>'}</div>
+  <h2>Mannschaftsanweisungen</h2><div class="card">${INS_DEF.map(([k, n, lo, hi]) => `<div class="sl"><div class="row"><span class="sp small">${n}</span><b class="small" id="v_${k}">${tc.ins[k]}</b></div><input type="range" min="0" max="100" step="5" value="${tc.ins[k]}" data-i="${k}" ${edit ? '' : 'disabled'}><div class="row tiny"><span class="sp">${lo}</span><span>${hi}</span></div></div>`).join('')}
+  <div class="day"><span class="sp small">Nach Ballgewinn</span><div class="seg" style="margin:0;width:62%">${[['konter', 'Kontern'], ['aufbau', 'Ruhig aufbauen']].map(([k, n]) => `<button class="${tc.ins.gew === k ? 'on' : ''}" data-gew="${k}" ${edit ? '' : 'disabled'}>${n}</button>`).join('')}</div></div>
+  <div class="day" style="border:0"><span class="sp small">Nach Ballverlust</span><div class="seg" style="margin:0;width:62%">${[['gegenpress', 'Gegenpressing'], ['ordnen', 'Zurückziehen']].map(([k, n]) => `<button class="${tc.ins.verl === k ? 'on' : ''}" data-verl="${k}" ${edit ? '' : 'disabled'}>${n}</button>`).join('')}</div></div>
+  <div class="tiny">Hohe Rotation verwirrt den Gegner, kostet aber Kraft und klappt nur mit taktisch klugen Spielern und viel Taktiktraining.</div></div>
+  <h2>Standards</h2><div class="card">${[['kap', 'Kapitän'], ['elf', 'Elfmeter'], ['fk', 'Freistöße'], ['ek', 'Ecken']].map(([k, n]) => `<div class="day"><span class="sp small">${n}</span><select data-std="${k}" ${edit ? '' : 'disabled'}><option value="">Automatisch</option>${lu.xi.map(x => `<option value="${x.p.id}" ${tc.std[k] == x.p.id ? 'selected' : ''}>${esc(pname(x.p))}</option>`).join('')}</select></div>`).join('')}</div>
+  <h2>Eingespieltheit</h2><div class="card"><div class="att"><span>Taktik verinnerlicht</span><div class="bar"><i style="width:${c.tac}%;background:${barCol(c.tac)}"></i></div><b>${Math.round(c.tac)}</b></div><div class="tiny">Steigt mit Taktiktraining. Ein Wechsel der Formation kostet etwas Eingespieltheit.</div></div>`;
+  app.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { UI.tboard = b.dataset.b; render(); });
+  if (!edit) return;
+  app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { if (b.dataset.f === tc.f) return; tc.f = b.dataset.f; tc.posG = null; tc.posB = null; tc.roles = null; tc.duty = null; const l2 = buildLineup(c); tc.xi = slotArray(l2.xi); tc.bench = l2.bench.map(p => p.id); c.tac = Math.max(0, c.tac - 8); save(); render(); toast('Neue Formation: ' + tc.f); });
+  $('#best').onclick = () => { const l2 = buildLineup(c); tc.xi = slotArray(l2.xi); tc.bench = l2.bench.map(p => p.id); save(); render(); toast('Beste Elf aufgestellt'); };
+  $('#resetb').onclick = () => { if (UI.tboard === 'b') tc.posB = null; else tc.posG = null; save(); render(); };
+  app.querySelectorAll('[data-i]').forEach(r => { r.oninput = () => { $('#v_' + r.dataset.i).textContent = r.value; }; r.onchange = () => { tc.ins[r.dataset.i] = +r.value; save(); }; });
+  app.querySelectorAll('[data-gew]').forEach(b => b.onclick = () => { tc.ins.gew = b.dataset.gew; save(); render(); });
+  app.querySelectorAll('[data-verl]').forEach(b => b.onclick = () => { tc.ins.verl = b.dataset.verl; save(); render(); });
+  app.querySelectorAll('[data-std]').forEach(s => s.onchange = () => { tc.std[s.dataset.std] = s.value ? +s.value : null; save(); });
+  bindPitch(lu, mode);
+}
+function pitchLines() {
+  return `<div class="pl" style="left:4%;right:4%;top:2.5%;bottom:2.5%;border:2px solid rgba(255,255,255,.28)"></div><div class="pl" style="left:4%;right:4%;top:50%;border-top:2px solid rgba(255,255,255,.28)"></div>
+  <div class="pl" style="left:50%;top:50%;width:26%;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid rgba(255,255,255,.28);border-radius:50%"></div>
+  <div class="pl" style="left:22%;right:22%;top:2.5%;height:15%;border:2px solid rgba(255,255,255,.28);border-top:0"></div><div class="pl" style="left:22%;right:22%;bottom:2.5%;height:15%;border:2px solid rgba(255,255,255,.28);border-bottom:0"></div>`;
+}
+const ROLE_SHORT = r => (PROLES[r] ? PROLES[r].n : r).replace('Inverser ', 'Inv. ').replace('Kompromissloser ', 'Kompr. ').replace('Mittelfeldspieler', 'MF').replace('Defensiver ', 'Def. ').replace('Zentraler ', 'Zentr. ').replace('Ballspielender ', 'Ballsp. ').replace(' (Zielspieler)', '').replace(' (Mezzala)', '').replace('Spielmacher auf dem Flügel', 'Flügel-Spielmacher').replace('Kompletter ', 'Kompl. ').replace('Aufrückender ', 'Aufr. ');
+function token(x, mode) {
+  const tc = myTactic();
+  const [px, py] = mode === 'b' ? ((tc.posB && tc.posB[x.slot]) || autoPosB(x.pos, x.g[0], x.g[1], x.role, x.duty)) : x.g;
+  const v = Math.round(roleOvr(x.p, x.pos, x.role));
+  return `<div class="tok" data-s="${x.slot}" style="left:${px}%;top:${100 - py}%"><div class="tc ${posCls(x.pos)}">${v}</div><div class="tn">${esc(x.p.ln)}</div><div class="tr">${esc(ROLE_SHORT(x.role))}</div></div>`;
+}
+function bindPitch(lu, mode) {
+  const pitch = $('#pitch'); const tc = myTactic(); const F = FORMATIONS[tc.f];
+  pitch.querySelectorAll('.tok').forEach(el => {
+    const slot = +el.dataset.s; let sx, sy, moved = false, ox, oy;
+    el.onpointerdown = ev => { ev.preventDefault(); el.setPointerCapture(ev.pointerId); sx = ev.clientX; sy = ev.clientY; moved = false; const r = pitch.getBoundingClientRect(); ox = r.left; oy = r.top; el.classList.add('drag'); };
+    el.onpointermove = ev => {
+      if (sx == null) return; if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) moved = true; if (!moved) return;
+      const r = pitch.getBoundingClientRect(); let x = (ev.clientX - r.left) / r.width * 100, y = 100 - (ev.clientY - r.top) / r.height * 100;
+      if (mode === 'g') { const base = F[slot]; x = clamp(x, base[1] - 12, base[1] + 12); y = clamp(y, base[2] - 10, base[2] + 10); }
+      x = clamp(x, 3, 97); y = clamp(y, 2, 96);
+      el.style.left = x + '%'; el.style.top = (100 - y) + '%'; el.dataset.x = Math.round(x); el.dataset.y = Math.round(y);
+    };
+    el.onpointerup = () => {
+      el.classList.remove('drag'); const was = sx != null; sx = null; if (!was) return;
+      if (!moved) return slotSheet(slot);
+      const key = mode === 'b' ? 'posB' : 'posG';
+      if (!tc[key]) tc[key] = new Array(11).fill(null);
+      tc[key][slot] = [+el.dataset.x, +el.dataset.y]; save();
+    };
+  });
+}
+function slotSheet(slot) {
+  const c = myClub(); const tc = myTactic(); const F = FORMATIONS[tc.f]; const pos = F[slot][0];
+  const lu = curLineup(); const x = lu.xi.find(q => q.slot === slot);
+  const role = x ? x.role : DEFAULT_ROLE[pos][0]; const duty = x ? x.duty : DEFAULT_ROLE[pos][1];
+  const cand = c.players.map(id => G.players[id]).filter(Boolean).map(p => [p, roleOvr(p, pos, role)]).sort((a, b) => b[1] - a[1]);
+  const box = document.createElement('div'); box.className = 'sheet';
+  box.innerHTML = `<div class="box"><div class="grab"></div><div class="row"><span class="pos ${posCls(pos)}">${pos}</span><b class="sp">${esc(POS_NAME[pos])}</b></div>
+  <h2>Rolle</h2><div class="card list">${rolesFor(pos).map(r => `<button class="it tap" style="width:100%;text-align:left" data-r="${r}"><div class="sp col"><b class="small" style="color:${r === role ? 'var(--acc)' : 'inherit'}">${r === role ? '✓ ' : ''}${esc(PROLES[r].n)}</b><span class="tiny">${esc(PROLES[r].txt)}</span></div></button>`).join('')}</div>
+  <h2>Auftrag</h2><div class="seg">${PROLES[role].d.map(d => `<button class="${d === duty ? 'on' : ''}" data-d="${d}">${DUTY_NAME[d]}</button>`).join('')}</div>
+  <h2>Spieler</h2><div class="card list">${cand.map(([p, v]) => { const inXi = tc.xi.includes(p.id) && tc.xi[slot] !== p.id; return `<button class="it tap" style="width:100%;text-align:left" data-p="${p.id}"><span class="pos ${posCls(p.pos)}">${p.pos}</span><div class="sp col"><span class="small"><b>${esc(pname(p))}</b>${x && x.p.id === p.id ? ' ✓' : ''}</span><span class="tiny">${age(p, G.season)} J. · Fitness ${Math.round(p.fit)}${inXi ? ' · schon aufgestellt' : ''}${p.injD > 0 ? ' · 🚑 verletzt' : p.sus > 0 ? ' · 🟥 gesperrt' : ''}</span></div>${ovrBox(Math.round(v))}</button>`; }).join('')}</div>
+  <button class="btn" id="cls">Fertig</button></div>`;
+  document.body.appendChild(box);
+  const close = () => { box.remove(); render(); };
+  box.onclick = e => { if (e.target === box) close(); };
+  box.querySelector('#cls').onclick = close;
+  box.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { tc.roles = tc.roles || new Array(11).fill(null); tc.roles[slot] = b.dataset.r; const r = PROLES[b.dataset.r]; tc.duty = tc.duty || new Array(11).fill(null); if (!r.d.includes(tc.duty[slot])) tc.duty[slot] = r.d[Math.floor(r.d.length / 2)]; if (tc.posB) tc.posB[slot] = null; save(); box.remove(); slotSheet(slot); });
+  box.querySelectorAll('[data-d]').forEach(b => b.onclick = () => { tc.duty = tc.duty || new Array(11).fill(null); tc.duty[slot] = b.dataset.d; if (tc.posB) tc.posB[slot] = null; save(); box.remove(); slotSheet(slot); });
+  box.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    const pid = +b.dataset.p; const other = tc.xi.indexOf(pid);
+    if (other >= 0 && other !== slot) tc.xi[other] = tc.xi[slot]; // tauschen
+    tc.xi[slot] = pid; tc.bench = (tc.bench || []).filter(id => id !== pid);
+    save(); close();
+  });
+}

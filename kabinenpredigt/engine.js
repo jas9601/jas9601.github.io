@@ -194,7 +194,7 @@ function newWorld(opts) {
   G.europeReserve = EUROPE_RESERVE.map(d => d.slice());
   G.base = { RKN: 51, RKO: 51, RKW: 51, RKS: 51 }; for (const lg of LEAGUES.filter(l => !l.kompass)) G.base[lg.id] = CLUBS[lg.id].reduce((s, d) => s + d[4], 0) / CLUBS[lg.id].length;
   scheduleSeason();
-  G.anchor = topMean(); G.r10 = true;
+  G.anchor = topMean(); G.r10 = true; G.v2 = true;
   G.rs = RS;
   return G;
 }
@@ -239,112 +239,23 @@ function scheduleSeason() {
       for (let i = 0; i < need; i++) { const idx = Math.round((i + 1) * sats.length / (need + 1)); ins.push(sats[Math.min(idx, sats.length - 1)] - 3); }
       days = days.concat(ins).sort((a, b) => a - b);
     }
-    L.rounds = rr.map((m, i) => ({ d: days[i], m: m.map(([h, a]) => [h, a, null, null]) }));
+    L.rounds = rr.map((m, i) => ({ d: days[i], m: m.map(([h, a]) => [h, a, null, null, 0, 930]) }));
+    L.rounds.forEach((r, i) => slotRound(lg.id, r, i === L.rounds.length - 1));
   }
 }
 
-// ---------- Aufstellung & Stärke ----------
-const SLOTS = ['TW', 'LV', 'IV', 'IV', 'RV', 'ZDM', 'ZDM', 'LA', 'ZOM', 'RA', 'ST'];
+// ---------- Aufstellung ----------
 const avail = p => p.injD <= 0 && p.sus <= 0;
-function eff(p, pos) { return ovrAt(p, pos) * (0.86 + 0.14 * p.fit / 100) * (0.97 + 0.06 * p.form / 100); }
-function pickXI(c) {
-  const pool = c.players.map(id => G.players[id]).filter(avail);
-  const used = new Set(), xi = [];
-  const order = [0, 8, 10, 2, 3, 5, 6, 1, 4, 7, 9];
-  const res = new Array(11);
-  for (const si of order) {
-    const pos = SLOTS[si]; let best = null, bv = -1;
-    for (const p of pool) if (!used.has(p.id)) { const v = eff(p, pos) - (p.pos === pos ? 0 : 1.5); if (v > bv) { bv = v; best = p; } }
-    if (best) { used.add(best.id); res[si] = best; }
-  }
-  for (let i = 0; i < 11; i++) if (res[i]) xi.push({ p: res[i], pos: SLOTS[i] });
-  const bench = pool.filter(p => !used.has(p.id)).sort((a, b) => ovr(b) - ovr(a)).slice(0, 9);
-  return { xi, bench };
-}
-function teamStr(lu, c) {
-  const g = { def: [], mid: [], att: [] };
-  for (const { p, pos } of lu.xi) {
-    const v = eff(p, pos);
-    if (pos === 'TW') { g.def.push(v, v); }
-    else if (pos === 'IV' || pos === 'LV' || pos === 'RV') g.def.push(v);
-    else if (pos === 'ZDM' || pos === 'ZM') g.mid.push(v);
-    else g.att.push(v);
-  }
-  const m = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 40;
-  const miss = 11 - lu.xi.length;
-  const k = 1 + (c.tac - 50) * 0.0006 + (c.mor - 50) * 0.0008;
-  return { def: m(g.def) * k - miss * 4, mid: m(g.mid) * k - miss * 4, att: m(g.att) * k - miss * 4 };
-}
 
 // ---------- Spiel ----------
 // Bewertung von 1 bis 10 (10 = Weltklasse-Leistung, 6,5 = ordentlich)
 const NOTE = x => Math.round(clamp(x, 1, 10) * 10) / 10;
-function playMatch(hId, aId, neutral) {
-  const H = G.clubs[hId], A = G.clubs[aId];
-  const lh = pickXI(H), la = pickXI(A);
-  const sh = teamStr(lh, H), sa = teamStr(la, A);
-  const adv = neutral ? 0 : 1;
-  const lamH = (1.3 + 0.16 * adv) * Math.exp(((sh.att * 0.55 + sh.mid * 0.45) - (sa.def * 0.6 + sa.mid * 0.4)) * 0.043);
-  const lamA = (1.3 - 0.1 * adv) * Math.exp(((sa.att * 0.55 + sa.mid * 0.45) - (sh.def * 0.6 + sh.mid * 0.4)) * 0.043);
-  const hg = poisson(lamH), ag = poisson(lamA);
-  const ev = [];
-  const side = (lu, club, goals, conc, isHome) => {
-    const mins = {}; lu.xi.forEach(x => mins[x.p.id] = 90);
-    // Wechsel
-    const subs = []; const nsub = ri(2, 5);
-    const cand = lu.xi.filter(x => x.pos !== 'TW');
-    for (let i = 0; i < nsub && lu.bench.length; i++) {
-      const out = pick(cand.filter(x => mins[x.p.id] === 90)); if (!out) break;
-      const inn = lu.bench.find(b => !(b.id in mins) && (b.pos === out.pos || rnd() < 0.3) && b.pos !== 'TW'); if (!inn) continue;
-      const m = ri(55, 88); mins[out.p.id] = m; mins[inn.id] = 90 - m; subs.push({ out: out.p.id, inn: inn.id, m });
-      ev.push({ m, t: 'sub', side: isHome ? 0 : 1, out: out.p.id, inn: inn.id });
-    }
-    const onPitch = id => mins[id] > 0;
-    const players = Object.keys(mins).map(id => G.players[id]);
-    const posOf = {}; lu.xi.forEach(x => posOf[x.p.id] = x.pos); subs.forEach(s => posOf[s.inn] = posOf[s.out]);
-    const gw = { ST: 4, LA: 3, RA: 3, ZOM: 3, ZM: 1.5, ZDM: 0.7, LV: 0.5, RV: 0.5, IV: 0.6, TW: 0 };
-    const aw = { ZOM: 4, LA: 3.5, RA: 3.5, ZM: 2.5, ST: 2, LV: 1.8, RV: 1.8, ZDM: 1.2, IV: 0.4, TW: 0.05 };
-    const goalsBy = {}, assBy = {};
-    for (let i = 0; i < goals; i++) {
-      const m = ri(1, 90);
-      const w = {}; players.forEach(p => { if (onPitch(p.id)) w[p.id] = gw[posOf[p.id]] * Math.pow(p.a[AI.abs] / 60, 1.5) * mins[p.id] / 90 + 0.001; });
-      const sc = +wpick(w); goalsBy[sc] = (goalsBy[sc] || 0) + 1;
-      let as = null;
-      if (rnd() < 0.74) { const w2 = {}; players.forEach(p => { if (p.id !== sc && onPitch(p.id)) w2[p.id] = aw[posOf[p.id]] * Math.pow(p.a[AI.kpa] / 60, 2) * mins[p.id] / 90 + 0.001; }); as = +wpick(w2); assBy[as] = (assBy[as] || 0) + 1; }
-      ev.push({ m, t: 'goal', side: isHome ? 0 : 1, p: sc, as, pen: rnd() < 0.09 });
-    }
-    // Karten
-    const ny = poisson(1.8);
-    for (let i = 0; i < ny; i++) { const p = pick(players); ev.push({ m: ri(5, 90), t: 'yel', side: isHome ? 0 : 1, p: p.id }); }
-    if (rnd() < 0.05) { const p = pick(players.filter(q => posOf[q.id] !== 'TW')) || pick(players); ev.push({ m: ri(20, 89), t: 'red', side: isHome ? 0 : 1, p: p.id }); }
-    // Verletzungen
-    players.forEach(p => { if (rnd() < 0.006 * (0.5 + p.inj / 60) * mins[p.id] / 90) ev.push({ m: ri(5, 89), t: 'inj', side: isHome ? 0 : 1, p: p.id }); });
-    return { mins, posOf, goalsBy, assBy, goals, conc };
-  };
-  const RH = side(lh, H, hg, ag, true), RA = side(la, A, ag, hg, false);
-  ev.sort((a, b) => a.m - b.m);
-  const ratings = {};
-  const rate = (R, club, win) => {
-    for (const id in R.mins) {
-      if (R.mins[id] < 15) continue;
-      const p = G.players[id]; const pos = R.posOf[id];
-      let n = 6.4 + (win > 0 ? 0.4 : win < 0 ? -0.35 : 0) + gauss(0, 0.6);
-      n += (R.goalsBy[id] || 0) * 0.9 + (R.assBy[id] || 0) * 0.5;
-      if ((pos === 'TW' || pos === 'IV' || pos === 'LV' || pos === 'RV')) n -= (R.conc - 1.2) * 0.35;
-      n += (ovrAt(p, pos) - club.str) * 0.035;
-      ratings[id] = NOTE(n);
-    }
-  };
-  rate(RH, H, Math.sign(hg - ag)); rate(RA, A, Math.sign(ag - hg));
-  return { h: hId, a: aId, hg, ag, ev, RH, RA, ratings };
-}
-
 function applyMatch(res, counts) {
   const both = [[res.RH, res.h], [res.RA, res.a]];
   for (const [R, cid] of both) {
     for (const id in R.mins) {
       const p = G.players[id], m = R.mins[id]; if (!m) continue;
-      p.fit = clamp(p.fit - 28 * m / 90 * (1.25 - p.a[AI.aus] / 200), 20, 100);
+      p.fit = res.fitEnd && res.fitEnd[id] != null ? clamp(res.fitEnd[id], 15, 100) : clamp(p.fit - 28 * m / 90 * (1.25 - p.a[AI.aus] / 200), 20, 100);
       if (counts) { p.st.ap++; p.st.mn += m; p.st.g += R.goalsBy[id] || 0; p.st.as += R.assBy[id] || 0; }
       const n = res.ratings[id]; if (n) { if (counts) { p.st.rt += n; p.st.rn++; } p.form = clamp(p.form + (n - 6.5) * 6, 5, 95); }
     }
@@ -352,8 +263,8 @@ function applyMatch(res, counts) {
   for (const e of res.ev) {
     const p = G.players[e.p]; if (!p) continue;
     if (e.t === 'yel' && counts) { p.st.y++; p.yel++; if (p.yel % 5 === 0) p.sus = 1; }
-    if (e.t === 'red') { if (counts) p.st.r++; p.sus = ri(1, 3); }
-    if (e.t === 'inj') { const sev = rnd(); p.injD = sev < 0.55 ? ri(3, 10) : sev < 0.85 ? ri(11, 35) : ri(36, 150); p.injT = injName(p.injD); }
+    if (e.t === 'red') { if (counts) p.st.r++; if (!res.fitEnd) p.sus = ri(1, 3); }
+    if (e.t === 'inj' && !(p.injD > 0)) { const sev = rnd(); p.injD = sev < 0.55 ? ri(3, 10) : sev < 0.85 ? ri(11, 35) : ri(36, 150); p.injT = injName(p.injD); }
   }
   const H = G.clubs[res.h], A = G.clubs[res.a];
   const d = Math.sign(res.hg - res.ag);
@@ -394,10 +305,61 @@ function myClub() { return G.clubs[G.jobs[0].club]; }
 function myRole() { return G.jobs[0].role; }
 function news(t, txt, extra) { G.news.unshift(Object.assign({ d: G.day, t, txt, rd: false }, extra || {})); if (G.news.length > 120) G.news.length = 120; }
 
+// ---------- Anstoßzeiten ----------
+// [Tag relativ zum Samstag, Uhrzeit in Minuten, Anzahl Spiele]; 0 = alle übrigen
+const SLOT_DEF = {
+  BL1: { w: [[-1, 1230, 1], [0, 930, 5], [0, 1110, 1], [1, 930, 1], [1, 1050, 1]], top: 2, last: [0, 930], mid: [[-1, 1110, 0], [-1, 1230, 2], [0, 1110, 2], [0, 1230, 2]] },
+  BL2: { w: [[-1, 1110, 2], [0, 780, 3], [0, 1230, 1], [1, 810, 3]], top: 2, last: [1, 930], mid: [[-1, 1110, 0], [0, 1110, 2], [0, 1230, 2]] },
+  BL3: { w: [[-1, 1140, 1], [0, 840, 5], [0, 990, 1], [1, 810, 1], [1, 990, 1], [1, 1170, 1]], top: 2, last: [0, 810], mid: [[-1, 1140, 5], [0, 1140, 0]] },
+  RL: { w: [[-1, 1140, 1], [0, 840, 0], [1, 840, 1]], top: 0, last: [0, 840], mid: [[0, 1140, 0]] },
+  PL: { w: [[0, 810, 1], [0, 960, 5], [0, 1110, 1], [1, 900, 2], [1, 1050, 1]], top: 2, last: [1, 1020], mid: [[-1, 1245, 5], [0, 1245, 0]] },
+  LL: { w: [[-1, 1260, 1], [0, 840, 1], [0, 975, 1], [0, 1110, 1], [0, 1260, 1], [1, 840, 1], [1, 975, 1], [1, 1110, 1], [1, 1260, 1], [2, 1260, 1]], top: 4, last: [1, 1260], mid: [[-1, 1260, 5], [0, 1260, 0]] },
+  SA: { w: [[0, 900, 1], [0, 1080, 1], [0, 1245, 1], [1, 750, 1], [1, 900, 2], [1, 1080, 1], [1, 1245, 1], [2, 1110, 1], [2, 1245, 1]], top: 6, last: [1, 1245], mid: [[-1, 1245, 5], [0, 1245, 0]] },
+  L1: { w: [[-1, 1245, 1], [0, 1020, 1], [0, 1140, 1], [0, 1265, 1], [1, 900, 3], [1, 1035, 1], [1, 1245, 1]], top: 6, last: [1, 1245], mid: [[-1, 1260, 4], [0, 1260, 0]] },
+};
+const timeTxt = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+function slotRound(lid, r, isLast) {
+  const def = SLOT_DEF[lid] || SLOT_DEF.RL; const n = r.m.length;
+  if (isLast) { r.m.forEach(m => { m[4] = def.last[0]; m[5] = def.last[1]; }); return; }
+  const midweek = wday(r.d) !== 5;
+  const w = midweek ? def.mid : def.w;
+  const fixedN = w.reduce((t, x) => t + x[2], 0);
+  const slots = [];
+  w.forEach(x => { const k = x[2] || Math.max(0, n - fixedN); for (let i = 0; i < k; i++) slots.push([x[0], x[1]]); });
+  while (slots.length < n) slots.push(w[1] ? [w[1][0], w[1][1]] : [0, 930]);
+  slots.length = n;
+  const order = r.m.map((m, i) => i).sort(() => rnd() - 0.5);
+  if (!midweek && def.top != null && n > 2) {
+    const att = i => { const a = G.clubs[r.m[i][0]], b = G.clubs[r.m[i][1]]; return (a ? a.str : 50) + (b ? b.str : 50) + rnd() * 6; };
+    const top = r.m.map((m, i) => i).sort((a, b) => att(b) - att(a))[0];
+    const k = order.indexOf(top); order.splice(k, 1); order.splice(def.top, 0, top);
+  }
+  order.forEach((mi, k) => { r.m[mi][4] = slots[k][0]; r.m[mi][5] = slots[k][1]; });
+}
+const mDay = (r, m) => r.d + (m[4] || 0);
+// Alle Spiele eines Tages (optional nur bis zu einer Uhrzeit)
+function matchesOn(day, maxTime) {
+  const out = [];
+  for (const lid in G.leagues) { const L = G.leagues[lid]; L.rounds.forEach((r, ri_) => { if (Math.abs(r.d - day) > 3) return; r.m.forEach(m => { if (mDay(r, m) === day && (maxTime == null || m[5] <= maxTime)) out.push({ lid, ri: ri_, m, t: m[5] }); }); }); }
+  return out.sort((a, b) => a.t - b.t);
+}
+function recordResult(lid, rIdx, m, res, out) {
+  m[2] = res.hg; m[3] = res.ag;
+  for (const cid of [m[0], m[1]]) for (const pid of G.clubs[cid].players) { const p = G.players[pid]; if (p.sus > 0 && !(pid in res.RH.mins) && !(pid in res.RA.mins)) p.sus--; }
+  applyMatch(res, true);
+  const my = myClub(); const mine = my && (m[0] === my.id || m[1] === my.id);
+  if (mine) { res.lid = lid; res.round = rIdx + 1; G.last = slimRes(res); afterMyMatch(res); if (out) out.mine = res; }
+  if (out) out.matches.push({ lid, round: rIdx + 1, h: m[0], a: m[1], hg: res.hg, ag: res.ag, t: m[5], ev: mine ? null : res.ev.filter(e => e.t === 'goal' || e.t === 'red') });
+  return mine;
+}
+function playUnplayed(day, out, maxTime) {
+  for (const x of matchesOn(day, maxTime)) { if (x.m[2] != null) continue; const res = playAuto(x.m[0], x.m[1], x.lid); recordResult(x.lid, x.ri, x.m, res, out); }
+}
+
 function nextMatchOf(cid, from) {
   const c = G.clubs[cid]; if (!c || !c.league) return null;
   const L = G.leagues[c.league];
-  for (let i = 0; i < L.rounds.length; i++) { const r = L.rounds[i]; if (r.d < from) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && m[2] == null) return { r: i, d: r.d, m, lid: c.league }; }
+  for (let i = 0; i < L.rounds.length; i++) { const r = L.rounds[i]; if (r.d + 3 < from) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && m[2] == null && mDay(r, m) >= from) return { r: i, d: mDay(r, m), t: m[5], m, lid: c.league }; }
   return null;
 }
 
@@ -426,25 +388,9 @@ function advanceDay() {
       c.tac = clamp(c.tac - 0.15, 0, 100);
     } else c.tac = clamp(c.tac + (55 - c.tac) * 0.02, 0, 100);
   }
-  // Spiele des Tages
-  for (const lid in G.leagues) {
-    const L = G.leagues[lid];
-    for (let ri_ = 0; ri_ < L.rounds.length; ri_++) {
-      const r = L.rounds[ri_]; if (r.d !== day) continue;
-      for (const m of r.m) {
-        if (m[2] != null) continue;
-        const res = playMatch(m[0], m[1]);
-        m[2] = res.hg; m[3] = res.ag;
-        // vor dem Anwenden: Sperren der Beteiligten um 1 Spiel reduzieren
-        for (const cid of [m[0], m[1]]) for (const pid of G.clubs[cid].players) { const p = G.players[pid]; if (p.sus > 0 && !(pid in res.RH.mins) && !(pid in res.RA.mins)) p.sus--; }
-        applyMatch(res, true);
-        const mine = my && (m[0] === my.id || m[1] === my.id);
-        if (mine) { res.lid = lid; res.round = ri_ + 1; out.mine = res; G.last = slimRes(res); }
-        out.matches.push({ lid, round: ri_ + 1, h: m[0], a: m[1], hg: res.hg, ag: res.ag, ev: mine ? null : res.ev.filter(e => e.t === 'goal' || e.t === 'red') });
-      }
-    }
-  }
-  if (out.mine) afterMyMatch(out.mine);
+  // Spiele des Tages (sofern nicht schon live gespielt)
+  playUnplayed(day, out);
+
   // Monatswechsel: Entwicklung
   G.day++;
   const [y2, m2, d2] = ymd(G.day);
@@ -454,7 +400,7 @@ function advanceDay() {
   G.rs = RS;
   return out;
 }
-function slimRes(r) { return { h: r.h, a: r.a, hg: r.hg, ag: r.ag, ev: r.ev, ratings: r.ratings, mh: r.RH.mins, ma: r.RA.mins, ph: r.RH.posOf, pa: r.RA.posOf, lid: r.lid, round: r.round, d: G.day }; }
+function slimRes(r) { return { h: r.h, a: r.a, hg: r.hg, ag: r.ag, ev: r.ev, ratings: r.ratings, mh: r.RH.mins, ma: r.RA.mins, ph: r.RH.posOf, pa: r.RA.posOf, lid: r.lid, round: r.round, d: G.day, stats: r.stats || null, tk: r.tk || null }; }
 function afterMyMatch(res) {
   const my = myClub(); const home = res.h === my.id; const og = home ? res.hg : res.ag, tg = home ? res.ag : res.hg;
   const opp = G.clubs[home ? res.a : res.h];
@@ -773,6 +719,11 @@ function setWorld(g) {
     if (G.last && G.last.ratings) for (const k in G.last.ratings) G.last.ratings[k] = NOTE(11.6 - 1.6 * G.last.ratings[k]);
     G.r10 = true;
   }
+  if (!G.v2) { // Etappe 2: Anstoßzeiten und Taktiken nachrüsten
+    for (const lid in G.leagues) { const L = G.leagues[lid]; L.rounds.forEach((r, i) => { r.m.forEach(m => { if (m.length < 6) { m[4] = 0; m[5] = 930; } }); slotRound(lid, r, i === L.rounds.length - 1); }); }
+    for (const id in G.clubs) ensureTactic(G.clubs[id]);
+    G.v2 = true;
+  }
 }
-const ENGINE = { setWorld, newWorld, advanceDay, table, scorers, playMatch, nextMatchOf, ovr, ovrAt, age, marketValue, money, fmtDate, ymd, wday, dayOf, myClub, myRole, potRange };
+const ENGINE = { setWorld, newWorld, advanceDay, table, scorers, nextMatchOf, ovr, ovrAt, age, marketValue, money, fmtDate, ymd, wday, dayOf, myClub, myRole, potRange };
 if (typeof module !== 'undefined') module.exports = { ENGINE, setG: g => { G = g; RS = g.rs; }, getG: () => G };

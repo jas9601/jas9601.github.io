@@ -69,7 +69,7 @@ nav button b{font-size:19px;line-height:1}nav button.on{color:var(--acc)}
 .unread{border-left:3px solid var(--acc);padding-left:9px}
 .att{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px}.att span:first-child{width:150px;color:var(--tx2)}.att b{width:30px;text-align:right}
 .day{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line)}
-.day select{width:auto;padding:8px 10px;border-radius:10px}
+.day select{width:auto;max-width:56%;padding:8px 10px;border-radius:10px}
 .slot{display:flex;gap:12px;align-items:center}
 .slot .ic{font-size:28px;width:48px;height:48px;border-radius:14px;background:var(--card2);display:grid;place-items:center;flex:none}
 .hero{text-align:center;padding:26px 0 10px}.hero img{width:84px;height:84px;border-radius:22px;box-shadow:0 10px 30px rgba(46,229,157,.18)}
@@ -78,15 +78,41 @@ nav button b{font-size:19px;line-height:1}nav button.on{color:var(--acc)}
 .sw.on{background:var(--acc)}.sw.on i{left:21px;background:var(--accD)}
 .empty{text-align:center;padding:28px 10px;color:var(--tx3)}
 a{color:var(--acc)}
+.pitch{position:relative;width:100%;aspect-ratio:68/100;background:repeating-linear-gradient(0deg,#14532d 0 10%,#166534 10% 20%);border-radius:16px;overflow:hidden;touch-action:none;margin-top:4px}
+.pl{position:absolute;pointer-events:none}
+.tok{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;width:68px;touch-action:none;cursor:grab;z-index:2}
+.tok.drag{z-index:5;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+.tok .tc{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;border:2px solid rgba(255,255,255,.85)}
+.tok .tn{font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tok .tr{font-size:9px;color:rgba(255,255,255,.8);text-shadow:0 1px 2px #000;white-space:nowrap;max-width:80px;overflow:hidden;text-overflow:ellipsis}
+.sl{padding:6px 0 8px;border-bottom:1px solid var(--line)}.sl:last-of-type{border-bottom:0}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;padding:0;border:0;height:28px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:var(--card2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--acc);margin-top:-8px;border:3px solid var(--bg)}
+input[type=range]:disabled::-webkit-slider-thumb{background:var(--tx3)}
+.lhead{position:sticky;top:0;z-index:15;background:var(--bg);padding:calc(env(safe-area-inset-top) + 4px) 0 8px;margin-top:calc(-10px - env(safe-area-inset-top));border-bottom:1px solid var(--line);margin-bottom:10px}
+.tk{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:flex-start}.tk:last-child{border:0}
+.tk .m{width:44px;flex:none;color:var(--tx3);font-weight:700;font-size:12.5px;padding-top:1px}.tk .ic{width:22px;flex:none;text-align:center}
+.tk.big{font-weight:650}.tk.goal{background:rgba(46,229,157,.09);margin:0 -12px;padding-left:12px;padding-right:12px}
+.banner{background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;animation:bin .25s ease}
+.banner.goal{border-left-color:var(--acc)}.banner.big{font-size:18px;font-weight:800;text-align:center;color:var(--acc)}
+@keyframes bin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+nav button{font-size:10.5px}
+
 </style>
 </head>
 <body>
 <div id="app"></div>
 <div id="go" class="go"></div>
 <nav id="nav"></nav>
-<script src="data.js?v=5"></script>
-<script src="engine.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="data.js?v=6"></script>
+<script src="engine.js?v=6"></script>
+<script src="tactics.js?v=6"></script>
+<script src="match.js?v=6"></script>
+<script src="ticker.js?v=6"></script>
+<script src="taktik_ui.js?v=6"></script>
+<script src="live.js?v=6"></script>
+<script src="app.js?v=6"></script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
