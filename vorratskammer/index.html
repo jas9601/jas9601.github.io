@@ -172,7 +172,8 @@ nav .dot{position:absolute;top:8px;left:calc(50% + 6px);background:var(--r);colo
 .tile .tt{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:22px;line-height:1.15}.tile .tm{font-weight:700;font-size:15px;line-height:1.2}
 .t-big{grid-column:span 2;background:var(--ink);color:var(--bg);min-height:110px}.t-r{background:#E9572B;color:#fff}.t-y{background:#F2C14E;color:#3A2A00}.t-w{background:var(--card);color:var(--ink);border:1px solid var(--line)}.t-s{background:#A9C8B5;color:#123524}
 .dz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dz button{border:2px solid var(--line);border-radius:16px;background:var(--card);padding:8px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--ink)}.dz button[aria-pressed=true]{border-color:var(--g)}.dz i{display:block;height:44px;border-radius:10px;margin-bottom:6px}
-.tfloat{position:fixed;right:12px;top:calc(68px + env(safe-area-inset-top));z-index:9;background:var(--y);color:#1a1300;border:0;border-radius:99px;padding:10px 16px;font-weight:800;font-size:16px;box-shadow:0 6px 20px rgb(0 0 0/.25);cursor:pointer;font-variant-numeric:tabular-nums}.tfloat.done{background:var(--r);color:#fff;animation:fa .5s infinite alternate}
+.tfloat{position:fixed;right:12px;top:calc(68px + env(safe-area-inset-top));z-index:9;background:var(--y);color:#1a1300;border:0;border-radius:99px;padding:10px 16px;font-weight:800;font-size:16px;box-shadow:0 6px 20px rgb(0 0 0/.25);cursor:pointer;font-variant-numeric:tabular-nums}.tfloat.kfl{right:auto;left:12px;background:var(--g);color:#05210f;max-width:calc(100vw - 190px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tfloat.done{background:var(--r);color:#fff;animation:fa .5s infinite alternate}
 .timer small{font-weight:600;color:var(--mute)}
 .prt{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .wegl .row{padding:6px 0}
@@ -193,7 +194,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=96;
+const APP_V=97;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1106,6 +1107,7 @@ function vRezepte(){
 function render(){
   renderNav();
   $('#app').innerHTML=tab==='vorrat'?vVorrat():tab==='zettel'?vZettel():tab==='rezepte'?vRezepte():tab==='alltag'?vAlltag():tab==='geld'?vGeld():vHome();
+  drawKoch();
 }
 
 /* ---------- Dialoge ---------- */
@@ -1524,7 +1526,13 @@ function wahlSheet(r,Q,go){const W=WAHL[r.id]={};
 function candOf(name,cur){const I=ingWords(name);if(!I.ws.length)return cur?[cur]:[];const L=D.items.map(it=>{const z=zutatScore(it,I);return{it,z,sc:z+(it.anz>0&&it.stand!=='leer'?1:0)}}).filter(x=>x.z>0&&(x.it.anz>0&&x.it.stand!=='leer'||x.it===cur)).sort((a,b)=>b.sc-a.sc).slice(0,10).map(x=>x.it);if(cur&&!L.includes(cur))L.unshift(cur);return L}
 function auswerten(kid){const K=(D.kochen||[]).find(x=>x.id===kid);if(!K)return;const r=D.recipes.find(x=>x.id===K.r);if(!r){D.kochen=D.kochen.filter(x=>x!==K);save();return}
   WAHL[r.id]=K.ws||{};cooked(r,wahlUsed(r).filter(x=>x.it),K.pp,{log:K.log,nopush:!!K.fertig,done:()=>{D.kochen=D.kochen.filter(x=>x!==K)}})}
-function kochCard(){const L=(D.kochen||[]).filter(k=>k.fertig||Object.keys(k.log||{}).length);if(!L.length)return '';return `<div class="card" style="border-color:var(--g)"><h2>🍽️ Noch auswerten</h2>${L.map(k=>{const r=D.recipes.find(x=>x.id===k.r);return `<div class="row"><span class="st">🍽️</span><div class="t"><b>${esc(r?r.name:'Gericht')}</b><small>${k.fertig?'gekocht':'angefangen'} ${k.d===today()?'heute':fmt(k.d)}${Object.keys(k.log||{}).length?' · '+Object.keys(k.log).length+' Angaben notiert':''}</small></div><button class="btn sm p" data-act="ausw" data-id="${k.id}">Auswerten</button><button class="btn sm" data-act="auswx" data-id="${k.id}" aria-label="Verwerfen">✕</button></div>`}).join('')}</div>`}
+function kochWeiter(id){const K=(D.kochen||[]).find(x=>x.id===id);if(!K)return;const r=D.recipes.find(x=>x.id===K.r);if(!r){D.kochen=D.kochen.filter(x=>x!==K);save();return}WAHL[r.id]=K.ws||{};cookMode(r,K.f||1,K.pp,1,K)}
+const kochOffen=()=>(D.kochen||[]).filter(k=>!k.fertig&&D.recipes.some(r=>r.id===k.r)&&Date.now()-(k.ts||0)<12*3600e3).sort((a,b)=>b.ts-a.ts)[0];
+function drawKoch(){let fb=document.getElementById('kfloat');const K=!document.querySelector('#ck')&&kochOffen();
+  if(!K){fb&&fb.remove();return}const r=D.recipes.find(x=>x.id===K.r),n=splitSteps(r.steps).length;
+  if(!fb){fb=document.createElement('button');fb.id='kfloat';fb.className='tfloat kfl';document.body.appendChild(fb)}
+  fb.onclick=()=>kochWeiter(K.id);fb.textContent=`🍳 ${r.name.length>16?r.name.slice(0,15)+'…':r.name} · ${Math.min((K.i||0)+1,n)}/${n}`}
+function kochCard(){const L=(D.kochen||[]).filter(k=>k.fertig||Object.keys(k.log||{}).length||k.i);if(!L.length)return '';return `<div class="card" style="border-color:var(--g)"><h2>${L.some(k=>k.fertig)?'🍽️ Noch auswerten':'🍳 Am Kochen'}</h2>${L.map(k=>{const r=D.recipes.find(x=>x.id===k.r);return `<div class="row"><span class="st">🍽️</span><div class="t"><b>${esc(r?r.name:'Gericht')}</b><small>${k.fertig?'gekocht':'angefangen, Schritt '+((k.i||0)+1)} ${k.d===today()?'heute':fmt(k.d)}${Object.keys(k.log||{}).length?' · '+Object.keys(k.log).length+' Angaben notiert':''}</small></div>${k.fertig?'':`<button class="btn sm p" data-act="kweiter" data-id="${k.id}">Weiterkochen</button>`}<button class="btn sm ${k.fertig?'p':''}" data-act="ausw" data-id="${k.id}">Auswerten</button><button class="btn sm" data-act="auswx" data-id="${k.id}" aria-label="Verwerfen">✕</button></div>`}).join('')}</div>`}
 function cooked(r,used,pp,opt){opt=opt||{};const LOG=opt.log||{};
   {const ff=+r.portionen?(+pp||+r.portionen)/+r.portionen:1;for(const x of used)if(x.it&&x.need==null&&qOn(x.it))x.need=needIn(x.g,ff,x.it)}
   if(D.swap&&D.swap[r.id])delete D.swap[r.id];
@@ -1698,16 +1706,17 @@ function sttStop(){VO.stt=false;if(VO.rec)try{VO.rec.abort()}catch(e){}VO.rec=nu
 const WAHL={};
 const wahlKey=g=>canon(g.name);
 function wahlUsed(r){const W=WAHL[r.id]||{};return ingsOf(r).filter(g=>!g.weg).map(g=>{const k=wahlKey(g);if(k in W){if(!W[k])return{g,it:null,off:1,fehlt:1};const it=D.items.find(i=>i.id===W[k]);if(it)return{g,it,s:'da',ers:W['~'+k]?1:0}}return{g,...stOf(g)}})}
-function cookMode(r,f,pp,ok){
+function cookMode(r,f,pp,ok,resK){
   if(!ok){const Q=[];for(const g of ingsOf(r)){if(g.weg||isTap(g.name)||/^(salz|pfeffer|wasser|öl|olivenöl|zucker)\b/i.test(g.name.trim()))continue;const st=stOf(g),C=candOf(g.name).filter(it=>it.anz>0&&it.stand!=='leer'&&!/Gewürze/.test(it.ort));
       const pref=(D.ingPref||{})[wahlKey(g)],sicher=st.it&&pref===st.it.id;
       if(st.s==='fehlt')Q.push({g,C,fehlt:1,cur:null});else if(st.it&&/Gewürze/.test(st.it.ort))continue;else if(C.length>=2)Q.push({g,C,cur:st.it});else if(!sicher&&st.it&&zutatScore(st.it,ingWords(g.name))<3)Q.push({g,C:C.length?C:[st.it],cur:st.it,unsicher:1})}
     if(Q.length){wahlSheet(r,Q,()=>cookMode(r,f,pp,1));return}}
+  document.getElementById('kfloat')?.remove();
   const S=splitSteps(r.steps);if(!S.length)return;let i=0;
-  D.kochen=D.kochen||[];let K=D.kochen.find(k=>k.r===r.id&&!k.fertig);if(!K){K={id:uid(),r:r.id,pp:pp||+r.portionen||D.set.portionen,d:today(),ts:Date.now(),log:{}};D.kochen.push(K)}K.ws=WAHL[r.id]||K.ws||{};K.pp=pp||K.pp;save();let fertig=false;
+  D.kochen=D.kochen||[];let K=D.kochen.find(k=>k.r===r.id&&!k.fertig);if(!K){K={id:uid(),r:r.id,pp:pp||+r.portionen||D.set.portionen,d:today(),ts:Date.now(),log:{}};D.kochen.push(K)}K.ws=WAHL[r.id]||K.ws||{};K.pp=pp||K.pp;if(resK&&K.f)f=K.f;K.f=f;i=Math.min(K.i||0,S.length-1);if(i&&!resK)setTimeout(()=>toast('Weiter bei Schritt '+(i+1)+'.','Von vorn',()=>{i=0;K.i=0;save();const c=document.querySelector('#ck');if(c&&c.__draw)c.__draw()}),400);K.open=1;save();let fertig=false;
   sheet(`<div id="ck" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>`,(b,close)=>{
     const box=b.querySelector('#ck');wakeOn();
-    const draw=()=>{
+    const draw=()=>{if(K.i!==i||Date.now()-(K.ts||0)>60000){K.i=i;K.ts=Date.now();save()}
       const st=swapSteps(r,S[i]),m=st.match(/(\d+)\s*(?:[–-]\s*(\d+)\s*)?(Minuten|Min\b|Min\.|Stunden|Std\b|Std\.)/i);
       const mins0=m?(+(m[2]||m[1]))*(/^st/i.test(m[3])?60:1):0,mine=(r.stepT||{})[i],mins=mine||mins0,lab='Schritt '+(i+1)+(st.length>28?': '+st.slice(0,26).trim()+'…':': '+st);
       box.innerHTML=`<h2 style="margin:0">${esc(r.name)}</h2><p class="hint" style="margin:2px 0 4px">Schritt ${i+1} von ${S.length}</p>
@@ -1743,8 +1752,8 @@ function cookMode(r,f,pp,ok){
       box.querySelector('#vStt').onclick=()=>{if(VO.stt){sttStop();draw()}else if(sttStart())draw()};
       if(VO.tts&&VO.last!==i+'|'+r.id){VO.last=i+'|'+r.id;say(`Schritt ${i+1}. ${st}`)}
       drawTimers();
-    };draw();
-  },()=>{wakeOff();sttStop();try{speechSynthesis.cancel()}catch(e){}VO.last='';if(!fertig&&!Object.keys(K.log).length)D.kochen=D.kochen.filter(x=>x!==K);save();setTimeout(()=>{drawTimers();render()},0)},true);
+    };box.__draw=draw;draw();
+  },()=>{wakeOff();sttStop();try{speechSynthesis.cancel()}catch(e){}VO.last='';K.open=0;if(!fertig&&!Object.keys(K.log).length&&!K.i)D.kochen=D.kochen.filter(x=>x!==K);else if(!fertig)setTimeout(()=>toast('Kochmodus pausiert. Oben links geht\'s weiter. 🍳'),350);save();setTimeout(()=>{drawTimers();render()},0)},true);
 }
 
 /* Timer: laufen weiter, auch wenn das Fenster zu ist (dann als gelbe Blase oben rechts) */
@@ -1780,7 +1789,7 @@ function drawTimers(){
   boxes.forEach(box=>{box.innerHTML=TIM.map(t=>`<div class="timer ${t.done?'done':''}"><span>⏱</span><span style="flex:1"><b>${t.done?(Date.now()-t.end>90000?`Fertig seit ${Math.round((Date.now()-t.end)/60000)} Min`:'Fertig!'):tLeft(t)}</b> <small data-tren="${t.id}" style="cursor:pointer;text-decoration:underline dotted" title="Umbenennen">${esc(t.label||'Timer')} ✏️</small></span>${t.done?'':`<button class="btn sm" data-tplus="${t.id}:-1" aria-label="1 Minute weniger">−1</button><button class="btn sm" data-tplus="${t.id}:1" aria-label="1 Minute mehr">+1</button>`}<button class="btn sm" data-tstop="${t.id}">${t.done?'OK':'Stopp'}</button></div>`).join('')});
   let fb=document.getElementById('tfloat');
   if(TIM.length&&!boxes.length){
-    if(!fb){fb=document.createElement('button');fb.id='tfloat';fb.className='tfloat';fb.onclick=()=>freeCook();document.body.appendChild(fb)}
+    if(!fb){fb=document.createElement('button');fb.id='tfloat';fb.className='tfloat';fb.onclick=()=>{const K=kochOffen();K?kochWeiter(K.id):freeCook()};document.body.appendChild(fb)}
     const nx=[...TIM].sort((a,b)=>(a.done?0:a.end)-(b.done?0:b.end))[0];
     fb.textContent=`⏱ ${nx.done?'Fertig!':tLeft(nx)}${nx.label?' · '+nx.label:''}${TIM.length>1?' (+'+(TIM.length-1)+')':''}`;fb.classList.toggle('done',TIM.some(t=>t.done));
   }else if(fb)fb.remove();
@@ -2103,7 +2112,9 @@ function costOf(r,f){f=f||1;let sum=0,cov=0,tot=0;for(const g of ingsOf(r)){if(i
   return tot?{sum,cov,tot,ok:cov/tot>=.6}:null}
 function wertOf(name){const it=findItem(name)||matchItem(name);const p=preisOf(it);return p?(p.med||p.last[2]):0}
 /* ---------- Ansicht ---------- */
-let gOff=0,gKf='';
+let gOff=0,gKf='',gQ='';
+function gSuch(q){const g=G(),n=canon(q),W=n.split(' ').filter(Boolean),num=q.replace(/[€\s]/g,'').replace('.',',').match(/^[+-]?(\d+(?:,\d{1,2})?)$/);
+  return g.tx.filter(x=>{if(num){const a=eur(x.b).replace(/[^\d,]/g,'');return a===num[1]||a.startsWith(num[1].includes(',')?num[1]:num[1]+',')}const h=canon([x.t,x.shop,x.note,gKat(x.k)[2],x.ein?'einnahme':'ausgabe',x.src==='bon'?'kassenbon':'',fmt(x.d),mkName(monK(x.d))].filter(Boolean).join(' '));return W.every(w=>h.includes(w))}).sort((a,c)=>a.d<c.d?1:a.d>c.d?-1:0)}
 function vGeld(){const g=G();if(fixRun())save();const mk=mkOff(gOff),M=gMonth(mk),V=gMonth(mkOff(gOff-1)),cur=gOff===0;
   let h=`<form class="add" id="gQuick"><input id="gIn" placeholder="💶 z. B. 12,50 Döner, 65 € tanken" autocomplete="off" enterkeyhint="send"><button type="button" class="btn" data-act="mic" data-t="gIn" aria-label="Sprechen">🎤</button><button class="btn p" aria-label="Eintragen">OK</button></form>
   <div class="bar tools" style="margin-top:0"><button class="btn" data-act="bon">🧾 Kassenbon</button><button class="btn" data-act="g-bank">🏦 Kontoauszug</button><button class="btn" data-act="g-tx">＋ Buchung</button><button class="btn" data-act="g-fix">＋ Abo/Fixkosten</button></div>
@@ -2140,8 +2151,12 @@ function vGeld(){const g=G();if(fixRun())save();const mk=mkOff(gOff),M=gMonth(mk
   {const LO=(D.loans||[]).filter(l=>!l.done&&+l.eur>0&&l.kind!=='retoure'),GE=(D.geraete||[]).filter(x=>+x.preis>0);
     if(LO.length||GE.length)h+=`<div class="card"><h2>🤝 Sonst noch</h2>${LO.map(l=>`<div class="row"><span class="st">${l.kind==='verliehen'?'🤝':'🙋'}</span><div class="t" data-act="loan" data-id="${l.id}" style="cursor:pointer"><b>${l.kind==='verliehen'?esc(l.who||'Jemand')+' schuldet dir':'Du schuldest '+esc(l.who||'jemandem')} ${eur(l.eur)}</b><small>${esc(l.t)} · seit ${vor(ago(l.d))}</small></div><button class="btn sm" data-act="tk" data-v="ln-done:${l.id}">✓</button></div>`).join('')}${GE.length?`<p class="sub" style="margin:6px 0 0">🧰 ${GE.length} Gerät${GE.length>1?'e':''} im Wert von ${eur0(GE.reduce((s,x)=>s+(+x.preis),0))}${GE.filter(x=>x.kauf&&x.gm&&addN(x.kauf,{n:+x.gm,unit:'m'})>=today()).length?` · ${GE.filter(x=>x.kauf&&x.gm&&addN(x.kauf,{n:+x.gm,unit:'m'})>=today()).length} mit Garantie`:''}</p>`:''}</div>`}
   /* Buchungen */
-  const T=M.T.filter(x=>!gKf||x.k===gKf).sort((a,c)=>a.d<c.d?1:a.d>c.d?-1:0);
-  h+=`<div class="grp">Buchungen${gKf?` · ${gKat(gKf)[1]} ${esc(gKat(gKf)[2])} <button class="btn sm" data-act="g-kf" data-k="">alle</button>`:''}</div><div class="card">${T.length?T.slice(0,150).map(x=>`<button class="row gtx" data-act="g-tx" data-id="${x.id}"><span class="st">${x.ein?'💰':x.sp?'🐷':gKat(x.k)[1]}</span><span class="t"><b>${esc(x.t||gKat(x.k)[2])}</b><small>${fmt(x.d)}${x.shop?' · '+esc(x.shop):''}${x.src==='fix'?' · automatisch':x.src==='bon'?' · Kassenbon':x.src==='import'?' · 🏦 Konto':''}${x.bank&&x.src!=='import'?' · 🏦 ✓':''}</small></span><b style="white-space:nowrap;color:${x.ein?'var(--g)':'inherit'}">${x.ein?'+':'−'}${eur(x.b)}</b></button>`).join(''):'<p class="sub">Noch nichts gebucht.</p>'}</div>
+  const T=gQ.trim()?gSuch(gQ.trim()).filter(x=>!gKf||x.k===gKf):M.T.filter(x=>!gKf||x.k===gKf).sort((a,c)=>a.d<c.d?1:a.d>c.d?-1:0);
+  const sA=T.filter(x=>!x.ein&&!x.sp).reduce((a,x)=>a+x.b,0),sE=T.filter(x=>x.ein).reduce((a,x)=>a+x.b,0);
+  h+=`<div class="grp" id="gBuch">Buchungen${gKf?` · ${gKat(gKf)[1]} ${esc(gKat(gKf)[2])} <button class="btn sm" data-act="g-kf" data-k="">alle</button>`:''}</div>
+  <input id="gSearch" type="search" value="${esc(gQ)}" placeholder="🔎 Suchen: Rewe, Netflix, 12,99, Tanken…" autocomplete="off" enterkeyhint="search" style="width:100%;margin:0 0 8px" aria-label="Buchungen durchsuchen">
+  ${gQ.trim()?`<p class="sub" style="margin:0 0 6px">${T.length} Treffer in allen Monaten${sA?` · ausgegeben <b>${eur(sA)}</b>`:''}${sE?` · eingenommen <b style="color:var(--g)">${eur(sE)}</b>`:''}${T.length>1&&sA?` · Ø ${eur(sA/Math.max(1,T.filter(x=>!x.ein&&!x.sp).length))}`:''}</p>`:''}
+  <div class="card">${T.length?T.slice(0,150).map(x=>`<button class="row gtx" data-act="g-tx" data-id="${x.id}"><span class="st">${x.ein?'💰':x.sp?'🐷':gKat(x.k)[1]}</span><span class="t"><b>${esc(x.t||gKat(x.k)[2])}</b><small>${gQ.trim()&&x.d.slice(0,7)!==today().slice(0,7)?esc(fmt(x.d))+' '+x.d.slice(2,4):fmt(x.d)}${x.shop?' · '+esc(x.shop):''}${x.src==='fix'?' · automatisch':x.src==='bon'?' · Kassenbon':x.src==='import'?' · 🏦 Konto':''}${x.bank&&x.src!=='import'?' · 🏦 ✓':''}</small></span><b style="white-space:nowrap;color:${x.ein?'var(--g)':'inherit'}">${x.ein?'+':'−'}${eur(x.b)}</b></button>`).join(''):(gQ.trim()?'<p class="sub">Nichts gefunden. 🕵️</p>':'<p class="sub">Noch nichts gebucht.</p>')}</div>
   <div class="bar"><button class="btn sm" data-act="g-csv">⬇️ Als CSV exportieren</button></div><p class="hint">🏦 Tipp: Im Online-Banking unter Umsätze „Export → CSV“ wählen (Sparkasse: CSV-CAMT) oder den Kontoauszug als PDF laden, dann hier auf „Kontoauszug“. Alles bleibt auf deinem Handy und landet im täglichen Backup. Buchungen werden nach 2 Jahren gelöscht.</p>`;
   return h}
 const gBar=(v,max,txt)=>`<div class="gtrack" style="margin-top:6px"><span class="gfill ${v>max?'over':v>max*.9?'warn':''}" style="width:${Math.min(100,max?v/max*100:0)}%"></span></div>${txt?`<small class="hint">${txt}</small>`:''}`;
@@ -2972,6 +2987,7 @@ document.addEventListener('click',e=>{
     case 'hideleer':D.set.hideLeer=!D.set.hideLeer;save();render();break;
     case 'einr':einraeumen(a.dataset.id);break;
     case 'ausw':auswerten(a.dataset.id);break;
+    case 'kweiter':kochWeiter(a.dataset.id);break;
     case 'auswx':{const K=(D.kochen||[]).find(x=>x.id===a.dataset.id);if(K){D.kochen=D.kochen.filter(x=>x!==K);commit();toast('Auswertung verworfen.','Rückgängig',()=>{D.kochen.push(K);commit()})}break}
     case 'g-tx':txEdit(a.dataset.id?G().tx.find(x=>x.id===a.dataset.id):null);break;
     case 'g-fix':fixEdit(a.dataset.id?G().fix.find(x=>x.id===a.dataset.id):null);break;
@@ -3069,11 +3085,13 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.id==='itemIn'){q=e.target.value;const p=e.target.selectionStart;render();const i=$('#itemIn');i.focus();i.setSelectionRange(p,p)}
+  if(e.target.id==='gSearch'){gQ=e.target.value;const p=e.target.selectionStart;render();const i=$('#gSearch');i.focus();i.setSelectionRange(p,p)}
   if(e.target.id==='rSearch'){rq=e.target.value;const p=e.target.selectionStart;render();const i=$('#rSearch');i.focus();i.setSelectionRange(p,p)}});
 $('#backBtn').onclick=()=>goTab('home');$('#hhBtn').onclick=households;$('#setBtn').onclick=settings;
 
 history.replaceState({tab:'home'},'');if(tab!=='home')history.pushState({tab},'');
 learn();save();render();
+{const K=kochOffen();if(K&&K.open&&Date.now()-(K.ts||0)<3*3600e3&&!location.search)setTimeout(()=>{kochWeiter(K.id)},150)}
 
 /* Geteiltes Rezept (Android „Teilen“ an die installierte App) */
 try{const sp=new URLSearchParams(location.search),txt=[sp.get('title'),sp.get('text'),sp.get('url')].filter(Boolean).join('\n');
