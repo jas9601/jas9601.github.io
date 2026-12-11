@@ -173,7 +173,12 @@ nav .dot{position:absolute;top:8px;left:calc(50% + 6px);background:var(--r);colo
 .tile .tt{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:22px;line-height:1.15}.tile .tm{font-weight:700;font-size:15px;line-height:1.2}
 .t-big{grid-column:span 2;background:var(--ink);color:var(--bg);min-height:110px}.t-r{background:#E9572B;color:#fff}.t-y{background:#F2C14E;color:#3A2A00}.t-w{background:var(--card);color:var(--ink);border:1px solid var(--line)}.t-s{background:#A9C8B5;color:#123524}
 .dz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.dz button{border:2px solid var(--line);border-radius:16px;background:var(--card);padding:8px;cursor:pointer;font:inherit;font-size:13px;font-weight:600;color:var(--ink)}.dz button[aria-pressed=true]{border-color:var(--g)}.dz i{display:block;height:44px;border-radius:10px;margin-bottom:6px}
-.tfloat{position:fixed;right:12px;top:calc(68px + env(safe-area-inset-top));z-index:9;background:var(--y);color:#1a1300;border:0;border-radius:99px;padding:10px 16px;font-weight:800;font-size:16px;box-shadow:0 6px 20px rgb(0 0 0/.25);cursor:pointer;font-variant-numeric:tabular-nums}.tfloat.kfl{right:auto;left:12px;background:var(--g);color:#05210f;max-width:calc(100vw - 190px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tfloat{position:fixed;right:12px;top:calc(68px + env(safe-area-inset-top));z-index:9;background:var(--y);color:#1a1300;border:0;border-radius:99px;padding:10px 16px;font-weight:800;font-size:16px;box-shadow:0 6px 20px rgb(0 0 0/.25);cursor:pointer;font-variant-numeric:tabular-nums}.vrow{padding:10px 0;border-top:1px solid var(--line)}.vrow:first-child{border-top:0}.vrow.leer{opacity:.65}
+.vhd{display:flex;align-items:baseline;gap:8px;cursor:pointer}.vhd b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.due{font-size:13px;font-weight:700;white-space:nowrap;color:var(--mute)}.due.y{color:var(--y)}.due.r{color:var(--r)}
+.vline{display:flex;align-items:center;gap:8px;margin-top:6px}.vline .fill{flex:1;min-width:0;margin:0;padding:0;border:0;background:none;min-height:36px}.vic{flex:none}.vq{flex:none;min-width:4.2em;text-align:right;font-variant-numeric:tabular-nums;font-size:14px}.vzu{flex:1;font-size:14px}.vline small{flex:1}
+.vinfo{display:block;color:var(--mute);margin-top:4px;font-size:12.5px}
+.tfloat.kfl{right:auto;left:12px;background:var(--g);color:#05210f;max-width:calc(100vw - 190px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tfloat.done{background:var(--r);color:#fff;animation:fa .5s infinite alternate}
 .timer small{font-weight:600;color:var(--mute)}
 .prt{display:flex;align-items:center;gap:8px;margin:0 0 10px}
@@ -195,7 +200,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=103;
+const APP_V=104;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -405,7 +410,7 @@ function setStand(it,s,quiet){
 function lowCheck(it){
   if(it.stand==='da'||onList(it))return;
   const q=Math.max(1,sollOf(it)-have(it));
-  if(sollOf(it)>0){
+  if(sollOf(it)>0&&it.stand==='leer'){
     addList(it.name,q,it.id,'Soll '+sollOf(it));
     setTimeout(()=>toast(`${it.name} steht jetzt auf dem Zettel (${q}×).`,'Rückgängig',()=>{D.list=D.list.filter(e=>e.item!==it.id);commit()}),0);
   }else setTimeout(()=>toast(`${it.name} ist ${STAND[it.stand].toLowerCase()}. Auf den Zettel?`,'Ja',()=>{addList(it.name,1,it.id,'');commit()}),0);
@@ -1079,16 +1084,32 @@ function vHome(){
   if(!framed&&D.items.length>=10&&(!meta.lastBackup||ago(meta.lastBackup)>30))h+=`<div class="card row"><div class="t"><b>Zeit für eine Sicherung</b><small>${meta.lastBackup?'Letzte '+vor(ago(meta.lastBackup)):'Noch nie gesichert'}</small></div><button class="btn sm p" data-act="backup">Sichern</button></div>`;
   return h;
 }
+let vBald=0;
+/* Packungen aufteilen: wie viele zu, wie viel in der offenen */
+function packsOf(it){const q=qNow(it),pg=+it.pg||0;if(!inStock(it))return{full:0,open:null,qo:q!=null};
+  if(q!=null&&pg>0){let full=Math.floor((q+.001)/pg),open=q-full*pg;if(open<pg*.01)open=0;if(!open&&it.geoeffnet&&full>0&&!/Gewürze/.test(it.ort)){full--;open=pg}return{full,open:open>0?open:null,qo:true}}
+  const n=+it.anz||0;return it.geoeffnet&&n>0?{full:n-1,open:lvlNow(it),qo:false}:{full:n,open:null,qo:false}}
+function dueTxt(f){if(!f)return '';const d=addD(today(),f.left);return f.left<0?`<span class="due r">🔴 ${-f.left} T. drüber</span>`:f.left===0?'<span class="due r">🔴 heute</span>':f.left===1?'<span class="due y">🟡 morgen</span>':f.left<=6?`<span class="due y">🟡 bis ${WT[pd(d).getDay()]}</span>`:f.left<=14?`<span class="due">bis ${fmt(d)}</span>`:''}
+const mhdTxt=d=>{if(!d)return '';const x=pd(d),eom=new Date(x.getFullYear(),x.getMonth()+1,0).getDate()===x.getDate()&&ago(d)<-40;return 'MHD '+(eom?(x.getMonth()+1)+'/'+String(x.getFullYear()).slice(2):fmt(d)+(x.getFullYear()!==pd(today()).getFullYear()?' '+String(x.getFullYear()).slice(2):''))};
+function vRow(it){const f=fresh(it),P=packsOf(it),rt=reichtTage(it),leer=!inStock(it),sn=snoozed(it.id+':f');
+  const head=`<div class="vhd" data-act="edit" data-id="${it.id}"><b>${esc(it.name)}</b>${leer?'<span class="due">leer</span>':sn?'':dueTxt(f)}</div>`;
+  if(leer)return `<div class="vrow leer">${head}<div class="vline"><small>${sollOf(it)?'Grundbestand '+sollOf(it)+' · ':''}${onList(it)?'auf dem Zettel':'nicht im Vorrat'}</small><button class="btn sm p" data-act="vplus" data-id="${it.id}">＋ Wieder da</button></div></div>`;
+  const u=it.pu==='stk'?'Stück':it.pu;let line;
+  if(P.open!=null&&P.qo)line=`<div class="vline"><span class="vic" title="offen">📂</span><input type="range" class="fill" data-open="${it.id}" min="0" max="${it.pg}" step="${it.pu==='stk'?1:Math.max(1,Math.round(it.pg/40))}" value="${Math.round(P.open)}" aria-label="Offene Packung ${esc(it.name)}"><b class="vq" id="fl-${it.id}">${fmtQ(P.open,it.pu)}</b><button class="btn sm" data-act="pleer" data-id="${it.id}">Leer</button></div>`;
+  else if(P.open!=null)line=`<div class="vline"><span class="vic" title="offen">📂</span><input type="range" class="fill" data-lvl="${it.id}" min="0" max="100" step="5" value="${Math.round(P.open*100)}" aria-label="Offene Packung ${esc(it.name)}"><b class="vq" id="fl-${it.id}">${lvlTxt(P.open)}</b><button class="btn sm" data-act="pleer" data-id="${it.id}">Leer</button></div>`;
+  else line=`<div class="vline"><span class="vic">📦</span><span class="vzu">${P.full} ${P.full===1?'Packung':'Packungen'} zu${P.qo&&+it.pg>0?` <small>à ${fmtQ(+it.pg,it.pu)}</small>`:''}</span><button class="btn sm" data-act="pauf" data-id="${it.id}">📂 Auf</button><button class="btn sm" data-act="pleer" data-id="${it.id}" aria-label="Eine Packung aufgebraucht">−1</button></div>`;
+  const info=[P.open!=null&&P.full>0?`📦 + ${P.full} zu`:'',P.open!=null&&it.geoeffnet?`offen seit ${fmt(it.geoeffnet)}`:'',it.mhd&&(P.full>0||P.open==null)?mhdTxt(it.mhd):'',it.ort==='Gefrierfach'&&it.eingefroren?'❄️ '+vor(ago(it.eingefroren)):'',rt!=null&&rt<14?`reicht ca. ${Math.max(0,Math.round(rt))} T.`:'',sollOf(it)&&have(it)<sollOf(it)?`<span style="color:var(--y)">unter Grundbestand ${sollOf(it)}</span>`:'',onList(it)?'🛒 auf dem Zettel':''].filter(Boolean);
+  return `<div class="vrow">${head}${line}${info.length?`<small class="vinfo">${info.join(' · ')}</small>`:''}</div>`}
 function vVorrat(){
   let h=`<form class="add" id="addItem"><input id="itemIn" placeholder="Suchen oder neu anlegen …" value="${esc(q)}" autocomplete="off"><button class="btn p" aria-label="Anlegen">+</button></form><div class="bar tools"><button class="btn ai" data-act="ansage">⚡ Schnell eintragen</button><button class="btn" data-act="scan">Strichcode</button><button class="btn ai" data-act="bon">Kassenbon</button><button class="btn" data-act="inventur">Inventur</button><button class="btn" data-act="neulich">🆕 Zuletzt${(()=>{const n=zuPruefen();return n?` <span class="badge">${n}</span>`:''})()}</button></div>`;
-  const leerN=D.items.filter(i=>i.stand==='leer'||!(i.anz>0)).length,hideL=!q&&!!D.set.hideLeer;
-  h+=`<div class="bar" style="margin:0 0 4px;justify-content:flex-end"><button class="btn sm ${hideL?'on':''}" data-act="hideleer" aria-pressed="${hideL}">${hideL?`👁 ${leerN} leere ausgeblendet`:'🙈 Leere ausblenden'}</button></div>`;
-  const its=D.items.filter(i=>(!q||norm(i.name).includes(norm(q)))&&!(hideL&&(i.stand==='leer'||!(i.anz>0))));
+  const bald=D.items.filter(i=>{if(!inStock(i))return false;const f=fresh(i);return f&&f.left<=3&&!snoozed(i.id+':f')});
+  if(!q&&(bald.length||vBald))h+=`<div class="bar" style="margin:0 0 4px"><button class="btn sm ${vBald?'on':''}" data-act="vbald" aria-pressed="${!!vBald}">${vBald?'✕ Alle zeigen':`⏳ ${bald.length} bald aufbrauchen`}</button></div>`;
+  const its=D.items.filter(i=>(q?norm(i.name).includes(norm(q)):inStock(i))&&(!vBald||q||bald.includes(i)));
   if(!D.items.length)return h+`<div class="card empty">Dein Vorrat ist noch leer. Tipp oben z. B. „Milch“ oder „Spülmaschinentabs“ ein.</div>`;
   if(!its.length)return h+`<div class="card empty">Kein „${esc(q)}“ im Vorrat. Mit + legst du es an.</div>`;
   for(const o of [...D.set.weg]){
     const g=its.filter(i=>i.ort===o).sort((a,b)=>a.name.localeCompare(b.name,'de'));if(!g.length)continue;
-    h+=`<div class="grp">${esc(o)}</div><div class="card">`+g.map(it=>{const f=fresh(it);const q=qNow(it),rt=reichtTage(it),lv=q==null&&it.stand!=='leer'&&it.anz>0?lvlNow(it):null;return `<div class="row" ${q!=null||lv!=null?'style="flex-wrap:wrap"':''}><div class="t" data-act="edit" data-id="${it.id}" style="cursor:pointer"><b>${esc(it.name)}</b><small>${[q!=null?`<span id="fl-${it.id}">${fmtQ(q,it.pu)}</span>`:lv!=null?`<span id="fl-${it.id}">${lvlLab(it,lv)}</span>`:'',rt!=null&&rt<14?`reicht ca. ${Math.max(0,Math.round(rt))} Tag${Math.round(rt)===1?'':'e'}`:'',it.ort==='Gefrierfach'&&it.eingefroren?'❄️ eingefroren '+vor(ago(it.eingefroren)):'',sollOf(it)?'Soll '+sollOf(it):'',it.geoeffnet?'offen seit '+ago(it.geoeffnet)+' T.':'',f&&f.left<0?'🗑️ drüber':f&&f.left<=2?'⏳ bald':'',onList(it)?'auf dem Zettel':''].filter(Boolean).join(' · ')||'&nbsp;'}</small></div>${pill(it)}<button class="btn sm" data-act="minus" data-id="${it.id}" aria-label="Eins verbraucht" ${it.stand==='leer'?'disabled':''}>${q!=null&&it.pu!=='stk'?'−1 Pck':'−1'}</button>${q!=null?`<input type="range" class="fill" data-fill="${it.id}" min="0" max="${Math.max(it.pg,Math.ceil(q/it.pg-0.001)*it.pg)}" step="${it.pu==='stk'?1:Math.max(1,Math.round(it.pg/20))}" value="${Math.round(q)}" aria-label="Füllstand ${esc(it.name)}">`:lv!=null?`<input type="range" class="fill" data-lvl="${it.id}" min="0" max="100" step="5" value="${Math.round(lv*100)}" aria-label="Füllstand ${esc(it.name)}">`:''}</div>`}).join('')+`</div>`;
+    h+=`<div class="grp">${esc(o)}</div><div class="card">`+g.map(vRow).join('')+`</div>`;
   }
   return h;
 }
@@ -3175,7 +3196,11 @@ document.addEventListener('click',e=>{
     case 'mic':micGo(a);break;
     case 'ansage':ansage();break;
     case 'gegessen':gegessen(a.dataset.d);break;
-    case 'hideleer':D.set.hideLeer=!D.set.hideLeer;save();render();break;
+    case 'hideleer':break;
+    case 'vbald':vBald=!vBald;render();break;
+    case 'vplus':{const bak=JSON.stringify(it);stockUp(it,1,false);commit();toast(`${it.name} ist wieder da ✓ (${it.pg?fmtQ(+it.pg,it.pu):'1 Packung'})`,'Ändern',()=>editItem(it));break}
+    case 'pauf':{const bak={geoeffnet:it.geoeffnet};it.geoeffnet=today();commit();toast(`📂 ${it.name}: eine Packung offen.`,'Rückgängig',()=>{it.geoeffnet=bak.geoeffnet;commit()});break}
+    case 'pleer':{const bak=JSON.stringify(it),P=packsOf(it),n=P.open!=null?P.full:Math.max(0,P.full-1);const left=packLeer(it,n);commit();toast(left?`📦 ${it.name}: noch ${left} ${left===1?'Packung':'Packungen'}, ungeöffnet.`:`${it.name} ist leer${onList(it)?' und steht auf dem Zettel':''}. Aus dem Vorrat ausgeblendet.`,'Rückgängig',()=>{const o=JSON.parse(bak);for(const k of Object.keys(it))if(!(k in o))delete it[k];Object.assign(it,o);commit()});break}
     case 'einr':einraeumen(a.dataset.id);break;
     case 'ausw':auswerten(a.dataset.id);break;
     case 'kweiter':kochWeiter(a.dataset.id);break;
@@ -3262,8 +3287,8 @@ document.addEventListener('click',e=>{
     case 'resteok':D.snooze.reste=today();commit();break;
   }
 });
-document.addEventListener('input',e=>{const lv=e.target.dataset&&e.target.dataset.lvl;if(lv){const it=D.items.find(i=>i.id===lv),l=document.getElementById('fl-'+lv);if(it&&l)l.textContent=lvlLab(it,+e.target.value/100);return}const f=e.target.dataset&&e.target.dataset.fill;if(!f)return;const it=D.items.find(i=>i.id===f),l=document.getElementById('fl-'+f);if(it&&l)l.textContent=fmtQ(+e.target.value,it.pu)});
-document.addEventListener('change',e=>{if(e.target.dataset&&(e.target.dataset.plan!==undefined||e.target.dataset.lunch!==undefined)){clearTimeout(prepT);prepT=setTimeout(kiPrep,4000)}const lv=e.target.dataset&&e.target.dataset.lvl;if(lv){const it=D.items.find(i=>i.id===lv);if(it){const bak=JSON.stringify(it);lvlSet(it,+e.target.value/100);lowCheck(it);commit();toast(`${it.name}: ${lvlTxt(+e.target.value/100)}`,'Rückgängig',()=>{const o=JSON.parse(bak);for(const k of Object.keys(it))if(!(k in o))delete it[k];Object.assign(it,o);commit()})}return}const f=e.target.dataset&&e.target.dataset.fill;if(f){const it=D.items.find(i=>i.id===f);if(it){const bak=JSON.stringify(it),v=+e.target.value;if(v<qNow(it))logUse(it);qSet(it,v,true);lowCheck(it);commit();toast(`${it.name}: ${fmtQ(v,it.pu)}`,'Rückgängig',()=>{const o=JSON.parse(bak);for(const k of Object.keys(it))if(!(k in o))delete it[k];Object.assign(it,o);commit()})}return}const p=e.target.dataset.plan,l=e.target.dataset.lunch;if(l!==undefined){D.lunch[l]={r:e.target.value,p:lunchP(),at:Date.now()};save();render();return}if(p===undefined)return;if(e.target.value)D.plan[p]=e.target.value;else{delete D.plan[p];delete D.planX[p]}save();render()});
+document.addEventListener('input',e=>{const lv=e.target.dataset&&e.target.dataset.lvl;if(lv){const it=D.items.find(i=>i.id===lv),l=document.getElementById('fl-'+lv);if(it&&l)l.textContent=lvlLab(it,+e.target.value/100);return}const op=e.target.dataset&&e.target.dataset.open;if(op){const it=D.items.find(i=>i.id===op),l=document.getElementById('fl-'+op);if(it&&l)l.textContent=+e.target.value>0?fmtQ(+e.target.value,it.pu):'leer';return}const f=e.target.dataset&&e.target.dataset.fill;if(!f)return;const it=D.items.find(i=>i.id===f),l=document.getElementById('fl-'+f);if(it&&l)l.textContent=fmtQ(+e.target.value,it.pu)});
+document.addEventListener('change',e=>{if(e.target.dataset&&(e.target.dataset.plan!==undefined||e.target.dataset.lunch!==undefined)){clearTimeout(prepT);prepT=setTimeout(kiPrep,4000)}const lv=e.target.dataset&&e.target.dataset.lvl;if(lv){const it=D.items.find(i=>i.id===lv);if(it){const bak=JSON.stringify(it);lvlSet(it,+e.target.value/100);lowCheck(it);commit();toast(`${it.name}: ${lvlTxt(+e.target.value/100)}`,'Rückgängig',()=>{const o=JSON.parse(bak);for(const k of Object.keys(it))if(!(k in o))delete it[k];Object.assign(it,o);commit()})}return}const op=e.target.dataset&&e.target.dataset.open;if(op){const it=D.items.find(i=>i.id===op);if(it){const bak=JSON.stringify(it),P=packsOf(it),v=+e.target.value,undo=()=>{const o=JSON.parse(bak);for(const k of Object.keys(it))if(!(k in o))delete it[k];Object.assign(it,o);commit()};if(v<=0){const left=packLeer(it,P.full);commit();toast(left?`📦 ${it.name}: Packung leer, noch ${left} zu.`:`${it.name} ist leer. Aus dem Vorrat ausgeblendet.`,'Rückgängig',undo)}else{const tot=P.full*it.pg+v;if(tot<qNow(it))logUse(it);qSet(it,tot,true);if(!it.geoeffnet&&!/Gewürze/.test(it.ort))it.geoeffnet=today();lowCheck(it);commit();toast(`${it.name}: offen noch ${fmtQ(v,it.pu)}${P.full?` + ${P.full} zu`:''}`,'Rückgängig',undo)}}return}const f=e.target.dataset&&e.target.dataset.fill;if(f){const it=D.items.find(i=>i.id===f);if(it){const bak=JSON.stringify(it),v=+e.target.value;if(v<qNow(it))logUse(it);qSet(it,v,true);lowCheck(it);commit();toast(`${it.name}: ${fmtQ(v,it.pu)}`,'Rückgängig',()=>{const o=JSON.parse(bak);for(const k of Object.keys(it))if(!(k in o))delete it[k];Object.assign(it,o);commit()})}return}const p=e.target.dataset.plan,l=e.target.dataset.lunch;if(l!==undefined){D.lunch[l]={r:e.target.value,p:lunchP(),at:Date.now()};save();render();return}if(p===undefined)return;if(e.target.value)D.plan[p]=e.target.value;else{delete D.plan[p];delete D.planX[p]}save();render()});
 document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='addItem'){
