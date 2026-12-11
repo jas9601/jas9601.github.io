@@ -113,6 +113,7 @@ textarea{min-height:140px;resize:vertical}
 .gbig{font-size:30px;font-weight:800;line-height:1.1}.gbig small{font-size:14px;font-weight:400;color:var(--mute)}
 .gtrack{display:block;height:8px;border-radius:6px;background:var(--line);overflow:hidden}.gfill{display:block;height:100%;border-radius:6px;background:var(--g)}.gfill.warn{background:var(--y)}.gfill.over{background:var(--r)}
 button.grow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:8px 0;color:inherit;font:inherit;text-align:left;cursor:pointer}button.grow:first-of-type{border-top:0}button.grow .gtrack{grid-column:1/-1}button.grow[aria-pressed=true]{background:color-mix(in srgb,var(--g) 10%,transparent)}.gvm{grid-column:1/-1;color:var(--mute);font-size:12px}
+div.gday{font-size:13px;font-weight:700;color:var(--mute);margin:12px 4px 4px;text-transform:none}
 button.gtx{width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;text-align:left;cursor:pointer}button.gtx:first-child{border-top:0}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:6px}.cal .cw{font-size:11px;color:var(--mute);text-align:center;font-weight:700}
 .cal button.cd{min-height:64px;padding:3px 2px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;overflow:hidden}
@@ -194,7 +195,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=97;
+const APP_V=98;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -235,7 +236,7 @@ function load(){
     for(const k in (D.snooze||{}))if(/^\d{4}-/.test(D.snooze[k])&&D.snooze[k]<cut)delete D.snooze[k];
     for(const k in (D.serPrep||{}))if(D.serPrep[k]<cut)delete D.serPrep[k];
     D.kochen=(D.kochen||[]).filter(k=>k.d>=addD(today(),-7));
-    {const g=G();g.tx=g.tx.filter(x=>ok(x.d));for(const k in g.preise){g.preise[k]=g.preise[k].filter(x=>ok(x[0]));if(!g.preise[k].length)delete g.preise[k]}for(const t of g.toepfe)if(t.log)t.log=t.log.filter(x=>ok(x[0]));if(g.imp)g.imp=g.imp.filter(k=>ok(k.slice(0,10)))}}
+    {const g=G();if(g.konto&&g.konto.a&&g.konto.a.d<cut){const d0=addD(cut,-1),b0=ktoStand(d0),lg=g.konto.log,ec=g.konto.echt;ktoSet(b0,d0);g.konto.log=lg;if(ec)g.konto.echt=ec}if(g.konto&&g.konto.mv)g.konto.mv=g.konto.mv.filter(x=>ok(x.d));g.tx=g.tx.filter(x=>ok(x.d));for(const k in g.preise){g.preise[k]=g.preise[k].filter(x=>ok(x[0]));if(!g.preise[k].length)delete g.preise[k]}for(const t of g.toepfe)if(t.log)t.log=t.log.filter(x=>ok(x[0]));if(g.imp)g.imp=g.imp.filter(k=>ok(k.slice(0,10)))}}
 }
 const save=()=>LS.set('vk-h-'+meta.cur,D);
 load();
@@ -2081,9 +2082,9 @@ function gParse(t){const out=[];for(let p of String(t).split(/\s*(?:;|,(?!\d)|\b
     if(/\bvorgestern\b/.test(lo)){d=addD(d,-2);lo=lo.replace(/\bvorgestern\b/,' ')}else if(/\bgestern\b/.test(lo)){d=addD(d,-1);lo=lo.replace(/\bgestern\b/,' ')}else lo=lo.replace(/\bheute\b/,' ');
     let b=null,m=lo.match(/(\d+)\s*(?:€|euro|eur)\s*(?:und\s*)?(\d{1,2})\b(?!\s*[.,]\d)/);
     if(m){b=+m[1]+(+m[2])/100;lo=lo.replace(m[0],' ')}else{m=lo.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:€|euro|eur|euros)?/);if(m){b=parseFloat(m[1].replace(',','.'));lo=lo.replace(m[0],' ')}}
-    if(!(b>0))continue;const ein=/\b(bekommen|erhalten|einnahme|gehalt|lohn|zurückbekommen|zurück bekommen|verkauft|geschenkt bekommen|überwiesen bekommen)\b/.test(lo);
+    if(!(b>0))continue;let bar=0;lo=lo.replace(/\b(in bar|bar bezahlt|bar gezahlt|mit bargeld|cash)\b/,()=>{bar=1;return ' '});const ein=/\b(bekommen|erhalten|einnahme|gehalt|lohn|zurückbekommen|zurück bekommen|verkauft|geschenkt bekommen|überwiesen bekommen)\b/.test(lo);
     let txt=lo.replace(/(?<![\wäöüß])(ausgegeben|bezahlt|gezahlt|gekostet|kostet|für|fürs|beim|bei|im|in der|in|an|auf|zum|zur|habe|hab|ich|gerade|grad|eben|heute|gestern|euro|eur|bekommen|erhalten|zurückbekommen|zurück bekommen|die|der|das|den|dem|ein|eine|einen|mal)(?![\wäöüß])/g,' ').replace(/€/g,' ').replace(/[.!?:]+/g,' ').replace(/\s+/g,' ').trim();
-    txt=txt?txt.replace(/^./,c=>c.toUpperCase()):(ein?'Einnahme':'Ausgabe');out.push({id:uid(),d,b:Math.round(b*100)/100,k:ein?'ein':gGuess(txt),t:txt,ein:ein?1:0,src:'manuell'})}
+    txt=txt?txt.replace(/^./,c=>c.toUpperCase()):(ein?'Einnahme':'Ausgabe');out.push(Object.assign({id:uid(),d,b:Math.round(b*100)/100,k:ein?'ein':gGuess(txt),t:txt,ein:ein?1:0,src:'manuell'},bar&&!ein?{bar:1}:{}))}
   return out}
 function gQuick(t){const L=gParse(t);if(!L.length){toast('Keinen Betrag gefunden. Zum Beispiel: „12,50 Döner“.');return false}G().tx.push(...L);commit();
   const x=L[L.length-1];toast(L.length>1?`${L.length} Buchungen eingetragen ✓`:`${eur(x.b)} ${x.t} → ${x.ein?'💰 Einnahme':gKat(x.k)[1]+' '+gKat(x.k)[2]}`,'Ändern',()=>txEdit(x));return true}
@@ -2101,6 +2102,75 @@ function fixRun(){let n=0;const g=G();for(const f of g.fix){if(f.aus||!f.next||!
       f.next=addN(f.next,f.rh||{n:1,unit:'m'})}}
   return n}
 const fixMon=f=>(+f.b||0)*ivMon(f.rh||{n:1,unit:'m'});
+/* ---------- Girokonto: Kontostand, Abgleich mit der Bank, was frei ist (bleibt nur auf dem Handy, nie an die KI) ---------- */
+const agoTxt=d=>{const n=ago(d);return n<=0?'heute':n===1?'gestern':n<7?`vor ${n} Tagen`:'am '+fmt(d)};
+function kto(){const g=G();g.konto=g.konto||{};g.konto.mv=g.konto.mv||[];return g.konto}
+function ktoMv(){return [...G().tx.filter(x=>!x.bar).map(x=>({id:x.id,d:x.d,v:x.ein?+x.b:-(+x.b)})),...kto().mv.map(m=>({id:m.id,d:m.d,v:+m.b}))]}
+function ktoStand(bis){const k=kto();if(!k.a)return null;const inc=new Set(k.a.incl||[]);let s=+k.a.b;for(const m of ktoMv()){if(m.d<k.a.d||(m.d===k.a.d&&inc.has(m.id)))continue;if(bis&&m.d>bis)continue;s+=m.v}return Math.round(s*100)/100}
+function ktoSet(b,d){const k=kto();d=d||today();k.a={b:Math.round(b*100)/100,d,incl:ktoMv().filter(m=>m.d===d).map(m=>m.id)};(k.log=k.log||[]).push([d,k.a.b]);k.log=k.log.slice(-60);delete k.echt}
+const ktoDiff=()=>{const k=kto();if(!k.echt||!k.a)return 0;return Math.round((k.echt.b-ktoStand(k.echt.d))*100)/100};
+function ktoCheck(){const k=kto();if(k.echt&&k.a&&Math.abs(ktoDiff())<.01){ktoSet(k.echt.b,k.echt.d);return true}return false}
+function fixBook(f,d){const g=G(),sp=f.typ==='spar',x={id:uid(),d:d||f.next,b:+f.b,k:f.typ==='ein'?'ein':sp?'sparen':f.kat||'abos',t:f.name,src:'fix',fid:f.id};if(f.typ==='ein')x.ein=1;if(sp){x.sp=1;const tp=g.toepfe.find(t=>t.id===f.topf);if(tp){tp.ist=Math.round(((+tp.ist||0)+(+f.b))*100)/100;(tp.log=tp.log||[]).push([x.d,+f.b])}}g.tx.push(x);f.next=addN(f.next,f.rh||{n:1,unit:'m'});return x}
+const monEnde=d=>{const x=pd(d);return ds(new Date(x.getFullYear(),x.getMonth()+1,0))};
+function gFest(x){const g=G(),FN=g.fix.filter(f=>!f.aus).map(f=>canon(f.name).split(' ')[0]).filter(Boolean);return x.src==='fix'||['wohnen','versicherung','abos'].includes(x.k)||FN.some(n=>canon(x.t).startsWith(n))}
+/* Wie viel gibst du im Alltag pro Tag aus (ohne Fixkosten)? */
+function gTagesRate(){const g=G(),t=today(),von=addD(t,-61),A=g.tx.filter(x=>isAus(x)&&x.d>=von&&x.d<t&&!gFest(x));if(!A.length)return 0;const first=g.tx.reduce((m,x)=>x.d<m?x.d:m,t),tage=Math.max(7,Math.min(61,ago(first)));return A.reduce((s,x)=>s+(+x.b),0)/tage}
+function ktoPlan(){const g=G(),st=ktoStand();if(st==null)return null;const t=today(),k=kto();
+  const geh=g.fix.filter(f=>!f.aus&&f.typ==='ein'&&f.next&&f.next>t&&inDays(f.next)<=40).sort((a,b)=>a.next<b.next?-1:1)[0],end=geh?addD(geh.next,-1):monEnde(t);
+  let fix=0,ein=0;const FL=[];for(const f of g.fix){if(f.aus||!f.next||!(+f.b>0)||f===geh&&f.next>end)continue;let n=f.next,c=0;while(n<=end&&c++<40){if(!f.ende||n<=f.ende){if(f.typ==='ein')ein+=+f.b;else{fix+=+f.b;FL.push([n,f])}}n=addN(n,f.rh||{n:1,unit:'m'})}}
+  const heute=g.tx.filter(x=>isAus(x)&&x.d===t&&!gFest(x)).reduce((s,x)=>s+(+x.b),0),rate=gTagesRate(),alltag=Math.max(0,rate*(inDays(end)+1)-heute);
+  const frei=st+ein-fix-alltag,puffer=k.puffer!=null?+k.puffer:100;return{st,end,geh,fix,ein,FL:FL.sort((a,b)=>a[0]<b[0]?-1:1),alltag,rate,frei,puffer,spar:Math.max(0,Math.floor((frei-puffer)/10)*10)}}
+function ktoCard(){const k=kto(),P=ktoPlan();
+  if(!P)return `<div class="card"><h2>🏦 Girokonto</h2><p class="sub">Trag deinen Kontostand ein, dann rechnet die App mit jeder Buchung weiter, zeigt dir, was bis zum nächsten Gehalt frei ist, und merkt, wenn etwas fehlt. 🔒 Bleibt nur auf deinem Handy.</p><div class="bar"><button class="btn p" data-act="k-abg">Kontostand eintragen</button><button class="btn" data-act="g-bank">🏦 Aus Kontoauszug</button></div></div>`;
+  const d=ktoDiff(),bis=P.geh?`bis zum ${esc(P.geh.name)} am ${fmt(P.geh.next)}`:'bis Monatsende';
+  return `<div class="card"><h2>🏦 Girokonto</h2><div class="gbig" style="color:${P.st<0?'var(--r)':'inherit'}">${eur(P.st)}</div>
+   <p class="hint" style="margin:0">laut App · ${k.echt?'Bank geprüft '+agoTxt(k.echt.d):'abgeglichen '+agoTxt(k.a.d)}</p>
+   ${k.echt&&Math.abs(d)>=.01?`<div class="row wr" style="border:1px solid var(--y);border-radius:12px;padding:8px;margin-top:8px"><span class="st">⚠️</span><div class="t"><small style="color:inherit;font-size:14px">Deine Bank sagt <b>${eur(k.echt.b)}</b>. In der App ${d<0?`fehlen <b>${eur(-d)}</b> Ausgaben`:`fehlen <b>${eur(d)}</b> Einnahmen (oder etwas ist doppelt)`}.</small></div><div class="acts"><button class="btn sm p" data-act="k-fehl">Finden</button></div></div>`:''}
+   <div style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px">
+   <p class="sub" style="margin:0">📅 ${bis}: ${P.fix?`noch <b>${eur(P.fix)}</b> fest${P.FL.length?` (${P.FL.slice(0,3).map(x=>esc(x[1].name)).join(', ')}${P.FL.length>3?' …':''})`:''} · `:''}Alltag ca. <b>${eur0(P.alltag)}</b>${P.ein?` · rein kommen ${eur(P.ein)}`:''}</p>
+   <p style="margin:6px 0 0;font-size:17px">${P.frei>=0?`✅ Frei: <b style="color:var(--g)">${eur0(P.frei)}</b>`:`🚨 Es wird knapp: <b style="color:var(--r)">${eur0(P.frei)}</b>`}</p>
+   ${P.spar>0?`<div class="row wr" style="margin-top:4px"><span class="st">🐷</span><div class="t"><small style="color:inherit;font-size:14px">Du könntest jetzt <b>${eur0(P.spar)}</b> zurücklegen und hättest noch ${eur0(P.puffer)} Puffer.</small></div><div class="acts"><button class="btn sm p" data-act="k-spar" data-v="${P.spar}">Zurücklegen</button></div></div>`:P.frei<0?`<p class="hint">Tipp: Im Alltag gibst du gerade ca. ${eur(P.rate)} pro Tag aus. ${P.geh?'Bis zum Gehalt':'Bis Monatsende'} wären ${eur0(Math.max(0,(P.st+P.ein-P.fix-P.puffer)/(inDays(P.end)+1)))} pro Tag drin.</p>`:''}
+   </div><div class="bar" style="margin-top:8px"><button class="btn sm" data-act="k-abg">🔄 Mit Bank abgleichen</button>${(k.log||[]).length>1?'<button class="btn sm" data-act="k-verl">📈 Verlauf</button>':''}</div></div>`}
+function ktoAbg(){const k=kto(),st=ktoStand();
+  sheet(`<h2>🔄 Mit der Bank abgleichen</h2><p class="sub" style="margin:0 0 8px">Schau in deine Banking-App und tipp ein, was dort gerade als Kontostand steht.${st!=null?` Laut App: <b>${eur(st)}</b>.`:''}</p>
+  <label for="kB">Kontostand bei der Bank (€)</label><input id="kB" type="text" inputmode="decimal" placeholder="z. B. 1.234,56 oder -50" autocomplete="off">
+  <label for="kP">Puffer, der immer auf dem Konto bleiben soll (€)</label><input id="kP" type="number" min="0" inputmode="decimal" value="${k.puffer!=null?k.puffer:100}">
+  <p class="hint">🔒 Dein Kontostand bleibt nur auf deinem Handy. Die KI bekommt ihn nie zu sehen.</p>
+  <button class="btn p w" id="kOk" style="margin-top:12px">Abgleichen</button>`,(b,close)=>{setTimeout(()=>b.querySelector('#kB').focus(),50);
+    b.querySelector('#kOk').onclick=()=>{const raw=b.querySelector('#kB').value.trim(),pu=parseFloat(b.querySelector('#kP').value);if(pu>=0)k.puffer=pu;
+      if(!raw){close();commit();return}const v=bNum(raw.replace(/\s|€/g,'').replace(/^(-?)\./,'$10.'));if(isNaN(v)){toast('Bitte eine Zahl eingeben, z. B. 1.234,56');return}
+      if(!k.a){ktoSet(v);close();commit();toast('🏦 Kontostand gespeichert. Ab jetzt rechnet die App mit.');return}
+      k.echt={b:Math.round(v*100)/100,d:today()};const d=ktoDiff();close();if(Math.abs(d)<.01){ktoSet(v);commit();toast('✅ Passt auf den Cent! Die App und deine Bank sind sich einig.');return}
+      commit();setTimeout(()=>ktoFehl(),300)}})}
+/* Was könnte fehlen? */
+function ktoFehl(){const k=kto(),g=G(),d=ktoDiff();if(!k.echt){ktoAbg();return}if(Math.abs(d)<.01){ktoCheck();commit();return}
+  const a=Math.abs(d),near=(x,y)=>Math.abs(x-y)<=Math.max(.02,y*.003),seit=k.a?k.a.d:addD(today(),-30),C=[];
+  if(d<0){for(const f of g.fix)if(!f.aus&&f.typ!=='ein'&&f.next&&near(+f.b,a)&&inDays(f.next)<=20)C.push([`📌 <b>${esc(f.name)}</b> (${eur(f.b)}) wäre am ${fmt(f.next)} dran. Schon abgebucht?`,`<button class="btn sm p" data-kf="fix:${f.id}">Jetzt buchen</button>`]);
+    for(const x of g.tx)if(x.bar&&x.d>=seit&&near(+x.b,a))C.push([`💵 <b>${esc(x.t)}</b> (${eur(x.b)}, ${fmt(x.d)}) ist als bar bezahlt eingetragen. Doch mit Karte?`,`<button class="btn sm p" data-kf="karte:${x.id}">War Karte</button>`]);
+    const vor=g.tx.filter(x=>x.src==='import'&&!x.ein&&ago(x.d)>20&&ago(x.d)<=45);for(const x of vor)if(near(+x.b,a)&&!g.tx.some(y=>y!==x&&canon(y.t)===canon(x.t)&&y.d>x.d))C.push([`🔁 <b>${esc(x.t)}</b> (${eur(x.b)}) kam letzten Monat am ${fmt(x.d)}. Diesen Monat schon wieder abgebucht?`,`<button class="btn sm p" data-kf="wie:${x.id}">Ja, buchen</button>`])}
+  else{for(const x of g.tx)if(!x.bar&&!x.ein&&x.d>=seit&&near(+x.b,a))C.push([`💳 <b>${esc(x.t)}</b> (${eur(x.b)}, ${fmt(x.d)}): bar bezahlt? Dann geht's nicht vom Konto ab.`,`<button class="btn sm p" data-kf="bar:${x.id}">War bar</button>`]);
+    const S=g.tx.filter(x=>x.d>=seit&&!x.ein);for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++)if(near(+S[i].b,a)&&Math.abs(S[i].b-S[j].b)<.015&&Math.abs(ago(S[i].d)-ago(S[j].d))<=3)C.push([`👯 ${eur(a)} ist doppelt eingetragen: <b>${esc(S[i].t)}</b> (${fmt(S[i].d)}) und <b>${esc(S[j].t)}</b> (${fmt(S[j].d)}).`,`<button class="btn sm p" data-kf="del:${S[j].id}">Eins löschen</button>`]);
+    for(const f of g.fix)if(!f.aus&&f.typ==='ein'&&f.next&&near(+f.b,a)&&inDays(f.next)<=10)C.push([`💰 <b>${esc(f.name)}</b> (${eur(f.b)}) schon eingegangen?`,`<button class="btn sm p" data-kf="fix:${f.id}">Jetzt buchen</button>`])}
+  const seitL=g.tx.filter(x=>k.a&&x.d>=k.a.d).length;
+  sheet(`<h2>🔎 Wo sind die ${eur(a)}?</h2><p class="sub" style="margin:0 0 8px">Bank: <b>${eur(k.echt.b)}</b> · App: <b>${eur(ktoStand(k.echt.d))}</b>. In der App ${d<0?'fehlt eine Ausgabe':'fehlt eine Einnahme oder es ist etwas zu viel drin'}.</p>
+  ${C.length?`<div class="grp">💡 Könnte es das sein?</div><div class="card">${C.slice(0,6).map(c=>`<div class="row wr"><div class="t"><small style="color:inherit;font-size:14px">${c[0]}</small></div><div class="acts">${c[1]}</div></div>`).join('')}</div>`:`<p class="sub">Ich finde nichts mit genau ${eur(a)}. Vielleicht waren es mehrere Sachen${d<0?', z. B. ein paar Kartenzahlungen, die noch nicht eingetragen sind':''}.</p>`}
+  <button class="btn w" id="kfN" style="margin-top:10px">＋ ${d<0?'Ausgabe':'Einnahme'} über ${eur(a)} nachtragen</button>
+  <button class="btn w" data-act="g-bank" id="kfI" style="margin-top:8px">🏦 Kontoauszug einlesen (findet alles automatisch)</button>
+  <button class="btn w" id="kfU" style="margin-top:8px">Bank hat recht, Stand übernehmen</button>
+  <p class="hint">${seitL?`Seit dem letzten Abgleich (${fmt(k.a.d)}) sind ${seitL} Buchungen dazugekommen. `:''}Beim Übernehmen bleibt alles, was du eingetragen hast, nur der Kontostand wird korrigiert.</p>`,(b,close)=>{
+    b.querySelectorAll('[data-kf]').forEach(x=>x.onclick=()=>{const[t,id]=x.dataset.kf.split(':');const tx=g.tx.find(y=>y.id===id);
+      if(t==='fix'){const f=g.fix.find(y=>y.id===id);if(f)fixBook(f,today())}else if(t==='karte'&&tx)delete tx.bar;else if(t==='bar'&&tx)tx.bar=1;else if(t==='del'&&tx)g.tx=g.tx.filter(y=>y!==tx);
+      else if(t==='wie'&&tx)g.tx.push({id:uid(),d:today(),b:+tx.b,k:tx.k,t:tx.t,ein:0,src:'manuell'});
+      close();const ok=ktoCheck();commit();if(ok)toast('✅ Gefunden! Jetzt passt alles zur Bank.');else setTimeout(ktoFehl,300)});
+    b.querySelector('#kfN').onclick=()=>{close();setTimeout(()=>txEdit(null,{b:a,ein:d>0?1:0,k:d>0?'ein':'sonstiges',d:today(),ktoFix:1}),250)};
+    b.querySelector('#kfI').addEventListener('click',()=>close());
+    b.querySelector('#kfU').onclick=()=>{ktoSet(k.echt.b,k.echt.d);close();commit();toast('Kontostand übernommen ✓')}})}
+function ktoSpar(v){const g=G();sheet(`<h2>🐷 Zurücklegen</h2><label for="ksB">Betrag (€)</label><input id="ksB" type="number" min="0" step="1" inputmode="decimal" value="${v}">
+  <label for="ksT">In welchen Topf?</label><select id="ksT">${g.toepfe.map(t=>`<option value="${t.id}">${esc(t.name)}${t.ziel?` (${eur0(t.ist||0)} von ${eur0(t.ziel)})`:''}</option>`).join('')}<option value="">＋ Neuer Topf „Rücklagen“</option></select>
+  <p class="hint">Überweis das Geld am besten gleich aufs Sparkonto. In der App wird es vom Girokonto abgezogen und landet im Topf.</p><button class="btn p w" id="ksOk" style="margin-top:12px">Zurücklegen</button>`,(b,close)=>{
+    b.querySelector('#ksOk').onclick=()=>{const x=parseFloat(String(b.querySelector('#ksB').value).replace(',','.'));if(!(x>0))return;let t=g.toepfe.find(y=>y.id===b.querySelector('#ksT').value);if(!t){t={id:uid(),name:'Rücklagen',ziel:'',ist:0};g.toepfe.push(t)}
+      t.ist=Math.round(((+t.ist||0)+x)*100)/100;(t.log=t.log||[]).push([today(),x]);g.tx.push({id:uid(),d:today(),b:x,k:'sparen',t:'Spartopf: '+t.name,sp:1,src:'manuell'});close();commit();toast(`🐷 ${eur0(x)} in „${t.name}“. Stark! 💪`)}})}
+function ktoVerl(){const L=kto().log||[];const mx=Math.max(...L.map(x=>Math.abs(x[1])),1);sheet(`<h2>📈 Kontostand-Verlauf</h2><p class="hint">Jeder Abgleich mit der Bank.</p><div class="card">${L.slice().reverse().map(x=>`<div class="row"><div class="t"><b>${eur(x[1])}</b><small>${fmt(x[0])} ${x[0].slice(0,4)}</small></div><span class="gtrack" style="width:40%;flex:none"><span class="gfill ${x[1]<0?'over':''}" style="width:${Math.abs(x[1])/mx*100}%"></span></span></div>`).join('')}</div>`)}
 /* Preisgedächtnis: pro Produkt [Datum, Laden, Preis pro Packung] */
 function preisOf(it){const P=it&&G().preise[it.id];if(!P||!P.length)return null;const last=P[P.length-1],v=P.map(x=>x[2]).sort((a,b)=>a-b),med=v[Math.floor(v.length/2)];let best=P[0];for(const x of P)if(x[2]<best[2])best=x;return{last,best,med,n:P.length}}
 const preisTxt=it=>{const p=preisOf(it);if(!p)return '';return `💶 zuletzt ${eur(p.last[2])}${p.last[1]?' bei '+esc(p.last[1]):''}${p.n>1&&p.best[2]<p.last[2]-.01?` · am günstigsten ${eur(p.best[2])}${p.best[1]?' bei '+esc(p.best[1]):''}`:''}`};
@@ -2112,12 +2182,13 @@ function costOf(r,f){f=f||1;let sum=0,cov=0,tot=0;for(const g of ingsOf(r)){if(i
   return tot?{sum,cov,tot,ok:cov/tot>=.6}:null}
 function wertOf(name){const it=findItem(name)||matchItem(name);const p=preisOf(it);return p?(p.med||p.last[2]):0}
 /* ---------- Ansicht ---------- */
-let gOff=0,gKf='',gQ='';
+let gOff=0,gKf='',gQ='',gAll=0;
 function gSuch(q){const g=G(),n=canon(q),W=n.split(' ').filter(Boolean),num=q.replace(/[€\s]/g,'').replace('.',',').match(/^[+-]?(\d+(?:,\d{1,2})?)$/);
   return g.tx.filter(x=>{if(num){const a=eur(x.b).replace(/[^\d,]/g,'');return a===num[1]||a.startsWith(num[1].includes(',')?num[1]:num[1]+',')}const h=canon([x.t,x.shop,x.note,gKat(x.k)[2],x.ein?'einnahme':'ausgabe',x.src==='bon'?'kassenbon':'',fmt(x.d),mkName(monK(x.d))].filter(Boolean).join(' '));return W.every(w=>h.includes(w))}).sort((a,c)=>a.d<c.d?1:a.d>c.d?-1:0)}
 function vGeld(){const g=G();if(fixRun())save();const mk=mkOff(gOff),M=gMonth(mk),V=gMonth(mkOff(gOff-1)),cur=gOff===0;
   let h=`<form class="add" id="gQuick"><input id="gIn" placeholder="💶 z. B. 12,50 Döner, 65 € tanken" autocomplete="off" enterkeyhint="send"><button type="button" class="btn" data-act="mic" data-t="gIn" aria-label="Sprechen">🎤</button><button class="btn p" aria-label="Eintragen">OK</button></form>
   <div class="bar tools" style="margin-top:0"><button class="btn" data-act="bon">🧾 Kassenbon</button><button class="btn" data-act="g-bank">🏦 Kontoauszug</button><button class="btn" data-act="g-tx">＋ Buchung</button><button class="btn" data-act="g-fix">＋ Abo/Fixkosten</button></div>
+  ${ktoCard()}${gOff===0&&gHints(mk).length?`<div class="card"><h2>💡 Für dich</h2>${gHints(mk).join('')}</div>`:''}
   <div class="bar" style="margin:6px 0;align-items:center;justify-content:space-between;flex-wrap:nowrap"><button class="btn sm" data-act="g-mon" data-v="-1" aria-label="Voriger Monat">‹</button><b>${esc(mkName(mk))}</b><button class="btn sm" data-act="g-mon" data-v="1" aria-label="Nächster Monat" ${cur?'disabled':''}>›</button></div>`;
   /* Überblick */
   const dim=new Date(+mk.slice(0,4),+mk.slice(5,7),0).getDate(),day=cur?pd(today()).getDate():dim;
@@ -2128,7 +2199,18 @@ function vGeld(){const g=G();if(fixRun())save();const mk=mkOff(gOff),M=gMonth(mk
    <p class="sub" style="margin:6px 0 0">${M.fix?`davon fest ${eur(M.fix)} · `:''}${M.ein?`Einnahmen ${eur(M.ein)} · Saldo <b style="color:${M.ein-M.aus-M.spar>=0?'var(--g)':'var(--r)'}">${eur(M.ein-M.aus-M.spar)}</b> · `:''}${M.spar?`gespart ${eur(M.spar)} · `:''}${diff!=null?`${diff>0?'▲':'▼'} ${eur(Math.abs(diff))} ${diff>0?'mehr':'weniger'} als ${esc(mkName(mkOff(gOff-1)).split(' ')[0])}`:''}</p>
    ${cur&&day>=3&&M.aus>0?`<p class="sub" style="margin:4px 0 0">📈 Hochgerechnet landest du bei etwa <b>${eur0(hoch)}</b>${bud?(hoch>bud?` – <span style="color:var(--r)">${eur0(hoch-bud)} über Budget</span>`:' – im Budget 👍'):''}.</p>`:''}</div>`;
   /* Hinweise */
-  const H=gHints(mk);if(H.length&&cur)h+=`<div class="card"><h2>💡 Für dich</h2>${H.join('')}</div>`;
+  /* Buchungen */
+  const T=gQ.trim()?gSuch(gQ.trim()).filter(x=>!gKf||x.k===gKf):M.T.filter(x=>!gKf||x.k===gKf).sort((a,c)=>a.d<c.d?1:a.d>c.d?-1:0);
+  const sA=T.filter(x=>!x.ein&&!x.sp).reduce((a,x)=>a+x.b,0),sE=T.filter(x=>x.ein).reduce((a,x)=>a+x.b,0);
+  h+=`<div class="grp" id="gBuch">Buchungen${gKf?` · ${gKat(gKf)[1]} ${esc(gKat(gKf)[2])} <button class="btn sm" data-act="g-kf" data-k="">alle</button>`:''}</div>
+  <input id="gSearch" type="search" value="${esc(gQ)}" placeholder="🔎 Suchen: Rewe, Netflix, 12,99, Tanken…" autocomplete="off" enterkeyhint="search" style="width:100%;margin:0 0 8px" aria-label="Buchungen durchsuchen">
+  ${gQ.trim()?`<p class="sub" style="margin:0 0 6px">${T.length} Treffer in allen Monaten${sA?` · ausgegeben <b>${eur(sA)}</b>`:''}${sE?` · eingenommen <b style="color:var(--g)">${eur(sE)}</b>`:''}${T.length>1&&sA?` · Ø ${eur(sA/Math.max(1,T.filter(x=>!x.ein&&!x.sp).length))}`:''}</p>`:''}
+  ${(()=>{const MV=!gQ.trim()&&!gKf?kto().mv.filter(m=>monK(m.d)===mk).map(m=>({id:m.id,d:m.d,b:Math.abs(m.b),ein:m.b>0?1:0,t:m.t,mv:1})):[],L=[...T,...MV].sort((a,c)=>a.d<c.d?1:a.d>c.d?-1:0).slice(0,gAll?2000:40);if(!L.length)return `<div class="card">${gQ.trim()?'<p class="sub">Nichts gefunden. 🕵️</p>':'<p class="sub">Noch nichts gebucht.</p>'}</div>`;
+    const dl=d=>{const n=ago(d);return n===0?'Heute':n===1?'Gestern':pd(d).toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})+(d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'')};let last='',o='';
+    for(const x of L){if(x.d!==last){if(last)o+='</div>';o+=`<div class="gday">${dl(x.d)}</div><div class="card" style="padding-top:2px;padding-bottom:2px">`;last=x.d}
+      o+=x.mv?`<div class="row gtx" style="opacity:.6"><span class="st">${/bargeld|automat/i.test(x.t)?'🏧':'🔁'}</span><span class="t"><b>${esc(x.t)}</b><small>nur Konto, zählt nicht als Ausgabe</small></span><b style="white-space:nowrap">${x.ein?'+':'−'}${eur(x.b)}</b></div>`
+      :`<button class="row gtx" data-act="g-tx" data-id="${x.id}"><span class="st">${x.ein?'💰':x.sp?'🐷':gKat(x.k)[1]}</span><span class="t"><b>${esc(x.t||gKat(x.k)[2])}</b><small>${esc(gKat(x.k)[2])}${x.shop?' · '+esc(x.shop):''}${x.src==='fix'?' · automatisch':x.src==='bon'?' · 🧾':x.src==='import'?' · 🏦':''}${x.bank&&x.src!=='import'?' · 🏦 ✓':''}${x.bar?' · 💵 bar':''}</small></span><b style="white-space:nowrap;color:${x.ein?'var(--g)':'inherit'}">${x.ein?'+':'−'}${eur(x.b)}</b></button>`}
+    o+='</div>';const n=T.length+MV.length;if(!gAll&&n>40)o+=`<button class="btn w" data-act="g-all">Alle ${n} anzeigen</button>`;return o})()}`;
   /* Kategorien */
   const ks=Object.entries(M.per).sort((a,c)=>c[1]-a[1]),mx=Math.max(1,...ks.map(x=>Math.max(x[1],+g.budget.k[x[0]]||0)));
   h+=`<div class="card"><h2>📊 Wofür</h2>${ks.length?ks.map(([k,v])=>{const kb=+g.budget.k[k]||0,vv=V.per[k]||0;return `<button class="grow" data-act="g-kf" data-k="${k}" aria-pressed="${gKf===k}"><span>${gKat(k)[1]} ${esc(gKat(k)[2])}</span><b>${eur(v)}${kb?` <small>/ ${eur0(kb)}</small>`:''}</b><span class="gtrack"><span class="gfill ${kb&&v>kb?'over':kb&&v>kb*.9?'warn':''}" style="width:${Math.min(100,v/(kb||mx)*100)}%"></span></span>${vv?`<small class="gvm">${v>vv?'▲':'▼'} Vormonat ${eur(vv)}</small>`:''}</button>`}).join(''):'<p class="sub">Noch keine Ausgaben in diesem Monat.</p>'}
@@ -2150,14 +2232,7 @@ function vGeld(){const g=G();if(fixRun())save();const mk=mkOff(gOff),M=gMonth(mk
   /* Verliehenes Geld & Geräte */
   {const LO=(D.loans||[]).filter(l=>!l.done&&+l.eur>0&&l.kind!=='retoure'),GE=(D.geraete||[]).filter(x=>+x.preis>0);
     if(LO.length||GE.length)h+=`<div class="card"><h2>🤝 Sonst noch</h2>${LO.map(l=>`<div class="row"><span class="st">${l.kind==='verliehen'?'🤝':'🙋'}</span><div class="t" data-act="loan" data-id="${l.id}" style="cursor:pointer"><b>${l.kind==='verliehen'?esc(l.who||'Jemand')+' schuldet dir':'Du schuldest '+esc(l.who||'jemandem')} ${eur(l.eur)}</b><small>${esc(l.t)} · seit ${vor(ago(l.d))}</small></div><button class="btn sm" data-act="tk" data-v="ln-done:${l.id}">✓</button></div>`).join('')}${GE.length?`<p class="sub" style="margin:6px 0 0">🧰 ${GE.length} Gerät${GE.length>1?'e':''} im Wert von ${eur0(GE.reduce((s,x)=>s+(+x.preis),0))}${GE.filter(x=>x.kauf&&x.gm&&addN(x.kauf,{n:+x.gm,unit:'m'})>=today()).length?` · ${GE.filter(x=>x.kauf&&x.gm&&addN(x.kauf,{n:+x.gm,unit:'m'})>=today()).length} mit Garantie`:''}</p>`:''}</div>`}
-  /* Buchungen */
-  const T=gQ.trim()?gSuch(gQ.trim()).filter(x=>!gKf||x.k===gKf):M.T.filter(x=>!gKf||x.k===gKf).sort((a,c)=>a.d<c.d?1:a.d>c.d?-1:0);
-  const sA=T.filter(x=>!x.ein&&!x.sp).reduce((a,x)=>a+x.b,0),sE=T.filter(x=>x.ein).reduce((a,x)=>a+x.b,0);
-  h+=`<div class="grp" id="gBuch">Buchungen${gKf?` · ${gKat(gKf)[1]} ${esc(gKat(gKf)[2])} <button class="btn sm" data-act="g-kf" data-k="">alle</button>`:''}</div>
-  <input id="gSearch" type="search" value="${esc(gQ)}" placeholder="🔎 Suchen: Rewe, Netflix, 12,99, Tanken…" autocomplete="off" enterkeyhint="search" style="width:100%;margin:0 0 8px" aria-label="Buchungen durchsuchen">
-  ${gQ.trim()?`<p class="sub" style="margin:0 0 6px">${T.length} Treffer in allen Monaten${sA?` · ausgegeben <b>${eur(sA)}</b>`:''}${sE?` · eingenommen <b style="color:var(--g)">${eur(sE)}</b>`:''}${T.length>1&&sA?` · Ø ${eur(sA/Math.max(1,T.filter(x=>!x.ein&&!x.sp).length))}`:''}</p>`:''}
-  <div class="card">${T.length?T.slice(0,150).map(x=>`<button class="row gtx" data-act="g-tx" data-id="${x.id}"><span class="st">${x.ein?'💰':x.sp?'🐷':gKat(x.k)[1]}</span><span class="t"><b>${esc(x.t||gKat(x.k)[2])}</b><small>${gQ.trim()&&x.d.slice(0,7)!==today().slice(0,7)?esc(fmt(x.d))+' '+x.d.slice(2,4):fmt(x.d)}${x.shop?' · '+esc(x.shop):''}${x.src==='fix'?' · automatisch':x.src==='bon'?' · Kassenbon':x.src==='import'?' · 🏦 Konto':''}${x.bank&&x.src!=='import'?' · 🏦 ✓':''}</small></span><b style="white-space:nowrap;color:${x.ein?'var(--g)':'inherit'}">${x.ein?'+':'−'}${eur(x.b)}</b></button>`).join(''):(gQ.trim()?'<p class="sub">Nichts gefunden. 🕵️</p>':'<p class="sub">Noch nichts gebucht.</p>')}</div>
-  <div class="bar"><button class="btn sm" data-act="g-csv">⬇️ Als CSV exportieren</button></div><p class="hint">🏦 Tipp: Im Online-Banking unter Umsätze „Export → CSV“ wählen (Sparkasse: CSV-CAMT) oder den Kontoauszug als PDF laden, dann hier auf „Kontoauszug“. Alles bleibt auf deinem Handy und landet im täglichen Backup. Buchungen werden nach 2 Jahren gelöscht.</p>`;
+  h+=`  <div class="bar"><button class="btn sm" data-act="g-csv">⬇️ Als CSV exportieren</button></div><p class="hint">🏦 Tipp: Im Online-Banking unter Umsätze „Export → CSV“ wählen (Sparkasse: CSV-CAMT) oder den Kontoauszug als PDF laden, dann hier auf „Kontoauszug“. Alles bleibt auf deinem Handy und landet im täglichen Backup. Buchungen werden nach 2 Jahren gelöscht.</p>`;
   return h}
 const gBar=(v,max,txt)=>`<div class="gtrack" style="margin-top:6px"><span class="gfill ${v>max?'over':v>max*.9?'warn':''}" style="width:${Math.min(100,max?v/max*100:0)}%"></span></div>${txt?`<small class="hint">${txt}</small>`:''}`;
 function gHints(mk){const g=G(),H=[],t=today(),btn=(l,v,c='')=>`<button class="btn sm ${c}" data-act="g-h" data-v="${v}">${l}</button>`,row=(ic,txt,acts)=>`<div class="row wr"><span class="st">${ic}</span><div class="t"><small style="color:inherit;font-size:14px">${txt}</small></div><div class="acts">${acts}</div></div>`;
@@ -2184,13 +2259,14 @@ function txEdit(x,pre){const neu=!x;x=x||Object.assign({id:uid(),d:today(),b:'',
   sheet(`<h2>${neu?'Neue Buchung':'Buchung'}</h2>${seg('tA',[['0','💸 Ausgabe'],['1','💰 Einnahme']],x.ein?'1':'0')}
   <div class="two"><div><label for="tB">Betrag (€)</label><input id="tB" type="number" step="0.01" min="0" inputmode="decimal" value="${x.b}"></div><div><label for="tD">Datum</label><input id="tD" type="date" value="${x.d}"></div></div>
   <label for="tT">Wofür?</label><input id="tT" value="${esc(x.t)}" placeholder="z. B. Döner, Tanken, Kinokarten"><div id="tKw"><label for="tK">Kategorie</label>${katSel('tK',x.k)}</div><label for="tS">Laden (optional)</label><input id="tS" value="${esc(x.shop||'')}" placeholder="z. B. Rewe">
+  ${x.src==='import'||x.sp?'':`<label>Bezahlt</label>${seg('tP',[['k','💳 Karte / Konto'],['b','💵 Bar']],x.bar?'b':'k')}`}
   ${x.src==='fix'?'<p class="hint">Automatisch gebucht aus deinen Abos & Fixkosten.</p>':''}
   <div class="bar" style="margin-top:12px">${neu?'':'<button class="btn r" id="tDel">Löschen</button>'}<button class="btn p" id="tOk">Speichern</button></div>`,(b,close)=>{segBind(b);
     const sync=()=>{b.querySelector('#tKw').style.display=segVal(b,'tA')==='1'?'none':'block'};b.querySelector('[data-seg=tA]').addEventListener('click',()=>setTimeout(sync,0));sync();
     const tt=b.querySelector('#tT');tt.addEventListener('change',()=>{if(neu&&tt.value.trim())b.querySelector('#tK').value=gGuess(tt.value)});
     if(neu)setTimeout(()=>b.querySelector('#tB').focus(),50);
     b.querySelector('#tOk').onclick=()=>{const v=parseFloat(String(b.querySelector('#tB').value).replace(',','.'));if(!(v>0)){toast('Bitte einen Betrag eingeben.');return}const ein=segVal(b,'tA')==='1';const kk=b.querySelector('#tK').value,t2=b.querySelector('#tT').value.trim();
-      if(!ein&&t2&&kk!==gGuess(t2))gLearn(t2,kk);Object.assign(x,{b:Math.round(v*100)/100,d:b.querySelector('#tD').value||today(),t:t2,k:ein?'ein':kk,ein:ein?1:0,shop:b.querySelector('#tS').value.trim()});if(neu)G().tx.push(x);close();commit();toast(neu?'Gebucht ✓':'Gespeichert ✓')};
+      if(!ein&&t2&&kk!==gGuess(t2))gLearn(t2,kk);Object.assign(x,{b:Math.round(v*100)/100,d:b.querySelector('#tD').value||today(),t:t2,k:ein?'ein':kk,ein:ein?1:0,shop:b.querySelector('#tS').value.trim()});if(b.querySelector('[data-seg=tP]')){if(segVal(b,'tP')==='b')x.bar=1;else delete x.bar}const kf=x.ktoFix;delete x.ktoFix;if(neu)G().tx.push(x);close();const ok=kf&&ktoCheck();commit();toast(ok?'✅ Gebucht. Jetzt passt alles zur Bank.':neu?'Gebucht ✓':'Gespeichert ✓')};
     b.querySelector('#tDel')?.addEventListener('click',()=>{const i=G().tx.indexOf(x);G().tx=G().tx.filter(y=>y!==x);close();commit();toast('Gelöscht.','Rückgängig',()=>{G().tx.splice(i,0,x);commit()})})})}
 function fixEdit(f,pre){const neu=!f,g=G();f=f||Object.assign({id:uid(),name:'',b:'',typ:'abo',rh:{n:1,unit:'m'},next:today(),kat:'abos',start:today()},pre||{});const v=f.vid&&D.vertraege.find(x=>x.id===f.vid);
   sheet(`<h2>${neu?'Neu: Abo, Fixkosten oder Einnahme':esc(f.name)}</h2>${seg('fxT',[['abo','📺 Abo'],['fix','📌 Fixkosten'],['ein','💰 Einnahme'],['spar','🐷 Sparrate']],f.typ)}
@@ -2328,10 +2404,11 @@ function bCsv(text){const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.t
   let hi=-1,H=[];for(let i=0;i<Math.min(40,lines.length);i++){const h=split(lines[i]).map(x=>x.toLowerCase());if(h.some(x=>/buchungstag|buchungsdatum|^datum|wertstellung|valuta/.test(x))&&h.some(x=>/betrag|umsatz|^soll|^haben/.test(x))){hi=i;H=h;break}}
   if(hi<0)return null;const col=re=>H.findIndex(x=>re.test(x));
   const cD=col(/buchungstag|buchungsdatum|^datum/)>=0?col(/buchungstag|buchungsdatum|^datum/):col(/wertstellung|valuta/),cB=col(/^betrag/)>=0?col(/^betrag/):col(/^umsatz$|amount|^wert$/),cSoll=col(/^soll/),cHab=col(/^haben/),
-    cN=col(/beguenstigt|begünstigt|zahlungspflichtig|empfänger|empfaenger|auftraggeber|^name|gegenkonto.*name|zahlungsempfänger/),cNe=col(/empfänger|empfaenger/),cNp=col(/zahlungspflichtig|auftraggeber/),cZ=col(/verwendungszweck|^zweck|beschreibung/),cT=col(/buchungstext|umsatzart|^art|vorgang/),cM=col(/mandat/),cG=col(/gläubiger|glaeubiger/),cI=col(/^info|status/);
+    cN=col(/beguenstigt|begünstigt|zahlungspflichtig|empfänger|empfaenger|auftraggeber|^name|gegenkonto.*name|zahlungsempfänger/),cNe=col(/empfänger|empfaenger/),cNp=col(/zahlungspflichtig|auftraggeber/),cZ=col(/verwendungszweck|^zweck|beschreibung/),cT=col(/buchungstext|umsatzart|^art|vorgang/),cM=col(/mandat/),cG=col(/gläubiger|glaeubiger/),cI=col(/^info|status/),cS=col(/^saldo|^kontostand/);let saldo=null;
+  for(const l of lines.slice(0,hi)){const m=l.match(/(?:kontostand|saldo)[^\d]{0,20}(\d{1,2}\.\d{1,2}\.\d{2,4})[^\d-]*?(-?[\d.]+,\d{2})/i);if(m){const d=bDate(m[1]),b=bNum(m[2]);if(d&&!isNaN(b))saldo={d,b}}}
   const out=[];for(const l of lines.slice(hi+1)){const r=split(l);const d=bDate(r[cD]);if(!d)continue;let b=cB>=0?bNum(r[cB]):NaN;if(isNaN(b)&&(cSoll>=0||cHab>=0)){const s1=bNum(r[cSoll]),h1=bNum(r[cHab]);b=!isNaN(h1)&&h1?Math.abs(h1):!isNaN(s1)?-Math.abs(s1):NaN}if(isNaN(b)||!b)continue;
-    if(cI>=0&&/vorgemerkt|pending/i.test(r[cI]||''))continue;out.push({d,b,wer:bWer(cNe>=0&&cNp>=0&&cNe!==cNp?(b<0?r[cNe]:r[cNp]):r[cN],r[cZ]),zweck:String(r[cZ]||'').replace(/\s+/g,' ').slice(0,140),art:String(r[cT]||'').slice(0,40),mandat:!!((r[cM]||'').trim()||(r[cG]||'').trim())})}
-  return out}
+    if(cI>=0&&/vorgemerkt|pending/i.test(r[cI]||''))continue;if(cS>=0){const sb=bNum(r[cS]);if(!isNaN(sb)&&(!saldo||d>saldo.d||saldo.csv&&d===saldo.d&&false))saldo={d,b:sb,csv:1}}out.push({d,b,wer:bWer(cNe>=0&&cNp>=0&&cNe!==cNp?(b<0?r[cNe]:r[cNp]):r[cN],r[cZ]),zweck:String(r[cZ]||'').replace(/\s+/g,' ').slice(0,140),art:String(r[cT]||'').slice(0,40),mandat:!!((r[cM]||'').trim()||(r[cG]||'').trim())})}
+  out.saldo=saldo;return out}
 /* PDF-Kontoauszug: Zeilen mit Datum am Anfang und Betrag am Ende, Text darunter gehört dazu */
 async function bPdf(buf){const pdfjs=await import('./lib/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('./lib/pdf.worker.min.mjs',location.href).href;
   const doc=await pdfjs.getDocument({data:buf,isEvalSupported:false}).promise;const L=[];let xSoll=null,xHaben=null,jahr=null;
@@ -2341,13 +2418,14 @@ async function bPdf(buf){const pdfjs=await import('./lib/pdf.min.mjs');pdfjs.Glo
       for(const q of r.parts){if(/^soll\b/i.test(q.s.trim())||/belastung/i.test(q.s))xSoll=q.x;if(/^haben\b/i.test(q.s.trim())||/gutschrift/i.test(q.s)&&!/text/i.test(q.s))xHaben=q.x}
       const jm=r.t.match(/(?:auszug|kontoauszug|datum|vom)\D{0,30}\d{1,2}\.\d{1,2}\.(20\d\d)/i)||r.t.match(/\b\d{1,2}\.\d{1,2}\.(20\d\d)\b/);if(jm&&!jahr)jahr=+jm[1];L.push(r)}}
   const AM=/(-?\s?\d{1,3}(?:\.\d{3})*,\d{2}\s?-?)(?:\s*(?:EUR|€|S|H|\+|-))?\s*$/,SKIP=/kontostand|übertrag|seite \d|blatt|saldo|iban|bic|auszug nr|rechnungsabschluss|zinsen p\.a|summe|anlage|gesamtumsätze|dispo|kreditrahmen/i,out=[];let cur=null;
-  for(const r of L){const dm=r.t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})?\s*(?:(\d{1,2})\.(\d{1,2})\.(\d{2,4})?)?/);const am=r.t.match(AM);
+  let saldo=null;for(const r of L){const dm=r.t.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})?\s*(?:(\d{1,2})\.(\d{1,2})\.(\d{2,4})?)?/);const am=r.t.match(AM);
+    if(am&&/neuer (konto)?stand|neuer saldo|endsaldo|kontostand am|kontostand per|saldo per/i.test(r.t)&&!/alter|vorheriger/i.test(r.t)){const sd=r.t.match(/(\d{1,2}\.\d{1,2}\.\d{2,4})/),dd=sd?bDate(sd[1]):'';let sb=bNum(am[1].replace(/\s/g,''));if(/\bS\b/.test(r.t.slice(r.t.lastIndexOf(am[1])+am[1].length)))sb=-Math.abs(sb);if(!isNaN(sb)&&dd&&(!saldo||dd>=saldo.d))saldo={d:dd,b:sb}}
     if(dm&&am&&!SKIP.test(r.t)){let y=dm[3]?(+dm[3]<100?2000+ +dm[3]:+dm[3]):(jahr||+today().slice(0,4));const d=y+'-'+pad(+dm[2])+'-'+pad(+dm[1]);let raw=am[1],b=bNum(raw.replace(/\s/g,''));const tail=r.t.slice(r.t.lastIndexOf(raw)+raw.length);
       if(!/-/.test(raw)){if(/\bS\b/.test(tail))b=-Math.abs(b);else if(/\bH\b|\+/.test(tail))b=Math.abs(b);else if(xSoll!=null&&xHaben!=null){const ax=r.parts[r.parts.length-1].x;b=Math.abs(ax-xSoll)<Math.abs(ax-xHaben)?-Math.abs(b):Math.abs(b)}else b=/gutschrift|gehalt|lohn|eingang|erstattung|rente|kindergeld/i.test(r.t)?Math.abs(b):-Math.abs(b)}
       const txt=r.t.slice(dm[0].length,r.t.lastIndexOf(raw)).trim();cur={d,b,txt:[txt],p:r.p};out.push(cur)}
     else if(cur&&r.p===cur.p&&cur.txt.length<5&&!dm&&!SKIP.test(r.t)&&!AM.test(r.t))cur.txt.push(r.t);else if(dm||SKIP.test(r.t))cur=null}
-  return out.filter(x=>x.b&&!isNaN(x.b)).map(x=>{const art=(x.txt[0].match(/^(Kartenzahlung|Lastschrift|Gutschrift|Überweisung|Dauerauftrag|Bargeldauszahlung|Geldautomat|Lohn\/Gehalt|Gehalt|Entgelt|Abschluss|Echtzeitüberweisung|SEPA[\w\- ]*)/i)||[''])[0],t0=x.txt[0].replace(art,'').trim(),T=t0?[t0,...x.txt.slice(1)]:x.txt.slice(1),wer=(T[0]||'').replace(/\s+\d{4}-\d\d-\d\d.*$/,''),zw=T.slice(1).join(' ');
-    return{d:x.d,b:x.b,wer:bWer(wer||zw.slice(0,40),zw),zweck:(zw||wer).slice(0,140),art,mandat:/lastschrift/i.test(art)}})}
+  const res=out.filter(x=>x.b&&!isNaN(x.b)).map(x=>{const art=(x.txt[0].match(/^(Kartenzahlung|Lastschrift|Gutschrift|Überweisung|Dauerauftrag|Bargeldauszahlung|Geldautomat|Lohn\/Gehalt|Gehalt|Entgelt|Abschluss|Echtzeitüberweisung|SEPA[\w\- ]*)/i)||[''])[0],t0=x.txt[0].replace(art,'').trim(),T=t0?[t0,...x.txt.slice(1)]:x.txt.slice(1),wer=(T[0]||'').replace(/\s+\d{4}-\d\d-\d\d.*$/,''),zw=T.slice(1).join(' ');
+    return{d:x.d,b:x.b,wer:bWer(wer||zw.slice(0,40),zw),zweck:(zw||wer).slice(0,140),art,mandat:/lastschrift/i.test(art)}});res.saldo=saldo;return res}
 const bKey=x=>x.d+'|'+Math.round(x.b*100)+'|'+canon(x.wer).slice(0,20);
 function bKat(x){const lo=(x.wer+' '+x.zweck+' '+x.art).toLowerCase();if(/geldautomat|bargeld|auszahlung|atm/.test(lo))return 'bargeld';if(/umbuchung|übertrag|eigenes konto|sparplan|depot|kreditkartenabrechnung|ausgleich kreditkarte/.test(lo))return 'umbuchung';const L=G().lern,c=canon(x.wer);if(L[c])return L[c];return gGuess(lo)}
 async function bankImport(){const inp=document.createElement('input');inp.type='file';inp.accept='.csv,.txt,.pdf,text/csv,application/pdf';inp.multiple=true;inp.style.display='none';document.body.appendChild(inp);
@@ -2355,10 +2433,10 @@ async function bankImport(){const inp=document.createElement('input');inp.type='
     try{for(const f of fs){const buf=await f.arrayBuffer();let L=null;
         if(/\.pdf$/i.test(f.name)||f.type==='application/pdf'){try{L=await bPdf(buf)}catch(e){L=null;console.warn(e)}}
         else{let t=new TextDecoder('utf-8').decode(buf);if(t.includes('�'))t=new TextDecoder('windows-1252').decode(buf);L=bCsv(t)}
-        if(L&&L.length)A=A.concat(L);else bad.push(f.name)}}finally{busy()}
+        if(L&&L.saldo&&(!A.saldo||L.saldo.d>A.saldo.d)){const sv=L.saldo;A=A.concat(L);A.saldo=sv}else if(L&&L.length){const sv=A.saldo;A=A.concat(L);A.saldo=sv}else bad.push(f.name)}}finally{busy()}
     if(!A.length){toast(bad.length?'In der Datei habe ich keine Umsätze gefunden. Am besten klappt der CSV-Export aus dem Online-Banking.':'Keine Umsätze gefunden.');return}
-    bankReview(A,bad)};inp.click()}
-function bankReview(A,bad){const g=G(),seen=new Set(g.imp||[]);A=A.filter((x,i)=>A.findIndex(y=>bKey(y)===bKey(x))===i).sort((a,c)=>a.d<c.d?1:-1);
+    bankReview(A,bad,A.saldo)};inp.click()}
+function bankReview(A,bad,saldo){const g=G(),seen=new Set(g.imp||[]);A=A.filter((x,i)=>A.findIndex(y=>bKey(y)===bKey(x))===i).sort((a,c)=>a.d<c.d?1:-1);
   const neu=A.filter(x=>!seen.has(bKey(x))&&!g.tx.some(t=>t.src==='import'&&t.d===x.d&&Math.abs(t.b-Math.abs(x.b))<.015&&!!t.ein===(x.b>0))),alt=A.length-neu.length;
   /* gleiche Ausgabe schon per Bon, Ansage oder Abo eingetragen? */
   for(const x of neu){const hit=g.tx.find(t=>!t.bank&&t.src!=='import'&&Math.abs(t.b-Math.abs(x.b))<.015&&Math.abs(ago(t.d)-ago(x.d))<=4&&!!t.ein===(x.b>0));if(hit){x.dup=hit.id;x.dupT=hit.t}x.k=x.b>0?'ein':bKat(x)}
@@ -2378,12 +2456,12 @@ function bankReview(A,bad){const g=G(),seen=new Set(g.imp||[]);A=A.filter((x,i)=
   ${neu.length?`<div class="grp">Umsätze</div><div class="card">${neu.map((x,i)=>`<div class="row bk" style="flex-wrap:wrap" data-i="${i}"><input type="checkbox" class="chk" ${x.dup||x.k==='bargeld'||x.k==='umbuchung'?'':'checked'} aria-label="übernehmen"><div class="t" style="flex:1"><b>${esc(x.wer)}</b><small>${fmt(x.d)}${x.art?' · '+esc(x.art):''}${x.dup?` · <span style="color:var(--y)">schon eingetragen: ${esc(x.dupT||'')}</span>`:''}</small></div><b style="white-space:nowrap;color:${x.b>0?'var(--g)':'inherit'}">${x.b>0?'+':'−'}${eur(Math.abs(x.b))}</b>${x.b<0?ksel(x.k,i):''}</div>`).join('')}</div>`:'<p class="sub">Alles schon bekannt. 👍</p>'}
   <button class="btn p w" id="bkOk" style="margin-top:12px">Übernehmen</button>`,(b,close)=>{
     b.querySelector('#bkOk').onclick=()=>{let n=0,s2=0,cf=0;
-      for(const r of b.querySelectorAll('.bk')){const x=neu[+r.dataset.i];if(!r.querySelector('.chk').checked){if(x.dup){const t=g.tx.find(y=>y.id===x.dup);if(t){t.bank=1;cf++}}continue}
+      const K=kto();for(const r of b.querySelectorAll('.bk')){const x=neu[+r.dataset.i];if(!r.querySelector('.chk').checked){if(x.dup){const t=g.tx.find(y=>y.id===x.dup);if(t){t.bank=1;delete t.bar;cf++}}else K.mv.push({id:uid(),d:x.d,b:Math.round(x.b*100)/100,t:x.k==='bargeld'?'Bargeld abgehoben':x.wer});continue}
         const sel=r.querySelector('.bkK'),k=x.b>0?'ein':sel?sel.value:x.k;if(sel&&k!==x.k&&!['bargeld','umbuchung'].includes(k))gLearn(x.wer,k);
-        if(k==='bargeld'||k==='umbuchung')continue;g.tx.push({id:uid(),d:x.d,b:Math.round(Math.abs(x.b)*100)/100,k:x.b>0?'ein':k,t:x.wer,ein:x.b>0?1:0,src:'import',bank:1,zweck:x.zweck.slice(0,80)});n++}
+        if(k==='bargeld'||k==='umbuchung'){K.mv.push({id:uid(),d:x.d,b:Math.round(x.b*100)/100,t:k==='bargeld'?'Bargeld abgehoben':x.wer});continue}g.tx.push({id:uid(),d:x.d,b:Math.round(Math.abs(x.b)*100)/100,k:x.b>0?'ein':k,t:x.wer,ein:x.b>0?1:0,src:'import',bank:1,zweck:x.zweck.slice(0,80)});n++}
       for(const x of b.querySelectorAll('.bkS'))if(x.checked){const s=sug[+x.dataset.i];g.fix.push({id:uid(),name:s.name,b:Math.round(s.b*100)/100,typ:s.typ,rh:s.rh,next:s.next,kat:s.kat,start:today(),src:'import'});s2++}
-      g.imp=[...new Set([...(g.imp||[]),...A.map(bKey)])].slice(-4000);close();commit();
-      toast(`🏦 ${n} Umsätze übernommen${cf?`, ${cf} bestätigt`:''}${s2?`, ${s2} Abo${s2>1?'s':''}/Fixkosten angelegt`:''}.`)}})}
+      g.imp=[...new Set([...(g.imp||[]),...A.map(bKey)])].slice(-4000);let st='';if(saldo&&(!K.a||saldo.d>=K.a.d)){const app=K.a?ktoStand(saldo.d):null;ktoSet(saldo.b,saldo.d);st=` Kontostand ${eur(saldo.b)} übernommen${app!=null&&Math.abs(app-saldo.b)>=.01?` (App lag ${eur(Math.abs(app-saldo.b))} daneben)`:''}.`}close();commit();
+      toast(`🏦 ${n} Umsätze übernommen${cf?`, ${cf} bestätigt`:''}${s2?`, ${s2} Abo${s2>1?'s':''}/Fixkosten angelegt`:''}.${st}`)}})}
 
 function bon(tid){
   sheet(`<h2>🧾 Kassenbon einlesen</h2><p class="hint" style="margin:0 0 10px">Fotografier den Bon gerade und gut lesbar, gern ganz nah. Bei langen Bons einfach in zwei Fotos nacheinander.</p>
@@ -2992,11 +3070,16 @@ document.addEventListener('click',e=>{
     case 'g-tx':txEdit(a.dataset.id?G().tx.find(x=>x.id===a.dataset.id):null);break;
     case 'g-fix':fixEdit(a.dataset.id?G().fix.find(x=>x.id===a.dataset.id):null);break;
     case 'g-fixv':{const v=D.vertraege.find(x=>x.id===a.dataset.id);if(v)fixEdit(null,{name:v.name,vid:v.id,typ:'abo',kat:gGuess(v.name)==='sonstiges'?'abos':gGuess(v.name)});break}
-    case 'g-mon':gOff=Math.min(0,gOff+(+a.dataset.v));gKf='';render();break;
+    case 'g-mon':gOff=Math.min(0,gOff+(+a.dataset.v));gKf='';gAll=0;render();break;
     case 'g-kf':gKf=gKf===a.dataset.k?'':a.dataset.k;render();break;
     case 'g-budget':budgetEdit();break;
     case 'g-jahr':geldJahr();break;
     case 'g-topf':topfEdit(a.dataset.id?G().toepfe.find(x=>x.id===a.dataset.id):null);break;
+    case 'k-abg':ktoAbg();break;
+    case 'k-fehl':ktoFehl();break;
+    case 'k-spar':ktoSpar(+a.dataset.v);break;
+    case 'k-verl':ktoVerl();break;
+    case 'g-all':gAll=1;render();break;
     case 'g-ein':{const t=G().toepfe.find(x=>x.id===a.dataset.id);if(t)topfEin(t);break}
     case 'g-csv':geldCsv();break;
     case 'g-bank':bankImport();break;
