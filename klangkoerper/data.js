@@ -1,4 +1,4 @@
-// Mucki & Mucke – Inhalte: Übungen, Dehnungen, Akkorde, Lektionen, Lieder, Coach-Wissen
+// Klangkörper – Inhalte: Übungen, Dehnungen, Akkorde, Lektionen, Lieder, Coach-Wissen
 'use strict';
 
 /* ================= FITNESS ================= */
@@ -59,9 +59,10 @@ const CHAINS = {
   arms:{n:'Arme',l:['curl','hammer']},
   calf:{n:'Waden',l:['calf','calf1']}
 };
+// ch = Pflicht, x = kommt dazu, wenn Zeit ist
 const WORKOUTS = {
-  A:{n:'Ganzkörper A',ch:['squat','push','row','core','calf']},
-  B:{n:'Ganzkörper B',ch:['lunge','hinge','press','row','side']},
+  A:{n:'Ganzkörper A',ch:['squat','push','row','core'],x:['hinge','calf','arms']},
+  B:{n:'Ganzkörper B',ch:['lunge','hinge','press','row'],x:['push','side','arms']},
 };
 
 const WARMUP = [
@@ -135,6 +136,21 @@ const CHORDS = {
   Asus2:{f:'x02200',g:'x01200',d:'Offen und schwebend.'},
   Dsus4:{f:'xx0233',g:'xx0134',d:'D mit kleinem Finger obendrauf, schöne Verzierung.'},
   Cadd9:{f:'x32033',g:'x21034',d:'Moderner Pop-Klang, passt super zu G.'},
+  Fm:{f:'133111',g:'134111',b:1,d:'Barré wie F, nur ohne Mittelfinger.'},
+  'F#m':{f:'244222',g:'134111',b:2,d:'Fm-Form, einen Bund höher.'},
+  Gm:{f:'355333',g:'134111',b:3,d:'Barré im 3. Bund.'},
+  Cm:{f:'x35543',g:'x13421',b:3,d:'Hm-Form im 3. Bund.'},
+  'C#m':{f:'x46654',g:'x13421',b:4,d:'Hm-Form im 4. Bund.'},
+  Bb:{f:'x13331',g:'x12341',b:1,d:'A-Form mit Barré im 1. Bund.'},
+  Bm7:{f:'x20202',g:'x10203',d:'Leichte Variante ohne Barré.'},
+  Dm7:{f:'xx0211',g:'xx0211',d:'Zeigefinger liegt über H- und E-Saite.'},
+  Cmaj7:{f:'x32000',g:'x32000',d:'C ohne Zeigefinger. Klingt verträumt.'},
+  Esus4:{f:'022200',g:'023400',d:'E mit kleinem Finger obendrauf.'},
+  Asus4:{f:'x02230',g:'x01230',d:'A mit Spannung, löst sich gern nach A auf.'},
+  Dsus2:{f:'xx0230',g:'xx0130',d:'D ohne Mittelfinger.'},
+  'G/B':{f:'x20003',g:'x10004',d:'G mit H im Bass. Für Basslauf G → G/B → C.'},
+  'D/F#':{f:'2x0232',g:'1x0243',d:'D mit F♯ im Bass. Daumen oder Zeigefinger auf der tiefen E-Saite.'},
+  'C/G':{f:'332010',g:'342010',d:'C mit G im Bass.'},
   Em7:{f:'020000',g:'020000',d:'Ein Finger! Klingt weich.'},
   Am7:{f:'x02010',g:'x02010',d:'Am ohne Ringfinger.'},
   E5:{f:'022xxx',g:'013xxx',d:'Powerchord: nur 3 Saiten. Mit Verzerrung der Rock-Sound schlechthin.'},
@@ -289,29 +305,30 @@ const SCALES = [
 
 /* ================= COACH ================= */
 const GOALS = [
-  {id:'pushup',e:'💪',n:'10 echte Liegestütze',fit:{str:1},tip:'Liegestütze kommen in beide Ganzkörper-Einheiten. Du arbeitest dich von der Wand bis zum Boden hoch. Realistisch: 8–12 Wochen.'},
-  {id:'muscle',e:'🏋️',n:'Sichtbar Muskeln aufbauen',fit:{str:1},tip:'3× Kraft pro Woche, jede Woche ein bisschen mehr (Wiederholungen oder Gewicht). Iss genug Eiweiß (Quark, Linsen, Eier, Fisch) und schlaf ausreichend. Muskeln wachsen in der Pause.'},
-  {id:'cardio',e:'🫀',n:'Mehr Puste & Ausdauer',fit:{car:1},tip:'Mehr Intervall-Einheiten, Pausen werden mit der Zeit kürzer. Zusätzlich zählt jeder zügige Spaziergang. Trag ihn unter „Üben“ ein.'},
-  {id:'flex',e:'🧘',n:'Beweglicher werden',fit:{mob:1},tip:'Kurz und oft schlägt lang und selten. Jeden Tag 5–10 Minuten, dann merkst du nach 3–4 Wochen deutlich was.'},
-  {id:'back',e:'🦴',n:'Rücken stärken',fit:{str:1,mob:1},tip:'Rudern, Kreuzheben, Glute Bridge und Plank stärken genau die richtigen Muskeln. Der „Rücken-Retter“ als Dehnroutine dazu.'},
-  {id:'campfire',e:'🔥',n:'Am Lagerfeuer begleiten',git:1,tip:'Fokus auf G, C, D, Em, Am und den Lagerfeuer-Rhythmus. Wechselgeschwindigkeit ist wichtiger als viele Akkorde. Mit 30 Wechseln pro Minute bist du lagerfeuerfähig.'},
-  {id:'singplay',e:'🎤',n:'Mich selbst beim Singen begleiten',git:1,sing:1,tip:'Rhythmus muss automatisch laufen, bevor du singst. Übe Lieder erst nur gespielt, dann summend, dann singend. Und nutz Transponieren, damit das Lied in deiner Lage liegt.'},
-  {id:'intune',e:'🎯',n:'Töne sicher treffen',sing:1,tip:'Täglich 5 Minuten „Ton treffen“ und Tonleitern mit Live-Kurve. Das Gehör ist ein Muskel. Nach ein paar Wochen siehst du in der Kurve, wie du ruhiger wirst.'},
-  {id:'range',e:'📈',n:'Höher/tiefer singen können',sing:1,tip:'Stimmumfang wächst langsam, durch lockeres Einsingen (Sirenen, Lippenflattern), nicht durch Pressen. Miss alle 2–3 Wochen neu.'},
-  {id:'electric',e:'⚡',n:'E-Gitarre / Rock',git:1,tip:'Erst die offenen Akkorde bis Lektion 5, dann Powerchords. Die kommen in der letzten Lektion, da geht es um Rock-Achtel und Palm Muting.'},
+  {id:'pushup',a:'fit',e:'💪',n:'10 echte Liegestütze',fit:{str:1},tip:'Liegestütze kommen in beide Ganzkörper-Einheiten. Du arbeitest dich von der Wand bis zum Boden hoch. Realistisch: 8–12 Wochen.'},
+  {id:'muscle',a:'fit',e:'🏋️',n:'Sichtbar Muskeln aufbauen',fit:{str:1},tip:'3× Kraft pro Woche, jede Woche ein bisschen mehr (Wiederholungen oder Gewicht). Iss genug Eiweiß (Quark, Linsen, Eier, Fisch) und schlaf ausreichend. Muskeln wachsen in der Pause.'},
+  {id:'cardio',a:'fit',e:'🫀',n:'Mehr Puste & Ausdauer',fit:{car:1},tip:'Mehr Intervall-Einheiten, Pausen werden mit der Zeit kürzer. Zusätzlich zählt jeder zügige Spaziergang. Trag ihn unter „Üben“ ein.'},
+  {id:'flex',a:'fit',e:'🧘',n:'Beweglicher werden',fit:{mob:1},tip:'Kurz und oft schlägt lang und selten. Jeden Tag 5–10 Minuten, dann merkst du nach 3–4 Wochen deutlich was.'},
+  {id:'back',a:'fit',e:'🦴',n:'Rücken stärken',fit:{str:1,mob:1},tip:'Rudern, Kreuzheben, Glute Bridge und Plank stärken genau die richtigen Muskeln. Der „Rücken-Retter“ als Dehnroutine dazu.'},
+  {id:'campfire',a:'git',e:'🔥',n:'Am Lagerfeuer begleiten',git:1,tip:'Fokus auf G, C, D, Em, Am und den Lagerfeuer-Rhythmus. Wechselgeschwindigkeit ist wichtiger als viele Akkorde. Mit 30 Wechseln pro Minute bist du lagerfeuerfähig.'},
+  {id:'singplay',a:'git',e:'🎤',n:'Mich selbst beim Singen begleiten',git:1,sing:1,tip:'Rhythmus muss automatisch laufen, bevor du singst. Übe Lieder erst nur gespielt, dann summend, dann singend. Und nutz Transponieren, damit das Lied in deiner Lage liegt.'},
+  {id:'intune',a:'sing',e:'🎯',n:'Töne sicher treffen',sing:1,tip:'Täglich 5 Minuten „Ton treffen“ und Tonleitern mit Live-Kurve. Das Gehör ist ein Muskel. Nach ein paar Wochen siehst du in der Kurve, wie du ruhiger wirst.'},
+  {id:'range',a:'sing',e:'📈',n:'Höher/tiefer singen können',sing:1,tip:'Stimmumfang wächst langsam, durch lockeres Einsingen (Sirenen, Lippenflattern), nicht durch Pressen. Miss alle 2–3 Wochen neu.'},
+  {id:'electric',a:'git',e:'⚡',n:'E-Gitarre / Rock',git:1,tip:'Erst die offenen Akkorde bis Lektion 5, dann Powerchords. Die kommen in der letzten Lektion, da geht es um Rock-Achtel und Palm Muting.'},
 ];
 
 const FAQ = [
-  {q:'Wie lange dauert es, bis Akkorde sitzen?',a:'Die ersten Akkorde klingen meist nach 1–2 Wochen, flüssige Wechsel kommen nach 4–8 Wochen täglichem Üben. Entscheidend ist <b>täglich kurz</b> statt einmal lang: Das Gehirn baut die Bewegungen im Schlaf ein.',go:['git:changes']},
-  {q:'Meine Fingerkuppen tun weh',a:'Ganz normal am Anfang! Nach 2–3 Wochen bildet sich Hornhaut. Bis dahin: lieber 2× 10 Minuten statt 1× 30, nicht mit nassen Händen spielen (weicht die Haut auf), und nicht stärker drücken als nötig. Taste dich ran: Drück nur so fest, dass der Ton gerade sauber klingt.'},
-  {q:'Ein Akkord schnarrt oder einzelne Saiten klingen nicht',a:'Prüf jede Saite einzeln: <br>• <b>Schnarren</b> = Finger zu weit vom Bundstäbchen weg oder zu wenig Druck.<br>• <b>Dumpf</b> = ein anderer Finger berührt die Saite. Finger steiler stellen, wie Hämmerchen.<br>• Daumen hinten tiefer am Hals, dann kommen die Finger besser von oben.'},
-  {q:'Muskelkater – trotzdem trainieren?',a:'Leichter Muskelkater: ja, Bewegung hilft sogar. Mach dann eher Ausdauer oder Dehnen statt derselben Muskeln. Starker Muskelkater: Pause für diese Muskeln. Muskelkater ist übrigens <b>kein</b> Zeichen für gutes Training, nur für ungewohntes.',go:['fit:mob']},
-  {q:'Kann ich jeden Tag Kraft trainieren?',a:'Als Anfänger sind 2–3 Ganzkörper-Einheiten pro Woche ideal, mit mindestens einem Tag Pause dazwischen. Muskeln wachsen in der Pause. An den anderen Tagen plant die App Ausdauer und Dehnen ein. So trainierst du trotzdem täglich.'},
-  {q:'Welches Gewicht soll ich bei den Hanteln nehmen?',a:'So schwer, dass die letzten 2 Wiederholungen eines Satzes anstrengend sind, aber die Technik noch sauber bleibt. Schaffst du in allen Sätzen die obere Zahl, schlägt die App vor, schwerer zu werden.'},
-  {q:'Wie atme ich richtig beim Singen?',a:'In den Bauch: Beim Einatmen wird der Bauch rund, die Schultern bleiben unten. Beim Singen lässt du die Luft gleichmäßig raus, als würdest du eine Kerze nicht ausblasen. Die „sss“-Atemübung im Einsingen trainiert genau das.',go:['sing:warm']},
-  {q:'Ich treffe die Töne nicht. Bin ich unmusikalisch?',a:'Fast sicher nicht! Echte Tonblindheit ist sehr selten. Töne treffen ist Übungssache, wie Zielen beim Darts. Die Live-Kurve zeigt dir sofort, ob du drüber oder drunter liegst. Das ist das schnellste Feedback, das es gibt.',go:['sing:hit']},
-  {q:'Das Lied ist zu hoch oder zu tief zum Singen',a:'Im Songbuch mit <b>−/+</b> transponieren, bis es passt. Die App sucht dir dann automatisch eine Kapo-Position mit leichten Griffen. Faustregel: Mit −2 bis −5 landen viele Lieder für tiefere Stimmen gut.',go:['git:songs']},
-  {q:'Wie spiele und singe ich gleichzeitig?',a:'1. Rhythmus spielen, bis er ohne Nachdenken läuft. 2. Dazu summen. 3. Dazu sprechen im Rhythmus. 4. Singen. Wenn es hakt: Rhythmus vereinfachen (nur Viertel abwärts), nicht anhalten!',go:['git:songs']},
-  {q:'Ich hab mal keine Zeit / bin unterwegs',a:'Trag den Tag in der Wochenansicht als frei ein. Der Plan rutscht dann weiter, nichts geht verloren. Und: 10 Minuten sind besser als 0. Gitarre greifen geht sogar beim Fernsehen 😉',go:['tab:woche']},
-  {q:'Wann sollte ich eine E-Gitarre kaufen?',a:'Wenn du die Akkorde bis Lektion 5 flüssig kannst. Dann ist der Umstieg leicht. Auf der E-Gitarre sind die Saiten dünner, alles greift sich leichter. Dazu brauchst du einen kleinen Verstärker oder Kopfhörer-Amp.'},
+  {a2:'git',q:'Wie lange dauert es, bis Akkorde sitzen?',a:'Die ersten Akkorde klingen meist nach 1–2 Wochen, flüssige Wechsel kommen nach 4–8 Wochen täglichem Üben. Entscheidend ist <b>täglich kurz</b> statt einmal lang: Das Gehirn baut die Bewegungen im Schlaf ein.',go:['git:changes']},
+  {a2:'git',q:'Meine Fingerkuppen tun weh',a:'Ganz normal am Anfang! Nach 2–3 Wochen bildet sich Hornhaut. Bis dahin: lieber 2× 10 Minuten statt 1× 30, nicht mit nassen Händen spielen (weicht die Haut auf), und nicht stärker drücken als nötig. Taste dich ran: Drück nur so fest, dass der Ton gerade sauber klingt.'},
+  {a2:'git',q:'Ein Akkord schnarrt oder einzelne Saiten klingen nicht',a:'Prüf jede Saite einzeln: <br>• <b>Schnarren</b> = Finger zu weit vom Bundstäbchen weg oder zu wenig Druck.<br>• <b>Dumpf</b> = ein anderer Finger berührt die Saite. Finger steiler stellen, wie Hämmerchen.<br>• Daumen hinten tiefer am Hals, dann kommen die Finger besser von oben.'},
+  {a2:'fit',q:'Muskelkater – trotzdem trainieren?',a:'Leichter Muskelkater: ja, Bewegung hilft sogar. Mach dann eher Ausdauer oder Dehnen statt derselben Muskeln. Starker Muskelkater: Pause für diese Muskeln. Muskelkater ist übrigens <b>kein</b> Zeichen für gutes Training, nur für ungewohntes.',go:['fit:mob']},
+  {a2:'fit',q:'Kann ich jeden Tag Kraft trainieren?',a:'Als Anfänger sind 2–3 Ganzkörper-Einheiten pro Woche ideal, mit mindestens einem Tag Pause dazwischen. Muskeln wachsen in der Pause. An den anderen Tagen plant die App Ausdauer und Dehnen ein. So trainierst du trotzdem täglich.'},
+  {a2:'fit',q:'Welches Gewicht soll ich bei den Hanteln nehmen?',a:'So schwer, dass die letzten 2 Wiederholungen eines Satzes anstrengend sind, aber die Technik noch sauber bleibt. Schaffst du in allen Sätzen die obere Zahl, schlägt die App vor, schwerer zu werden.'},
+  {a2:'sing',q:'Wie atme ich richtig beim Singen?',a:'In den Bauch: Beim Einatmen wird der Bauch rund, die Schultern bleiben unten. Beim Singen lässt du die Luft gleichmäßig raus, als würdest du eine Kerze nicht ausblasen. Die „sss“-Atemübung im Einsingen trainiert genau das.',go:['sing:warm']},
+  {a2:'sing',q:'Ich treffe die Töne nicht. Bin ich unmusikalisch?',a:'Fast sicher nicht! Echte Tonblindheit ist sehr selten. Töne treffen ist Übungssache, wie Zielen beim Darts. Die Live-Kurve zeigt dir sofort, ob du drüber oder drunter liegst. Das ist das schnellste Feedback, das es gibt.',go:['sing:hit']},
+  {a2:'git',q:'Das Lied ist zu hoch oder zu tief zum Singen',a:'Im Songbuch mit <b>−/+</b> transponieren, bis es passt. Die App sucht dir dann automatisch eine Kapo-Position mit leichten Griffen. Faustregel: Mit −2 bis −5 landen viele Lieder für tiefere Stimmen gut.',go:['git:songs']},
+  {a2:'git',q:'Wie spiele und singe ich gleichzeitig?',a:'1. Rhythmus spielen, bis er ohne Nachdenken läuft. 2. Dazu summen. 3. Dazu sprechen im Rhythmus. 4. Singen. Wenn es hakt: Rhythmus vereinfachen (nur Viertel abwärts), nicht anhalten!',go:['git:songs']},
+  {a2:'all',q:'Ich hab mal keine Zeit / bin unterwegs',a:'Trag den Tag im Kalender ein: für Sport, Gitarre oder Singen einzeln, oder ganz frei. Der Plan rutscht dann weiter, nichts geht verloren. Und: 10 Minuten sind besser als 0. Gitarre greifen geht sogar beim Fernsehen 😉',go:['tab:kal']},
+  {a2:'git',q:'Wie importiere ich Lieder mit Akkorden?',a:'Im Songbuch gibt es zwei Wege:<br>• <b>Einfügen:</b> Auf einer Akkord-Seite (z.&nbsp;B. Ultimate Guitar) den Text mit den Akkorden markieren, kopieren und unter „Lied einfügen“ einsetzen. Akkorde über dem Text, Abschnitte wie [Chorus] und die Formatierung der Seiten erkennt die App selbst.<br>• <b>Datei:</b> Textdateien oder ChordPro-Dateien (.txt, .cho, .chopro) über „Datei importieren“, gern mehrere auf einmal.',go:['git:songs']},
+  {a2:'git',q:'Wann sollte ich eine E-Gitarre kaufen?',a:'Wenn du die Akkorde bis Lektion 5 flüssig kannst. Dann ist der Umstieg leicht. Auf der E-Gitarre sind die Saiten dünner, alles greift sich leichter. Dazu brauchst du einen kleinen Verstärker oder Kopfhörer-Amp.'},
 ];

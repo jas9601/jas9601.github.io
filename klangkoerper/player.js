@@ -1,4 +1,4 @@
-// Mucki & Mucke – der Übungs-Player: führt Schritt für Schritt durch eine Einheit
+// Klangkörper – der Übungs-Player: führt Schritt für Schritt durch eine Einheit
 'use strict';
 
 let P=null;
@@ -130,7 +130,7 @@ R.tune=c=>{const STR=[['E',40],['A',45],['D',50],['G',55],[S.set.hnames?'H':'B',
     $('#tn').textContent=bd<3.5?STR[si][0]+' ('+nname(tgt)+')':nname(m);$('#tnd').style.left=clamp(50+cents/1,2,98)+'%';const ok=Math.abs(cents)<=5;$('#tc').textContent=ok?'✓ Passt!':cents<0?cents+' Cent · höher drehen ↑':'+'+cents+' Cent · lockerer drehen ↓';$('#tc').className='tcents'+(ok?' ok':'');
     $$('.strs button').forEach((b,i)=>b.classList.toggle('on',bd<3.5&&i===si))}else if(r&&r.f===0){hist=[]}raf=requestAnimationFrame(loop)};loop()})
   .catch(e=>{$('#merr').innerHTML=micErr(e)})};
-function micErr(e){return`<div class="card warn">🎙️ Mikrofon geht nicht: ${esc(e.message||e.name||e)}.<br><span class="small">Erlaube der App den Mikrofonzugriff (Android-Einstellungen → Apps → Mucki & Mucke → Berechtigungen). Bis dahin klappt alles andere trotzdem, nur ohne Live-Messung.</span></div>`}
+function micErr(e){return`<div class="card warn">🎙️ Mikrofon geht nicht: ${esc(e.message||e.name||e)}.<br><span class="small">Erlaube der App den Mikrofonzugriff (Android-Einstellungen → Apps → Klangkörper → Berechtigungen). Bis dahin klappt alles andere trotzdem, nur ohne Live-Messung.</span></div>`}
 
 R.chord=c=>{const ch=c.st.c,d=CHORDS[ch];c.el.innerHTML=`<div class="stephead"><span class="kick">Neuer Akkord</span><h2>${esc(cn(ch))} greifen</h2></div><div class="center bigchord">${chordSVG(ch,170)}</div><p class="center">${esc(d?d.d:'')}</p><div class="row center" style="gap:8px"><button class="btn sm git" id="hear">🔊 So klingt er</button></div>
   <ul class="cues"><li>Greifen, einmal langsam anschlagen</li><li>Dann jede Saite einzeln zupfen: Klingt sie? Schnarrt sie?</li><li>Hand weg, ausschütteln, neu greifen. 10× wiederholen</li><li>Die Zahlen sind die Finger: 1 Zeige-, 2 Mittel-, 3 Ring-, 4 kleiner Finger</li></ul><div id="rg" class="smallring"></div>`;

@@ -1,6 +1,6 @@
-// Mucki & Mucke – Grundlagen: Helfer, Speicher, Ton, Mikrofon, Tonhöhe, Akkordbilder
+// Klangkörper – Grundlagen: Helfer, Speicher, Ton, Mikrofon, Tonhöhe, Akkordbilder
 'use strict';
-const VERSION='1.0';
+const VERSION='2.0';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,16 +20,22 @@ const fmtD=k=>{const d=kdate(k);return WD[d.getDay()]+', '+d.getDate()+'. '+MON[
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
 /* ---------- Speicher ---------- */
-const KEY='mucke';
+const KEY='klangkoerper',OLDKEY='mucke';
+const AREAS=['fit','git','sing'];
+const WD_DEF={fit:{0:0,1:60,2:60,3:60,4:60,5:60,6:0},git:{0:15,1:15,2:15,3:15,4:15,5:15,6:15},sing:{0:15,1:15,2:15,3:15,4:15,5:15,6:15}};
 let S;
-function blank(){return{v:1,setup:false,name:'',voice:'mid',
-  set:{snd:true,vib:true,talk:true,hnames:true,wd:{0:30,1:60,2:60,3:60,4:60,5:60,6:30}},
+function blank(){return{v:2,setup:false,name:'',voice:'mid',
+  set:{snd:true,vib:true,talk:true,hnames:true,wd:JSON.parse(JSON.stringify(WD_DEF))},
   day:{},log:[],fit:{ch:{},cardio:0},git:{lesson:0,ch:{},songs:[],tr:{}},sing:{lo:null,hi:null,iv:0,hits:[]},goals:[],start:dkey()}}
 function fix(){const b=blank();for(const k in b)if(S[k]==null)S[k]=b[k];for(const k in b.set)if(S.set[k]==null)S.set[k]=b.set[k];
+  // Version 1 hatte eine gemeinsame Zeit pro Tag: jetzt getrennt je Bereich
+  if(S.set.wd&&S.set.wd.fit==null)S.set.wd=JSON.parse(JSON.stringify(WD_DEF));
+  for(const a of AREAS)if(!S.set.wd[a])S.set.wd[a]={...WD_DEF[a]};
+  for(const d in S.day){const o=S.day[d];if(o&&o.min!=null){const m=o.min;S.day[d]=m===0?{fit:0,git:0,sing:0}:{}}}
   for(const k of['ch','cardio'])if(S.fit[k]==null)S.fit[k]=b.fit[k];for(const k of['lesson','ch','songs','tr'])if(S.git[k]==null)S.git[k]=b.git[k];
-  for(const k of['iv','hits'])if(S.sing[k]==null)S.sing[k]=b.sing[k];
+  for(const k of['iv','hits'])if(S.sing[k]==null)S.sing[k]=b.sing[k];S.v=2;
   const lim=dkey(Date.now()-400*DAY);S.log=S.log.filter(l=>l.d>=lim);for(const d in S.day)if(d<lim)delete S.day[d]}
-function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}if(!S||!S.v)S=blank();fix()}
+function load(){try{S=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem(OLDKEY))}catch(e){S=null}if(!S||!S.v)S=blank();fix()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Speichern ging nicht 😬')}}
 function addLog(k,id,min,x){S.log.push({t:Date.now(),d:dkey(),k,id,min:Math.max(1,Math.round(min)),x:x||null});save()}
 const logsOn=d=>S.log.filter(l=>l.d===d);
@@ -100,16 +106,41 @@ const OPEN=[40,45,50,55,59,64];
 function strum(name,down=true){const c=CHORDS[name];if(!c)return;const fr=c.f.split('');let k=0;const idx=down?[0,1,2,3,4,5]:[5,4,3,2,1,0];idx.forEach(i=>{if(fr[i]!=='x'){note(OPEN[i]+(+fr[i]),1.6,.16,k*.035);k++}})}
 
 /* ---------- Liedtext mit Akkorden ---------- */
+// Ist das ein Akkord? (C, F#m7, Bbmaj7, Dsus4, C/G, Hm …)
+const CHORD_RE=/^\(?[A-H][#b]?(m|maj|min|dim|aug|sus|add|M)?\d*((sus|add|maj|b|#|\+|-)\d+)*(\/[A-H][#b]?)?\)?\*?$/;
+const isChordTok=x=>CHORD_RE.test(x);
+const fillerTok=x=>/^(\||\|\||-+|x\d+|\(x\d+\)|N\.?C\.?|%|\.+|:)$/i.test(x);
 // Akkorde über Text ("C   G\nText") in [C]Text umwandeln
 function chordsOverLyrics(txt){
-  const L=txt.replace(/\r/g,'').split('\n'),out=[];const tok=/^[A-H][#b]?(m|maj|min|dim|aug|sus|add)?\d*(\/[A-H][#b]?)?$/;
-  const isCh=l=>{const w=l.trim().split(/\s+/).filter(Boolean);return w.length>0&&w.every(x=>tok.test(x))};
+  const L=txt.replace(/\r/g,'').replace(/\t/g,'    ').split('\n'),out=[];
+  const isCh=l=>{if(/\[/.test(l))return false;const w=l.trim().split(/\s+/).filter(Boolean);return w.length>0&&w.some(isChordTok)&&w.every(x=>isChordTok(x)||fillerTok(x))};
+  const clean=c=>c.replace(/^\(|\)$|\*$/g,'');
   for(let i=0;i<L.length;i++){const l=L[i];
-    if(l.trim()&&isCh(l)&&!/\[/.test(l)){const nx=L[i+1];const pos=[];l.replace(/\S+/g,(m,p)=>{pos.push([p,m]);return m});
-      if(nx!=null&&nx.trim()&&!isCh(nx)){let t=nx;for(let j=pos.length-1;j>=0;j--){const[p,c]=pos[j];if(t.length<p)t=t.padEnd(p,' ');t=t.slice(0,p)+'['+c+']'+t.slice(p)}out.push(t);i++}
-      else out.push(pos.map(x=>'['+x[1]+'] ').join(''))}
-    else out.push(l)}
-  return out.join('\n')}
+    if(l.trim()&&isCh(l)){const nx=L[i+1];const pos=[];l.replace(/\S+/g,(m,p)=>{if(isChordTok(m))pos.push([p,clean(m)]);return m});
+      if(nx!=null&&nx.trim()&&!isCh(nx)&&!/^\{.*\}$/.test(nx.trim())){let t=nx;for(let j=pos.length-1;j>=0;j--){const[p,c]=pos[j];if(t.length<p)t=t.padEnd(p,' ');t=t.slice(0,p)+'['+c+']'+t.slice(p)}out.push(t.replace(/\s+$/,''));i++}
+      else out.push(pos.map(x=>'['+x[1]+'] ').join('').trim())}
+    else out.push(l.replace(/\s+$/,''))}
+  return out.join('\n').replace(/\n{3,}/g,'\n\n')}
+// Beliebigen Lied-Text aufbereiten: ChordPro, Ultimate Guitar ([ch]…[/ch], [Verse]), Akkorde über Text
+const SEC={verse:'Strophe',chorus:'Refrain','pre-chorus':'Pre-Chorus',prechorus:'Pre-Chorus',bridge:'Bridge',intro:'Intro',outro:'Outro',solo:'Solo',interlude:'Zwischenspiel',refrain:'Refrain',strophe:'Strophe',instrumental:'Instrumental',coda:'Coda',hook:'Refrain',ending:'Schluss'};
+function parseSong(raw,fname){
+  let t='',by='',capo=0;const out=[];
+  let s=String(raw).replace(/^﻿/,'').replace(/\r/g,'').replace(/\[ch\](.*?)\[\/ch\]/gi,'$1').replace(/\[\/?tab\]/gi,'');
+  for(let l of s.split('\n')){const tr=l.trim();
+    let m=/^\{\s*([\w_-]+)\s*(?::\s*(.*?))?\s*\}$/.exec(tr);
+    if(m){const k=m[1].toLowerCase(),v=(m[2]||'').trim();
+      if(k==='title'||k==='t')t=t||v;else if(k==='artist'||k==='subtitle'||k==='st'||k==='composer')by=by||v;else if(k==='capo')capo=parseInt(v)||0;
+      else if(/^(c|comment|ci|cb|comment_italic|comment_box)$/.test(k)&&v)out.push('{c: '+v+'}');
+      else if(k==='soc'||k==='start_of_chorus')out.push('{c: '+(v||'Refrain')+'}');
+      else if(k==='sov'||k==='start_of_verse')out.push('{c: '+(v||'Strophe')+'}');
+      else if(k==='sob'||k==='start_of_bridge')out.push('{c: '+(v||'Bridge')+'}');
+      continue}
+    m=/^\[([^\]]+)\]:?$/.exec(tr)||/^(verse|chorus|pre-?chorus|bridge|intro|outro|solo|refrain|strophe|interlude|instrumental|coda|hook|ending)(\s*\d+)?\s*:?$/i.exec(tr);
+    if(m&&!isChordTok(m[1].trim())){const w=m[1].trim(),k=w.toLowerCase().replace(/\s*\d+$/,''),n=(w.match(/\d+$/)||[''])[0];out.push('{c: '+(SEC[k]?SEC[k]+(n?' '+n:''):w)+'}');continue}
+    out.push(l)}
+  const txt=chordsOverLyrics(out.join('\n')).trim();
+  if(!t&&fname)t=fname.replace(/\.[^.]+$/,'').replace(/[_]+/g,' ').trim();
+  return{t,by,capo,txt}}
 function songChords(txt){const s=new Set();txt.replace(/\[([^\]]+)\]/g,(m,c)=>{s.add(c.trim());return m});return[...s]}
 function songHTML(txt,tr=0){
   return txt.split('\n').map(line=>{if(!line.trim())return'<div class="sl gap"></div>';

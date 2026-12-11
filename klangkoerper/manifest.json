@@ -1,7 +1,7 @@
 {
-  "name": "Mucki & Mucke",
-  "short_name": "Mucki&Mucke",
-  "description": "Fitness, Gitarre und Singen: täglicher Plan, Stimmgerät, Akkord-Trainer, Tonhöhen-Erkennung und ein Coach, der mitdenkt",
+  "name": "Klangkörper",
+  "short_name": "Klangkörper",
+  "description": "Sport, Gitarre und Singen: täglicher Plan, Stimmgerät, Akkord-Trainer, Tonhöhen-Erkennung und ein Coach, der mitdenkt",
   "lang": "de",
   "start_url": "./",
   "scope": "./",
