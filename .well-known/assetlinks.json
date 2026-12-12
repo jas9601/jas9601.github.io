@@ -70,5 +70,17 @@
         "D3:2C:43:87:03:33:08:9A:81:02:0A:82:51:0E:2A:21:D2:03:A2:60:B0:0A:8B:01:24:19:04:EC:4A:02:B1:1D"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jas9601.markthilfe",
+      "sha256_cert_fingerprints": [
+        "51:EF:73:FE:AA:B5:96:F6:5D:B8:CB:E9:01:B3:01:B6:47:D7:47:A6:00:86:C5:E5:5C:8A:10:28:27:71:C6:98"
+      ]
+    }
   }
 ]
