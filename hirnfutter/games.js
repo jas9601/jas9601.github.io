@@ -16,11 +16,12 @@ async function mcRun(c,n,T,getQ,lab){
     const left=Math.max(0,T-(performance.now()-t0)/1e3);bs.forEach(b=>b.onclick=null);
     bs[q.ai].classList.add('right');
     if(ans===q.ai){ok++;pts+=100+Math.round(left/T*150);good()}else{if(ans!==null)bs[ans].classList.add('wrong');else toast('Zeit um! ⏰',900);bad()}
-    if(q.ex)c.el.querySelector('#ex').textContent=q.ex;
-    await c.wait(q.ex?2300:1200)}
+    const exEl=c.el.querySelector('#ex');if(q.ex)exEl.textContent=q.ex;
+    if(q.src&&q.src.tag){exEl.insertAdjacentHTML('beforeend','<div><button class="pill" id="hard" style="margin-top:8px">🙄 Zu speziell, nicht mehr fragen</button></div>');exEl.querySelector('#hard').onclick=e=>{W.tooHard(q.src);e.target.textContent='👍 Gemerkt, kommt seltener';e.target.disabled=true}}
+    await c.wait(q.ex||q.src&&q.src.tag?2600:1200)}
   return{pts,ok};
 }
-const fromW=q=>({cat:q.cat,q:q.q,opts:q.opts,ai:q.opts.indexOf(q.a),ex:q.ex});
+const fromW=q=>({cat:q.cat,q:q.q,opts:q.opts,ai:q.opts.indexOf(q.a),ex:q.ex,src:q});
 
 /* ---------- Daten für die neuen Spiele ---------- */
 const WORDS=[
@@ -317,7 +318,7 @@ const GAMES=[
 {id:'flaggen',grp:'🤓 Wissen',name:'Flaggen-Quiz',ic:'🗺️',col:COL.sky,better:'high',trains:'Erdkunde',
  how:'Zu welchem Land gehört die Flagge? Oder umgekehrt: Welche Flagge gehört zum Land? Mit Internet sind alle Länder der Welt dabei.',
  fmt:s=>de(s)+' P.',
- async run(c){const ds=(W.data('laender')||[]).filter(x=>x.iso);const L=ds.length>=40?ds.map(x=>[x.iso,x.n]):FLAGS0;const n=c.reel?4:8;
+ async run(c){const ds=(W.famous('laender')||[]).filter(x=>x.iso);const L=ds.length>=40?ds.map(x=>[x.iso,x.n]):FLAGS0;const n=c.reel?4:8;
   const r=await mcRun(c,n,[15,10,6][c.lv],()=>{const pool=shuffle(L).slice(0,4),a=pool[0];
    if(Math.random()<.5){const o=shuffle(pool.map(x=>x[1]));return{cat:'🗺️ Flaggen',qh:`<div style="font-size:110px;line-height:1.1">${flagOf(a[0])}</div><h1 style="font-size:19px">Welches Land ist das?</h1>`,opts:o,ai:o.indexOf(a[1])}}
    const o=shuffle(pool);return{cat:'🗺️ Flaggen',q:`Welche Flagge gehört zu ${a[1]}?`,opts:o.map(x=>flagOf(x[0])),ai:o.indexOf(a),big:true,raw:true}});
@@ -339,7 +340,7 @@ const GAMES=[
  how:'Schätze die Zahl! Je näher du dran bist, desto mehr Punkte (max. 100 pro Frage). Liegst du um das Dreifache daneben, gibt es nichts.',
  fmt:s=>de(s)+' P.',
  async run(c){const n=c.reel?3:5;let pts=0;
-  const gen=()=>{const ds=k=>W.data(k)||[];const opts=[()=>{const q=pick(NUMQ);return{q:q[0],v:q[1],u:q[2]}}];
+  const gen=()=>{const ds=k=>W.famous(k)||[];const opts=[()=>{const q=pick(NUMQ);return{q:q[0],v:q[1],u:q[2]}}];
    if(ds('laender').length>20){opts.push(()=>{const x=pick(ds('laender').filter(z=>z.pop>1e6));return{q:`Wie viele Millionen Einwohner hat ${x.n}?`,v:Math.round(x.pop/1e5)/10,u:'Mio.'}});opts.push(()=>{const x=pick(ds('laender').filter(z=>z.area>1000));return{q:`Wie groß ist ${x.n} in Quadratkilometern?`,v:Math.round(x.area),u:'km²'}})}
    if(ds('fluesse').length>5)opts.push(()=>{const x=pick(ds('fluesse'));return{q:`Wie lang ist der Fluss ${x.n}?`,v:Math.round(x.v),u:'km'}});
    if(ds('berge').length>5)opts.push(()=>{const x=pick(ds('berge'));return{q:`Wie hoch ist der Berg ${x.n}?`,v:Math.round(x.v),u:'m'}});

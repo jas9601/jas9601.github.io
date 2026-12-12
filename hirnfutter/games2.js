@@ -63,8 +63,8 @@ function engineBlock(el,o){
 
 /* ---------- Motor: Höher oder tiefer ---------- */
 const CITIES=[['Berlin',3.7],['Hamburg',1.9],['München',1.5],['Köln',1.08],['Frankfurt am Main',0.77],['Stuttgart',0.63],['Leipzig',0.62],['Dortmund',0.59],['Bremen',0.57],['Dresden',0.56],['Hannover',0.54],['Nürnberg',0.52],['Duisburg',0.50],['Bochum',0.36],['Bonn',0.33],['Münster',0.32],['Kiel',0.25],['Rostock',0.21],['Erfurt',0.21],['Freiburg im Breisgau',0.23],['Jena',0.11],['Wien',2.0],['Zürich',0.43],['Paris',2.1],['London',8.9],['Rom',2.8],['Madrid',3.3],['New York City',8.3],['Tokio',14.0]];
-function hiloCats(){const L=W.data('laender')||[],F=W.data('fluesse')||[],B=W.data('berge')||[];const cats=[];
-  if(L.length>30){cats.push({items:L.filter(x=>x.pop>1e5).map(x=>({n:x.n,v:x.pop})),q:'Einwohner',f:v=>v>=1e6?de(v/1e6,1)+' Mio.':de(v),ic:'👥'});cats.push({items:L.filter(x=>x.area>100).map(x=>({n:x.n,v:x.area})),q:'Fläche',f:v=>de(v)+' km²',ic:'🗺️'})}
+function hiloCats(){const L=W.famous('laender')||[],F=W.famous('fluesse')||[],B=W.famous('berge')||[];const cats=[];
+  if(L.length>20){cats.push({items:L.filter(x=>x.pop>1e5).map(x=>({n:x.n,v:x.pop})),q:'Einwohner',f:v=>v>=1e6?de(v/1e6,1)+' Mio.':de(v),ic:'👥'});cats.push({items:L.filter(x=>x.area>100).map(x=>({n:x.n,v:x.area})),q:'Fläche',f:v=>de(v)+' km²',ic:'🗺️'})}
   if(F.length>10)cats.push({items:F.map(x=>({n:x.n,v:x.v})),q:'Länge',f:v=>de(v)+' km',ic:'🏞️'});
   if(B.length>10)cats.push({items:B.map(x=>({n:x.n,v:x.v})),q:'Höhe',f:v=>de(v)+' m',ic:'⛰️'});
   if(!cats.length)cats.push({items:CITIES.map(x=>({n:x[0],v:x[1]*1e6})),q:'Einwohner',f:v=>de(v/1e6,1)+' Mio.',ic:'🏙️'});

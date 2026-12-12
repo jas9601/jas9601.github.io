@@ -102,7 +102,8 @@ function load(){try{d=JSON.parse(localStorage.getItem(WK))}catch(e){d=null}
   d=Object.assign({ds:{},dsT:{},facts:[],seenF:[],seenB:[],recentQ:[],votes:{},titles:[],titlesT:0,lastOk:0,lastTry:0,lastErr:''},d||{})}
 function save(){try{localStorage.setItem(WK,JSON.stringify(d))}catch(e){}}
 load();
-if(d.dsV!==2){delete d.dsT.laender;d.dsV=2;save()}
+if(d.dsV!==3){delete d.dsT.laender;delete d.dsT.fluesse;delete d.dsT.berge;d.dsV=3;save()}
+d.hard=d.hard||[];d.genW=d.genW||{};
 
 /* ---------- Netz ---------- */
 async function getJSON(url,ms=12000){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),ms);
@@ -113,18 +114,26 @@ const L='SERVICE wikibase:label { bd:serviceParam wikibase:language "de". }';
 
 /* ---------- Datensätze aus Wikidata ---------- */
 const DS={
- laender:{name:'🌍 Länder',q:`SELECT ?c ?cLabel ?capLabel ?pop ?area ?contLabel ?iso WHERE { ?c wdt:P31 wd:Q3624078. FILTER NOT EXISTS {?c wdt:P576 ?e} OPTIONAL{?c wdt:P36 ?cap} OPTIONAL{?c wdt:P1082 ?pop} OPTIONAL{?c p:P2046/psn:P2046/wikibase:quantityAmount ?area} OPTIONAL{?c wdt:P30 ?cont} OPTIONAL{?c wdt:P297 ?iso} ${L} }`,
-  parse(rows){const m={};for(const r of rows){const n=lab(r.cLabel);if(!n)continue;const o=m[r.c.value]=m[r.c.value]||{n,cap:[],cont:[],pop:0,area:0,iso:''};if(r.iso&&/^[A-Z]{2}$/.test(r.iso.value))o.iso=r.iso.value;
+ laender:{name:'🌍 Länder',q:`SELECT ?c ?cLabel ?capLabel ?pop ?area ?contLabel ?iso ?sl WHERE { ?c wdt:P31 wd:Q3624078; wikibase:sitelinks ?sl. FILTER NOT EXISTS {?c wdt:P576 ?e} OPTIONAL{?c wdt:P36 ?cap} OPTIONAL{?c wdt:P1082 ?pop} OPTIONAL{?c p:P2046/psn:P2046/wikibase:quantityAmount ?area} OPTIONAL{?c wdt:P30 ?cont} OPTIONAL{?c wdt:P297 ?iso} ${L} }`,
+  parse(rows){const m={};for(const r of rows){const n=lab(r.cLabel);if(!n)continue;const o=m[r.c.value]=m[r.c.value]||{n,cap:[],cont:[],pop:0,area:0,iso:'',sl:0};if(r.sl)o.sl=Math.max(o.sl,+r.sl.value);if(r.iso&&/^[A-Z]{2}$/.test(r.iso.value))o.iso=r.iso.value;
    const cp=lab(r.capLabel);if(cp&&!o.cap.includes(cp))o.cap.push(cp);const ct=lab(r.contLabel);if(ct&&!o.cont.includes(ct))o.cont.push(ct);
    if(r.pop)o.pop=Math.max(o.pop,+r.pop.value);if(r.area)o.area=Math.max(o.area,+r.area.value/1e6)}
    return Object.values(m)}},
- fluesse:{name:'🏞️ Flüsse',q:`SELECT ?r ?rLabel ?len WHERE { ?r wdt:P31 wd:Q4022; wikibase:sitelinks ?sl; p:P2043/psn:P2043/wikibase:quantityAmount ?len. FILTER(?len > 800000 && ?sl > 20) ${L} }`,
-  parse(rows){const m={};for(const r of rows){const n=lab(r.rLabel);if(!n)continue;m[n]=Math.max(m[n]||0,+r.len.value/1000)}return Object.entries(m).map(([n,v])=>({n,v}))}},
- berge:{name:'⛰️ Berge',q:`SELECT ?b ?bLabel ?h WHERE { ?b wdt:P31 wd:Q8502; wikibase:sitelinks ?sl; p:P2044/psn:P2044/wikibase:quantityAmount ?h. FILTER(?h > 2500 && ?sl > 15) ${L} }`,
-  parse(rows){const m={};for(const r of rows){const n=lab(r.bLabel);if(!n)continue;m[n]=Math.max(m[n]||0,+r.h.value)}return Object.entries(m).map(([n,v])=>({n,v}))}},
+ fluesse:{name:'🏞️ Flüsse',q:`SELECT ?r ?rLabel ?len ?sl WHERE { ?r wdt:P31 wd:Q4022; wikibase:sitelinks ?sl; p:P2043/psn:P2043/wikibase:quantityAmount ?len. FILTER(?len > 800000 && ?sl > 20) ${L} }`,
+  parse(rows){const m={};for(const r of rows){const n=lab(r.rLabel);if(!n)continue;const o=m[n]=m[n]||{n,v:0,sl:0};o.v=Math.max(o.v,+r.len.value/1000);o.sl=Math.max(o.sl,+(r.sl&&r.sl.value||0))}return Object.values(m)}},
+ berge:{name:'⛰️ Berge',q:`SELECT ?b ?bLabel ?h ?sl WHERE { ?b wdt:P31 wd:Q8502; wikibase:sitelinks ?sl; p:P2044/psn:P2044/wikibase:quantityAmount ?h. FILTER(?h > 2500 && ?sl > 15) ${L} }`,
+  parse(rows){const m={};for(const r of rows){const n=lab(r.bLabel);if(!n)continue;const o=m[n]=m[n]||{n,v:0,sl:0};o.v=Math.max(o.v,+r.h.value);o.sl=Math.max(o.sl,+(r.sl&&r.sl.value||0))}return Object.values(m)}},
  elemente:{name:'⚗️ Elemente',q:`SELECT ?e ?eLabel ?sym ?nr WHERE { ?e wdt:P31 wd:Q11344; wdt:P246 ?sym; wdt:P1086 ?nr. FILTER(?nr <= 92) ${L} }`,
   parse(rows){const m={};for(const r of rows){const n=lab(r.eLabel);if(!n)continue;m[n]={n,s:r.sym.value,z:+r.nr.value}}return Object.values(m)}}
 };
+
+/* ---------- Nur Bekanntes: echtes Allgemeinwissen statt Wikidata-Tiefsee ---------- */
+const COMMON_EL=['H','He','C','N','O','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Ti','Fe','Co','Ni','Cu','Zn','Ag','Sn','I','Pt','Au','Hg','Pb','U'];
+function famous(k){const l=d.ds[k];if(!l)return null;const ok=x=>!d.hard.includes(x.n);
+  if(k==='laender')return l.filter(ok).map(x=>({x,s:(x.sl||0)+(x.cont.includes('Europa')?120:0)+Math.log10(Math.max(1,x.pop))*25})).sort((a,b)=>b.s-a.s).slice(0,75).map(y=>y.x);
+  if(k==='fluesse'||k==='berge')return l.filter(ok).filter(x=>x.sl>=(k==='berge'?50:60)).sort((a,b)=>b.sl-a.sl).slice(0,30);
+  if(k==='elemente')return l.filter(x=>COMMON_EL.includes(x.s)&&ok(x));return l}
+function tooHard(q){if(!q||!q.tag)return;(q.names||[]).forEach(n=>{if(!d.hard.includes(n))d.hard.push(n)});d.genW[q.tag]=Math.max(.15,(d.genW[q.tag]||1)*.6);save()}
 
 /* ---------- Fragen-Generatoren ---------- */
 function others(arr,correct,key,n=3){const out=[];for(const x of sh(arr)){const v=key(x);if(v&&v!==correct&&!out.includes(v))out.push(v);if(out.length===n)break}return out.length===n?out:null}
@@ -140,13 +149,13 @@ const GEN={
  berge:[l=>{const c=topOf(l,x=>x.v,1.04);return c&&{q:'Welcher dieser Berge ist am höchsten?',a:c[0].n,w:c.slice(1).map(x=>x.n),cat:'🏞️ Natur',ex:c.map(x=>`${x.n}: ${num(x.v)} m`).join(' · ')}}],
  elemente:[
   l=>{const c=pk(l);const w=others(l,c.n,x=>x.n);return w&&{q:`Für welches Element steht das Zeichen „${c.s}“?`,a:c.n,w,cat:'⚗️ Wissenschaft'}},
-  l=>{const c=pk(l);const w=others(l,c.s,x=>x.s);return w&&{q:`Welches chemische Zeichen hat ${c.n}?`,a:c.s,w,cat:'⚗️ Wissenschaft'}},
-  l=>{const c=topOf(l,x=>x.z,1.0001);return c&&{q:'Welches dieser Elemente ist am schwersten (höchste Ordnungszahl)?',a:c[0].n,w:c.slice(1).map(x=>x.n),cat:'⚗️ Wissenschaft',ex:c.map(x=>`${x.n}: ${x.z}`).join(' · ')}}]
+  l=>{const c=pk(l);const w=others(l,c.s,x=>x.s);return w&&{q:`Welches chemische Zeichen hat ${c.n}?`,a:c.s,w,cat:'⚗️ Wissenschaft'}}]
 };
 function builtin(){const all=POOL.concat(W.extraPool||[]);const p=pk(all);return{q:p[0],a:p[1],w:p.slice(2,5),cat:p[5]}}
 function nextQuestion(fixed){
   const gens=[[builtin,3]];
-  for(const k in GEN)if(d.ds[k]&&d.ds[k].length>=8)GEN[k].forEach(g=>gens.push([()=>g(d.ds[k]),k==='laender'?1.4:1.6]));
+  const BW={laender:1.2,fluesse:.6,berge:.6,elemente:.8};
+  for(const k in GEN){const f=famous(k);if(f&&f.length>=8)GEN[k].forEach(g=>gens.push([()=>{const q=g(f);if(q){q.tag=k;q.names=[q.a,...q.w].filter(n=>f.some(x=>x.n===n))}return q},(BW[k]||1)*(d.genW[k]||1)]))}
   const tot=gens.reduce((s,g)=>s+g[1],0);let q=null;
   for(let i=0;i<30&&!q;i++){let r=Math.random()*tot,g;for(g of gens){r-=g[1];if(r<=0)break}
     try{q=g[0]()}catch(e){q=null}
@@ -217,9 +226,9 @@ async function moreClues(){d.clues=d.clues||[];if(d.clues.length>=300)return;
   const got=await Promise.all([...Array(12)].map(()=>getJSON('https://de.wikipedia.org/api/rest_v1/page/random/summary').then(j=>j&&j.type==='standard'?{t:j.title,d:j.description||''}:null).catch(()=>null)));
   got.forEach(harvest);save()}
 function clues(){const out=(d.clues||[]).slice(),one=x=>/^[A-Za-zÄÖÜäöüß]{3,10}$/.test(x);
-  for(const x of d.ds.laender||[]){if(x.cap.length===1&&one(x.cap[0])&&one(x.n)){out.push({a:x.cap[0],c:`Hauptstadt von ${x.n}`});out.push({a:x.n,c:`Staat mit der Hauptstadt ${x.cap[0]}`})}}
+  for(const x of famous('laender')||[]){if(x.cap.length===1&&one(x.cap[0])&&one(x.n)){out.push({a:x.cap[0],c:`Hauptstadt von ${x.n}`});out.push({a:x.n,c:`Staat mit der Hauptstadt ${x.cap[0]}`})}}
   for(const x of d.ds.elemente||[])if(one(x.n))out.push({a:x.n,c:`Chemisches Element (Zeichen ${x.s})`});
-  for(const x of d.ds.fluesse||[])if(one(x.n))out.push({a:x.n,c:`Fluss, rund ${num(x.v)} km lang`});
+  for(const x of famous('fluesse')||[])if(one(x.n))out.push({a:x.n,c:`Fluss, rund ${num(x.v)} km lang`});
   return out}
 
 /* ---------- Auffrischen ---------- */
@@ -264,5 +273,5 @@ addEventListener('online',()=>refresh());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 setInterval(()=>{if(!document.hidden)refresh()},30*60e3);
 setTimeout(()=>refresh(),1500);
-return{nextQuestion,fact,nextFact,refresh,status,todayData,dayTitle,clues,data:k=>d.ds[k]||null,onUpdate:null,extraPool:[]};
+return{nextQuestion,fact,nextFact,refresh,status,todayData,dayTitle,clues,data:k=>d.ds[k]||null,famous,tooHard,onUpdate:null,extraPool:[]};
 })();
