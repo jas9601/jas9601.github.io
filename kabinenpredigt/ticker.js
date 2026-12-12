@@ -171,10 +171,10 @@ function tickerLine(M, e) {
     case 'cross': if (hsh(e) % 7) return null; return out('↗️', tsub(tpick(['Flanke {S}, doch {C} ist mit dem Kopf zuerst am Ball und klärt.', '{S} bringt den Ball in die Mitte, zu ungenau, {C} klärt.', 'Hereingabe von {S}, im Zentrum ist niemand mitgelaufen.'], e), M, e));
     case 'foul': if (hsh(e) % 4) return null; return out('⚠️', tsub(tpick(['Foul von {S} an {V}, Freistoß {O}.', '{S} kommt gegen {V} einen Schritt zu spät.', 'Der Schiedsrichter unterbindet das Spiel, {S} hatte {V} am Trikot gezogen.'], e), M, e));
     case 'fk': return out('🎯', tsub(tpick(['Freistoß in aussichtsreicher Position, die Mauer stellt sich. {S} steht bereit.', 'Gefährlicher Freistoß für {T}, rund 20 Meter vor dem Tor. {S} legt sich den Ball zurecht.'], e), M, e));
-    case 'pen': return out('❗', tsub(tpick(['ELFMETER für {T}! {V} wird im Strafraum von den Beinen geholt, der Schiedsrichter zeigt sofort auf den Punkt.', 'Strafstoß! {V} geht im Sechzehner nach einem Kontakt zu Boden, und der Pfiff kommt.'], e), M, e), true);
+    case 'pen': if (e.var) return null; return out('❗', tsub(tpick(['ELFMETER für {T}! {V} wird im Strafraum von den Beinen geholt, der Schiedsrichter zeigt sofort auf den Punkt.', 'Strafstoß! {V} geht im Sechzehner nach einem Kontakt zu Boden, und der Pfiff kommt.'], e), M, e), true);
     case 'pensave': return out('🧤', tsub(tpick(['GEHALTEN! {S} tritt an, doch {K} ahnt die Ecke und pariert den Elfmeter!', '{K} wird zum Helden, er hält den Strafstoß von {S}!'], e), M, e), true);
     case 'penmiss': return out('❌', tsub(tpick(['VERSCHOSSEN! {S} setzt den Elfmeter neben das Tor!', '{S} scheitert vom Punkt, der Ball geht über die Latte!'], e), M, e), true);
-    case 'off': if (hsh(e) % 2) return null; return out('🚩', tsub(tpick(['Abseits! {S} startet einen Tick zu früh, die Fahne geht hoch.', 'Der Ball in die Tiefe kommt an, doch {S} stand knapp im Abseits.', 'Die Abseitsfalle schnappt zu, {S} war zu früh losgelaufen.'], e), M, e));
+    case 'off': if (e.wrong) return out('🚩', tsub(tpick(['Abseits? Die Fahne geht hoch – doch die Zeitlupe zeigt: {S} stand klar auf gleicher Höhe! Eine Fehlentscheidung des Assistenten.', 'Fahne oben bei {S}. Die Wiederholung lässt Zweifel aufkommen, das war wohl kein Abseits. Riesenaufregung bei {T}.'], e, 7), M, e)); if (hsh(e) % 2) return null; return out('🚩', tsub(tpick(['Abseits! {S} startet einen Tick zu früh, die Fahne geht hoch.', 'Der Ball in die Tiefe kommt an, doch {S} stand knapp im Abseits.', 'Die Abseitsfalle schnappt zu, {S} war zu früh losgelaufen.'], e), M, e));
     case 'yel': return out('🟨', tsub(tpick(e.tac ? TB.card.tac : TB.card.foul, e, 19), M, e));
     case 'gelbrot': return out('🟨🟥', tsub(tpick(['Gelb-Rot für {S}! Erneut zu spät gegen {V}, das ist die zweite Verwarnung. {T} muss die restliche Zeit in Unterzahl spielen.', 'Platzverweis! {S} war schon verwarnt und foult {V} {ZONE} erneut. Gelb-Rot.'], e), M, e), true);
     case 'red': return out('🟥', tsub(tpick(['ROT! {S} grätscht {V} mit gestrecktem Bein um, der Schiedsrichter zögert keine Sekunde.', 'Glatt Rot für {S} nach einer Notbremse gegen {V}! {T} nur noch zu zehnt.'], e), M, e), true);
@@ -212,6 +212,8 @@ function tickerLine(M, e) {
       M._flowUsed = M._flowUsed || []; const fresh = arr.filter(t => !M._flowUsed.includes(t)); const pickT = tpick(fresh.length ? fresh : arr, e); M._flowUsed.push(pickT); if (M._flowUsed.length > 4) M._flowUsed.shift();
       return out('🎙️', pickT.replace('{R}', String(Math.max(1, 90 - m))));
     }
+    case 'note': return out(e.ic || '📋', e.txt, e.big);
+    case 'nogoal': return null;
     default: return null;
   }
 }

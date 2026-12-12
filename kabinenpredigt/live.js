@@ -80,7 +80,7 @@ function startLive(items, focusId) {
   playUnplayed(G.day, null, t - 1);
   items = items.filter(x => x.m[2] == null);
   if (!items.length) { toast('Diese Spiele sind schon gelaufen'); return render(); }
-  const Ms = items.map(x => { const M = createMatch(x.m[0], x.m[1], { live: true }); M.fx = x; return M; });
+  const Ms = items.map(x => { const M = createMatch(x.m[0], x.m[1], { live: true, lid: x.lid, ri: x.ri, neutral: !!x.m[7] }); M.fx = x; return M; });
   let focus = Ms.findIndex(M => M.h === focusId || M.a === focusId); if (focus < 0) focus = 0;
   UI.live = { Ms, focus, half: 1, clock: 0, speed: CS().speed, mode: CS().hl ? 'hl' : 'full', hlSpeed: CS().hlSpeed || 3, playing: true, tab: Ms[focus] && isMine([Ms[focus].h, Ms[focus].a]) ? 'ticker' : (Ms.length > 1 ? 'conf' : 'ticker'), seen: Ms.map(() => 0), feed: [], lines: Ms.map(() => []), banners: [], unread: 0, ht: false, done: false, sel: null, pos: {} };
   pushHist(); UI.view = viewLive; render(); window.scrollTo(0, 0);
@@ -125,7 +125,7 @@ function collect(L) {
     L.seen[i] = k;
   });
 }
-function liveScoreTxt(M, L) { return M.ev.filter(e => e.t === 'goal' && visible(L, e)).reduce((s, e) => { s[e.side]++; return s; }, [0, 0]); }
+function liveScoreTxt(M, L) { return M.ev.filter(e => (e.t === 'goal' || e.t === 'nogoal') && visible(L, e)).reduce((s, e) => { s[e.side] += e.t === 'goal' ? 1 : -1; return s; }, [0, 0]); }
 function viewLive() {
   const L = UI.live; if (!L) { UI.view = viewHub; return render(); }
   $('#nav').innerHTML = '';
@@ -141,8 +141,8 @@ function clockTxt(half, c) {
 function renderLive(full) {
   const L = UI.live; const M = L.Ms[L.focus]; const sc = liveScoreTxt(M, L);
   const H = club(M.h), A = club(M.a);
-  const minute = L.half === 1 && L.clock < 1 ? "0'" : minuteTxt(L.half, Math.min(L.clock, M.clock + 0.1, halfEnd(M)));
-  const st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : clockTxt(L.half, L.half === 1 && L.clock < 1 ? 0 : Math.min(L.clock, M.clock + 0.1, halfEnd(M)));
+  const minute = L.half === 1 && L.clock < 1 ? "0'" : minuteTxt(L.half, Math.min(L.clock, M.clock + 0.1));
+  const st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : clockTxt(L.half, L.half === 1 && L.clock < 1 ? 0 : Math.min(L.clock, M.clock + 0.1));
   if (full || !$('#lhead')) {
     const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ['conf', 'Konferenz'], ['ck', 'Konferenzticker'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
     const coach = myLiveSide(M) >= 0 && canCoach(); if (coach) tabs.push(['team', 'Team']);
@@ -228,21 +228,27 @@ function renderTeamTab(body, M, L) {
   const sel = L.sel;
   const ons = T.pl.filter(m => m.on);
   body.innerHTML = `<div class="card small">Wechsel: ${T.subs}/5 · Wechselfenster: ${win}/3 <span class="tiny">(Halbzeit zählt nicht)</span></div>
-  <h2>Auf dem Platz ${sel ? '· wähle den Einwechselspieler' : '· tippe zum Auswechseln'}</h2><div class="card list">${ons.map(m => `<button class="it tap ${sel === m.id ? 'me' : ''}" style="width:100%;text-align:left" data-out="${m.id}"><span class="pos ${posCls(m.pos)}">${m.pos}</span><div class="sp col"><span class="small"><b>${esc(pname(m.p))}</b>${m.inj ? ' 🚑' : ''}${m.yel ? ' 🟨' : ''}</span><span class="tiny">${esc(PROLES[m.role].n)} · Note ${liveNote(m).toFixed(1).replace('.', ',')}</span></div><div style="width:46px"><div class="bar"><i style="width:${m.fit}%;background:${barCol(m.fit)}"></i></div></div></button>`).join('')}</div>
+  <h2>Auf dem Platz ${sel ? '· wähle den Einwechselspieler' : '· tippe zum Auswechseln'}</h2><div class="card list">${ons.map(m => `<button class="it tap ${sel === m.id ? 'me' : ''}" style="width:100%;text-align:left" data-out="${m.id}"><span class="pos ${posCls(m.pos)}">${m.pos}</span><div class="sp col"><span class="small"><b>${esc(pname(m.p))}</b>${m.inj ? ' 🚑' : ''}${m.subOut ? ' 🔁 wird ausgewechselt' : ''}${m.yel ? ' 🟨' : ''}</span><span class="tiny">${esc(PROLES[m.role].n)} · Note ${liveNote(m).toFixed(1).replace('.', ',')}</span></div><div style="width:46px"><div class="bar"><i style="width:${m.fit}%;background:${barCol(m.fit)}"></i></div></div></button>`).join('')}</div>
   <h2>Bank</h2><div class="card list">${T.bench.map(id => G.players[id]).filter(Boolean).map(p => `<button class="it tap" style="width:100%;text-align:left" data-in="${p.id}" ${sel && can ? '' : 'disabled'}><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp small">${esc(pname(p))}</span>${ovrBox(ovr(p))}</button>`).join('') || '<div class="empty">Bank leer</div>'}</div>
   <h2>Formation</h2><div class="chips" style="flex-wrap:wrap">${Object.keys(FORMATIONS).map(f => `<button class="chip ${(T.form || T.tc.f) === f ? 'on' : ''}" data-fm="${f}">${f}</button>`).join('')}</div>
   <h2>Ausrichtung</h2><div class="card"><div class="grid2">${[['mauern', '🧱 Mauern'], ['ausgewogen', '⚖️ Ausgewogen'], ['offensiv', '🔥 Offensiv'], ['brechstange', '🚀 Alles nach vorne']].map(([k, n]) => `<button class="btn" data-ment="${k}">${n}</button>`).join('')}</div>
-  ${[['press', 'Pressinghöhe'], ['line', 'Abwehrlinie'], ['tempo', 'Tempo'], ['rot', 'Positionsrotation']].map(([k, n]) => `<div class="sl"><div class="row"><span class="sp small">${n}</span><b class="small" id="lv_${k}">${T.ins[k]}</b></div><input type="range" min="0" max="100" step="5" value="${T.ins[k]}" data-li="${k}"></div>`).join('')}</div>`;
+  </div>
+  <h2>Zurufe von der Seitenlinie</h2><div class="chips" style="flex-wrap:wrap">${Object.entries(SHOUTS).map(([k, v]) => `<button class="chip ${T.shout && T.shout.k === k ? 'on' : ''}" data-sh="${k}">${v.n}</button>`).join('')}</div>
+  <div class="tiny" style="margin:2px 4px 8px">${T.shout ? `Aktiv: ${SHOUTS[T.shout.k].n} – wirkt noch etwa ${Math.max(1, Math.round((T.shout.until - M.clock) / 60))} Minuten (Umsetzung ${Math.round(T.shout.eff * 100)} %).` : 'Ein Zuruf wirkt etwa fünf Minuten. Wie gut er umgesetzt wird, hängt von der Spielintelligenz deiner Spieler und deiner Autorität ab.'}</div>
+  ${insHtml({ ins: T.ins }, true)}`;
   body.querySelectorAll('[data-out]').forEach(b => b.onclick = () => { if (!can) { toast(T.subs >= 5 ? 'Alle Wechsel verbraucht' : 'Keine Wechselfenster mehr'); return; } L.sel = L.sel === +b.dataset.out ? null : +b.dataset.out; renderLive(true); });
   body.querySelectorAll('[data-in]').forEach(b => b.onclick = () => {
     const out = T.pl.find(m => m.id === L.sel && m.on); if (!out) return;
     if (!L.ht) { T.winMins = T.winMins || []; const mm = minuteOf(L.half, L.clock); if (!T.winMins.includes(mm)) T.winMins.push(mm); }
-    const keepClock = M.clock; M.clock = Math.max(Math.min(M.clock, L.clock), 0); subIn(M, T, out, +b.dataset.in, out.inj ? 'inj' : ''); M.clock = keepClock; L.sel = null; toast('Wechsel durchgeführt'); renderLive(true);
+    const keepClock = M.clock; M.clock = Math.max(Math.min(M.clock, L.clock), 0); subIn(M, T, out, +b.dataset.in, out.inj ? 'inj' : ''); M.clock = keepClock; L.sel = null; toast(out.subOut ? 'Der Spieler wartet an der Seitenlinie – Wechsel bei der nächsten Unterbrechung' : 'Wechsel durchgeführt'); renderLive(true);
   });
   const PRE = { mauern: { press: 25, line: 25, tempo: 40, width: 40 }, ausgewogen: Object.assign({}, myTactic().ins), offensiv: { press: 70, line: 65, tempo: 70, width: 65 }, brechstange: { press: 88, line: 82, tempo: 85, width: 72, pass: 70 } };
   body.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { liveFormation(M, T, b.dataset.fm); toast('Umgestellt auf ' + b.dataset.fm); renderLive(true); });
   body.querySelectorAll('[data-ment]').forEach(b => b.onclick = () => { Object.assign(T.ins, PRE[b.dataset.ment]); toast('Ausrichtung geändert'); renderLive(true); });
-  body.querySelectorAll('[data-li]').forEach(r => { r.oninput = () => { $('#lv_' + r.dataset.li).textContent = r.value; }; r.onchange = () => { T.ins[r.dataset.li] = +r.value; }; });
+  body.querySelectorAll('[data-sh]').forEach(b => b.onclick = () => { if (T.shout && T.shout.k === b.dataset.sh) shoutEnd(T); else applyShout(M, T, b.dataset.sh); renderLive(true); });
+  body.querySelectorAll('[data-i]').forEach(r => { r.oninput = () => { const v = $('#v_' + r.dataset.i); if (v) v.textContent = r.value; }; r.onchange = () => { T.ins[r.dataset.i] = +r.value; }; });
+  body.querySelectorAll('[data-sg]').forEach(b => b.onclick = () => { T.ins[b.dataset.sg] = b.dataset.sg === 'rest' ? +b.dataset.v : b.dataset.v; renderLive(true); });
+  body.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { Object.assign(T.ins, INS_PRESETS[b.dataset.pre].v); toast('Vorlage übernommen'); renderLive(true); });
 }
 function toEnd() {
   const L = UI.live; L.playing = false;
@@ -302,7 +308,7 @@ function start2D() {
     const k = f1 !== f0 && f1.h === f0.h ? clamp((now - f0.c) / Math.max(0.01, f1.c - f0.c), 0, 1) : 0;
     const ip = (a, b) => a + (b - a) * k;
     g2.drawImage(bg, 0, 0, w, h);
-    const colA = club(M.h).c1, colB = (Math.abs(lum(club(M.a).c1) - lum(colA)) > 0.25) ? club(M.a).c1 : club(M.a).c2;
+    const K = M.kit || { h: club(M.h).c1, a: club(M.a).c2, gh: '#f6c453', ga: '#b58cff', ref: '#111111' }; const colA = K.h, colB = K.a;
     const bx = ip(f0.b[0], f1.b[0]) / 68 * 100, by = ip(f0.b[1], f1.b[1]) / 105 * 100, bz = ip(f0.b[2], f1.b[2]);
     if (f0.t) { const [a1, b1] = P(f0.b[0] / 68 * 100, f0.b[1] / 105 * 100), [c1, d1] = P(f0.t[0] / 68 * 100, f0.t[1] / 105 * 100); g2.strokeStyle = 'rgba(255,255,255,.16)'; g2.setLineDash([4, 5]); g2.beginPath(); g2.moveTo(a1, b1); g2.lineTo(c1, d1); g2.stroke(); g2.setLineDash([]); }
     const list = [];
@@ -311,17 +317,23 @@ function start2D() {
     for (const [m, s, x, y, isCar] of list) {
       const T = M.T[s]; const [px, py] = P(clamp(x, 0.5, 99.5), clamp(y, 0.5, 99.5));
       g2.beginPath(); g2.arc(px + 1, py + 2, 8, 0, 7); g2.fillStyle = 'rgba(0,0,0,.25)'; g2.fill();
-      g2.beginPath(); g2.arc(px, py, 8, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? '#f6c453' : '#b58cff') : (s === 0 ? colA : colB); g2.fill();
+      g2.beginPath(); g2.arc(px, py, 8, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? K.gh : K.ga) : (s === 0 ? colA : colB); g2.fill();
       g2.lineWidth = isCar ? 2.5 : 1.3; g2.strokeStyle = isCar ? '#ffffff' : 'rgba(0,0,0,.45)'; g2.stroke();
-      const fc = m.pos === 'TW' ? '#111' : (lum(s === 0 ? colA : colB) > 0.6 ? '#111' : '#fff');
+      const fc = lum(m.pos === 'TW' ? (s === 0 ? K.gh : K.ga) : (s === 0 ? colA : colB)) > 0.6 ? '#111' : '#fff';
       g2.fillStyle = fc; g2.font = '700 9px system-ui'; g2.textAlign = 'center'; g2.fillText(String(shirtNo(T, m)), px, py + 3.2);
       if (L.names || isCar) { g2.fillStyle = 'rgba(255,255,255,.95)'; g2.font = (isCar ? '700 10px' : '9px') + ' system-ui'; g2.fillText(m.p.ln, px, py - 11); }
+    }
+    if (f0.r && f1.r) { // Schiedsrichter und Linienrichter
+      const rr = [0, 1, 2, 3].map(i => ip(f0.r[i], f1.r[i])); const [rx, ry] = P(clamp(rr[0] / 68 * 100, 1, 99), clamp(rr[1] / 105 * 100, 1, 99));
+      const dot = (x, y, r) => { g2.beginPath(); g2.arc(x, y, r, 0, 7); g2.fillStyle = K.ref; g2.fill(); g2.lineWidth = 1.2; g2.strokeStyle = lum(K.ref) > 0.6 ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.75)'; g2.stroke(); };
+      dot(rx, ry, 5.5); g2.fillStyle = lum(K.ref) > 0.6 ? '#111' : '#fff'; g2.font = '700 7px system-ui'; g2.textAlign = 'center'; g2.fillText('S', rx, ry + 2.5);
+      const [a1x, a1y] = P(0.4, clamp(rr[2] / 105 * 100, 1, 99)), [a2x, a2y] = P(99.6, clamp(rr[3] / 105 * 100, 1, 99)); dot(a1x, a1y, 3.6); dot(a2x, a2y, 3.6);
     }
     if (f0.b[2] >= 0 || f1.b[2] >= 0) {
     const [qx, qy] = P(clamp(bx, -6, 106), clamp(by, -5, 105)); const hgt = Math.max(0, bz) * 2.2;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + bz * 0.25, 2.2 + bz * 0.12, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
     g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + Math.min(3, bz * 0.3), 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke(); }
-    if (f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText('🟨 ' + f0.call, w / 2, 28); }
+    if (f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText(f0.call, w / 2, 28); }
     if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
   };
@@ -368,7 +380,7 @@ function start2D() {
     // Bewegung: Beschleunigen, Abbremsen, Höchsttempo je nach Spieler und Lage
     const snap = dG > 2.5 || kick && dG > 0.5;
     g2.drawImage(bg, 0, 0, w, h);
-    const colA = club(M.h).c1, colB = (Math.abs(lum(club(M.a).c1) - lum(colA)) > 0.25) ? club(M.a).c1 : club(M.a).c2;
+    const K = M.kit || { h: club(M.h).c1, a: club(M.a).c2, gh: '#f6c453', ga: '#b58cff', ref: '#111111' }; const colA = K.h, colB = K.a;
     const drawn = [];
     for (const [m, t] of tgt) {
       let st = L.mv[m.id];
@@ -395,9 +407,9 @@ function start2D() {
     for (const [m, st, s, isCar] of drawn) {
       const T = M.T[s]; const [px, py] = P(clamp(st.x, 0.5, 99.5), clamp(st.y, 0.5, 99.5));
       g2.beginPath(); g2.arc(px + 1, py + 2, 8, 0, 7); g2.fillStyle = 'rgba(0,0,0,.25)'; g2.fill();
-      g2.beginPath(); g2.arc(px, py, 8, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? '#f6c453' : '#b58cff') : (s === 0 ? colA : colB); g2.fill();
+      g2.beginPath(); g2.arc(px, py, 8, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? K.gh : K.ga) : (s === 0 ? colA : colB); g2.fill();
       g2.lineWidth = isCar ? 2.5 : 1.3; g2.strokeStyle = isCar ? '#ffffff' : 'rgba(0,0,0,.45)'; g2.stroke();
-      const fc = m.pos === 'TW' ? '#111' : (lum(s === 0 ? colA : colB) > 0.6 ? '#111' : '#fff');
+      const fc = lum(m.pos === 'TW' ? (s === 0 ? K.gh : K.ga) : (s === 0 ? colA : colB)) > 0.6 ? '#111' : '#fff';
       g2.fillStyle = fc; g2.font = '700 9px system-ui'; g2.textAlign = 'center'; g2.fillText(String(shirtNo(T, m)), px, py + 3.2);
       if (L.names || isCar || m.id === recvId) { g2.fillStyle = 'rgba(255,255,255,.95)'; g2.font = (isCar ? '700 10px' : '9px') + ' system-ui'; g2.fillText(m.p.ln, px, py - 11); }
     }
@@ -405,7 +417,7 @@ function start2D() {
     const [qx, qy] = P(bx, by); const hgt = arc * 14;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + arc * 2, 2.2 + arc, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
     g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + arc * 2, 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke();
-    if (f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText('🟨 ' + f0.call, w / 2, 28); }
+    if (f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText(f0.call, w / 2, 28); }
     if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
     requestAnimationFrame(draw);
@@ -443,28 +455,11 @@ function viewMatch() {
 }
 
 // Formation während des Spiels umstellen: Spieler auf dem Platz werden den neuen Positionen zugeordnet
-function liveFormation(M, T, f) {
-  const F = FORMATIONS[f]; if (!F) return;
-  const ons = T.pl.filter(m => m.on); const S = STYLES[(T.c.coach && T.c.coach.style) || 'pragmatisch'] || STYLES.pragmatisch;
-  let slots = F.map((s, i) => i);
-  while (slots.length > ons.length) { const cand = slots.filter(i => F[i][0] !== 'TW' && !(F[i][0] === 'ST' && slots.filter(j => F[j][0] === 'ST').length === 1)); cand.sort((a, b) => F[b][2] - F[a][2]); slots = slots.filter(i => i !== cand[0]); }
-  const free = new Set(ons); const asg = [];
-  const order = slots.slice().sort((a, b) => (F[a][0] === 'TW' ? -1 : 0) - (F[b][0] === 'TW' ? -1 : 0));
-  for (const i of order) {
-    const [pos, x, y] = F[i]; const role = S.roles[pos] || DEFAULT_ROLE[pos][0];
-    let best = null, bv = -1e9;
-    for (const m of free) { const v = (pos === 'TW') !== (m.pos === 'TW' || m.p.pos === 'TW') ? -999 : roleOvr(m.p, pos, role) + (m.pos === pos ? 3 : 0); if (v > bv) { bv = v; best = m; } }
-    if (!best) continue; free.delete(best);
-    const duty = DEFAULT_ROLE[pos][1]; const r = PROLES[role]; const d = r.d.includes(duty) ? duty : r.d[Math.floor(r.d.length / 2)];
-    best.pos = pos; best.role = role; best.duty = d; best.g = [x, y]; best.b = autoPosB(pos, x, y, role, d);
-  }
-  T.form = f; T.rot = null;
-  ev(M, 'form', T.side, { f });
-}
 
 // Konferenzticker: alle Meldungen aus allen Spielen, nach Art filterbar
 const CK_CAT = { tore: '⚽ Tore', chancen: '🔥 Großchancen', elfer: '🎯 Elfmeter', karten: '🟥 Karten', verl: '🚑 Verletzungen', wechsel: '🔄 Wechsel', sonst: '📋 Sonstiges' };
 function ckCat(e) {
+  if (e.t === 'note') return e.big ? 'sonst' : null;
   if (e.t === 'goal') return 'tore';
   if (e.t === 'pen' || e.t === 'pensave' || e.t === 'penmiss') return 'elfer';
   if (e.t === 'post' || ((e.t === 'save' || e.t === 'miss' || e.t === 'block') && e.xg >= 0.15)) return 'chancen';

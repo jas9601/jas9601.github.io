@@ -128,6 +128,7 @@ function insFull(ins) {
   if (i.rest == null) i.rest = i.line > 75 && i.verl === 'gegenpress' ? 2 : i.line < 35 ? 4 : 3;
   if (i.deck == null) i.deck = 'raum';
   if (i.kompakt == null) i.kompakt = clamp(100 - i.width * 0.6, 20, 90);
+  if (i.twh == null) i.twh = 50;
   return i;
 }
 // Vorlagen für die Mannschaftsanweisungen

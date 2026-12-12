@@ -68,6 +68,12 @@ function mdAfterMatch(res) {
   const myGoals = goals.filter(e => (e.side === 0) === home);
   const reds = ev.filter(e => e.t === 'red' && (e.side === 0) === home);
   const R = res.ratings || {};
+  // Schiedsrichter im Mittelpunkt: unkorrigierte Fehlentscheidungen
+  { const mySd = home ? 0 : 1; const bad = [], good = []; const nm = { penMiss: 'ein klarer Elfmeter wurde verweigert', penX: 'ein Elfmeter war keiner', goalIrr: 'ein irreguläres Tor zählte', redMiss: 'eine Rote Karte fehlte', redX: 'die Rote Karte war zu hart', offW: 'eine falsche Abseitsentscheidung' };
+    for (const e of (res.refE || [])) { if (e.fixed || !nm[e.k]) continue; const against = (e.k === 'penMiss' || e.k === 'offW') ? e.side === mySd : (e.k === 'goalIrr') ? e.side !== mySd : (e.k === 'redMiss') ? e.side !== mySd : e.side === mySd; (against ? bad : good).push(nm[e.k]); }
+    const big = x => x.filter(t => !t.includes('Abseits')).length;
+    if (big(bad) >= 1) { news('medien', `Ärger über den Schiedsrichter: ${bad.join(', ')}. ${G.manager.name} und die Fans sind bedient.`); mdArticle('Tribünen-Kurier', 'lokal', `Schiri-Ärger bei ${my.short}!`, `${bad.length > 1 ? 'Mehrere Fehlentscheidungen' : 'Eine Fehlentscheidung'} gegen ${my.name}`, [`Nach dem Spiel gegen ${opp.name} spricht man vor allem über den Unparteiischen: ${bad.join(', ')}.`, `„Das muss man einfach sehen“, schimpft man im Umfeld von ${my.short}. Die Schiedsrichter-Debatte ist eröffnet.`]); }
+    else if (big(good) >= 1) mdArticle('Abseits-Blatt', 'boul', `Schiri-Glück für ${my.short}`, `${opp.short} fühlt sich betrogen`, [`Bei ${opp.name} ist man sauer: ${good.join(', ')}.`, `${my.short} nimmt das Glück gerne mit.`]); }
   const mine = Object.keys(R).filter(id => G.players[id] && G.players[id].club === my.id).map(id => [G.players[id], R[id]]).sort((a, b) => b[1] - a[1]);
   const theirs = Object.keys(R).filter(id => G.players[id] && G.players[id].club === opp.id).map(id => [G.players[id], R[id]]).sort((a, b) => b[1] - a[1]);
   const st = res.stats || {}; const si = home ? 0 : 1;

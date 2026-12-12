@@ -103,7 +103,7 @@ function slotSheet(slot) {
 // ---------- Mannschaftsanweisungen ----------
 const INS_SL = {
   ball: [['tempo', 'Tempo', 'ruhig', 'schnell'], ['geduld', 'Geduld', 'schnell nach vorn', 'Ball halten, bis Lücke'], ['pass', 'Passlänge', 'kurz', 'lang'], ['risiko', 'Risiko im Passspiel', 'sicher', 'riskant'], ['width', 'Breite', 'eng', 'breit'], ['dist', 'Distanzschüsse', 'selten', 'oft'], ['rot', 'Positionsrotation', 'fest', 'Walter-Chaos'], ['frei', 'Positionsfreiheit', 'positionstreu', 'völlig frei']],
-  gegen: [['press', 'Pressinglinie', 'tief', 'hoch'], ['pint', 'Pressingintensität', 'abwartend', 'aggressiv'], ['line', 'Höhe der Abwehrkette', 'tief', 'hoch'], ['kompakt', 'Kompaktheit', 'weit', 'eng'], ['hart', 'Zweikampfhärte', 'fair', 'hart']],
+  gegen: [['press', 'Pressinglinie', 'tief', 'hoch'], ['pint', 'Pressingintensität', 'abwartend', 'aggressiv'], ['line', 'Höhe der Abwehrkette', 'tief', 'hoch'], ['kompakt', 'Kompaktheit', 'weit', 'eng'], ['hart', 'Zweikampfhärte', 'fair', 'hart'], ['twh', 'Torwart-Höhe', 'auf der Linie', 'hoch, spielt mit']],
 };
 const INS_SEG = {
   aufbau: ['Spielaufbau', [['kurz', 'Kurz über TW/IV'], ['gemischt', 'Gemischt'], ['lang', 'Lang']]],

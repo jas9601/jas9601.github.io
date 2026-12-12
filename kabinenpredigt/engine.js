@@ -395,7 +395,7 @@ function recordResult(lid, rIdx, m, res, out) {
   return mine;
 }
 function playUnplayed(day, out, maxTime) {
-  for (const x of matchesOn(day, maxTime)) { if (x.m[2] != null) continue; const res = playAuto(x.m[0], x.m[1], x.lid, x.m[7] === 1); recordResult(x.lid, x.ri, x.m, res, out); }
+  for (const x of matchesOn(day, maxTime)) { if (x.m[2] != null) continue; const res = playAuto(x.m[0], x.m[1], x.lid, x.m[7] === 1, x.ri); recordResult(x.lid, x.ri, x.m, res, out); }
 }
 
 function nextMatchOf(cid, from) {

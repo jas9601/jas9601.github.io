@@ -62,6 +62,20 @@ function nearest(T, x, y, own, exclude) {
 let M_TICK = 0; // Zwischenspeicher der Abwehrwerte, wird jede Kette erneuert
 function dskOf(m) { m._dskT = M_TICK; return m._dsk = attr(m, 'zwk') * 0.4 + attr(m, 'ste') * 0.35 + attr(m, 'aty') * 0.25; }
 // ---------- Spiel anlegen ----------
+// Trikots: Heim in Vereinsfarbe, Gäste wählen das Trikot mit dem größten Farbabstand; Torhüter und Schiedsrichter weichen allen aus
+function hexRgb(h) { const n = parseInt((h || '#888888').slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
+function colDist(a, b) { const [r1, g1, b1] = hexRgb(a), [r2, g2, b2] = hexRgb(b); const rm = (r1 + r2) / 2; const dr = r1 - r2, dg = g1 - g2, db = b1 - b2; return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db); }
+function kitSetup(M) {
+  const H = G.clubs[M.h], A = G.clubs[M.a]; const lumH = h => { const [r, g, b] = hexRgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+  const home = H.c1 || '#ffffff';
+  const awayOpts = [A.c1, A.c2, lumH(A.c1) > 0.6 ? '#1b2a4a' : '#f4f4f4', '#7a1e3a', '#0b6e4f', '#f4f4f4', '#111111'].filter(Boolean);
+  let away = awayOpts.find(c => colDist(c, home) > 260) || awayOpts.sort((x, y) => colDist(y, home) - colDist(x, home))[0];
+  const gkC = ['#f6c453', '#b58cff', '#ff7a00', '#2fd3ff', '#ff4fa3', '#9be15d', '#222222', '#d9d9d9'];
+  const best = (avoid, pool) => pool.slice().sort((x, y) => Math.min(...avoid.map(a => colDist(y, a))) - Math.min(...avoid.map(a => colDist(x, a))))[0];
+  const gh = best([home, away], gkC), ga = best([home, away, gh], gkC);
+  const ref = best([home, away, gh, ga], typeof REF_COLS !== 'undefined' ? REF_COLS : ['#111111', '#f5e100', '#ff4fa3', '#2fd3ff']);
+  M.kit = { h: home, a: away, gh, ga, ref, awayAlt: away !== A.c1 };
+}
 function createMatch(hId, aId, opt) {
   opt = opt || {};
   const H = G.clubs[hId], A = G.clubs[aId];
@@ -75,6 +89,8 @@ function createMatch(hId, aId, opt) {
   const natMe = G.nt && G.nt.coach && G.nt.coach.nat ? 'N_' + G.nt.coach.nat : null; const mineM = (myId && (hId === myId || aId === myId)) || (natMe && (hId === natMe || aId === natMe));
   if (opt.brain || (mineM && opt.brain !== false)) M.T.forEach(T => T.brain = true);
   if (opt.sim || (mineM && opt.sim !== false && opt.brain !== false && typeof simStepTo === 'function')) M.sim = true;
+  if (typeof refSetup === 'function') refSetup(M, opt);
+  kitSetup(M);
   if (typeof umMatchMods === 'function') umMatchMods(M);
   if (typeof ensureNumbers === 'function') { ensureNumbers(H); ensureNumbers(A); }
   if (typeof matchAtmo === 'function') { try { matchAtmo(M, opt); } catch (e) { console.error(e); } }
@@ -96,7 +112,7 @@ function frame(M, x, y, car) {
 
 // Zeit läuft: Ballbesitz, Müdigkeit, Verletzungen, Wechsel der KI
 function tick(M, s) {
-  const lim = halfEnd(M); s = Math.min(s, lim - M.clock + 1);
+  const lim = halfEnd(M); if (!M.sim) s = Math.min(s, lim - M.clock + 1);
   M.clock += s; M.st.poss[M.att] += s;
   for (const T of M.T) {
     const k = (0.16 + T.ins.press * 0.0012 + T.ins.tempo * 0.0006 + T.ins.rot * 0.0012) / 60 * s;
@@ -113,8 +129,9 @@ function injure(M, T, m) {
   if (T.subs < 5 && (!T.user || !M.live)) autoSub(M, T, m, true);
   else if (!T.user || !M.live) { m.on = false; m.to = M.clock; }
 }
-function subIn(M, T, out, inId, reason) {
+function subIn(M, T, out, inId, reason, now) {
   const p = G.players[inId]; if (!p) return false;
+  if (!now && M.sim && M.S && M.phase === 'live' && reason !== 'inj' && M.S.b.st !== 'dead') { subQueue(M, T, out, inId, reason); return true; }
   const nm = mkMP({ p, pos: out.pos, role: out.role, duty: out.duty, g: out.g, b: out.b });
   nm.from = M.clock; nm.half = M.half; nm.hb = out.hb; out.on = false; out.to = M.clock; out.outHalf = M.half;
   T.pl.push(nm); T.bench = T.bench.filter(x => x !== inId); T.subs++;
@@ -132,18 +149,128 @@ function aiSubs(M) {
   for (const T of M.T) {
     if (T.user && M.live) continue;
     if (T.subs >= 5) continue;
-    const plan = [58, 66, 74, 82];
+    const plan = [57, 65, 73, 82];
     if (!T.nextSub) T.nextSub = plan[0] + ri(-4, 4);
     if (M.half === 2 && minute >= T.nextSub) {
       T.win++; const idx = Math.min(T.win, plan.length - 1); T.nextSub = T.win >= 3 ? 999 : plan[idx] + ri(-2, 3);
       const diff = M.sc[T.side] - M.sc[1 - T.side];
-      const outs = onP(T).filter(m => m.pos !== 'TW').sort((a, b) => (a.fit - (a.yel ? 15 : 0)) - (b.fit - (b.yel ? 15 : 0)));
-      const n = Math.min(5 - T.subs, ri(1, 2));
-      for (let i = 0; i < n && outs[i]; i++) { if (outs[i].fit > 70 && !outs[i].yel && diff >= 0) continue; autoSub(M, T, outs[i], false, outs[i].yel ? 'gelb' : outs[i].fit < 62 ? 'muede' : diff < 0 ? 'offensiv' : diff > 0 ? 'sichern' : 'taktisch'); }
+      if ((T.mode === 'all' && diff < 0) || (T.mode === 'park' && diff > 0)) { // taktischer Wechsel: Stürmer für Verteidiger oder umgekehrt
+        const off = ['ST', 'LA', 'RA', 'ZOM'], def = ['IV', 'ZDM', 'LV', 'RV'];
+        const wantIn = T.mode === 'all' ? off : def, outPos = T.mode === 'all' ? def : off;
+        const out = onP(T).filter(m => outPos.includes(m.pos) && !m.subOut).sort((a, b) => a.fit - b.fit)[0];
+        const inn = T.bench.map(id => G.players[id]).filter(p => p && wantIn.includes(p.pos)).sort((a, b) => ovr(b) - ovr(a))[0];
+        if (out && inn) { subIn(M, T, out, inn.id, T.mode === 'all' ? 'offensiv' : 'sichern'); T.reForm = true; if (!(T.subQ && T.subQ.length)) { liveFormation(M, T, T.form || T.tc.f); T.reForm = false; } continue; }
+      }
+      const outs = onP(T).filter(m => m.pos !== 'TW' && !m.subOut).sort((a, b) => (a.fit - (a.yel ? 15 : 0)) - (b.fit - (b.yel ? 15 : 0)));
+      const n = Math.min(5 - T.subs, T.win === 1 ? ri(1, 2) : T.win === 2 ? 2 : ri(1, 2));
+      for (let i = 0; i < n && outs[i]; i++) { if (outs[i].fit > 84 && !outs[i].yel && diff >= 0) continue; autoSub(M, T, outs[i], false, outs[i].yel ? 'gelb' : outs[i].fit < 62 ? 'muede' : diff < 0 ? 'offensiv' : diff > 0 ? 'sichern' : 'taktisch'); }
     }
   }
 }
 
+function liveFormation(M, T, f) {
+  const F = FORMATIONS[f]; if (!F) return;
+  const ons = T.pl.filter(m => m.on); const S = STYLES[(T.c.coach && T.c.coach.style) || 'pragmatisch'] || STYLES.pragmatisch;
+  let slots = F.map((s, i) => i);
+  while (slots.length > ons.length) { const cand = slots.filter(i => F[i][0] !== 'TW' && !(F[i][0] === 'ST' && slots.filter(j => F[j][0] === 'ST').length === 1)); cand.sort((a, b) => F[b][2] - F[a][2]); slots = slots.filter(i => i !== cand[0]); }
+  const free = new Set(ons); const asg = [];
+  const order = slots.slice().sort((a, b) => (F[a][0] === 'TW' ? -1 : 0) - (F[b][0] === 'TW' ? -1 : 0));
+  for (const i of order) {
+    const [pos, x, y] = F[i]; const role = S.roles[pos] || DEFAULT_ROLE[pos][0];
+    let best = null, bv = -1e9;
+    for (const m of free) { const v = (pos === 'TW') !== (m.pos === 'TW' || m.p.pos === 'TW') ? -999 : roleOvr(m.p, pos, role) + (m.pos === pos ? 3 : 0); if (v > bv) { bv = v; best = m; } }
+    if (!best) continue; free.delete(best);
+    const duty = DEFAULT_ROLE[pos][1]; const r = PROLES[role]; const d = r.d.includes(duty) ? duty : r.d[Math.floor(r.d.length / 2)];
+    best.pos = pos; best.role = role; best.duty = d; best.g = [x, y]; best.b = autoPosB(pos, x, y, role, d);
+  }
+  T.form = f; T.rot = null;
+  ev(M, 'form', T.side, { f });
+}
+
+// ---------- Trainer an der Seitenlinie: Umstellungen, Wechsel bei Unterbrechung, Zurufe ----------
+const SHOUTS = {
+  druck: { n: '💪 Mehr Druck!', d: { press: 15, pint: 15, tempo: 10, line: 5 } },
+  ruhe: { n: '🧘 Ruhe, Ball halten!', d: { tempo: -15, geduld: 20, risiko: -15, pass: -10 } },
+  zeit: { n: '⏱️ Zeit von der Uhr nehmen!', d: { tempo: -25, geduld: 30, risiko: -25 }, zeit: 1 },
+  aussen: { n: '↔️ Über außen spielen!', d: { width: 15 }, set: { fokus: 'fluegel' } },
+  risiko: { n: '🚀 Mehr Risiko!', d: { risiko: 20, tempo: 10, dist: 15 } },
+  hinten: { n: '🛡️ Hinten konzentrieren!', d: { line: -8, kompakt: 15 }, set: { rest: 4 } },
+};
+function shoutEnd(T) { const S0 = T.shout; if (!S0) return; for (const k in S0.undo) T.ins[k] = S0.undo[k]; T.shout = null; }
+function applyShout(M, T, k, quiet) {
+  const D = SHOUTS[k]; if (!D) return; shoutEnd(T);
+  const ons = T.pl.filter(m => m.on); const iq = ons.reduce((s, m) => s + m.p.a[AI.tak] * 0.6 + m.p.a[AI.ent] * 0.4, 0) / Math.max(1, ons.length);
+  const auth = T.user ? clamp((G.manager.rep || 50), 20, 95) : clamp((T.c.coach && T.c.coach.rep) || 60, 20, 95);
+  const eff = clamp(0.45 + (iq - 55) / 90 + (auth - 50) / 160, 0.3, 1.15);
+  const undo = {};
+  for (const key in D.d) { undo[key] = T.ins[key]; T.ins[key] = clamp(Math.round((T.ins[key] != null ? T.ins[key] : 50) + D.d[key] * eff), 0, 100); }
+  for (const key in (D.set || {})) { undo[key] = T.ins[key]; T.ins[key] = D.set[key]; }
+  T.shout = { k, until: M.clock + 300, undo, eff };
+  if (!quiet) ev(M, 'note', T.side, { ic: '📣', txt: `${T.user ? 'Von der Seitenlinie' : 'Der Trainer von ' + T.c.short} ruft: „${D.n.replace(/^\S+\s/, '')}“${eff > 0.9 ? ' – die Mannschaft setzt es sofort um.' : eff < 0.55 ? ' – so richtig kommt die Botschaft nicht an.' : ''}` });
+}
+function shoutStep(M) { for (const T of M.T) if (T.shout && M.clock > T.shout.until) shoutEnd(T); }
+const MODE_D = {
+  off: { press: 10, line: 8, tempo: 12, risiko: 12, geduld: -15 },
+  all: { press: 18, line: 15, tempo: 20, risiko: 25, geduld: -30, set: { flanke: 'frueh', rest: 2 } },
+  hold: { press: -8, line: -6, tempo: -10, geduld: 15, risiko: -10 },
+  park: { press: -18, line: -15, tempo: -20, geduld: 30, risiko: -20, kompakt: 15, set: { rest: 4 } },
+  hold10: { line: -8, press: -10, kompakt: 12 },
+  safer: { line: -8, kompakt: 10, press: -6 },
+};
+const MODE_TXT = { off: 'öffnet das Spiel und geht mehr ins Risiko', all: 'wirft jetzt alles nach vorne', hold: 'zieht sich etwas zurück und verwaltet die Führung', park: 'mauert jetzt – alle hinter den Ball', hold10: 'ordnet sich nach dem Platzverweis neu und steht tiefer', safer: 'reagiert auf den Druck und steht kompakter', normal: 'kehrt zum ursprünglichen Plan zurück' };
+function aiCoach(M) {
+  const mn = minuteOf(M.half, M.clock);
+  for (const T of M.T) {
+    if (T.user && M.live) continue;
+    if (M.clock < (T.coachAt || 0)) continue; T.coachAt = M.clock + 60 + rnd() * 30;
+    const d = M.sc[T.side] - M.sc[1 - T.side]; const style = (T.c.coach && T.c.coach.style) || 'pragmatisch';
+    const nOn = onP(T).length, nOpp = onP(M.T[1 - T.side]).length;
+    if (!T.base) { T.base = Object.assign({}, T.ins); T.baseF = T.form || T.tc.f; }
+    let mode = 'normal';
+    if (d < 0 && mn >= 58) mode = mn >= 77 || d <= -2 ? 'all' : 'off';
+    else if (d > 0 && mn >= 68) mode = (d === 1 && mn >= 80) ? 'park' : 'hold';
+    else if (nOn < nOpp) mode = 'hold10';
+    else if (mn > 25 && M.st.xg[1 - T.side] - M.st.xg[T.side] > 1.2) mode = 'safer';
+    if (style === 'mauern' && mode === 'hold') mode = 'park';
+    if (mode === (T.mode || 'normal')) continue;
+    T.mode = mode; const B = T.base; const I = T.ins; const sh = T.shout; shoutEnd(T);
+    for (const k in B) I[k] = B[k];
+    const D = MODE_D[mode]; if (D) { for (const k in D) if (k !== 'set') I[k] = clamp((I[k] != null ? I[k] : 50) + D[k], 0, 100); for (const k in (D.set || {})) I[k] = D.set[k]; }
+    // Formation: Brechstange mit zweitem Stürmer, Mauern mit Fünferkette
+    const F = T.form || T.tc.f; const nST = (FORMATIONS[F] || []).filter(x => x[0] === 'ST').length;
+    let nf = null;
+    if (mode === 'all' && nST < 2) nf = style === 'ballbesitz' ? '4-3-1-2' : '4-4-2';
+    else if (mode === 'park' && !/^5/.test(F) && style !== 'gegenpress' && style !== 'ballbesitz') nf = nST >= 2 ? '5-3-2' : '5-4-1';
+    else if (mode === 'normal' && T.baseF && F !== T.baseF) nf = T.baseF;
+    ev(M, 'note', T.side, { ic: '📋', txt: `${T.c.short} ${MODE_TXT[mode]}${nf ? ` – Umstellung auf ${nf}.` : '.'}` });
+    if (nf && FORMATIONS[nf]) { liveFormation(M, T, nf); if (M.S) for (const m of T.pl) m.job = null; }
+    if (mode === 'all' || mode === 'off') { if (rnd() < 0.5) applyShout(M, T, mode === 'all' ? 'risiko' : 'druck', false); }
+    else if (mode === 'park' && mn >= 85) applyShout(M, T, 'zeit', false);
+  }
+}
+// Wechsel im durchgehenden Spiel: Der Spieler wartet an der Seitenlinie, bis der Ball ruht
+function subQueue(M, T, out, inId, reason) {
+  T.subQ = T.subQ || []; T.subQ.push({ out, inId, reason }); out.subOut = true; T.bench = T.bench.filter(x => x !== inId); T.subs++;
+}
+function subFlush(M) {
+  const S = M.S; let n = 0; const txt = [];
+  for (const T of M.T) {
+    if (!T.subQ || !T.subQ.length) continue;
+    for (const q of T.subQ) {
+      const out = q.out; out.subOut = false; if (!out.on) { T.bench.push(q.inId); T.subs--; continue; }
+      T.bench.push(q.inId); T.subs--; subIn(M, T, out, q.inId, q.reason, true); n++;
+      const nm = T.pl[T.pl.length - 1]; if (S && out.x != null) { nm.x = out.x < 34 ? -1 : PW + 1; nm.y = 52.5; nm.vx = nm.vy = 0; nm._side = T.side; nm.tx = nm.x; nm.ty = nm.y; nm.urg = 0; nm.run = null; nm.recv = 0; nm.beat = 0; }
+      txt.push(`${T.c.short}: ${q.inId && G.players[q.inId] ? (G.players[q.inId].no || '') : ''} ⇄ ${out.p.no || ''}`);
+    }
+    T.subQ = [];
+    if (T.reForm) { T.reForm = false; liveFormation(M, T, T.form || T.tc.f); for (const m of T.pl) m.job = null; }
+  }
+  if (n && S) {
+    const lead = M.sc[0] === M.sc[1] ? -1 : M.sc[0] > M.sc[1] ? 0 : 1; const late = minuteOf(M.half, M.clock) >= 80;
+    const extra = 6 * n + (late && lead >= 0 ? 10 * n : 0); S.dead = Math.max(S.dead, M.clock + extra); S.call = '🔁 Wechsel ' + txt.join(' · ');
+    if (M.half === 1) M.st1 = Math.min(480, M.st1 + 10 * n); else M.st2 = Math.min(600, M.st2 + 12 * n);
+  }
+}
 // ---------- Ballbesitzkette ----------
 // Druck an einem Punkt (Bezugssystem der Verteidiger) aus den echten Positionen der Laufwege
 function pressureCtx(ctx, D, X, Y, counter, A) {
@@ -414,7 +541,7 @@ function stepTo(M, half, clock) {
       if (M.half === 1) { M.phase = 'ht'; ev(M, 'ht', 0, { sc: M.sc.slice() }); aiTalk(M); break; }
       M.phase = 'ft'; ev(M, 'ft', 0, { sc: M.sc.slice() }); break;
     }
-    aiSubs(M);
+    aiSubs(M); aiCoach(M); shoutStep(M);
     runChain(M);
   }
 }
@@ -472,6 +599,7 @@ function finishMatch(M) {
   const old = [];
   for (const e of M.ev) {
     const m = minuteOf(e.h, e.c);
+    if (e.dis) continue;
     if (e.t === 'goal') old.push({ m, t: 'goal', side: e.side, p: e.p, as: e.as || null, pen: e.pen });
     else if (e.t === 'yel') old.push({ m, t: 'yel', side: e.side, p: e.p });
     else if (e.t === 'red' || e.t === 'gelbrot') old.push({ m, t: 'red', side: e.side, p: e.p, gr: e.t === 'gelbrot' });
@@ -479,9 +607,9 @@ function finishMatch(M) {
     else if (e.t === 'sub') old.push({ m, t: 'sub', side: e.side, inn: e.inn, out: e.out });
   }
   const st = M.st; const tot = st.poss[0] + st.poss[1] || 1;
-  return { tk: M.ev, h: M.h, a: M.a, hg: M.sc[0], ag: M.sc[1], ev: old, RH: R[0], RA: R[1], ratings, fitEnd, stats: { poss: [Math.round(st.poss[0] / tot * 100), Math.round(st.poss[1] / tot * 100)], sh: st.sh, sot: st.sot, xg: st.xg.map(v => Math.round(v * 100) / 100), ec: st.ec, fo: st.fo, off: st.off, pa: st.pa, po: st.po } };
+  return { refE: M.refE || [], kit: M.kit, tk: M.ev, h: M.h, a: M.a, hg: M.sc[0], ag: M.sc[1], ev: old, RH: R[0], RA: R[1], ratings, fitEnd, stats: { poss: [Math.round(st.poss[0] / tot * 100), Math.round(st.poss[1] / tot * 100)], sh: st.sh, sot: st.sot, xg: st.xg.map(v => Math.round(v * 100) / 100), ec: st.ec, fo: st.fo, off: st.off, pa: st.pa, po: st.po } };
 }
-function playMatch(hId, aId, neutral) { const M = createMatch(hId, aId, { neutral }); runToEnd(M); return finishMatch(M); }
+function playMatch(hId, aId, neutral, lid, ri) { const M = createMatch(hId, aId, { neutral, lid, ri }); runToEnd(M); return finishMatch(M); }
 
 // Schnelle Simulation für Ligen, die gerade niemand verfolgt (spart Rechenzeit auf dem Handy)
 function playQuick(hId, aId, neutral) {
@@ -510,7 +638,7 @@ function playQuick(hId, aId, neutral) {
   return { h: hId, a: aId, hg, ag, ev, RH: R[0], RA: R[1], ratings, fitEnd, quick: true };
 }
 // Volle Simulation nur dort, wo es zählt: deutsche Profiligen und die eigene Liga
-function playAuto(hId, aId, lid, neutral) {
+function playAuto(hId, aId, lid, neutral, ri) {
   const my = myClub(); const full = lid === 'BL1' || lid === 'BL2' || lid === 'BL3' || (my && my.league === lid) || hId === (my && my.id) || aId === (my && my.id);
-  return full ? playMatch(hId, aId, neutral) : playQuick(hId, aId, neutral);
+  return full ? playMatch(hId, aId, neutral, lid, ri) : playQuick(hId, aId, neutral);
 }

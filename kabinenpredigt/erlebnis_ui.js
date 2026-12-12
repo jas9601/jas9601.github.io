@@ -94,10 +94,15 @@ function editorMehrHtml() {
   return `<h2>Editor</h2><div class="card"><div class="tiny">Dein Name</div>${edInp('mgn', G.manager.name)}
     <div class="tiny" style="margin-top:8px">Rolle</div><div class="seg" style="margin:4px 0 0">${Object.keys(ROLES).map(r => `<button class="${myRole() === r ? 'on' : ''}" data-role="${r}">${ROLES[r].name}</button>`).join('')}</div>
     <button class="btn sm" id="mgsave" style="margin-top:8px">Übernehmen</button>
-    <div class="tiny" style="margin-top:8px">Spieler und Vereine bearbeitest du über ihr Profil (✏️-Knopf).</div></div>`;
+    <div class="tiny" style="margin-top:8px">Spieler und Vereine bearbeitest du über ihr Profil (✏️-Knopf).</div></div>
+  <h2>Videoassistent (VAR)</h2><div class="card">${VAR_ED.map(([k, n, ri]) => { const on = varOn(k === 'RL' ? 'RLN' : k, ri); const ov = G.settings.var && G.settings.var[k] != null; return `<div class="day"><div class="sp col"><span>${n}</span><span class="tiny">${ov ? 'eigene Einstellung' : 'wie in echt'}</span></div><button class="sw ${on ? 'on' : ''}" data-var="${k}"><i></i></button></div>`; }).join('')}
+    <button class="btn sm" id="varreset" style="margin-top:8px">Wie in echt (zurücksetzen)</button></div>`;
 }
+const VAR_ED = [['BL1', 'Bundesliga'], ['BL2', '2. Bundesliga'], ['BL3', '3. Liga'], ['RL', 'Regionalligen'], ['DFB', 'DFB-Pokal (in echt ab der 2. Runde)', 1], ['UCL', 'Champions League'], ['UEL', 'Europa League'], ['UECL', 'Conference League'], ['PL', 'Premier League'], ['LL', 'LaLiga'], ['SA', 'Serie A'], ['L1', 'Ligue 1'], ['FAC', 'Pokale im Ausland (in echt ab der 3. Runde)', 2], ['NAT', 'Länderspiele'], ['TEST', 'Testspiele']];
 function bindEditorMehr() {
   if (!$('#mgsave')) return;
   app.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { G.jobs[0].role = b.dataset.role; save(); render(); toast('Rolle gewechselt'); });
+  app.querySelectorAll('[data-var]').forEach(b => b.onclick = () => { const k = b.dataset.var; const ri = (VAR_ED.find(x => x[0] === k) || [])[2]; G.settings.var = G.settings.var || {}; G.settings.var[k] = !varOn(k === 'RL' ? 'RLN' : k, ri); if (k === 'FAC') for (const c of ['CDR', 'CIT', 'CDF']) G.settings.var[c] = G.settings.var.FAC; save(); render(); });
+  if ($('#varreset')) $('#varreset').onclick = () => { delete G.settings.var; save(); render(); toast('VAR wie in echt'); };
   $('#mgsave').onclick = () => { const n = $('#mgn').value.trim(); if (n) G.manager.name = n; save(); render(); toast('Gespeichert'); };
 }
