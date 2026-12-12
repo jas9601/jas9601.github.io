@@ -58,5 +58,17 @@
         "16:80:76:26:71:1D:BF:16:04:32:BD:44:F5:1E:6C:CD:C5:FB:8F:C6:ED:15:33:07:DB:34:B4:4D:5D:5D:8C:40"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jas9601.saisonverkauf",
+      "sha256_cert_fingerprints": [
+        "D3:2C:43:87:03:33:08:9A:81:02:0A:82:51:0E:2A:21:D2:03:A2:60:B0:0A:8B:01:24:19:04:EC:4A:02:B1:1D"
+      ]
+    }
   }
 ]
