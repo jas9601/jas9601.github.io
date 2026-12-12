@@ -155,7 +155,7 @@ function viewAdvent() {
     const done = S.advents.filter(x => x.status === 'closed').sort((x, y) => x.start < y.start ? 1 : -1);
     let h = backupNote() + `<div class="card"><h2>Kein Adventsverkauf geöffnet</h2><p class="mute">Zu Beginn legst du Wechselgeld und Anfangsbestand fest. Danach verkaufst du hier über vier Wochen und schließt jede Woche selbst ab.</p><button class="btn p wide" data-act="adventStart">Adventsverkauf starten</button></div>`;
     h += `<div class="sec">Frühere Adventsverkäufe</div>` + (done.length ? done.map(x => { const st = stats(salesOf('a:' + x.id)); const ex = (x.expenses || []).reduce((t, e) => t + (e.amount || 0), 0); return `<div class="card"><div class="row"><div class="grow"><b>${esc(x.title)}</b><div class="mute small">${range(x.start, x.end)} · Gewinn ${eur(st.gross - ex)}</div></div><span class="amt">${eur(st.gross)}</span></div>
-      <div class="btns" style="margin-top:10px"><button class="btn sm" data-act="weekLists" data-id="${x.id}">Wochenlisten</button><button class="btn sm" data-act="pdfBilanz" data-id="${x.id}">Bilanz-PDF</button><button class="btn sm g" data-act="adventReopen" data-id="${x.id}">Wieder öffnen</button></div></div>`; }).join('') : '<p class="empty">Noch keiner abgeschlossen.</p>');
+      <div class="btns" style="margin-top:10px"><button class="btn sm" data-act="weekLists" data-id="${x.id}">Wochenlisten</button><button class="btn sm" data-act="pdfBilanz" data-id="${x.id}">Bilanz-PDF</button><button class="btn sm g" data-act="adventReopen" data-id="${x.id}">Wieder öffnen</button><button class="btn sm r" data-act="adventDelete" data-id="${x.id}">Löschen</button></div></div>`; }).join('') : '<p class="empty">Noch keiner abgeschlossen.</p>');
     return { title: 'Adventsverkauf', html: h };
   }
   const ctx = 'a:' + a.id, w = curWeek(a), sub = S.ui.sub.advent;
@@ -223,7 +223,7 @@ ACT.weekLists = el => {
     const ws = [...a.weeks].reverse().filter(w => w.closed || salesOf('a:' + a.id).some(s => s.week === w.n) || a.status === 'open');
     return {
       html: `<h2>Wochenlisten</h2>${ws.map(w => { const st = stats(salesOf('a:' + a.id).filter(s => s.week === w.n)); return `<div class="card"><div class="row"><div class="grow"><b>Woche ${w.n}</b> ${w.closed ? '' : '<span class="badge">läuft</span>'}<div class="mute small">${weekRange(a, w)} · ${st.count} Verkäufe</div></div><span class="amt">${eur(st.gross)}</span></div>
-        <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="pdfWeekDetail" data-id="${a.id}" data-n="${w.n}">Mit Produkten</button><button class="btn sm" data-act="pdfWeekSum" data-id="${a.id}" data-n="${w.n}">Tagessummen</button>${w.closed && w.n === a.weeks.length - 1 && a.status === 'open' ? `<button class="btn sm g" data-act="weekReopen" data-n="${w.n}">Wieder öffnen</button>` : ''}</div></div>`; }).join('')}
+        <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="pdfWeekDetail" data-id="${a.id}" data-n="${w.n}">Mit Produkten</button><button class="btn sm" data-act="pdfWeekSum" data-id="${a.id}" data-n="${w.n}">Tagessummen</button>${w.closed && w.n === a.weeks.length - 1 && a.status === 'open' ? `<button class="btn sm g" data-act="weekReopen" data-n="${w.n}">Wieder öffnen</button>` : ''}<button class="btn sm r" data-act="weekDelete" data-id="${a.id}" data-n="${w.n}">Löschen</button></div></div>`; }).join('')}
         <button class="btn g wide" data-act="close">Schließen</button>`,
     };
   });
@@ -232,6 +232,31 @@ ACT.weekReopen = el => {
   const a = openAdvent(); const n = +el.dataset.n; const next = a.weeks.find(w => w.n === n + 1);
   if (next && salesOf('a:' + a.id).some(s => s.week === next.n)) { toast(`In Woche ${next.n} gibt es schon Verkäufe.`); return; }
   a.weeks = a.weeks.filter(w => w.n !== n + 1); const w = a.weeks.find(x => x.n === n); w.closed = false; w.to = null; save(); refreshSheet(); render(); toast(`Woche ${n} ist wieder offen.`);
+};
+
+ACT.weekDelete = el => {
+  const a = S.advents.find(x => x.id === el.dataset.id); const n = +el.dataset.n; const ctx = 'a:' + a.id;
+  const ss = salesOf(ctx).filter(s => s.week === n); const st = stats(ss);
+  confirmSheet(`Woche ${n} löschen?`, `Alle ${st.count} Verkäufe aus Woche ${n} (${eur(st.gross)}) werden gelöscht, die Ware zählt wieder zum Bestand. Spätere Wochen rücken eine Nummer nach vorne. Das lässt sich nicht rückgängig machen.`, 'Woche löschen', () => {
+    S.sales = S.sales.filter(s => !(s.ctx === ctx && s.week === n));
+    for (const s of S.sales) if (s.ctx === ctx && s.week > n) s.week--;
+    const w = a.weeks.find(x => x.n === n); const idx = a.weeks.indexOf(w); a.weeks.splice(idx, 1);
+    if (idx === 0 && a.weeks[0]) a.weeks[0].from = w.from; // erste Woche beginnt wieder am Starttag
+    for (const x of a.weeks) if (x.n > n) x.n--;
+    if (a.status === 'open' && !a.weeks.some(x => !x.closed)) { const last = a.weeks[a.weeks.length - 1]; a.weeks.push({ n: last ? last.n + 1 : 1, from: last ? addDays(last.to, 1) : a.start, to: null, closed: false }); }
+    save(); refreshSheet(); render(); toast(`Woche ${n} gelöscht`);
+  }, true);
+};
+ACT.adventDelete = el => {
+  const a = S.advents.find(x => x.id === el.dataset.id); const ctx = 'a:' + a.id; const st = stats(salesOf(ctx));
+  const m = openMarket(); if (m && m.source === 'advent' && m.adventId === a.id) { toast('Bitte zuerst den laufenden Markt abschließen.'); return; }
+  confirmSheet(`„${a.title}“ löschen?`, `Alles wird gelöscht: ${st.count} Verkäufe (${eur(st.gross)}), der komplette Bestand mit Verlauf, alle Wochen und die Bilanz. Das lässt sich nicht rückgängig machen.`, 'Endgültig löschen', () => {
+    S.sales = S.sales.filter(s => s.ctx !== ctx);
+    // Märkte, die Ware aus diesem Adventsbestand hatten, behalten ihren Bestand
+    S.moves = S.moves.filter(mv => mv.stock !== ctx).map(mv => mv.from === ctx ? { ...mv, from: null } : mv);
+    S.advents = S.advents.filter(x => x !== a); delete S.ui.cart[ctx];
+    save(); closeAll(); S.ui.sub.advent = 'kasse'; save(); render(); window.scrollTo(0, 0); toast('Adventsverkauf gelöscht');
+  }, true);
 };
 
 /* ---- Bilanz ---- */
@@ -248,7 +273,7 @@ function bilanzView(a) {
     <div class="fld" style="margin-top:10px"><span>Gezählt (optional)</span><input data-inp="acount" inputmode="decimal" placeholder="Bargeld in der Kasse" value="${eurIn(a.counted)}"></div>
     ${diff !== null ? `<p style="margin:0" class="${diff === 0 ? 'pos' : 'neg'}"><b>${diff === 0 ? 'Stimmt auf den Cent.' : 'Differenz: ' + eur(diff)}</b></p>` : ''}
     <p class="mute small" style="margin:6px 0 0">Ohne Wechselgeld bleiben ${eur((a.counted ?? soll) - a.float)} in bar.</p></div>`;
-  h += `<div class="btns"><button class="btn" data-act="pdfBilanz" data-id="${a.id}">Bilanz als PDF</button><button class="btn" data-act="weekLists">Wochenlisten</button></div><button class="btn a wide" style="margin-top:8px" data-act="adventFinish">Adventsverkauf abschließen …</button>`;
+  h += `<div class="btns"><button class="btn" data-act="pdfBilanz" data-id="${a.id}">Bilanz als PDF</button><button class="btn" data-act="weekLists">Wochenlisten</button></div><button class="btn a wide" style="margin-top:8px" data-act="adventFinish">Adventsverkauf abschließen …</button><button class="btn r wide" style="margin-top:8px" data-act="adventDelete" data-id="${a.id}">Adventsverkauf löschen …</button>`;
   return h;
 }
 INP.exname = (el, t) => { const a = openAdvent(); const e = a.expenses.find(x => x.id === el.dataset.id); e.name = el.value; save(); };
