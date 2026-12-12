@@ -1,0 +1,225 @@
+// Kabinenpredigt – Navigation: großes Menü, Büro-Startseite mit Aufgaben, Nachrichtenseite, Verlinkungen, Transferübersicht, NLZ-Gründung, Editor-Erweiterungen
+'use strict';
+
+// ---------- Verlinkungen: Spieler und Vereine überall antippbar ----------
+let _lk = null;
+function lkMaps() {
+  if (_lk && _lk.d === G.day && _lk.n === G.nextId && _lk.c === G.nextClub) return _lk;
+  const clubs = Object.values(G.clubs).filter(c => c.name && c.name.length > 3).map(c => [esc(c.name), c.id]).sort((a, b) => b[0].length - a[0].length);
+  const pl = new Map(); for (const id in G.players) { const p = G.players[id]; const k = esc(p.fn + ' ' + p.ln); const o = pl.get(k); if (!o || (p.club && G.clubs[p.club] && myClub() && p.club === myClub().id)) pl.set(k, p.id); }
+  _lk = { d: G.day, n: G.nextId, c: G.nextClub, clubs, pl }; return _lk;
+}
+function linkify(txt) {
+  if (!txt || !G) return esc(txt || '');
+  const L = lkMaps(); let s = esc(txt); const ph = [];
+  for (const [n, id] of L.clubs) { if (s.indexOf(n) < 0) continue; s = s.split(n).join(`\u0001${ph.push(`<span class="lk" data-lc="${id}">${n}</span>`) - 1}\u0002`); }
+  const tk = s.split(' '); const out = [];
+  for (let i = 0; i < tk.length; i++) {
+    let done = false;
+    for (const len of [3, 2]) {
+      if (i + len > tk.length) continue;
+      const parts = tk.slice(i, i + len); if (parts.some(x => x.includes('\u0001'))) continue;
+      const last = parts[len - 1]; const m = last.match(/^([\s\S]*?)([.,:;!?)»“"]*)$/) || [last, last, ""]; const core = parts.slice(0, -1).concat(m[1]).join(' ').replace(/^[(„«]+/, '');
+      const pre = parts[0].match(/^[(„«]*/)[0];
+      const id = L.pl.get(core); if (id != null) { out.push(`${pre}<span class="lk" data-lp="${id}">${core}</span>${m[2]}`); i += len - 1; done = true; break; }
+    }
+    if (!done) out.push(tk[i]);
+  }
+  return out.join(' ').replace(/\u0001(\d+)\u0002/g, (_, k) => ph[+k]);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('[data-lc],[data-lp]'); if (!t || !G) return;
+  if (t.closest('.tap') && !t.classList.contains('lk')) return;
+  e.stopPropagation(); e.preventDefault();
+  document.querySelectorAll('.sheet').forEach(x => x.remove());
+  if (t.dataset.lp) playerSheet(isNaN(+t.dataset.lp) ? t.dataset.lp : +t.dataset.lp);
+  else go(() => { UI.clubView = t.dataset.lc; UI.view = viewClub; });
+}, true);
+
+// ---------- Großes Menü ----------
+function menuItems() {
+  const my = myClub(); const r = myRole(); const coach = r === 'trainer' || r === 'both';
+  const tab = t => () => { UI.view = null; UI.tab = t; UI.hist = []; render(); window.scrollTo(0, 0); };
+  const view = (v, pre) => () => go(() => { if (pre) pre(); UI.view = v; });
+  const S = [];
+  if (my) S.push(['Mein Verein', [
+    ['🏠', 'Büro & Aufgaben', tab('buero')], ['👥', 'Kader', () => { UI.ksq = 'pro'; tab('kader')(); }], coach ? ['📋', 'Taktik & Aufstellung', tab('taktik')] : null,
+    ['📅', 'Trainingswoche & Spielplan', tab('kalender')], ['💶', 'Finanzen', view(viewFinanzen)], ['🎩', 'Verein & Personal', view(viewVerein)],
+    r === 'board' ? ['🏟️', 'Infrastruktur', view(viewVerein, () => { UI.vbScroll = 'infra'; })] : null,
+    canManage() && (my.nlz || (my.league && my.land === 'DE')) ? ['🌱', my.nlz ? 'Nachwuchs (NLZ)' : 'NLZ gründen', my.nlz ? () => { UI.ksq = 'u19'; tab('kader')(); } : tab('buero')] : null,
+    ['🗣️', 'Spielergespräche', view(viewTalks)], ['🏛️', 'Vereinsprofil', view(viewClub, () => { UI.clubView = my.id; })],
+  ]]);
+  S.push(['Transfers', [
+    ['🔎', 'Spielersuche', () => { UI.mkt = 'suche'; tab('markt')(); }], ['🤝', 'Verhandlungen', () => { UI.mkt = 'verh'; tab('markt')(); }], ['📨', 'Angebote', () => { UI.mkt = 'angeb'; tab('markt')(); }],
+    ['🔭', 'Scouting', () => { UI.mkt = 'scout'; tab('markt')(); }], ['👀', 'Beobachtet', () => { UI.mkt = 'beob'; tab('markt')(); }],
+    my ? ['💸', 'Transfers meines Vereins', view(viewTrans, () => { UI.trT = 'verein'; UI.trC = my.id; })] : null, ['🏆', 'Transfers nach Liga', view(viewTrans, () => { UI.trT = 'liga'; })], ['🌍', 'Transfers weltweit & Rekorde', view(viewTrans, () => { UI.trT = 'welt'; })],
+  ]]);
+  S.push(['Wettbewerbe', [
+    ['📊', 'Ligen & Tabellen', tab('liga')], G.cups ? ['🏆', 'DFB-Pokal', view(viewCups, () => { UI.cupSel = 'DFB'; })] : null, G.cups ? ['⭐', 'Champions League', view(viewCups, () => { UI.cupSel = 'UCL'; })] : null,
+    G.cups ? ['🟠', 'Europa League', view(viewCups, () => { UI.cupSel = 'UEL'; })] : null, G.cups ? ['🟢', 'Conference League', view(viewCups, () => { UI.cupSel = 'UECL'; })] : null,
+    G.cups ? ['🌍', 'Pokale im Ausland', view(viewCups, () => { UI.cupSel = 'FAC'; })] : null, G.cups ? ['📈', 'Ligen-Koeffizient', view(viewCups, () => { UI.cupSel = 'coef'; })] : null,
+    my && my.nlz && G.yl ? ['🌱', 'Nachwuchsligen', view(viewYouthLeague)] : null,
+  ]]);
+  S.push(['Medien & Nachrichten', [
+    ['📰', 'Alle Nachrichten', view(viewNews)], G.md ? ['🗞️', 'Zeitung', view(viewMedien, () => { UI.mdTab = 'zeitung'; })] : null, G.md ? ['📱', 'Social-Media-Feed', view(viewMedien, () => { UI.mdTab = 'feed'; })] : null,
+    G.md ? ['✏️', 'Selbst posten', view(viewMedien, () => { UI.mdTab = 'post'; })] : null,
+    typeof pkPreOpen === 'function' && pkPreOpen() ? ['🎙️', 'Pressekonferenz vor dem Spiel', () => openPK('pre')] : null, typeof pkPostOpen === 'function' && pkPostOpen() ? ['🎙️', 'Pressekonferenz nach dem Spiel', () => openPK('post')] : null,
+  ]]);
+  if (G.settings.editor) S.push(['Editor', [['➕', 'Neuen Spieler erschaffen', () => edNewPlayer()], my ? ['🔀', 'Spieler verschieben', view(viewEdMove, () => { UI.edMC = my.id; UI.edSel = []; })] : null]]);
+  return S.map(([n, l]) => [n, l.filter(Boolean)]);
+}
+function menuHtml() {
+  const S = menuItems(); let k = 0; UI._menu = [];
+  return S.map(([n, l]) => `<h2>${esc(n)}</h2><div class="grid2" style="gap:8px;margin-bottom:6px">${l.map(([ic, t, fn]) => { UI._menu.push(fn); return `<button class="card tap" data-mi="${k++}" style="margin:0;text-align:left;padding:12px 28px 12px 12px;min-height:58px"><div style="font-size:18px">${ic}</div><div class="small" style="margin-top:3px;line-height:1.25"><b>${esc(t)}</b></div></button>`; }).join('')}</div>`).join('');
+}
+function bindMenu() { app.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const f = UI._menu[+b.dataset.mi]; if (f) f(); }); }
+
+// ---------- Büro: Aufgaben, Ereignisse, relevante Nachrichten ----------
+function tasksList() {
+  const my = myClub(); if (!my) return [];
+  const r = myRole(); const coach = r === 'trainer' || r === 'both'; const deal = r === 'sd' || r === 'both'; const T = [];
+  const add = (ic, t, sub, fn, urg) => T.push({ ic, t, sub, fn, urg });
+  const tab = (t, pre) => () => { if (pre) pre(); UI.view = null; UI.tab = t; render(); window.scrollTo(0, 0); };
+  const view = (v, pre) => () => go(() => { if (pre) pre(); UI.view = v; });
+  if (typeof pkPreOpen === 'function' && pkPreOpen()) add('🎙️', 'Pressekonferenz vor dem Spiel', 'Die Journalisten warten', () => openPK('pre'), 1);
+  if (typeof pkPostOpen === 'function' && pkPostOpen()) add('🎙️', 'Pressekonferenz nach dem Spiel', 'Stell dich den Fragen', () => openPK('post'), 1);
+  if (G.vb && G.vb.jhv && r === 'board') add('🗳️', 'Jahreshauptversammlung', 'Rede vorbereiten', view(viewVerein), 2);
+  if (G.vb && G.vb.props.length && r === 'board') add('📝', `${G.vb.props.length} Transfer${G.vb.props.length > 1 ? 's' : ''} zur Freigabe`, 'Veto möglich', view(viewVerein), 2);
+  if (G.vb && G.vb.jobs.length) add('📨', `${G.vb.jobs.length} Jobangebot${G.vb.jobs.length > 1 ? 'e' : ''}`, G.vb.jobs.map(o => G.clubs[o.club] ? G.clubs[o.club].name : '').join(', '), view(viewVerein), 1);
+  if (G.vb && G.vb.spOff && (G.vb.spOff.sh || G.vb.spOff.nm) && r === 'board') add('🤝', 'Sponsorenangebote liegen vor', 'Trikot oder Stadionname', view(viewVerein), 1);
+  if (deal && (G.offers || []).length) add('💰', `${G.offers.length} Angebot${G.offers.length > 1 ? 'e' : ''} für deine Spieler`, 'Annehmen oder ablehnen', tab('markt', () => { UI.mkt = 'angeb'; }), 2);
+  const negs = Object.keys(G.negs || {}).length; if (deal && negs) add('🤝', `${negs} laufende Verhandlung${negs > 1 ? 'en' : ''}`, 'Zur Übersicht', tab('markt', () => { UI.mkt = 'verh'; }), 0);
+  if (coach || r === 'board') { const unh = my.players.map(id => G.players[id]).filter(p => p && happyOf(p) < 30); if (unh.length) add('🗣️', `${unh.length} unzufriedene${unh.length > 1 ? '' : 'r'} Spieler`, unh.slice(0, 3).map(p => p.ln).join(', '), view(viewTalks), 1); }
+  if (deal || r === 'board') { const [, mo] = ymd(G.day); const exp = my.players.map(id => G.players[id]).filter(p => p && p.ctr === G.season && !p.loan); if (exp.length && (mo >= 1 && mo <= 6)) add('✍️', `${exp.length} Vertr${exp.length > 1 ? 'äge laufen' : 'ag läuft'} aus`, exp.slice(0, 3).map(p => p.ln).join(', '), tab('kader', () => { UI.ksq = 'pro'; }), 0); }
+  if (coach) { const inj = my.players.map(id => G.players[id]).filter(p => p && p.injD > 0); if (inj.length) add('🚑', `${inj.length} Verletzte${inj.length > 1 ? '' : 'r'}`, inj.slice(0, 3).map(p => `${p.ln} (${p.injD} T.)`).join(', '), tab('kader', () => { UI.ksq = 'pro'; }), 0); }
+  if (typeof windowInfo === 'function') { const w = windowInfo(); if (w.open && w.end - G.day <= 3) add('🚨', w.end === G.day ? 'Deadline Day – heute schließt das Fenster' : `Transferfenster schließt in ${w.end - G.day} Tagen`, `${w.name}-Transferfenster`, tab('markt', () => { UI.mkt = 'suche'; }), 2); }
+  if (coach && ymd(G.day)[1] === 7 && typeof prepState === 'function') { const P = prepState(); if (!P.camp || P.tests.length < 3) add('🏕️', 'Saisonvorbereitung planen', `${P.camp ? 'Trainingslager gebucht' : 'Kein Trainingslager'} · ${P.tests.length}/3 Testspiele`, () => { const el = document.querySelector('[data-camp],[data-test]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 0); }
+  if (canManage() && !my.nlz && my.league && my.land === 'DE') add('🌱', 'Kein Nachwuchsleistungszentrum', 'Jetzt gründen', view(viewVerein, () => { UI.vbScroll = 'nlz'; }), 0);
+  return T.sort((a, b) => b.urg - a.urg);
+}
+function tasksHtml() {
+  const T = tasksList(); UI._tasks = T.map(t => t.fn);
+  return `<h2>Zu erledigen</h2>${T.length ? `<div class="card list" style="padding:4px 8px">${T.map((t, i) => `<button class="it tap" data-task="${i}" style="width:100%;text-align:left${t.urg >= 2 ? ';border-color:var(--amb)!important' : ''}"><span style="font-size:18px">${t.ic}</span><div class="sp col"><b class="small">${esc(t.t)}</b><span class="tiny">${esc(t.sub || '')}</span></div></button>`).join('')}</div>` : '<div class="card small muted">Alles erledigt. ☕</div>'}`;
+}
+function bindTasks() { app.querySelectorAll('[data-task]').forEach(b => b.onclick = () => { const f = UI._tasks[+b.dataset.task]; if (f) f(); }); }
+const NEWS_GROUPS = { alle: ['Alle', null], verein: ['Mein Verein', null], transfer: ['Transfers', ['transfer', 'angebot', 'vertrag']], spiel: ['Spiele', ['spiel', 'verletzung', 'sperre']], liga: ['Liga & Wettbewerbe', ['liga', 'saison']], medien: ['Medien & Fans', ['medien', 'fans', 'gespraech']], finanzen: ['Finanzen', ['finanzen']], jugend: ['Nachwuchs & Training', ['jugend', 'training', 'scout']], karriere: ['Karriere', ['karriere', 'wichtig']] };
+function newsRelevant(n) { const my = myClub(); if (!my) return true; if (['liga', 'saison'].includes(n.t)) return n.txt.includes(my.name) || n.t === 'saison'; return true; }
+function newsItemHtml(x) { return `<div class="newsi ${x.rd ? '' : 'unread'}"><div class="row" style="align-items:flex-start"><span>${NEWS_IC[x.t] || '📰'}</span><div class="sp"><div class="small">${linkify(x.txt)}</div><div class="tiny">${fmtDate(x.d)}</div></div></div></div>`; }
+function viewNews() {
+  const my = myClub(); const f = UI.newsF || 'alle';
+  const L = G.news.filter(n => f === 'alle' ? true : f === 'verein' ? (my && n.txt.includes(my.name)) || ['gespraech', 'vertrag', 'verletzung', 'sperre', 'jugend', 'training', 'finanzen', 'spiel'].includes(n.t) : (NEWS_GROUPS[f][1] || []).includes(n.t));
+  app.innerHTML = `<div class="top"><h1 class="sp">Nachrichten</h1></div>
+  <div class="chips">${Object.entries(NEWS_GROUPS).map(([k, [n]]) => `<button class="chip ${f === k ? 'on' : ''}" data-nf="${k}">${n}</button>`).join('')}</div>
+  <div class="card">${L.length ? L.map(newsItemHtml).join('') : '<div class="empty">Keine Nachrichten in dieser Kategorie</div>'}</div>`;
+  app.querySelectorAll('[data-nf]').forEach(b => b.onclick = () => { UI.newsF = b.dataset.nf; render(); });
+  setTimeout(() => { if (G) G.news.forEach(n => n.rd = true); }, 1500);
+}
+function newsBueroHtml() {
+  const n = G.news.filter(newsRelevant).slice(0, 10);
+  return `<h2>Nachrichten</h2><div class="card">${n.length ? n.map(newsItemHtml).join('') : '<div class="empty">Keine Nachrichten</div>'}<button class="btn" id="allnews" style="width:100%;margin-top:8px">📰 Alle Nachrichten (${G.news.length}) ›</button></div>`;
+}
+
+// ---------- NLZ gründen ----------
+function nlzFoundCost(c) { return c.tier === 1 ? 6e6 : c.tier === 2 ? 4e6 : c.tier === 3 ? 2.5e6 : 1.5e6; }
+function foundNLZ() {
+  const my = myClub(); if (!my || my.nlz) return 'Schon vorhanden';
+  const cost = nlzFoundCost(my); my.money -= cost; book(my, 'infra', cost);
+  nlzInit(my); my.nlz.keep = true; my.nlz.fac = Math.max(1, my.nlz.fac - 1);
+  news('jugend', `${my.name} gründet ein eigenes Nachwuchsleistungszentrum (${money(cost)}). U19 und U17 nehmen ab der nächsten Saison am Ligabetrieb teil.`);
+  if (typeof mdArticle === 'function') mdArticle('Stadionecho', 'lokal', 'Ein Zuhause für die Talente', `${my.name} investiert in die Jugend`, [`Der Verein hat ein eigenes Nachwuchsleistungszentrum gegründet. Investition: ${money(cost)}.`, 'Die ersten Jahrgänge der U19 und U17 sind bereits zusammengestellt.']);
+  return null;
+}
+
+// ---------- Transferübersicht ----------
+function trRecord(e) {
+  if (!e || !e.fee) return;
+  const R = G.trRec = G.trRec || [];
+  if (R.length >= 30 && e.fee <= R[R.length - 1].fee) return;
+  R.push({ s: e.s, d: e.d, pid: e.pid, n: e.n, pos: e.pos, ag: e.ag, f: e.f, fn: e.fn, t: e.t, tn: e.tn, fee: e.fee });
+  R.sort((a, b) => b.fee - a.fee); R.length = Math.min(R.length, 30);
+}
+function trSeasonEnd() {
+  // eigene Transfers der Saison dauerhaft sichern (max. 20 Saisons)
+  const my = myClub(); if (!my) return;
+  const H = G.trh = G.trh || {}; const s = G.season;
+  const list = (G.tlog || []).filter(e => e.s === s && (e.f === my.id || e.t === my.id));
+  const slim = e => ({ d: e.d, pid: e.pid, n: e.n, pos: e.pos, ag: e.ag, o: e.o, f: e.f, fn: e.fn, t: e.t, tn: e.tn, fee: e.fee, k: e.k });
+  H[my.id] = H[my.id] || {}; H[my.id][s] = list.map(slim);
+  for (const cid in H) for (const ss of Object.keys(H[cid])) if (+ss < s - 19) delete H[cid][ss];
+}
+const trKind = e => e.k === 'loan' || e.k === 'leihe' ? 'Leihe' : e.k === 'loanEnd' ? 'Leihende' : e.k === 'end' ? 'Vertragsende' : e.k === 'youth' ? 'Jugend' : e.fee ? money(e.fee) : 'ablösefrei';
+function trRow(e, side) {
+  const other = side === 'in' ? [e.f, e.fn] : [e.t, e.tn];
+  return `<div class="it"><span class="pos ${posCls(e.pos)}">${e.pos}</span><div class="sp col"><span class="small"><span class="lk" data-lp="${e.pid}">${esc(e.n)}</span> <span class="tiny">(${e.ag})</span></span><span class="tiny">${side === 'in' ? 'von' : 'zu'} ${other[0] ? `<span class="lk" data-lc="${other[0]}">${esc(other[1])}</span>` : esc(other[1] || 'vereinslos')} · ${fmtDate(e.d)}</span></div><b class="small">${trKind(e)}</b></div>`;
+}
+function trWorldRow(e, i) { return `<div class="it"><b style="width:22px">${i + 1}.</b><div class="sp col"><span class="small"><span class="lk" data-lp="${e.pid}">${esc(e.n)}</span> <span class="tiny">${e.pos}, ${e.ag}</span></span><span class="tiny">${e.f ? `<span class="lk" data-lc="${e.f}">${esc(e.fn)}</span>` : esc(e.fn)} → ${e.t ? `<span class="lk" data-lc="${e.t}">${esc(e.tn)}</span>` : esc(e.tn)}${e.s ? ' · ' + e.s + '/' + String(e.s + 1).slice(2) : ''}</span></div><b class="small">${money(e.fee)}</b></div>`; }
+function trEntries(cid, s) {
+  if (s >= G.season - 1) return (G.tlog || []).filter(e => e.s === s && (e.f === cid || e.t === cid));
+  return (G.trh && G.trh[cid] && G.trh[cid][s]) || [];
+}
+function viewTrans() {
+  const my = myClub(); const t = UI.trT || 'verein';
+  const seasons = [G.season, G.season - 1]; const s = UI.trS && UI.trS <= G.season ? UI.trS : G.season;
+  let body = '';
+  if (t === 'verein') {
+    const cid = UI.trC || (my && my.id); const c = G.clubs[cid];
+    const older = G.trh && G.trh[cid] ? Object.keys(G.trh[cid]).map(Number).filter(x => x < G.season - 1).sort((a, b) => b - a) : [];
+    const ss = seasons.concat(older);
+    const E = c ? trEntries(cid, s) : [];
+    const ins = E.filter(e => e.t === cid), outs = E.filter(e => e.f === cid);
+    const sIn = ins.reduce((a, e) => a + (e.fee || 0), 0), sOut = outs.reduce((a, e) => a + (e.fee || 0), 0);
+    body = `${c ? `<div class="card row">${badge(c)}<b class="sp">${esc(c.name)}</b>${my && cid !== my.id ? '<button class="btn sm" id="trmy">Mein Verein</button>' : ''}</div>` : ''}
+      <div class="chips">${ss.map(x => `<button class="chip ${s === x ? 'on' : ''}" data-ts="${x}">${x}/${String(x + 1).slice(2)}</button>`).join('')}</div>
+      <div class="card"><div class="grid2"><div><div class="tiny">Ausgaben</div><b style="color:#e57373">${money(sIn)}</b></div><div><div class="tiny">Einnahmen</div><b style="color:var(--acc)">${money(sOut)}</b></div><div><div class="tiny">Saldo</div><b>${sOut - sIn >= 0 ? '+' : '−'}${money(Math.abs(sOut - sIn))}</b></div><div><div class="tiny">Zu- / Abgänge</div><b>${ins.length} / ${outs.length}</b></div></div></div>
+      <h2>Zugänge</h2><div class="card list">${ins.length ? ins.map(e => trRow(e, 'in')).join('') : '<div class="empty">Keine</div>'}</div>
+      <h2>Abgänge</h2><div class="card list">${outs.length ? outs.map(e => trRow(e, 'out')).join('') : '<div class="empty">Keine</div>'}</div>
+      ${my && cid === my.id && G.trh && G.trh[cid] ? `<h2>Bilanz aller Saisons</h2><div class="card"><table><tr><th class="l">Saison</th><th>Ausgaben</th><th>Einnahmen</th><th>Saldo</th></tr>${ss.map(x => { const e2 = trEntries(cid, x); const a = e2.filter(e => e.t === cid).reduce((q, e) => q + (e.fee || 0), 0), b = e2.filter(e => e.f === cid).reduce((q, e) => q + (e.fee || 0), 0); return `<tr><td class="l">${x}/${String(x + 1).slice(2)}</td><td>${money(a)}</td><td>${money(b)}</td><td>${b - a >= 0 ? '+' : '−'}${money(Math.abs(b - a))}</td></tr>`; }).join('')}</table></div>` : ''}`;
+  } else if (t === 'liga') {
+    const lids = Object.keys(G.leagues); const lid = UI.trL && G.leagues[UI.trL] ? UI.trL : (my && my.league) || 'BL1';
+    const E = (G.tlog || []).filter(e => e.s === s);
+    const rows = G.leagues[lid].teams.map(id => { const a = E.filter(e => e.t === id).reduce((q, e) => q + (e.fee || 0), 0), b = E.filter(e => e.f === id).reduce((q, e) => q + (e.fee || 0), 0); return { id, a, b }; }).sort((x, y) => y.a - x.a);
+    const top = E.filter(e => e.fee && (G.leagues[lid].teams.includes(e.t) || G.leagues[lid].teams.includes(e.f))).sort((x, y) => y.fee - x.fee).slice(0, 15);
+    body = `<div class="chips">${lids.map(l => `<button class="chip ${l === lid ? 'on' : ''}" data-tl="${l}">${esc((LEAGUES.find(q => q.id === l) || {}).short || l)}</button>`).join('')}</div>
+      <div class="chips">${seasons.map(x => `<button class="chip ${s === x ? 'on' : ''}" data-ts="${x}">${x}/${String(x + 1).slice(2)}</button>`).join('')}</div>
+      <h2>Ausgaben und Einnahmen</h2><div class="card" style="padding:6px 8px"><table><tr><th class="l">Verein</th><th>Ausgaben</th><th>Einnahmen</th><th>Saldo</th></tr>${rows.map(r => `<tr class="${my && r.id === my.id ? 'me' : ''}" data-trc="${r.id}" style="cursor:pointer"><td class="l"><div class="row" style="gap:6px">${badge(G.clubs[r.id], 'sm')}<span>${esc(G.clubs[r.id].short)}</span></div></td><td>${money(r.a)}</td><td>${money(r.b)}</td><td>${r.b - r.a >= 0 ? '+' : '−'}${money(Math.abs(r.b - r.a))}</td></tr>`).join('')}</table><div class="tiny" style="padding:6px 2px">Zeile antippen für die Transfers des Vereins.</div></div>
+      <h2>Toptransfers</h2><div class="card list">${top.length ? top.map(trWorldRow).join('') : '<div class="empty">Noch keine Transfers mit Ablöse</div>'}</div>`;
+  } else {
+    const E = (G.tlog || []).filter(e => e.s === s && e.fee).sort((x, y) => y.fee - x.fee).slice(0, 25);
+    const sum = (G.tlog || []).filter(e => e.s === s).reduce((q, e) => q + (e.fee || 0), 0);
+    body = `<div class="chips">${seasons.map(x => `<button class="chip ${s === x ? 'on' : ''}" data-ts="${x}">${x}/${String(x + 1).slice(2)}</button>`).join('')}</div>
+      <div class="card small">Gesamtvolumen der Saison: <b>${money(sum)}</b></div>
+      <h2>Teuerste Transfers der Saison</h2><div class="card list">${E.length ? E.map(trWorldRow).join('') : '<div class="empty">Noch keine</div>'}</div>
+      <h2>Rekordtransfers aller Zeiten</h2><div class="card list">${(G.trRec || []).length ? G.trRec.slice(0, 20).map(trWorldRow).join('') : '<div class="empty">Noch keine Rekorde in deiner Spielwelt</div>'}</div>`;
+  }
+  app.innerHTML = `<div class="top"><h1 class="sp">Transferübersicht</h1></div>
+  <div class="seg">${[['verein', 'Verein'], ['liga', 'Liga'], ['welt', 'Weltweit']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-tt="${k}">${n}</button>`).join('')}</div>${body}`;
+  app.querySelectorAll('[data-tt]').forEach(b => b.onclick = () => { UI.trT = b.dataset.tt; if (UI.trT === 'verein' && !UI.trC && my) UI.trC = my.id; render(); });
+  app.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { UI.trS = +b.dataset.ts; render(); });
+  app.querySelectorAll('[data-tl]').forEach(b => b.onclick = () => { UI.trL = b.dataset.tl; render(); });
+  app.querySelectorAll('[data-trc]').forEach(b => b.onclick = () => { UI.trT = 'verein'; UI.trC = b.dataset.trc; render(); window.scrollTo(0, 0); });
+  if ($('#trmy')) $('#trmy').onclick = () => { UI.trC = my.id; render(); };
+}
+
+// ---------- Editor: Spieler verschieben und erschaffen ----------
+function viewEdMove() {
+  const c = G.clubs[UI.edMC]; if (!c) { UI.view = null; return render(); }
+  const sel = UI.edSel = UI.edSel || [];
+  const clubs = Object.values(G.clubs).filter(x => !x.amat).sort((a, b) => a.name.localeCompare(b.name));
+  const ps = c.players.map(id => G.players[id]).filter(Boolean).sort((a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || ovr(b) - ovr(a));
+  app.innerHTML = `<div class="top"><h1 class="sp">Spieler verschieben</h1></div>
+  <div class="card"><div class="tiny">Von Verein</div><select id="emf" style="width:100%;padding:9px;border-radius:10px">${clubs.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+  <div class="tiny" style="margin-top:8px">Zu Verein</div><select id="emt" style="width:100%;padding:9px;border-radius:10px"><option value="">— vereinslos —</option>${clubs.filter(x => x.id !== c.id).map(x => `<option value="${x.id}" ${UI.edMT === x.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
+  <div class="card list">${ps.map(p => `<label class="it" style="cursor:pointer"><input type="checkbox" data-ems="${p.id}" ${sel.includes(p.id) ? 'checked' : ''} style="width:20px;height:20px"><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp small">${esc(pname(p))} <span class="tiny">${age(p, G.season)} J.</span></span>${ovrBox(Math.round(ovr(p)))}</label>`).join('')}</div>
+  <button class="btn acc" id="emgo" style="width:100%">🔀 ${sel.length} Spieler verschieben</button>`;
+  $('#emf').onchange = e => { UI.edMC = e.target.value; UI.edSel = []; render(); };
+  $('#emt').onchange = e => { UI.edMT = e.target.value; };
+  app.querySelectorAll('[data-ems]').forEach(b => b.onchange = () => { const id = +b.dataset.ems; const i = sel.indexOf(id); if (b.checked && i < 0) sel.push(id); else if (!b.checked && i >= 0) sel.splice(i, 1); $('#emgo').textContent = `🔀 ${sel.length} Spieler verschieben`; });
+  $('#emgo').onclick = () => { if (!sel.length) return toast('Keine Spieler ausgewählt'); const to = $('#emt').value ? G.clubs[$('#emt').value] : null; for (const id of sel) if (G.players[id]) edMove(G.players[id], to); toast(`${sel.length} Spieler verschoben`); UI.edSel = []; save(); render(); };
+}
+function edNewPlayer() {
+  const my = myClub();
+  const p = newPlayer(my || null, 'ZM', my ? Math.round(my.str || 60) : 60, 22);
+  if (my) my.players.push(p.id); else G.free.push(p.id);
+  save(); go(() => { UI.edP = p.id; UI.view = viewEditPlayer; });
+  toast('Neuer Spieler angelegt – jetzt bearbeiten');
+}

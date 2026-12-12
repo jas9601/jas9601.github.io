@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -195,7 +195,7 @@ function renderGo() {
   if (UI.live && !UI.live.done) { gb.innerHTML = `<div class="in"><button class="btn acc" id="g1">🔴 Zurück zum Livespiel</button></div>`; $('#g1').onclick = () => go(() => { UI.view = viewLive; }); return; }
   if (hubWorthy()) {
     const mine = matchesOn(G.day).find(x => isMine(x.m) && x.m[2] == null);
-    gb.innerHTML = `<div class="in"><button class="btn acc" id="g1">${mine ? '⚽ Spieltag: ' + esc(club(mine.m[0] === my.id ? mine.m[1] : mine.m[0]).name) + ' (' + timeTxt(mine.t) + ')' : '🏟️ Zum Spieltag'}</button>${myRole() === 'board' ? '<button class="btn" id="g3" style="flex:0 0 30%">⏭ Monat</button>' : ''}</div>`;
+    gb.innerHTML = `<div class="in"><button class="btn acc" id="g1">${mine ? '⚽ ' + esc(club(mine.m[0] === my.id ? mine.m[1] : mine.m[0]).short) + ' · ' + timeTxt(mine.t) : '🏟️ Zum Spieltag'}</button>${myRole() === 'board' ? '<button class="btn" id="g3" style="flex:0 0 30%">⏭ Monat</button>' : ''}</div>`;
     $('#g1').onclick = () => go(() => { UI.view = viewHub; }); if ($('#g3')) $('#g3').onclick = () => advance('month'); return;
   }
   if (myRole() === 'board') gb.innerHTML = `<div class="in"><button class="btn" id="g1">Nächster Tag</button><button class="btn acc" id="g2">⏩ Spieltag</button><button class="btn" id="g3">⏭ Monat</button></div>`;
@@ -249,21 +249,26 @@ function renderBuero() {
   if (G.last && (G.last.h === my.id || G.last.a === my.id)) { const L = G.last; last = `<h2>Letztes Spiel</h2><button class="card tap" id="lastm" style="width:100%;text-align:left"><div class="row">${badge(club(L.h), 'sm')}<span class="sp small">${esc(club(L.h) ? club(L.h).name : '')}</span><b>${L.hg}:${L.ag}</b><span class="sp small" style="text-align:right">${esc(club(L.a) ? club(L.a).name : '')}</span>${badge(club(L.a), 'sm')}</div><div class="tiny" style="margin-top:6px">${fmtDate(L.d)} · Details ansehen ›</div></button>`; }
   app.innerHTML = `<div class="top">${badge(my, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(my.name)}</h1><span class="small muted">${esc(lgName(my.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
   <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:6px"><span class="pill">${fmtDate(G.day, true)}</span><span class="pill acc">${role.icon} ${role.name}</span><span class="pill">${esc(G.manager.name)} · ${G.manager.years + 1}. Dienstjahr</span></div>
+  ${typeof tasksHtml === 'function' ? tasksHtml() : ''}
   <h2>Nächstes Spiel</h2><div class="card">${next}</div>${last}
   ${typeof moodCard === 'function' ? moodCard() : ''}
   ${typeof prepCard === 'function' ? prepCard() : ''}
+  ${my && !my.nlz && my.league && my.land === 'DE' && typeof canManage === 'function' && canManage() ? `<button class="card tap" id="nlzf" style="width:100%;text-align:left"><b class="small">🌱 Nachwuchsleistungszentrum gründen</b><div class="tiny">Eigene U19 und U17, Talente aus der Region – einmalig ${money(nlzFoundCost(my))}</div></button>` : ''}
   ${my && my.nlz && typeof canManage === 'function' && canManage() ? `<button class="card tap" id="tonlz" style="width:100%;text-align:left"><b class="small">🌱 Nachwuchs (NLZ)</b><div class="tiny">Ausstattung ${my.nlz.fac}/10 · Jugendtrainer ${my.nlz.coach}/10 · Scouting ${my.nlz.recr}/10 – ausbauen, U19 und U17</div></button>` : ''}
   ${typeof vbCard === 'function' ? vbCard() : ''}
   ${typeof mediaCard === 'function' ? mediaCard() : ''}
   ${G.v3 ? `<h2>Finanzen</h2><button class="card tap" id="fin" style="width:100%;text-align:left"><div class="grid2"><div><div class="tiny">Kontostand</div><b>${money(my.money)}</b></div><div><div class="tiny">Transferbudget</div><b>${money(my.tb)}</b></div></div><div class="tiny" style="margin-top:6px">Einnahmen, Ausgaben, Gehaltsrahmen ›</div></button>` : ''}
   <h2>Saisonziel</h2><div class="card row"><div class="sp col"><b>${expectation(my)}</b><span class="tiny">Vorgabe des Vorstands</span></div>${pl ? `<span class="pill">aktuell ${ord(pl)}</span>` : ''}</div>
-  ${newsHtml()}`;
+  ${typeof newsBueroHtml === 'function' ? newsBueroHtml() : newsHtml()}`;
+  if (typeof bindTasks === 'function') bindTasks();
+  if ($('#allnews')) $('#allnews').onclick = () => go(() => { UI.view = viewNews; });
   if ($('#lastm')) $('#lastm').onclick = () => go(() => { UI.view = viewMatch; });
   if ($('#fin')) $('#fin').onclick = () => go(() => { UI.view = viewFinanzen; });
   if (typeof bindMood === 'function') bindMood();
   if (typeof bindMediaCard === 'function') bindMediaCard();
   if (typeof bindVbCard === 'function') bindVbCard();
   if (typeof bindPrep === 'function') bindPrep();
+  if ($('#nlzf')) $('#nlzf').onclick = () => { const b = $('#nlzf'); if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.querySelector('.tiny').textContent = 'Wirklich gründen? Nochmal tippen.'; return; } const e = foundNLZ(); toast(e || 'NLZ gegründet 🌱'); save(); render(); };
   if ($('#tonlz')) $('#tonlz').onclick = () => { UI.ksq = 'u19'; UI.tab = 'kader'; UI.view = null; render(); window.scrollTo(0, 0); };
   bindNews();
 }
@@ -379,9 +384,12 @@ function viewClub() {
   const pl = placeOf(c.id); const xi = pickXI(c).xi; const xiAvg = xi.reduce((s, x) => s + ovrAt(x.p, x.pos), 0) / xi.length;
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button>${badge(c, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(c.name)}${G.settings.editor ? ' <button class="btn sm" id="cedit">✏️</button>' : ''}</h1><span class="small muted">${esc(lgName(c.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
   <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div><b style="font-size:20px">${xiAvg.toFixed(1).replace('.', ',')}</b></div><div class="card" style="margin:0"><div class="tiny">Saisonziel</div><b>${expectation(c)}</b></div></div>
+  <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn" id="ctrans" style="flex:1">💸 Transfers</button>${G.settings.editor ? '<button class="btn" id="cmove" style="flex:1">🔀 Spieler verschieben</button>' : ''}</div>
   ${squadList(c, c === myClub())}`;
   bindSquad();
   if ($('#cedit')) $('#cedit').onclick = () => go(() => { UI.edC = c.id; UI.view = viewEditClub; });
+  if ($('#ctrans')) $('#ctrans').onclick = () => go(() => { UI.trT = 'verein'; UI.trC = c.id; UI.trS = G.season; UI.view = viewTrans; });
+  if ($('#cmove')) $('#cmove').onclick = () => go(() => { UI.edMC = c.id; UI.edSel = []; UI.view = viewEdMove; });
 }
 
 // ---------- Woche / Training ----------
@@ -411,7 +419,8 @@ function renderMehr() {
   const wages = my ? my.players.reduce((s, id) => s + G.players[id].wage, 0) : 0;
   const hist = G.history.slice(0, 20);
   const myPlace = h => { if (!my) return ''; for (const lid in h.leagues) { const i = h.leagues[lid].t.findIndex(r => r[0] === my.name); if (i >= 0) return `${ord(i + 1)} ${LEAGUES.find(l => l.id === lid).short}`; } return ''; };
-  app.innerHTML = `<div class="top"><h1>Mehr</h1></div>
+  app.innerHTML = `<div class="top"><h1>Menü</h1></div>
+  ${typeof menuHtml === 'function' ? menuHtml() : ''}
   ${my ? `<h2>Verein</h2><div class="card"><div class="grid2"><div><div class="tiny">Kontostand</div><b>${money(my.money)}</b></div><div><div class="tiny">Gehälter pro Jahr</div><b>${money(wages)}</b></div></div><button class="btn" id="fin" style="margin-top:10px">💶 Finanzen ansehen</button></div>` : ''}
   <h2>Du</h2><div class="card"><div class="row"><div class="sp col"><b>${esc(G.manager.name)}</b><span class="tiny">${ROLES[myRole()].name} · ${G.manager.years + 1}. Dienstjahr · seit ${G.manager.start}</span></div></div></div>
   <h2>Einstellungen</h2><div class="card">
@@ -430,6 +439,7 @@ function renderMehr() {
   <div class="tiny" style="text-align:center;margin-top:16px">Kabinenpredigt ${VERSION}</div>`;
   app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw; S[k] = k === 'kompass' ? S[k] === false : !S[k]; save(); render(); });
   if (typeof bindEditorMehr === 'function') bindEditorMehr();
+  if (typeof bindMenu === 'function') bindMenu();
   $('#conf').onchange = e => { S.conf = e.target.value; save(); };
   $('#clvl').onchange = e => { G.settings.confLevel = +e.target.value; save(); };
   $('#cmode').onchange = e => { G.settings.confMode = e.target.value; save(); };

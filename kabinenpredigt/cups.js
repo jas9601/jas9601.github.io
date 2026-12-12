@@ -372,7 +372,7 @@ function coefSeasonEnd() {
 function lpOf(c) {
   if (!c || !G.lp) return 60;
   const n = cNat(c); const base = G.lp[n] != null ? G.lp[n] : 50 + coefSum(n) * 0.25;
-  return c.tier > 1 ? base * Math.pow(0.78, c.tier - 1) : base;
+  return base;
 }
 const lpF = n => G.lp && G.lp0 && G.lp0[n] ? G.lp[n] / G.lp0[n] : 1;
 

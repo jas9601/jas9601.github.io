@@ -9,7 +9,11 @@ const CN = id => { const c = G.clubs[id]; return c ? c.name : ''; };
 const SHORTN = id => { const c = G.clubs[id]; if (!c) return ''; return c.name.replace(/^(1\. |FC |SV |VfB |VfL |SC |TSG |SG |SpVgg |DSC |F\.C\. |Borussia |Eintracht |Hertha |RB |SSV |TSV |FSV |BSG |FV )/, '').replace(/ (München|Berlin)$/, m => c.name.startsWith('FC Bayern') ? '' : m).trim(); };
 function fill(t, M, e) {
   const team = e.side === 0 ? M.h : M.a, opp = e.side === 0 ? M.a : M.h;
-  return t.replace(/\{S\}/g, LN(e.p)).replace(/\{SF\}/g, FN(e.p)).replace(/\{A\}/g, LN(e.as)).replace(/\{K\}/g, LN(e.k)).replace(/\{B\}/g, LN(e.b)).replace(/\{V\}/g, LN(e.v))
+  // Vereinsname mitliefern, wenn der Satz sonst nur Spielernamen nennt
+  const hasT = /\{T\}/.test(t), hasO = /\{O\}/.test(t); let fT = !hasT, fO = !hasO;
+  const wT = n => { if (fT && n) { fT = false; return `${n} (${SHORTN(team)})`; } return n; };
+  const wO = n => { if (fO && n) { fO = false; return `${n} (${SHORTN(opp)})`; } return n; };
+  return t.replace(/\{S\}/g, () => wT(LN(e.p))).replace(/\{SF\}/g, () => wT(FN(e.p))).replace(/\{A\}/g, LN(e.as)).replace(/\{K\}/g, () => wO(LN(e.k))).replace(/\{B\}/g, () => wO(LN(e.b))).replace(/\{V\}/g, () => wO(LN(e.v)))
     .replace(/\{IN\}/g, LN(e.inn)).replace(/\{OUT\}/g, LN(e.out)).replace(/\{C\}/g, LN(e.cl)).replace(/\{T\}/g, SHORTN(team)).replace(/\{O\}/g, SHORTN(opp))
     .replace(/\{SC\}/g, e.sc ? `${e.sc[0]}:${e.sc[1]}` : `${M.sc[0]}:${M.sc[1]}`);
 }

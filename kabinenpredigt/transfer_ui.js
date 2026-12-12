@@ -55,7 +55,7 @@ function searchHtml() {
     ps.push(p);
   }
   ps.sort((a, b) => estOvr(b).e - estOvr(a).e || marketValue(a) - marketValue(b));
-  if (t.will) ps = ps.slice(0, 1500).filter(p => interest(p, my) >= 0);
+  if (t.will) ps = ps.filter(p => interest(p, my) >= 0);
   const n = ps.length; ps = ps.slice(0, 60);
   return `<div class="card">
    <div class="chips" style="flex-wrap:wrap">${['', ...POS].map(x => `<button class="chip ${t.pos === x ? 'on' : ''}" data-tp="${x}">${x || 'Alle'}</button>`).join('')}</div>
@@ -116,9 +116,9 @@ function tickerHtml() {
   else if (f === 'liga') l = l.filter(t => (club(t.t) && club(t.t).league === my.league) || (club(t.f) && club(t.f).league === my.league));
   else if (f === 'top') l = l.filter(t => t.fee >= 10e6);
   l = l.slice(0, 80);
-  setTimeout(() => app.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { UI.tkf = b.dataset.tk; render(); }), 0);
-  return `<div class="chips">${[['alle', 'Alle'], ['de', 'Deutschland'], ['liga', 'Meine Liga'], ['top', 'Ab 10 Mio.']].map(([k, n]) => `<button class="chip ${f === k ? 'on' : ''}" data-tk="${k}">${n}</button>`).join('')}</div>
-  <div class="card list">${l.length ? l.map(t => `<div class="it" ${G.players[t.pid] ? `data-p="${t.pid}"` : ''}><span class="pos ${posCls(t.pos)}">${t.pos}</span><div class="sp col"><span><b>${esc(t.n)}</b> <span class="tiny">${t.ag} J.</span></span><span class="tiny">${esc(t.fn)} → ${esc(t.tn)} · ${fmtDate(t.d)}</span></div><b class="small">${t.k === 'frei' ? 'Vertrag aufgelöst' : t.fee ? money(t.fee) : 'ablösefrei'}</b></div>`).join('') : '<div class="empty">Noch keine Transfers</div>'}</div>`;
+  setTimeout(() => { app.querySelectorAll('[data-tk]').forEach(b => b.onclick = () => { UI.tkf = b.dataset.tk; render(); }); if ($('#trov')) $('#trov').onclick = () => go(() => { UI.trT = 'welt'; UI.view = viewTrans; }); }, 0);
+  return `<div class="chips">${[['alle', 'Alle'], ['de', 'Deutschland'], ['liga', 'Meine Liga'], ['top', 'Ab 10 Mio.']].map(([k, n]) => `<button class="chip ${f === k ? 'on' : ''}" data-tk="${k}">${n}</button>`).join('')}<button class="chip" id="trov">📊 Übersicht & Rekorde</button></div>
+  <div class="card list">${l.length ? l.map(t => `<div class="it" ${G.players[t.pid] ? `data-p="${t.pid}"` : ''}><span class="pos ${posCls(t.pos)}">${t.pos}</span><div class="sp col"><span><b>${esc(t.n)}</b> <span class="tiny">${t.ag} J.</span></span><span class="tiny">${t.f && club(t.f) ? `<span class="lk" data-lc="${t.f}">${esc(t.fn)}</span>` : esc(t.fn)} → ${t.t && club(t.t) ? `<span class="lk" data-lc="${t.t}">${esc(t.tn)}</span>` : esc(t.tn)} · ${fmtDate(t.d)}</span></div><b class="small">${t.k === 'frei' ? 'Vertrag aufgelöst' : t.fee ? money(t.fee) : 'ablösefrei'}</b></div>`).join('') : '<div class="empty">Noch keine Transfers</div>'}</div>`;
 }
 
 // ---------- Spielerprofil: Transferbereich ----------

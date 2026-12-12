@@ -47,7 +47,7 @@ function viewArticle() {
     <div class="tiny">${MD_KIND[a.kd] || ''} · ${fmtDate(a.d, true)}</div>
     <h1 style="margin:6px 0 4px;${boul ? 'text-transform:uppercase;font-size:24px;line-height:1.1' : 'font-size:21px;line-height:1.2'}">${esc(a.h)}</h1>
     ${a.s ? `<div class="small muted" style="margin-bottom:10px">${esc(a.s)}</div>` : ''}
-    ${a.b.map(t => `<p class="small" style="line-height:1.55;margin:0 0 10px">${esc(t)}</p>`).join('')}
+    ${a.b.map(t => `<p class="small" style="line-height:1.55;margin:0 0 10px">${typeof linkify === 'function' ? linkify(t) : esc(t)}</p>`).join('')}
   </div>${notes}${res}`;
 }
 // ---------- Feed ----------
@@ -66,7 +66,7 @@ function mdPostHtml(p) {
   return `<div class="card" style="${p.mine ? 'border-color:var(--acc)' : ''}">
     <div class="row" style="align-items:flex-start;gap:10px"><div style="font-size:22px;line-height:1">${a.ic}</div><div class="sp col">
       <div class="small"><b>${esc(a.n)}</b>${a.v ? ' <span style="color:#4fc3f7">✔</span>' : ''} <span class="tiny">${esc(a.h)} · ${fmtDate(p.d)}</span></div>
-      <div class="small" style="white-space:pre-line;margin-top:3px;line-height:1.45">${esc(p.x)}</div>
+      <div class="small" style="white-space:pre-line;margin-top:3px;line-height:1.45">${typeof linkify === 'function' ? linkify(p.x) : esc(p.x)}</div>
       <div class="row tiny" style="margin-top:6px;gap:14px"><span>♥ ${fmt(p.lk)}</span><span>🔁 ${fmt(p.rp)}</span>${reps.length ? `<button class="chip" style="padding:2px 8px;font-size:11px" data-op="${p.id}">💬 ${reps.length}${open ? ' ▴' : ''}</button>` : ''}</div>
       ${p.eff && p.mine ? `<div class="tiny" style="margin-top:6px;color:var(--acc)">${p.eff.map(esc).join(' · ')}</div>` : ''}
       ${show.map(r => { const ra = mdAcc(r.k); return `<div class="row" style="align-items:flex-start;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#2a2f36)"><span>${ra.ic}</span><div class="sp"><div class="tiny"><b>${esc(ra.n)}</b>${ra.v ? ' ✔' : ''} ${esc(ra.h)}</div><div class="small">${esc(r.x)}</div><div class="tiny">♥ ${r.lk}</div></div></div>`; }).join('')}

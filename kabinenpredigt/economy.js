@@ -194,7 +194,7 @@ function interest(p, c) {
   if (c.ii && ag > 23) need += 8;
   const r = expRole(p, c); if (r >= 3 && ag <= 30) need += (r - 2) * 3; else if (r <= 1) tol += 2;
   let lg = 0; // Anziehungskraft der Liga
-  if (G.lp && typeof lpOf === 'function' && c.league) { const lc = lpOf(c), lu = cur && cur.league ? lpOf(cur) : 70; lg = (lc - lu) * 0.07 + (lc - 80) * 0.02; }
+  if (G.lp && typeof lpOf === 'function' && c.league && cur && cur.league && cNat(cur) !== cNat(c)) { const lc = lpOf(c), lu = lpOf(cur); lg = (lc - lu) * 0.07; } // nur beim Wechsel ins Ausland
   return c.rep - (need - tol) + lg;
 }
 const INT_TXT = s => s >= 10 ? ['sehr interessiert', 'acc'] : s >= 4 ? ['interessiert', 'acc'] : s >= 0 ? ['zögerlich', 'amb'] : ['kein Interesse', 'red'];
@@ -252,6 +252,7 @@ function askingFee(p, buyer) {
 function addLog(p, from, to, fee, kind) {
   const e = { d: G.day, s: G.season, pid: p.id, n: `${p.fn} ${p.ln}`, pos: p.pos, ag: age(p, G.season), o: ovr(p), f: from ? from.id : null, fn: from ? from.name : 'vereinslos', t: to ? to.id : null, tn: to ? to.name : 'vereinslos', fee, k: kind || '' };
   G.tlog.unshift(e); if (G.tlog.length > 1500) G.tlog.length = 1500;
+  if (typeof trRecord === 'function') trRecord(e);
   return e;
 }
 let _newsToday = 0, _newsDay = -1;

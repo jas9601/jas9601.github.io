@@ -54,6 +54,7 @@ function deadBall(M, side, X, Y, kind, delay, taker, call) {
   const S = M.S;
   const sn = G.clubs[side === 0 ? M.h : M.a].short;
   S.call = call || ({ fk: 'Freistoß ', fkd: 'Freistoß ', pen: 'Elfmeter ', ti: 'Einwurf ', corner: 'Ecke ', gk: 'Abstoß ', ko: 'Anstoß ' }[kind] || '') + sn;
+  const ob = S.b; S.outV = (ob.x < -0.2 || ob.x > PW + 0.2 || ob.y < -0.2 || ob.y > PLEN + 0.2) ? { x: ob.x, y: ob.y, vx: ob.vx || 0, vy: ob.vy || 0, t: M.clock, mode: rnd() < 0.3 ? 'bande' : 'boy', p3: null } : null;
   S.b.st = 'dead'; S.b.x = clamp(X, 0, PW); S.b.y = clamp(Y, 0, PLEN); S.b.z = 0; S.b.vx = S.b.vy = 0;
   S.car = null; S.pos = side; M.att = side; S.dead = M.clock + delay;
   if (S.dbg) { S.dbg.dead = S.dbg.dead || {}; S.dbg.dead[kind] = (S.dbg.dead[kind] || 0) + 1; S.dbg.deadT = (S.dbg.deadT || 0) + delay; }
@@ -147,8 +148,12 @@ function attackShape(M, A) {
   const gk2 = L.find(m => m.pos === 'TW');
   if (gk2 && gk2 !== car && (gk2.role === 'atw' || gk2.role === 'mtw') && bv < 62 && S.b.st !== 'loose') {
     const [bu] = toT(side, S.b.x, S.b.y);
-    const vv = clamp(bv - 20 + I.line * 0.06, 5, 16 + I.line * 0.14);
-    placeT(gk2, 34 + (bu - 34) * 0.25, vv); gk2.gkPlay = M.clock + 0.6;
+    // nie vor die eigenen Innenverteidiger; bei hohem Ballbesitz aber durchaus weit vor dem Strafraum
+    const ivv = L.filter(m => m.pos === 'IV' && m.on).map(m => toT(side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y)[1]);
+    const ivMin = ivv.length ? Math.min(...ivv) : 30;
+    let vv = clamp(bv - 24 + I.line * 0.05, 5, 45);
+    vv = Math.min(vv, ivMin - 4);
+    placeT(gk2, 34 + (bu - 34) * 0.2, Math.max(4, vv)); gk2.gkPlay = M.clock + 0.6;
   }
   if (car) { freeRoam(M, A, car); supportShape(M, A, car); }
 }
@@ -388,6 +393,15 @@ function deadTarget(M, m, att) {
     const as = rs.side; const [u, v] = toT(as, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y);
     if (!m.cTgt) { const k = (m.id * 7919) % 100 / 100; const uu = 18 + k * 32; const [X, Y] = frT(as, uu, 85.5 - (att ? 0 : 1.5) - ((m.id >> 3) % 3)); m.cTgt = [X, Y]; }
     return [m.cTgt[0], m.cTgt[1], 0.6];
+  }
+  if (rs && rs.kind === 'ti' && att && m !== rs.taker && m.pos !== 'TW') { // Einwurf: zwei bis drei Optionen
+    if (!S.tiOpt || S.tiOpt.t0 !== rs.t0) {
+      const T2 = M.T[rs.side]; const cand = onS(T2).filter(q => q !== rs.taker && q.pos !== 'TW').sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y)).slice(0, 3);
+      const [bu, bv] = toT(rs.side, b.x, b.y); const inn = bu < 34 ? 1 : -1; const ln = bu < 34 ? 2.5 : 65.5;
+      const spots = [[ln, bv - 6], [ln + inn * 1, bv + 11], [bu + inn * 10, bv + 3]].map(([u, v]) => frT(rs.side, clamp(u, 1.5, 66.5), clamp(v, 2, 103)));
+      S.tiOpt = { t0: rs.t0, map: new Map(cand.map((q, i) => [q, spots[i]])) };
+    }
+    const sp = S.tiOpt.map.get(m); if (sp) return [sp[0], sp[1], 0.6];
   }
   if (rs && rs.kind === 'gk' && !att) { // Abstoß: Gegner außerhalb des Strafraums
     const [u, v] = toT(rs.side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y);
@@ -795,7 +809,7 @@ function decide(M) {
   if (!forced && !gk && cv > 70 && Math.abs(cu - 34) < 26) {
     const geo = shotGeo(M, car); const d = geo.d; const xg = geo.xg * (1 - Math.min(0.7, geo.blockers.length * 0.26));
     const q = attr(car, d > 19 ? 'dis' : 'abs');
-    opts.push({ a: 'shot', u: SIM_T.shot * xg * (0.75 + q / 300) * (0.8 + PROLES[car.role].sh * 0.4) - 0.012 + (d < 11 ? 0.03 : 0) + (d > 15 && d < 28 && pr > 2 ? SIM_T.ls * 0.012 * (attr(car, 'dis') / 65) * (I.dist / 50) - g * 0.006 : 0) });
+    opts.push({ a: 'shot', u: SIM_T.shot * xg * (0.75 + q / 300) * (0.8 + PROLES[car.role].sh * 0.4) - 0.012 + (d < 11 ? 0.03 : 0) + (d < 18 && !geo.blockers.length && pr > 2.2 && geo.xg > 0.1 ? 0.045 : 0) + (d > 15 && d < 28 && pr > 2 ? SIM_T.ls * 0.012 * (attr(car, 'dis') / 65) * (I.dist / 50) - g * 0.006 : 0) });
   }
   // Flanke
   const crossOk = I.flanke === 'frueh' ? (cu < 19 || cu > 49) && cv > 62 : I.flanke === 'flach' ? (cu < 21 || cu > 47) && cv > 74 : (cu < 15 || cu > 53) && cv > 78;
@@ -933,9 +947,29 @@ function simStep(M) {
   else { simTackles(M); simBall(M); }
   if (M.live) simFrame(M);
 }
+// Darstellung nach einem Aus: Ball rollt raus, Balljunge bringt einen neuen oder er prallt von der Bande zurück
+function outBallPos(M) {
+  const S = M.S, b = S.b, o = S.outV; const dt = M.clock - o.t;
+  const sp = Math.hypot(o.vx, o.vy) || 1; const run = Math.min(dt, 1.1);
+  const ex = clamp(o.x + o.vx * run * (1 - run / 2.4), -7, PW + 7), ey = clamp(o.y + o.vy * run * (1 - run / 2.4), -7, PLEN + 7);
+  if (dt < 1.1) return [ex, ey, 0];
+  const tk = S.rs && S.rs.taker; const near = tk && Math.hypot(tk.x - b.x, tk.y - b.y) < 6;
+  const ix = clamp(ex, 1.2, PW - 1.2), iy = clamp(ey, 1.2, PLEN - 1.2);
+  if (o.mode === 'bande') {
+    if (dt < 2) { const k = (dt - 1.1) / 0.9; return [ex + (ix - ex) * k, ey + (iy - ey) * k, 0]; }
+    if (!o.p3 && (near || M.clock > S.dead - 0.8)) o.p3 = M.clock;
+    if (!o.p3) return [ix, iy, 0];
+    const k = Math.min(1, (M.clock - o.p3) / 0.8); return [ix + (b.x - ix) * k, iy + (b.y - iy) * k, Math.sin(k * Math.PI) * 0.8];
+  }
+  if (!o.p3 && (near || M.clock > S.dead - 0.8)) o.p3 = M.clock;
+  if (!o.p3) return [ex, ey, -1];
+  const ox = b.x < 2 ? -3 : b.x > PW - 2 ? PW + 3 : b.x, oy = b.y < 2 ? -3 : b.y > PLEN - 2 ? PLEN + 3 : b.y;
+  const sx = ox === b.x && oy === b.y ? (b.x < 34 ? -3 : PW + 3) : ox;
+  const k = Math.min(1, (M.clock - o.p3) / 0.7); return [sx + (b.x - sx) * k, oy + (b.y - oy) * k, Math.sin(k * Math.PI) * 2];
+}
 function simFrame(M) {
   const S = M.S; const b = S.b; const pl = [];
   for (const T of M.T) for (const m of T.pl) pl.push(m.on ? m.x : NaN, m.on ? m.y : NaN);
-  M.sf.push({ h: M.half, c: M.clock, call: b.st === 'dead' ? S.call : null, b: [b.x, b.y, b.z || 0], t: b.st === 'air' ? [b.x1, b.y1] : null, car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl) });
+  M.sf.push({ h: M.half, c: M.clock, call: b.st === 'dead' ? S.call : null, b: b.st === 'dead' && S.outV ? outBallPos(M) : [b.x, b.y, b.z || 0], t: b.st === 'air' ? [b.x1, b.y1] : null, car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl) });
   if (M.sf.length > 1600) M.sf.splice(0, 400);
 }

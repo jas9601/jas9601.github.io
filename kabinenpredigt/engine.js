@@ -542,6 +542,7 @@ function endSeason(out) {
   for (const lid in G.leagues) T[lid] = finalTable(lid);
   if (typeof cupsEndSeason === 'function') { try { cupsEndSeason(T); } catch (e) { console.error(e); } }
   if (typeof seasonReview === 'function') { try { seasonReview(T); } catch (e) { console.error(e); } }
+  if (typeof trSeasonEnd === 'function') { try { trSeasonEnd(); } catch (e) { console.error(e); } }
   // Historie festhalten
   const h = { s, leagues: {} };
   for (const lid in G.leagues) {
