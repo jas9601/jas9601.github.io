@@ -771,6 +771,7 @@ function newSeason(out) {
   G.manager.years++;
   scheduleSeason();
   if (typeof cupsNewSeason === 'function') { try { cupsNewSeason(); } catch (e) { console.error(e); } }
+  if (typeof storageGuard === 'function') { try { storageGuard(); } catch (e) { console.error(e); } }
   news('saison', `Die Saison ${s}/${String(s + 1).slice(2)} beginnt. Die Vorbereitung läuft!`);
   out.newSeason = true;
 }

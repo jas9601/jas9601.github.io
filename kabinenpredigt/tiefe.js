@@ -189,3 +189,48 @@ function tiefeDay() {
   if (ymd(G.day)[2] === 3) try { councilMonth(my); } catch (e) { console.error(e); }
   chronStation();
 }
+
+// ---------- Speicher konstant halten ----------
+function retireQuiet(p) {
+  const c = p.club ? G.clubs[p.club] : null;
+  if (c) { c.players = c.players.filter(x => x !== p.id); for (const k of ['u19', 'u17']) if (c[k]) c[k] = c[k].filter(x => x !== p.id); if (c.tc && c.tc.xi) c.tc.xi = c.tc.xi.map(x => x === p.id ? null : x); }
+  if (p.loan && G.clubs[p.loan.from]) { const o = G.clubs[p.loan.from]; if (o.lout) o.lout = o.lout.filter(x => x !== p.id); }
+  G.free = G.free.filter(x => x !== p.id);
+  delete G.players[p.id];
+}
+function storageGuard() {
+  const ids = Object.keys(G.players);
+  if (!G.pcap) G.pcap = Math.round(ids.length * 1.05);
+  const myIds = new Set(); const my = myClub();
+  if (my) { for (const k of ['players', 'u19', 'u17', 'lout']) for (const id of my[k] || []) myIds.add(String(id)); const ii = typeof iiOf === 'function' ? iiOf(my) : null; if (ii) for (const id of ii.players) myIds.add(String(id)); }
+  let excess = ids.length - G.pcap;
+  if (excess > 0) {
+    const cand = [];
+    for (const id of ids) {
+      const p = G.players[id]; if (myIds.has(String(id)) || p.loan) continue; const ag = age(p, G.season); const o = ovr(p);
+      const c = p.club ? G.clubs[p.club] : null;
+      let sc = null;
+      if (!c) sc = 100 + ag - o * 0.5;                                           // Vereinslose zuerst
+      else if (p.yt && c.u19 && (c.u19.length + c.u17.length) > 30) sc = 40 - (p.pot || o) * 0.4; // überzählige Jugend ohne Perspektive
+      else if (ag >= 30 && c.players.length > 26) sc = 60 + ag - (o - (c.str || 60));   // alte Reservisten
+      if (sc != null) cand.push([p, sc]);
+    }
+    cand.sort((a, b) => b[1] - a[1]);
+    for (const [p] of cand) { if (excess <= 0) break; retireQuiet(p); excess--; }
+  }
+  // Verweise auf nicht mehr existierende Spieler aufräumen
+  const has = id => !!G.players[id];
+  for (const k of ['kn', 'reps']) if (G[k]) for (const id of Object.keys(G[k])) if (!has(id)) delete G[k][id];
+  if (G.reps) { const ks = Object.keys(G.reps); if (ks.length > 150) for (const id of ks.slice(0, ks.length - 150)) { delete G.reps[id]; } }
+  if (G.watch) G.watch = G.watch.filter(has); if (G.wish) G.wish = G.wish.filter(has);
+  if (G.md && G.md.unh) for (const id of Object.keys(G.md.unh)) if (!has(id) || G.day - G.md.unh[id] > 400) delete G.md.unh[id];
+  // Chronik: 30 Saisons im Detail, davor nur Zähler
+  if (G.chron) { const C = G.chron; const lim = G.season - 30;
+    const oldT = C.ti.filter(t => t.s < lim); if (oldT.length) { C.tiOld = (C.tiOld || 0) + oldT.length; C.ti = C.ti.filter(t => t.s >= lim); }
+    if (C.st.length > 30) { C.stOld = (C.stOld || 0) + C.st.length - 30; C.st = C.st.slice(-30); } }
+  // Personalvorrat, Rivalitäten, Transferhistorie
+  if (G.vb) { for (const [k, n] of [['cpool', 60], ['spool', 50]]) { const P = G.vb[k]; if (P.length > n) { P.sort((a, b) => b.rep - a.rep + (rnd() - 0.5) * 20); P.length = n; } } }
+  if (G.riv) { const ks = Object.entries(G.riv).sort((a, b) => b[1] - a[1]); if (ks.length > 100) for (const [k] of ks.slice(100)) delete G.riv[k]; }
+  if (G.trh) for (const cid of Object.keys(G.trh)) if (!Object.keys(G.trh[cid]).length || !G.clubs[cid]) delete G.trh[cid];
+  if (G.chron && G.chron.hof) { const H = Object.entries(G.chron.hof).sort((a, b) => b[1].ap - a[1].ap); if (H.length > 80) for (const [id] of H.slice(80)) delete G.chron.hof[id]; }
+}

@@ -401,6 +401,7 @@ function cupsMigrate() {
 }
 function cupsOf(cid) { const out = []; for (const k in (G.cups || {})) { const C = G.cups[k]; if (C.rounds.some(r => r.m.some(m => m[0] === cid || m[1] === cid)) || (C.teams && C.teams.includes(cid))) out.push(k); } return out; }
 function cupsNewWorld() {
+  G.pcap = Math.round(Object.keys(G.players).length * 1.12);
   coefInit(); G.v5 = true; G.cups = {};
   for (const d of EUROPE_EXTRA) G.europe.push(addClub(d.slice(0, 5), null, { land: d[5], nation: d[5] }).id);
   cupsSeason(null);

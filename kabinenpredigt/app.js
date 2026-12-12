@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -429,6 +429,7 @@ function renderMehr() {
   <div class="day"><div class="sp col"><span>Regionalliga-Reform</span><span class="tiny">${G.kompass ? 'Seit 2028/29 aktiv: vier Staffeln nach dem Kompassmodell, alle Meister steigen auf.' : 'Kompassmodell: 2027/28 ist Qualifikationssaison, ab 2028/29 vier Staffeln à 20 Teams.'}</span></div>${G.kompass ? '<span class="pill acc">aktiv</span>' : `<button class="sw ${S.kompass !== false ? 'on' : ''}" data-sw="kompass"><i></i></button>`}</div>
   <div class="day"><div class="sp col"><span>Spielbericht: andere Plätze</span><span class="tiny">Was der Bericht nach deinem Spiel zeigt</span></div><select id="conf">${[['tore', 'Mit Torschützen'], ['ergebnisse', 'Nur Ergebnisse'], ['aus', 'Aus']].map(([k, n]) => `<option value="${k}" ${S.conf === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
   ${typeof editorMehrHtml === 'function' ? editorMehrHtml() : ''}
+  <div class="card"><div class="day" style="border:0"><div class="sp col"><span>Speicher</span><span class="tiny" id="memv">Historie ist auf 30 Saisons begrenzt, die Spielerzahl wird konstant gehalten.</span></div><button class="btn sm" id="memb">Prüfen</button></div></div>
   <h2>Konferenz und Livespiel</h2><div class="card">
   <div class="day"><div class="sp col"><span>Meldungen</span><span class="tiny">Was von anderen Plätzen gemeldet wird</span></div><select id="clvl">${CONF_LEVELS.map(([v, n]) => `<option value="${v}" ${CS().confLevel === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="day"><div class="sp col"><span>Einblendung</span><span class="tiny">Jede Meldung kurz einblenden oder sammeln</span></div><select id="cmode"><option value="einzeln" ${CS().confMode === 'einzeln' ? 'selected' : ''}>Einzeln einblenden</option><option value="gesammelt" ${CS().confMode === 'gesammelt' ? 'selected' : ''}>Gesammelt (nur Tore einblenden)</option></select></div>
@@ -440,6 +441,7 @@ function renderMehr() {
   app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw; S[k] = k === 'kompass' ? S[k] === false : !S[k]; save(); render(); });
   if (typeof bindEditorMehr === 'function') bindEditorMehr();
   if (typeof bindMenu === 'function') bindMenu();
+  if ($('#memb')) $('#memb').onclick = () => { const n = JSON.stringify(G).length; $('#memv').textContent = `Spielstand: ${(n / 1048576).toFixed(1).replace('.', ',')} MB · ${Object.keys(G.players).length.toLocaleString('de-DE')} Spieler · ${Object.keys(G.clubs).length} Vereine`; };
   $('#conf').onchange = e => { S.conf = e.target.value; save(); };
   $('#clvl').onchange = e => { G.settings.confLevel = +e.target.value; save(); };
   $('#cmode').onchange = e => { G.settings.confMode = e.target.value; save(); };
