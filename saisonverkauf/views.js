@@ -540,7 +540,7 @@ function openCheckout(ctx) {
       mount: p => {
         p.querySelector('#clr').onclick = () => { const old = JSON.stringify(c); S.ui.cart[ctx] = null; save(); closeSheet(); toast('Warenkorb geleert', 'Rückgängig', () => { S.ui.cart[ctx] = JSON.parse(old); save(); render(); }); };
         p.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const l = c.lines[+b.dataset.i]; l.qty += +b.dataset.d; if (l.qty <= 0) c.lines.splice(+b.dataset.i, 1); c.override = null; c.given = null; save(); if (!c.lines.length) { closeSheet(); return; } refreshSheet(); });
-        p.querySelector('#tot').onclick = () => askAmount('Summe anpassen', total, v => { c.override = v === null || v === list ? null : v; c.given = null; save(); refreshSheet(); }, { hint: `Listenpreis: ${eur(list)}. Für einen Rabatt einfach den neuen Betrag eingeben.`, allowEmpty: true, extra: c.override != null ? { label: 'Zurücksetzen', fn: () => { c.override = null; save(); refreshSheet(); } } : null });
+        p.querySelector('#tot').onclick = () => askAmount('Summe anpassen', total, v => { c.override = v === null || v === list ? null : v; save(); refreshSheet(); }, { hint: `Listenpreis: ${eur(list)}. Für einen Rabatt einfach den neuen Betrag eingeben.`, allowEmpty: true, extra: c.override != null ? { label: 'Zurücksetzen', fn: () => { c.override = null; save(); refreshSheet(); } } : null });
         p.querySelector('#tip').onclick = () => openTip(c, total);
         p.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { c.pay = b.dataset.pay; save(); refreshSheet(); });
         p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { c.given = +b.dataset.g; save(); refreshSheet(); });
@@ -571,7 +571,7 @@ function openTip(c, total) {
       const fromTotal = () => { const v = parseEur(tz.value); err.textContent = ''; if (v === null) { info.innerHTML = ''; return; } if (v < total) { info.innerHTML = ''; err.textContent = 'Das ist weniger als die Summe. Für einen Rabatt die Summe antippen.'; return; } tt.value = eurIn(v - total); info.innerHTML = 'Trinkgeld: <b>' + eur(v - total) + '</b>'; };
       tz.oninput = fromTotal;
       tt.oninput = () => { const v = parseEur(tt.value); err.textContent = ''; tz.value = v === null ? '' : eurIn(total + v); info.innerHTML = v ? 'Kunde zahlt insgesamt: <b>' + eur(total + v) + '</b>' : ''; };
-      const apply = tip => { c.tip = tip; c.given = null; save(); closeSheet(); refreshSheet(); };
+      const apply = tip => { c.tip = tip; save(); closeSheet(); refreshSheet(); }; // „Gegeben“ bleibt stehen
       p.querySelectorAll('[data-up]').forEach(b => b.onclick = () => apply(+b.dataset.up - total));
       p.querySelector('#t0')?.addEventListener('click', () => apply(0));
       p.querySelector('#tok').onclick = () => { const v = parseEur(tt.value); if (v === null || v < 0) { if (!tt.value.trim() && !tz.value.trim()) return apply(0); err.textContent = 'Bitte einen gültigen Betrag eingeben.'; return; } apply(v); };
