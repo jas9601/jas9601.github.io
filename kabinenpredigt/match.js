@@ -72,9 +72,11 @@ function createMatch(hId, aId, opt) {
     st: { poss: [0, 0], sh: [0, 0], sot: [0, 0], xg: [0, 0], ec: [0, 0], fo: [0, 0], off: [0, 0], pa: [0, 0], po: [0, 0], tk: [0, 0] },
     att: rnd() < 0.5 ? 0 : 1, bx: 50, by: 50, car: null, counter: false, lastErr: null, trk: [], nextFlow: ri(240, 420), kick2: 0,
   };
-  if (opt.brain || (myId && (hId === myId || aId === myId) && opt.brain !== false)) M.T.forEach(T => T.brain = true);
-  if (opt.sim || (myId && (hId === myId || aId === myId) && opt.sim !== false && opt.brain !== false && typeof simStepTo === 'function')) M.sim = true;
+  const natMe = G.nt && G.nt.coach && G.nt.coach.nat ? 'N_' + G.nt.coach.nat : null; const mineM = (myId && (hId === myId || aId === myId)) || (natMe && (hId === natMe || aId === natMe));
+  if (opt.brain || (mineM && opt.brain !== false)) M.T.forEach(T => T.brain = true);
+  if (opt.sim || (mineM && opt.sim !== false && opt.brain !== false && typeof simStepTo === 'function')) M.sim = true;
   if (typeof umMatchMods === 'function') umMatchMods(M);
+  if (typeof ensureNumbers === 'function') { ensureNumbers(H); ensureNumbers(A); }
   if (typeof matchAtmo === 'function') { try { matchAtmo(M, opt); } catch (e) { console.error(e); } }
   M.kick2 = 1 - M.att;
   ev(M, 'ko', M.att, {});

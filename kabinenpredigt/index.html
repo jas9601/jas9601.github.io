@@ -94,7 +94,7 @@ input[type=range]:disabled::-webkit-slider-thumb{background:var(--tx3)}
 .tk{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:flex-start}.tk:last-child{border:0}
 .tk .m{width:44px;flex:none;color:var(--tx3);font-weight:700;font-size:12.5px;padding-top:1px}.tk .ic{width:22px;flex:none;text-align:center}
 .tk.big{font-weight:650}.tk.goal{background:rgba(46,229,157,.09);margin:0 -12px;padding-left:12px;padding-right:12px}
-#lban{position:relative;height:0;z-index:6}#lban /* Antippbare Elemente deutlich hervorheben */.tap{position:relative;cursor:pointer;transition:transform .08s,filter .08s,border-color .15s}.card.tap,.it.tap{border:1px solid rgba(46,229,157,.28)!important;padding-right:30px!important}.card.tap::after,.it.tap::after{content:'›';position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--acc);font-size:22px;font-weight:700;line-height:1;pointer-events:none}.tap:active,.btn:active,.chip:active,tr[data-c]:active{transform:scale(.97);filter:brightness(1.25)}.btn{box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 6px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14)}.btn.acc{box-shadow:0 2px 10px rgba(46,229,157,.35)}.chip{border:1px solid rgba(255,255,255,.16)}tr[data-c]{cursor:pointer}tr[data-c] td.l::after{content:' ›';color:var(--acc);font-weight:700}[data-p]:not(.tap){cursor:pointer}.lk{color:var(--acc);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer}.banner{position:absolute;left:6px;right:6px;top:6px;box-shadow:0 6px 18px rgba(0,0,0,.45);opacity:.97}
+#lban{position:relative;height:0;z-index:6}#lban /* Antippbare Elemente deutlich hervorheben */.tap{position:relative;cursor:pointer;transition:transform .08s,filter .08s,border-color .15s}.newsi.tap{position:relative;cursor:pointer}.newsi.tap::after{content:'›';position:absolute;right:8px;top:50%;transform:translateY(-50%);color:var(--acc);font-size:20px;font-weight:700}.card.tap,.it.tap{border:1px solid rgba(46,229,157,.28)!important;padding-right:30px!important}.card.tap::after,.it.tap::after{content:'›';position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--acc);font-size:22px;font-weight:700;line-height:1;pointer-events:none}.tap:active,.btn:active,.chip:active,tr[data-c]:active{transform:scale(.97);filter:brightness(1.25)}.btn{box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 2px 6px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.14)}.btn.acc{box-shadow:0 2px 10px rgba(46,229,157,.35)}.chip{border:1px solid rgba(255,255,255,.16)}tr[data-c]{cursor:pointer}tr[data-c] td.l::after{content:' ›';color:var(--acc);font-weight:700}[data-p]:not(.tap){cursor:pointer}.lk{color:var(--acc);text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px;cursor:pointer}.banner{position:absolute;left:6px;right:6px;top:6px;box-shadow:0 6px 18px rgba(0,0,0,.45);opacity:.97}
 .banner{background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:14px;animation:bin .25s ease}
 .banner.goal{border-left-color:var(--acc)}.banner.big{font-size:18px;font-weight:800;text-align:center;color:var(--acc)}
 @keyframes bin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
@@ -106,34 +106,36 @@ nav button{font-size:10.5px}
 <div id="app"></div>
 <div id="go" class="go"></div>
 <nav id="nav"></nav>
-<script src="data.js?v=24"></script>
-<script src="engine.js?v=24"></script>
-<script src="economy.js?v=24"></script>
-<script src="youth.js?v=24"></script>
-<script src="umfeld.js?v=24"></script>
-<script src="medien.js?v=24"></script>
-<script src="vorstand.js?v=24"></script>
-<script src="cups.js?v=24"></script>
-<script src="erlebnis.js?v=24"></script>
-<script src="tiefe.js?v=24"></script>
-<script src="tactics.js?v=24"></script>
-<script src="movement.js?v=24"></script>
-<script src="brain.js?v=24"></script>
-<script src="match.js?v=24"></script>
-<script src="sim.js?v=24"></script>
-<script src="ticker.js?v=24"></script>
-<script src="taktik_ui.js?v=24"></script>
-<script src="live.js?v=24"></script>
-<script src="transfer_ui.js?v=24"></script>
-<script src="youth_ui.js?v=24"></script>
-<script src="umfeld_ui.js?v=24"></script>
-<script src="medien_ui.js?v=24"></script>
-<script src="vorstand_ui.js?v=24"></script>
-<script src="cups_ui.js?v=24"></script>
-<script src="erlebnis_ui.js?v=24"></script>
-<script src="nav.js?v=24"></script>
-<script src="tiefe_ui.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="data.js?v=25"></script>
+<script src="engine.js?v=25"></script>
+<script src="economy.js?v=25"></script>
+<script src="youth.js?v=25"></script>
+<script src="umfeld.js?v=25"></script>
+<script src="medien.js?v=25"></script>
+<script src="vorstand.js?v=25"></script>
+<script src="cups.js?v=25"></script>
+<script src="erlebnis.js?v=25"></script>
+<script src="tiefe.js?v=25"></script>
+<script src="natcoach.js?v=25"></script>
+<script src="tactics.js?v=25"></script>
+<script src="movement.js?v=25"></script>
+<script src="brain.js?v=25"></script>
+<script src="match.js?v=25"></script>
+<script src="sim.js?v=25"></script>
+<script src="ticker.js?v=25"></script>
+<script src="taktik_ui.js?v=25"></script>
+<script src="live.js?v=25"></script>
+<script src="transfer_ui.js?v=25"></script>
+<script src="youth_ui.js?v=25"></script>
+<script src="umfeld_ui.js?v=25"></script>
+<script src="medien_ui.js?v=25"></script>
+<script src="vorstand_ui.js?v=25"></script>
+<script src="cups_ui.js?v=25"></script>
+<script src="erlebnis_ui.js?v=25"></script>
+<script src="nav.js?v=25"></script>
+<script src="tiefe_ui.js?v=25"></script>
+<script src="natcoach_ui.js?v=25"></script>
+<script src="app.js?v=25"></script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

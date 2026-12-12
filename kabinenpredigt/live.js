@@ -6,37 +6,39 @@ const HL_T = { goal: 1, pen: 1, pensave: 1, penmiss: 1, post: 1, red: 1, gelbrot
 const isHL = e => HL_T[e.t] || (e.t === 'save' && e.xg > 0.18) || (e.t === 'miss' && e.xg > 0.25) || (e.t === 'fk');
 const CONF_LEVELS = [[1, 'Nur Tore'], [2, 'Tore, Platzverweise, Elfmeter'], [3, 'Dazu Großchancen und Aluminium'], [4, 'Alles inklusive Halbzeit- und Endstände']];
 function CS() { const s = G.settings; if (s.confLevel == null) s.confLevel = 2; if (!s.confMode) s.confMode = 'einzeln'; if (!s.confL) s.confL = []; if (!s.speed) s.speed = 45; return s; }
-function interestLeagues() { const my = myClub(); const l = new Set(CS().confL); if (my && my.league) l.add(my.league); if (my && typeof cupsOf === 'function') for (const k of cupsOf(my.id)) l.add(k); return l; }
-function isMine(m) { const my = myClub(); return my && (m[0] === my.id || m[1] === my.id); }
+function interestLeagues() { const my = myClub(); const l = new Set(CS().confL); if (G.nt && G.nt.coach) l.add('NAT'); if (my && my.league) l.add(my.league); if (my && typeof cupsOf === 'function') for (const k of cupsOf(my.id)) l.add(k); return l; }
+function isMine(m) { const my = myClub(); return !!(my && (m[0] === my.id || m[1] === my.id)); }
+const isMyNat = m => typeof isMineNat === 'function' && isMineNat(m);
+const natFocus = m => G.nt.coach && m[0] === 'N_' + G.nt.coach.nat ? m[0] : m[1];
 function hubWorthy() {
   if (UI.skipHub === G.day) return false;
   const ms = matchesOn(G.day).filter(x => x.m[2] == null); if (!ms.length) return false;
   const il = interestLeagues();
-  return ms.some(x => isMine(x.m) || il.has(x.lid));
+  return ms.some(x => isMine(x.m) || isMyNat(x.m) || il.has(x.lid));
 }
 const DAYN = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 
 // ---------- Spieltags-Übersicht ----------
 function viewHub() {
   const all = matchesOn(G.day); const il = interestLeagues();
-  const ms = all.filter(x => il.has(x.lid) || isMine(x.m) || UI.hubAll);
+  const ms = all.filter(x => il.has(x.lid) || isMine(x.m) || isMyNat(x.m) || UI.hubAll);
   const times = [...new Set(ms.map(x => x.t))].sort((a, b) => a - b);
   const openTimes = times.filter(t => ms.some(x => x.t === t && x.m[2] == null));
   $('#go').innerHTML = `<div class="in"><button class="btn" id="dayend">${openTimes.length ? 'Rest simulieren' : 'Spieltag abschließen'} ›</button></div>`;
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><div class="sp col"><h1>Spieltag</h1><span class="small muted">${fmtDate(G.day, true)}</span></div></div>
   <div class="seg"><button class="${!UI.hubAll ? 'on' : ''}" data-all="0">Meine Ligen</button><button class="${UI.hubAll ? 'on' : ''}" data-all="1">Alle Spiele</button></div>
   ${times.length ? times.map(t => {
-    const list = ms.filter(x => x.t === t); const open = list.filter(x => x.m[2] == null); const mine = list.find(x => isMine(x.m));
+    const list = ms.filter(x => x.t === t); const open = list.filter(x => x.m[2] == null); const mine = list.find(x => isMine(x.m) || isMyNat(x.m));
     const byL = {}; list.forEach(x => (byL[x.lid] = byL[x.lid] || []).push(x));
     return `<div class="card list"><div class="row" style="margin-bottom:6px"><b style="font-size:17px">${timeTxt(t)} Uhr</b><span class="sp"></span>${open.length >= 2 ? `<button class="btn sm acc" data-conf="${t}">📻 Konferenz</button>` : ''}</div>
-    ${Object.entries(byL).map(([lid, xs]) => `<div class="tiny" style="margin:6px 0 2px">${esc(lgName(lid))}</div>${xs.map(x => { const H = club(x.m[0]), A = club(x.m[1]); const played = x.m[2] != null; return `<div class="it ${isMine(x.m) ? 'me' : ''}" style="padding:7px 2px">${badge(H, 'sm')}<span class="sp small">${esc(H.name)}</span><b style="min-width:40px;text-align:center">${played ? x.m[2] + ':' + x.m[3] : '–:–'}</b><span class="sp small" style="text-align:right">${esc(A.name)}</span>${badge(A, 'sm')}${played ? '<span style="width:34px"></span>' : `<button class="btn sm" style="padding:6px 10px" data-one="${x.lid}|${x.ri}|${x.m[0]}">▶</button>`}</div>`; }).join('')}`).join('')}
-    ${mine && mine.m[2] == null ? `<button class="btn acc" style="margin-top:10px" data-mine="1">⚽ Zu deinem Spiel</button>` : ''}</div>`;
+    ${Object.entries(byL).map(([lid, xs]) => `<div class="tiny" style="margin:6px 0 2px">${esc(lgName(lid))}</div>${xs.map(x => { const H = club(x.m[0]), A = club(x.m[1]); const played = x.m[2] != null; return `<div class="it ${isMine(x.m) || isMyNat(x.m) ? 'me' : ''}" style="padding:7px 2px">${badge(H, 'sm')}<span class="sp small">${esc(H.name)}</span><b style="min-width:40px;text-align:center">${played ? x.m[2] + ':' + x.m[3] : '–:–'}</b><span class="sp small" style="text-align:right">${esc(A.name)}</span>${badge(A, 'sm')}${played ? '<span style="width:34px"></span>' : `<button class="btn sm" style="padding:6px 10px" data-one="${x.lid}|${x.ri}|${x.m[0]}">▶</button>`}</div>`; }).join('')}`).join('')}
+    ${mine && mine.m[2] == null ? `<button class="btn acc" style="margin-top:10px" data-mine="${mine.lid}|${mine.ri}|${mine.m[0]}">${isMyNat(mine.m) ? '🌍 Zum Länderspiel' : '⚽ Zu deinem Spiel'}</button>` : ''}</div>`;
   }).join('') : '<div class="empty">Heute keine Spiele in deinen Ligen</div>'}
   <div class="tiny" style="margin:4px 2px">Frühere Anstoßzeiten werden automatisch fertig simuliert, wenn du eine spätere live verfolgst. Welche Ligen hier erscheinen, stellst du unter „Mehr → Konferenz“ ein.</div>`;
   app.querySelectorAll('[data-all]').forEach(b => b.onclick = () => { UI.hubAll = b.dataset.all === '1'; render(); });
-  app.querySelectorAll('[data-conf]').forEach(b => b.onclick = () => { const t = +b.dataset.conf; const items = ms.filter(x => x.t === t && x.m[2] == null); if (items.some(x => isMine(x.m))) return go(() => { UI.view = viewPrematch; }); startLive(items, null); });
-  app.querySelectorAll('[data-one]').forEach(b => b.onclick = () => { const [lid, ri_, h] = b.dataset.one.split('|'); const x = ms.find(q => q.lid === lid && q.ri === +ri_ && q.m[0] === h); if (isMine(x.m)) return go(() => { UI.view = viewPrematch; }); startLive([x], x.m[0]); });
-  app.querySelectorAll('[data-mine]').forEach(b => b.onclick = () => go(() => { UI.view = viewPrematch; }));
+  app.querySelectorAll('[data-conf]').forEach(b => b.onclick = () => { const t = +b.dataset.conf; const items = ms.filter(x => x.t === t && x.m[2] == null); if (items.some(x => isMine(x.m))) return go(() => { UI.view = viewPrematch; }); const nx = items.find(x => isMyNat(x.m)); startLive(items, nx ? natFocus(nx.m) : null); });
+  app.querySelectorAll('[data-one]').forEach(b => b.onclick = () => { const [lid, ri_, h] = b.dataset.one.split('|'); const x = ms.find(q => q.lid === lid && q.ri === +ri_ && q.m[0] === h); if (isMine(x.m)) return go(() => { UI.view = viewPrematch; }); startLive([x], isMyNat(x.m) ? natFocus(x.m) : x.m[0]); });
+  app.querySelectorAll('[data-mine]').forEach(b => b.onclick = () => { const [lid, ri_, h] = b.dataset.mine.split('|'); const x = ms.find(q => q.lid === lid && q.ri === +ri_ && q.m[0] === h); if (x && isMyNat(x.m)) { const t = x.t; const items = ms.filter(q => q.t === t && q.m[2] == null && !isMine(q.m)); return startLive(items.length ? items : [x], natFocus(x.m)); } go(() => { UI.view = viewPrematch; }); });
   $('#dayend').onclick = () => { UI.skipHub = G.day; UI.view = null; advance('dayfinish'); };
 }
 
@@ -262,7 +264,7 @@ function finishLive() {
 // Spielfeld 68 × 105 m. Bewegungen werden in Metern gerechnet, damit Tempo und Beschleunigung echten Werten entsprechen:
 // Traben 2–4 m/s, Laufen 5–6 m/s, Sprint bis gut 8 m/s, Beschleunigung etwa 4 m/s².
 const MX = 0.68, MY = 1.05;
-function shirtNo(T, m) { const i = T.pl.indexOf(m); const base = [1, 2, 4, 5, 3, 6, 8, 7, 10, 11, 9]; return i >= 0 && i < 11 ? base[i] : 12 + i; }
+function shirtNo(T, m) { if (T.c && T.c.nos && m.p && T.c.nos[m.p.id]) return T.c.nos[m.p.id]; if (m.p && m.p.no && !(T.c && T.c.nt)) return m.p.no; const i = T.pl.indexOf(m); const base = [1, 2, 4, 5, 3, 6, 8, 7, 10, 11, 9]; return i >= 0 && i < 11 ? base[i] : 12 + i; }
 function start2D() {
   const cv = $('#cv'); if (!cv) return;
   const L = UI.live; const dpr = window.devicePixelRatio || 1;

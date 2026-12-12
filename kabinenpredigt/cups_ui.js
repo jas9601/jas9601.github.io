@@ -14,6 +14,7 @@ function viewCups() {
   app.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { UI.cupSel = b.dataset.cs; UI.cupMode = null; render(); });
   app.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { UI.cupMode = b.dataset.cm; render(); });
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => go(() => { UI.clubView = b.dataset.c; UI.view = viewClub; }));
+  app.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => miniSheet(b.dataset.mr));
 }
 function cupMatchRow(m, my, R) {
   const H = club(m[0]), A = club(m[1]); if (!H || !A) return '';
@@ -21,7 +22,8 @@ function cupMatchRow(m, my, R) {
   const w = m[2] != null ? koWinner(m) : null;
   const sc = m[2] != null ? `${m[2]}:${m[3]}${m[6] && m[6].x ? ` <span class="tiny">${m[6].x}${m[6].ps ? ' ' + m[6].ps : ''}</span>` : ''}` : `<span class="tiny">${fmtDate(mDay(R, m))} ${timeTxt(m[5])}</span>`;
   const b = id => (R.lp || R.leg === 1 || !w) ? '' : (w === id ? 'font-weight:700' : 'opacity:.6');
-  return `<div class="it ${me ? 'me' : ''}" style="${me ? 'background:rgba(46,229,157,.08);border-radius:8px' : ''}"><span class="sp small" style="text-align:right;${b(m[0])}">${esc(H.name)}${H.amat ? ' <span class="tiny">(A)</span>' : ''}</span><b class="small" style="min-width:64px;text-align:center">${sc}</b><span class="sp small" style="${b(m[1])}">${esc(A.name)}${A.amat ? ' <span class="tiny">(A)</span>' : ''}</span></div>`;
+  const mk = `${m[0]}|${m[1]}|${mDay(R, m)}`; const has = m[2] != null && G.mr && G.mr[mk];
+  return `<div class="it ${has ? 'tap' : ''} ${me ? 'me' : ''}" ${has ? `data-mr="${mk}"` : ''} style="${me ? 'background:rgba(46,229,157,.08);border-radius:8px' : ''}"><span class="sp small" style="text-align:right;${b(m[0])}">${esc(H.name)}${H.amat ? ' <span class="tiny">(A)</span>' : ''}</span><b class="small" style="min-width:64px;text-align:center">${sc}</b><span class="sp small" style="${b(m[1])}">${esc(A.name)}${A.amat ? ' <span class="tiny">(A)</span>' : ''}</span></div>`;
 }
 function cupHtml(k) {
   const C = G.cups[k]; const my = myClub(); const cf = CUPS[k];

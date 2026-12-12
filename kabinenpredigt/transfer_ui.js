@@ -45,7 +45,7 @@ function searchHtml() {
   const mvs = [[0, 'egal'], [250e3, '250 Tsd.'], [1e6, '1 Mio.'], [3e6, '3 Mio.'], [10e6, '10 Mio.'], [30e6, '30 Mio.'], [80e6, '80 Mio.']];
   let ps = [];
   for (const id in G.players) {
-    const p = G.players[id]; if (p.club === my.id || p.yt || isMineOrg(p)) continue;
+    const p = G.players[id]; if (p.club === my.id || p.yt || p.tmpN || isMineOrg(p)) continue;
     if (t.pos && p.pos !== t.pos) continue;
     const c = p.club ? G.clubs[p.club] : null;
     if (t.lg === 'FREE') { if (c) continue; } else if (t.lg === 'EXP') { if (!c || p.ctr !== G.season) continue; } else if (t.lg === 'DE') { if (!c || c.land !== 'DE') continue; } else if (t.lg === 'EU') { if (!c || c.league) continue; } else if (t.lg && (!c || c.league !== t.lg)) continue;

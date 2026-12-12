@@ -68,11 +68,12 @@ function mdPostHtml(p) {
       <div class="small"><b>${esc(a.n)}</b>${a.v ? ' <span style="color:#4fc3f7">✔</span>' : ''} <span class="tiny">${esc(a.h)} · ${fmtDate(p.d)}</span></div>
       <div class="small" style="white-space:pre-line;margin-top:3px;line-height:1.45">${typeof linkify === 'function' ? linkify(p.x) : esc(p.x)}</div>
       <div class="row tiny" style="margin-top:6px;gap:14px"><span>♥ ${fmt(p.lk)}</span><span>🔁 ${fmt(p.rp)}</span>${reps.length ? `<button class="chip" style="padding:2px 8px;font-size:11px" data-op="${p.id}">💬 ${reps.length}${open ? ' ▴' : ''}</button>` : ''}</div>
+      ${p.art && G.md.arts.some(a => a.id === p.art) ? `<button class="btn sm" data-fart="${p.art}" style="margin-top:6px">📰 Artikel lesen ›</button>` : ''}
       ${p.eff && p.mine ? `<div class="tiny" style="margin-top:6px;color:var(--acc)">${p.eff.map(esc).join(' · ')}</div>` : ''}
       ${show.map(r => { const ra = mdAcc(r.k); return `<div class="row" style="align-items:flex-start;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#2a2f36)"><span>${ra.ic}</span><div class="sp"><div class="tiny"><b>${esc(ra.n)}</b>${ra.v ? ' ✔' : ''} ${esc(ra.h)}</div><div class="small">${esc(r.x)}</div><div class="tiny">♥ ${r.lk}</div></div></div>`; }).join('')}
     </div></div></div>`;
 }
-function mdBindFeed() { app.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { const id = +b.dataset.op; UI.mdOpen = UI.mdOpen === id ? null : id; const y = window.scrollY; render(); window.scrollTo(0, y); }); }
+function mdBindFeed() { app.querySelectorAll('[data-fart]').forEach(b => b.onclick = () => go(() => { UI.art = +b.dataset.fart; UI.view = viewArticle; })); app.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { const id = +b.dataset.op; UI.mdOpen = UI.mdOpen === id ? null : id; const y = window.scrollY; render(); window.scrollTo(0, y); }); }
 // ---------- Posten ----------
 function mdComposeHtml() {
   const my = myClub(); const C = UI.mdC = UI.mdC || { acc: 'me', topic: null, text: '', pl: null };

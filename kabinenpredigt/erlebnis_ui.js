@@ -38,7 +38,7 @@ function viewEditPlayer() {
     <div><div class="tiny">Alter</div>${edInp('ag', ag, 'number', 'min="15" max="45"')}</div><div><div class="tiny">Position</div><select id="pos" style="width:100%;padding:9px;border-radius:10px">${POS.map(ps => `<option ${ps === p.pos ? 'selected' : ''}>${ps}</option>`).join('')}</select></div>
     <div><div class="tiny">Potenzial</div>${edInp('pot', p.pot, 'number', 'min="1" max="99"')}</div><div><div class="tiny">Vertrag bis (Jahr)</div>${edInp('ctr', p.ctr + 1, 'number')}</div>
     <div><div class="tiny">Gehalt (€/Jahr)</div>${edInp('wage', Math.round(p.wage), 'number', 'step="10000"')}</div><div><div class="tiny">Zufriedenheit</div>${edInp('hap', Math.round(happyOf(p)), 'number', 'min="1" max="99"')}</div>
-    <div><div class="tiny">Charakter</div>${edInp('cha', p.cha, 'number')}</div><div><div class="tiny">Ehrgeiz</div>${edInp('amb', p.amb, 'number')}</div>
+    <div><div class="tiny">Rückennummer</div>${edInp('no', p.no || '', 'number', 'min="1" max="99"')}</div><div></div><div><div class="tiny">Charakter</div>${edInp('cha', p.cha, 'number')}</div><div><div class="tiny">Ehrgeiz</div>${edInp('amb', p.amb, 'number')}</div>
     <div><div class="tiny">Loyalität</div>${edInp('loy', p.loy, 'number')}</div><div><div class="tiny">Verletzungsanfälligkeit</div>${edInp('inj', p.inj, 'number')}</div></div>
     <div class="tiny" style="margin-top:8px">Verein</div><select id="clb" style="width:100%;padding:9px;border-radius:10px"><option value="">— vereinslos —</option>${clubs.map(c => `<option value="${c.id}" ${c.id === p.club ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
     ${p.injD > 0 ? '<button class="btn sm" id="heal" style="margin-top:8px">🚑 Verletzung heilen</button>' : ''}
@@ -57,6 +57,7 @@ function viewEditPlayer() {
     p.pot = clamp(Math.max(n('pot'), ovrAt(p, p.pos)), 1, 99); p.ctr = Math.max(G.season, n('ctr') - 1);
     p.wage = Math.max(0, n('wage')); p.hap = clamp(n('hap'), 1, 99);
     for (const k of ['cha', 'amb', 'loy', 'inj']) p[k] = clamp(n(k), 1, 99);
+    if (n('no') >= 1 && n('no') <= 99) { const c = p.club && G.clubs[p.club]; const other = c && c.players.map(id => G.players[id]).find(q => q && q !== p && q.no === n('no')); if (other) other.no = null; p.no = n('no'); p.noC = p.club; if (c) ensureNumbers(c); }
     const to = $('#clb').value;
     if (String(to) !== String(p.club || '')) edMove(p, to ? (G.clubs[to] ? G.clubs[to] : G.clubs[+to]) : null);
     save(); toast('Gespeichert ✏️'); goBack();

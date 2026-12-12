@@ -143,7 +143,7 @@ function natSquads() {
 function natMatch(a, b, S) {
   const A = S[a], B = S[b]; const d = (A.str - B.str) * 0.06;
   const ga = poisson(clamp(1.3 + d, 0.2, 3.5)), gb = poisson(clamp(1.3 - d, 0.2, 3.5));
-  const scorers = (sq, n) => { const out = []; for (let i = 0; i < n; i++) { const att = sq.filter(p => ['ST', 'LA', 'RA', 'ZOM', 'LM', 'RM', 'ZM'].includes(p.pos)); const p = pick(att.length ? att : sq); p.intG = (p.intG || 0) + 1; out.push(p); } return out; };
+  const scorers = (sq, n) => { const out = []; for (let i = 0; i < n; i++) { const att = sq.filter(p => ['ST', 'LA', 'RA', 'ZOM', 'LM', 'RM', 'ZM'].includes(p.pos)); const p = pick(att.length ? att : sq); if (!p) break; p.intG = (p.intG || 0) + 1; out.push(p); } return out; };
   return { a, b, ga, gb, sa: scorers(A.sq.slice(0, 14), ga), sb: scorers(B.sq.slice(0, 14), gb) };
 }
 function intlDay() {
@@ -183,7 +183,7 @@ function intlTournament() {
 // ---------- Tages- und Saisonablauf ----------
 function tiefeDay() {
   const my = myClub();
-  try { intlDay(); intlTournament(); } catch (e) { console.error(e); }
+  try { if (typeof natDay === 'function') { if (!G.nt || !G.nt.rounds || !G.nt.rounds.length) { ntState(); if (G.nt.sy !== G.season) { G.nt.sy = G.season; natSeason(); } } natDay(); } } catch (e) { console.error(e); }
   if (!my) return;
   if (wday(G.day) === 0) try { kabineWeek(my); } catch (e) { console.error(e); }
   if (ymd(G.day)[2] === 3) try { councilMonth(my); } catch (e) { console.error(e); }
@@ -234,3 +234,20 @@ function storageGuard() {
   if (G.trh) for (const cid of Object.keys(G.trh)) if (!Object.keys(G.trh[cid]).length || !G.clubs[cid]) delete G.trh[cid];
   if (G.chron && G.chron.hof) { const H = Object.entries(G.chron.hof).sort((a, b) => b[1].ap - a[1].ap); if (H.length > 80) for (const [id] of H.slice(80)) delete G.chron.hof[id]; }
 }
+
+// ---------- Feste Rückennummern ----------
+const NO_PREF = { TW: [1, 12, 30, 25, 40, 33], IV: [4, 5, 3, 15, 23, 24, 26, 44], LV: [3, 2, 20, 28, 18], RV: [2, 22, 27, 3, 15], ZDM: [6, 8, 16, 18, 21], ZM: [8, 6, 14, 17, 20, 16], ZOM: [10, 7, 11, 19, 20], LM: [11, 7, 17, 19, 21], RM: [7, 11, 17, 19, 21], LA: [11, 7, 17, 19, 21], RA: [7, 11, 17, 19, 21], ST: [9, 11, 19, 33, 13, 18] };
+function ensureNumbers(c) {
+  if (!c || c.nt) return;
+  const ps = c.players.map(id => G.players[id]).filter(Boolean);
+  const used = new Set();
+  ps.sort((a, b) => (b.yc || 0) - (a.yc || 0) || ovr(b) - ovr(a));
+  const todo = [];
+  for (const p of ps) { if (p.no && !used.has(p.no) && p.noC === c.id) used.add(p.no); else todo.push(p); }
+  for (const p of todo) {
+    let n = p.no && !used.has(p.no) ? p.no : (NO_PREF[p.pos] || []).find(x => !used.has(x));
+    if (!n) { n = 2; while (used.has(n) || n === 1) n++; if (p.pos === 'TW' && !used.has(1)) n = 1; }
+    p.no = n; p.noC = c.id; used.add(n);
+  }
+}
+function allNumbers() { for (const id in G.clubs) ensureNumbers(G.clubs[id]); }

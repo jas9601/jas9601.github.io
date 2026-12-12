@@ -58,6 +58,7 @@ function menuItems() {
     ['📊', 'Ligen & Tabellen', tab('liga')], G.cups ? ['🏆', 'DFB-Pokal', view(viewCups, () => { UI.cupSel = 'DFB'; })] : null, G.cups ? ['⭐', 'Champions League', view(viewCups, () => { UI.cupSel = 'UCL'; })] : null,
     G.cups ? ['🟠', 'Europa League', view(viewCups, () => { UI.cupSel = 'UEL'; })] : null, G.cups ? ['🟢', 'Conference League', view(viewCups, () => { UI.cupSel = 'UECL'; })] : null,
     G.cups ? ['🌍', 'Pokale im Ausland', view(viewCups, () => { UI.cupSel = 'FAC'; })] : null, G.cups ? ['📈', 'Ligen-Koeffizient', view(viewCups, () => { UI.cupSel = 'coef'; })] : null,
+    typeof viewNat === 'function' ? ['🌍', G.nt && G.nt.coach ? 'Nationalmannschaft ' + natN(G.nt.coach.nat) : 'Nationalmannschaften', view(viewNat, () => { UI.ntTab = null; })] : null,
     my && my.nlz && G.yl ? ['🌱', 'Nachwuchsligen', view(viewYouthLeague)] : null,
   ]]);
   S.push(['Medien & Nachrichten', [
@@ -105,7 +106,27 @@ function tasksHtml() {
 function bindTasks() { app.querySelectorAll('[data-task]').forEach(b => b.onclick = () => { const f = UI._tasks[+b.dataset.task]; if (f) f(); }); }
 const NEWS_GROUPS = { alle: ['Alle', null], verein: ['Mein Verein', null], transfer: ['Transfers', ['transfer', 'angebot', 'vertrag']], spiel: ['Spiele', ['spiel', 'verletzung', 'sperre']], liga: ['Liga & Wettbewerbe', ['liga', 'saison']], medien: ['Medien & Fans', ['medien', 'fans', 'gespraech']], finanzen: ['Finanzen', ['finanzen']], jugend: ['Nachwuchs & Training', ['jugend', 'training', 'scout']], karriere: ['Karriere', ['karriere', 'wichtig']] };
 function newsRelevant(n) { const my = myClub(); if (!my) return true; if (['liga', 'saison'].includes(n.t)) return n.txt.includes(my.name) || n.t === 'saison'; return true; }
-function newsItemHtml(x) { return `<div class="newsi ${x.rd ? '' : 'unread'}"><div class="row" style="align-items:flex-start"><span>${NEWS_IC[x.t] || '📰'}</span><div class="sp"><div class="small">${linkify(x.txt)}</div><div class="tiny">${fmtDate(x.d)}</div></div></div></div>`; }
+function newsItemHtml(x) { const act = newsAct(x); return `<div class="newsi ${x.rd ? '' : 'unread'} ${act ? 'tap' : ''}" ${act ? `data-nidx="${G.news.indexOf(x)}"` : ''} style="${act ? 'padding-right:26px' : ''}"><div class="row" style="align-items:flex-start"><span>${NEWS_IC[x.t] || '📰'}</span><div class="sp"><div class="small">${linkify(x.txt)}</div><div class="tiny">${fmtDate(x.d)}</div></div></div></div>`; }
+function newsAct(x) {
+  const t = x.t, s = x.txt; const my = myClub();
+  if (t === 'scout' || t === 'verletzung' || t === 'sperre' || t === 'vertrag' || t === 'transfer') return null; // Namen sind direkt verlinkt
+  if (t === 'angebot') return /Jobangebot/.test(s) ? 'verein' : 'angeb';
+  if (t === 'medien' || t === 'fans') return 'medien';
+  if (t === 'finanzen') return /Sponsor|Trikot|Stadionname/.test(s) ? 'verein' : 'fin';
+  if (t === 'jugend') return my && my.nlz ? 'nlz' : null;
+  if (t === 'gespraech') return /Mannschaftsrat|Kabine|Wortführer/.test(s) ? 'kabine' : 'talks';
+  if (t === 'spiel' && G.cups && /Pokal|League|Runde|finale/.test(s)) return 'cups';
+  if (t === 'wichtig' && /Jahreshauptversammlung|Stadion|Trainingszentrum/.test(s)) return 'verein';
+  if (t === 'liga' && /Länderspiel/.test(s)) return null;
+  if (t === 'liga') return 'liga';
+  return null;
+}
+function newsOpen(x) {
+  const a = newsAct(x); const tab = (t, pre) => { if (pre) pre(); UI.view = null; UI.tab = t; render(); window.scrollTo(0, 0); };
+  const view = (v, pre) => go(() => { if (pre) pre(); UI.view = v; });
+  ({ verein: () => view(viewVerein), angeb: () => tab('markt', () => { UI.mkt = 'angeb'; }), medien: () => view(viewMedien, () => { UI.mdTab = 'zeitung'; }), fin: () => view(viewFinanzen), nlz: () => tab('kader', () => { UI.ksq = 'u19'; }), kabine: () => view(viewKabine), talks: () => view(viewTalks), cups: () => view(viewCups), liga: () => tab('liga') }[a] || (() => { }))();
+}
+function bindNewsTaps() { app.querySelectorAll('[data-nidx]').forEach(b => b.onclick = e => { if (e.target.closest('.lk')) return; const x = G.news[+b.dataset.nidx]; if (x) newsOpen(x); }); }
 function viewNews() {
   const my = myClub(); const f = UI.newsF || 'alle';
   const L = G.news.filter(n => f === 'alle' ? true : f === 'verein' ? (my && n.txt.includes(my.name)) || ['gespraech', 'vertrag', 'verletzung', 'sperre', 'jugend', 'training', 'finanzen', 'spiel'].includes(n.t) : (NEWS_GROUPS[f][1] || []).includes(n.t));
@@ -113,6 +134,7 @@ function viewNews() {
   <div class="chips">${Object.entries(NEWS_GROUPS).map(([k, [n]]) => `<button class="chip ${f === k ? 'on' : ''}" data-nf="${k}">${n}</button>`).join('')}</div>
   <div class="card">${L.length ? L.map(newsItemHtml).join('') : '<div class="empty">Keine Nachrichten in dieser Kategorie</div>'}</div>`;
   app.querySelectorAll('[data-nf]').forEach(b => b.onclick = () => { UI.newsF = b.dataset.nf; render(); });
+  bindNewsTaps();
   setTimeout(() => { if (G) G.news.forEach(n => n.rd = true); }, 1500);
 }
 function newsBueroHtml() {
@@ -223,4 +245,32 @@ function edNewPlayer() {
   if (my) my.players.push(p.id); else G.free.push(p.id);
   save(); go(() => { UI.edP = p.id; UI.view = viewEditPlayer; });
   toast('Neuer Spieler angelegt – jetzt bearbeiten');
+}
+
+// ---------- Kurzberichte zu Spielen (rollierend, ca. 8 Tage) ----------
+function storeMini(lid, rIdx, m, res) {
+  const my = myClub(); const L = LEAGUES.find(l => l.id === lid);
+  if (!(lid === 'NAT' || (L && L.land === 'DE') || (my && lid === my.league) || (typeof isCup === 'function' && isCup(lid)))) return;
+  const R = G.mr = G.mr || {}; const k = `${m[0]}|${m[1]}|${G.day}`;
+  const ntx = lid === 'NAT' ? { hn: club(m[0]).name, an: club(m[1]).name, rn: rLabel(lid, rIdx), pn: Object.fromEntries((res.ev || []).filter(e => e.p && G.players[e.p]).map(e => [e.p, G.players[e.p].ln]).concat((res.ev || []).filter(e => e.as && G.players[e.as]).map(e => [e.as, G.players[e.as].ln]))) } : null;
+  R[k] = { d: G.day, lid, r: rIdx, h: m[0], a: m[1], hg: res.hg, ag: res.ag, ko: res.ko || null, ev: (res.ev || []).filter(e => ['goal', 'red', 'yel', 'pen', 'og'].includes(e.t)).map(e => [e.t, e.m, e.side, e.p, e.as || null, e.pen ? 1 : 0]), st: res.stats ? { poss: res.stats.poss, sh: res.stats.sh, sot: res.stats.sot, xg: res.stats.xg } : null, att: res.att || null };
+  if (ntx) Object.assign(R[k], ntx);
+  const ks = Object.keys(R); if (ks.length > 450) for (const kk of ks) if (G.day - R[kk].d > 8) delete R[kk];
+}
+function miniSheet(k) {
+  const x = G.mr && G.mr[k]; if (!x) return;
+  const H = club(x.h), A = club(x.a); const pn = id => x.pn && x.pn[id] && !G.players[id] ? esc(x.pn[id]) : G.players[id] ? `<span class="lk" data-lp="${id}">${esc(G.players[id].ln)}</span>` : '?';
+  const ev = x.ev.slice().sort((a, b) => a[1] - b[1]);
+  const st = x.st;
+  const box = document.createElement('div'); box.className = 'sheet';
+  box.innerHTML = `<div class="box"><div class="grab"></div>
+  <div class="tiny" style="text-align:center">${esc(x.rn || (lgName(x.lid) + ' · ' + rLabel(x.lid, x.r)))} · ${fmtDate(x.d)}</div>
+  <div class="row" style="justify-content:center;gap:10px;margin:10px 0">${H ? badge(H) : ''}<span class="${H && !H.nt ? 'lk ' : ''}small" data-lc="${H && !H.nt ? x.h : ''}">${esc(H ? H.name : x.hn || '')}</span><b style="font-size:24px">${x.hg}:${x.ag}</b><span class="${A && !A.nt ? 'lk ' : ''}small" data-lc="${A && !A.nt ? x.a : ''}">${esc(A ? A.name : x.an || '')}</span>${A ? badge(A) : ''}</div>
+  ${x.ko && x.ko.x ? `<div class="tiny" style="text-align:center">${x.ko.x === 'i.E.' ? 'Elfmeterschießen ' + x.ko.ps : 'nach Verlängerung'} – weiter: ${esc(club(x.ko.w) ? club(x.ko.w).name : '')}</div>` : ''}
+  <div class="card">${ev.length ? ev.map(e => `<div class="row small" style="padding:3px 0;${e[2] === 1 ? 'flex-direction:row-reverse;text-align:right' : ''}"><span class="tiny" style="width:34px">${e[1]}.'</span><span>${e[0] === 'goal' ? '⚽' : e[0] === 'red' ? '🟥' : e[0] === 'yel' ? '🟨' : '•'}</span><span class="sp" style="padding:0 6px">${pn(e[3])}${e[0] === 'goal' && e[4] ? ` <span class="tiny">(Vorlage ${pn(e[4])})</span>` : ''}${e[5] ? ' <span class="tiny">(Elfmeter)</span>' : ''}</span></div>`).join('') : '<div class="empty">Keine besonderen Ereignisse</div>'}</div>
+  ${st ? `<div class="card">${[['Ballbesitz', st.poss, '%'], ['Schüsse', st.sh, ''], ['aufs Tor', st.sot, ''], ['xG', st.xg ? st.xg.map(v => (+v).toFixed(1).replace('.', ',')) : null, '']].filter(r => r[1]).map(([n, v, u]) => `<div class="row small" style="padding:3px 0"><b style="width:44px">${v[0]}${u}</b><span class="sp tiny" style="text-align:center">${n}</span><b style="width:44px;text-align:right">${v[1]}${u}</b></div>`).join('')}</div>` : ''}
+  <button class="btn" id="mcls" style="width:100%">Schließen</button></div>`;
+  document.body.appendChild(box);
+  box.onclick = e => { if (e.target === box) box.remove(); };
+  box.querySelector('#mcls').onclick = () => box.remove();
 }

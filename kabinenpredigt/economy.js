@@ -302,10 +302,11 @@ function contractYearsAI(p) { const ag = age(p, G.season); return ag <= 23 ? ri(
 function starterOvr(sq, pos) { const a = sq.filter(p => p.pos === pos).map(ovr).sort((x, y) => y - x); return a[START_N[pos] - 1] != null ? a[START_N[pos] - 1] : (a[0] != null ? a[0] - 6 : 0); }
 function buildIndex() {
   const idx = {}; POS.forEach(p => idx[p] = []);
-  for (const id in G.players) { const p = G.players[id]; if (p.yt) continue; idx[p.pos].push(+id); }
+  for (const id in G.players) { const p = G.players[id]; if (p.yt || p.tmpN) continue; idx[p.pos].push(+id); }
   return idx;
 }
 function aiBuy(c, idx, mineOk) {
+  if (c && c.nt) return null;
   const sq = c.players.map(id => G.players[id]).filter(Boolean);
   if (sq.length >= 30 || (c.tb == null && !c.par)) return null;
   const iiOnlyFree = !!c.par;
@@ -512,12 +513,12 @@ function loanTerms(p, buyer) {
 }
 // KI: große Vereine verleihen Talente ohne Einsatzzeit an kleinere
 function aiLoanDay(keys, my, userSD) {
-  const lender = G.clubs[pick(keys)]; if (!lender || lender.par || (lender === my && userSD) || lender.tier > 2 && lender.league) return;
+  const lender = G.clubs[pick(keys)]; if (!lender || lender.nt || lender.par || (lender === my && userSD) || lender.tier > 2 && lender.league) return;
   const sq = lender.players.map(id => G.players[id]).filter(p => p && !p.loan && age(p, G.season) <= 22 && p.ctr > G.season);
   const cand = sq.filter(p => sqRank(p) >= 17 || p.lo); if (!cand.length) return;
   const p = pick(cand);
   for (let t = 0; t < 30; t++) {
-    const b = G.clubs[pick(keys)]; if (!b || b === lender || b.par || (b === my && userSD) || repOf(b) > repOf(lender) - 5) continue;
+    const b = G.clubs[pick(keys)]; if (!b || b.nt || b === lender || b.par || (b === my && userSD) || repOf(b) > repOf(lender) - 5) continue;
     const st = starterOvr(b.players.map(i => G.players[i]).filter(Boolean), p.pos);
     if (ovr(p) < st - 1 || loanInterest(p, b) < 0) continue;
     const ws = 0.5 + 0.25 * ri(0, 2); if (p.wage * ws > orgOf(b).wb * 1.03 - payrollOrg(orgOf(b))) continue;

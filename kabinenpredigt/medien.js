@@ -41,7 +41,7 @@ function mdLikes(c, f = 1) { return Math.max(1, Math.round(mdReach(c) * f * (0.2
 function mdPost(k, x, o = {}) {
   mdInit();
   const c = o.club || (mdAcc(k).club) || myClub();
-  const P = Object.assign({ id: G.md.nid++, k, d: G.day, x, lk: o.lk != null ? o.lk : mdLikes(c, o.f || 1), rp: 0, r: [] }, o.mine ? { mine: true } : {});
+  const P = Object.assign({ id: G.md.nid++, k, d: G.day, x, lk: o.lk != null ? o.lk : mdLikes(c, o.f || 1), rp: 0, r: [] }, o.mine ? { mine: true } : {}, o.art ? { art: o.art } : {});
   P.rp = Math.round(P.lk * (0.05 + rnd() * 0.12));
   if (o.r) P.r = o.r;
   G.md.feed.unshift(P); if (G.md.feed.length > 90) G.md.feed.length = 90;
@@ -205,8 +205,8 @@ function mdMatchArticles(P) {
   const obest = P.obest ? G.players[P.obest[0]] : null; const oBetter = obest && P.obest[1] > (P.best[0] ? P.best[0][1] : 0);
   const p4 = best ? `${oBetter ? `Bester Mann auf dem Platz war ${mdName(obest)} von ${opp.name}. Bei ${my.name} überzeugte am ehesten ` : 'Bester Mann auf dem Platz war '}${mdName(best)} (Note ${mdNoteTxt(P.best[0][1])})${P.red.length ? `, während ${mdName(G.players[P.red[0]])} mit Rot vorzeitig duschen musste` : ''}.` : '';
   const body = [p1, p2, p3, p4]; if (quote) body.push(`${G.manager.name} nach dem Spiel: „${quote}“`);
-  mdArticle(outlet, 'bericht', pick(heads[r]), `${hC.name} – ${aC.name} ${res}`, body.filter(Boolean), { notes: P.notes });
-  mdPost('o:' + outlet, `${pick(heads[r])} – der Spielbericht inklusive Noten. ${mdTag(my)}`, { club: my, f: 0.35 });
+  const A1 = mdArticle(outlet, 'bericht', pick(heads[r]), `${hC.name} – ${aC.name} ${res}`, body.filter(Boolean), { notes: P.notes });
+  mdPost('o:' + outlet, `${A1.h} – der Spielbericht inklusive Noten. 👉 Jetzt lesen ${mdTag(my)}`, { club: my, f: 0.35, art: A1.id });
   // 2. Lokalzeitung
   const lok = `Rundschau ${city}`;
   const lH = r === 'win' ? pick([`Ganz ${city} feiert`, `Daumen hoch für ${my.short || my.name}`, `So geht das!`]) : r === 'draw' ? pick(['Ein Punkt, viele Fragen', 'Licht und Schatten', 'Geteiltes Echo']) : pick(['Enttäuschung im Umfeld', 'Was ist da los?', 'Die Zeit drängt']);
@@ -229,8 +229,8 @@ function mdMatchArticles(P) {
     else if (P.streakW >= 4) { h = `${my.short || my.name} im Rausch!`; s = `${P.streakW} Siege in Folge`; b = [`Wer soll ${my.name} stoppen? Auch ${opp.name} war chancenlos.`, `In ${city} wird schon von Höherem geträumt.`]; }
     else if (upset) { h = r === 'win' ? `SENSATION!` : `BLAMAGE!`; s = `${my.name} ${P.og}:${P.tg} gegen ${opp.name}`; b = [r === 'win' ? `Damit hatte niemand gerechnet: ${my.name} schlägt den Favoriten ${opp.name}.` : `Peinlich, peinlich: ${my.name} verliert gegen den krassen Außenseiter ${opp.name}.`]; }
     else { h = r === 'win' ? `TORFESTIVAL!` : `KLATSCHE!`; s = `${P.og}:${P.tg} gegen ${opp.name}`; b = [r === 'win' ? `${my.name} schießt ${opp.name} aus dem Stadion.` : `${my.name} geht gegen ${opp.name} unter. Die Fans sind fassungslos.`]; }
-    mdArticle(o, 'boul', h, s, b);
-    mdPost('o:' + o, `${h} ${s}. ${mdTag(my)}`, { club: my, f: 0.5 });
+    const A2 = mdArticle(o, 'boul', h, s, b);
+    mdPost('o:' + o, `${h} ${s}. ${mdTag(my)}`, { club: my, f: 0.5, art: A2.id });
   }
 }
 // Zitat aus der Pressekonferenz (falls vorhanden)
@@ -258,8 +258,8 @@ function mdRoundup(my) {
     top.length ? `In der Torjägerliste führt ${mdName(top[0])} (${G.clubs[top[0].club] ? G.clubs[top[0].club].name : ''}) mit ${top[0].st.g} Treffern.` : '',
   ].filter(Boolean);
   const res = ms.map(m => `${G.clubs[m[0]].short} ${m[2]}:${m[3]} ${G.clubs[m[1]].short}`);
-  mdArticle('Rasenreport', 'liga', `${ri_ + 1}. Spieltag: Die Analyse`, lname, body, { res });
-  mdPost('liga', `${lname}, ${ri_ + 1}. Spieltag: ${tg} Tore. Spitzenreiter: ${lead.name}. ${big ? `Ergebnis des Tages: ${G.clubs[big[0]].short} ${big[2]}:${big[3]} ${G.clubs[big[1]].short}.` : ''}`, { club: my, f: 0.4 });
+  const A3 = mdArticle('Rasenreport', 'liga', `${ri_ + 1}. Spieltag: Die Analyse`, lname, body, { res });
+  mdPost('liga', `${lname}, ${ri_ + 1}. Spieltag: ${tg} Tore. Spitzenreiter: ${lead.name}. ${big ? `Ergebnis des Tages: ${G.clubs[big[0]].short} ${big[2]}:${big[3]} ${G.clubs[big[1]].short}.` : ''}`, { club: my, f: 0.4, art: A3.id });
 }
 // Gerüchteküche
 function mdRumor(my) {

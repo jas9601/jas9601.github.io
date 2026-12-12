@@ -388,6 +388,7 @@ function recordResult(lid, rIdx, m, res, out) {
   applyMatch(res, !cup);
   if (cup && cup.rounds[rIdx] && cup.rounds[rIdx].test) res.test = true;
   else if (cup && typeof cupResult === 'function') { const k = cupResult(lid, rIdx, m); if (k && k.x) { res.ko = k; } }
+  if (typeof storeMini === 'function') { try { storeMini(lid, rIdx, m, res); } catch (e) { console.error(e); } }
   const my = myClub(); const mine = my && (m[0] === my.id || m[1] === my.id);
   if (mine) { res.lid = lid; res.round = rIdx + 1; G.last = slimRes(res); afterMyMatch(res); if (out) out.mine = res; }
   if (out) out.matches.push({ lid, round: rIdx + 1, h: m[0], a: m[1], hg: res.hg, ag: res.ag, t: m[5], ev: mine ? null : res.ev.filter(e => e.t === 'goal' || e.t === 'red') });
@@ -414,7 +415,7 @@ function advanceDay() {
   const wd = wday(day);
   const my = myClub();
   for (const id in G.clubs) {
-    const c = G.clubs[id];
+    const c = G.clubs[id]; if (c.nt) continue;
     const unit = c === my ? G.plan[wd] : 'auto';
     const rec = { Regeneration: 16, Frei: 13, Taktik: 8, Standards: 8, Spielform: 6, Fitness: 4, Spiel: 10, auto: 11 }[unit] || 10;
     for (const pid of c.players) {
@@ -772,6 +773,8 @@ function newSeason(out) {
   scheduleSeason();
   if (typeof cupsNewSeason === 'function') { try { cupsNewSeason(); } catch (e) { console.error(e); } }
   if (typeof storageGuard === 'function') { try { storageGuard(); } catch (e) { console.error(e); } }
+  if (typeof allNumbers === 'function') allNumbers();
+  if (typeof natSeason === 'function') { try { ntState(); G.nt.sy = G.season; natSeason(); } catch (e) { console.error(e); } }
   news('saison', `Die Saison ${s}/${String(s + 1).slice(2)} beginnt. Die Vorbereitung läuft!`);
   out.newSeason = true;
 }
