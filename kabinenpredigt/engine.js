@@ -145,6 +145,7 @@ function wageFor(p, club) {
   const e = o + (ag <= 21 ? Math.max(0, p.pot - o) * 0.15 : 0);
   let w = L.wref * Math.exp(0.14 * (e - L.ref));
   if (club) w *= wealthOf(club);
+  if (club && club.league && G.lp && typeof lpF === 'function') w *= Math.pow(lpF(club.land), 0.6);
   if (k === 'EU' && club) w *= EU_NAT[club.land] || 0.75;
   if (ag <= 18) w *= 0.5; else if (ag <= 20) w *= 0.8;
   w = clamp(w, L.min * (ag <= 19 ? 0.4 : 1), 45e6);
@@ -215,6 +216,7 @@ function newWorld(opts) {
   scheduleSeason();
   G.anchor = topMean(); G.r10 = true; G.v2 = true;
   econInit(false);
+  if (typeof cupsNewWorld === 'function') cupsNewWorld();
   G.rs = RS;
   return G;
 }
@@ -361,27 +363,33 @@ const mDay = (r, m) => r.d + (m[4] || 0);
 // Alle Spiele eines Tages (optional nur bis zu einer Uhrzeit)
 function matchesOn(day, maxTime) {
   const out = [];
-  for (const lid in G.leagues) { const L = G.leagues[lid]; L.rounds.forEach((r, ri_) => { if (Math.abs(r.d - day) > 3) return; r.m.forEach(m => { if (mDay(r, m) === day && (maxTime == null || m[5] <= maxTime)) out.push({ lid, ri: ri_, m, t: m[5] }); }); }); }
+  const scan = (lid, L) => L.rounds.forEach((r, ri_) => { if (Math.abs(r.d - day) > 3) return; r.m.forEach(m => { if (mDay(r, m) === day && (maxTime == null || m[5] <= maxTime)) out.push({ lid, ri: ri_, m, t: m[5] }); }); });
+  for (const lid in G.leagues) scan(lid, G.leagues[lid]);
+  if (G.cups) for (const k in G.cups) scan(k, G.cups[k]);
   return out.sort((a, b) => a.t - b.t);
 }
 function recordResult(lid, rIdx, m, res, out) {
   m[2] = res.hg; m[3] = res.ag;
   for (const cid of [m[0], m[1]]) for (const pid of G.clubs[cid].players) { const p = G.players[pid]; if (p.sus > 0 && !(pid in res.RH.mins) && !(pid in res.RA.mins)) p.sus--; }
-  applyMatch(res, true);
+  const cup = G.cups && G.cups[lid];
+  applyMatch(res, !cup);
+  if (cup && typeof cupResult === 'function') { const k = cupResult(lid, rIdx, m); if (k && k.x) { res.ko = k; } }
   const my = myClub(); const mine = my && (m[0] === my.id || m[1] === my.id);
   if (mine) { res.lid = lid; res.round = rIdx + 1; G.last = slimRes(res); afterMyMatch(res); if (out) out.mine = res; }
   if (out) out.matches.push({ lid, round: rIdx + 1, h: m[0], a: m[1], hg: res.hg, ag: res.ag, t: m[5], ev: mine ? null : res.ev.filter(e => e.t === 'goal' || e.t === 'red') });
   return mine;
 }
 function playUnplayed(day, out, maxTime) {
-  for (const x of matchesOn(day, maxTime)) { if (x.m[2] != null) continue; const res = playAuto(x.m[0], x.m[1], x.lid); recordResult(x.lid, x.ri, x.m, res, out); }
+  for (const x of matchesOn(day, maxTime)) { if (x.m[2] != null) continue; const res = playAuto(x.m[0], x.m[1], x.lid, x.m[7] === 1); recordResult(x.lid, x.ri, x.m, res, out); }
 }
 
 function nextMatchOf(cid, from) {
-  const c = G.clubs[cid]; if (!c || !c.league) return null;
-  const L = G.leagues[c.league];
-  for (let i = 0; i < L.rounds.length; i++) { const r = L.rounds[i]; if (r.d + 3 < from) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && m[2] == null && mDay(r, m) >= from) return { r: i, d: mDay(r, m), t: m[5], m, lid: c.league }; }
-  return null;
+  const c = G.clubs[cid]; if (!c) return null;
+  let best = null;
+  const scan = (lid, L) => { for (let i = 0; i < L.rounds.length; i++) { const r = L.rounds[i]; if (r.d + 3 < from) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && m[2] == null && mDay(r, m) >= from) { const d = mDay(r, m); if (!best || d < best.d || (d === best.d && m[5] < best.t)) best = { r: i, d, t: m[5], m, lid }; return; } } };
+  if (c.league && G.leagues[c.league]) scan(c.league, G.leagues[c.league]);
+  if (G.cups) for (const k in G.cups) scan(k, G.cups[k]);
+  return best;
 }
 
 function advanceDay() {
@@ -415,6 +423,7 @@ function advanceDay() {
   if (G.v3 && typeof umDay === 'function') umDay();
   if (G.v3 && typeof mdDay === 'function') { try { mdDay(); } catch (e) { console.error(e); } }
   if (G.v3 && typeof vbDay === 'function') { try { vbDay(); } catch (e) { console.error(e); } }
+  if (G.cups && typeof cupsDay === 'function') cupsDay();
   if (G.v4) yPlayDay();
 
   // Monatswechsel: Entwicklung
@@ -427,7 +436,7 @@ function advanceDay() {
   G.rs = RS;
   return out;
 }
-function slimRes(r) { return { h: r.h, a: r.a, hg: r.hg, ag: r.ag, ev: r.ev, ratings: r.ratings, mh: r.RH.mins, ma: r.RA.mins, ph: r.RH.posOf, pa: r.RA.posOf, lid: r.lid, round: r.round, d: G.day, stats: r.stats || null, tk: r.tk || null }; }
+function slimRes(r) { return { h: r.h, a: r.a, hg: r.hg, ag: r.ag, ev: r.ev, ratings: r.ratings, mh: r.RH.mins, ma: r.RA.mins, ph: r.RH.posOf, pa: r.RA.posOf, lid: r.lid, round: r.round, d: G.day, stats: r.stats || null, tk: r.tk || null, ko: r.ko || null }; }
 function afterMyMatch(res) {
   if (typeof umAfterMatch === 'function' && G.v3) umAfterMatch(res);
   if (typeof mdAfterMatch === 'function' && G.v3) { try { mdAfterMatch(res); } catch (e) { console.error(e); } }
@@ -516,6 +525,7 @@ const eligibleUp = (cid, toTier) => !(G.clubs[cid].ii && toTier <= 2);
 function endSeason(out) {
   const s = G.season; const moves = []; const T = {};
   for (const lid in G.leagues) T[lid] = finalTable(lid);
+  if (typeof cupsEndSeason === 'function') { try { cupsEndSeason(T); } catch (e) { console.error(e); } }
   // Historie festhalten
   const h = { s, leagues: {} };
   for (const lid in G.leagues) {
@@ -558,7 +568,13 @@ function endSeason(out) {
   }
   // Ausland: die letzten drei (Ligue 1: zwei) steigen ab und verlassen die Spielwelt
   const leaving = [];
-  for (const lid of ['PL', 'LL', 'SA', 'L1']) { const n = lid === 'L1' ? 2 : 3; for (let i = 0; i < n; i++) leaving.push({ cid: T[lid][T[lid].length - 1 - i], pool: lid }); }
+  const myC = myClub();
+  for (const lid of ['PL', 'LL', 'SA', 'L1']) {
+    const n = lid === 'L1' ? 2 : 3; const bottom = T[lid].slice(-(n + 1));
+    let down = T[lid].slice(-n);
+    if (myC && down.includes(myC.id)) { down = bottom.filter(id => id !== myC.id).slice(-n); news('wichtig', `Glück im Unglück: ${myC.name} wäre abgestiegen, bleibt aber in der Liga, weil ${G.clubs[bottom[0]].name} keine Lizenz erhält. Das passiert kein zweites Mal so leicht…`); }
+    for (const cid of down) leaving.push({ cid, pool: lid });
+  }
   // Bewegungen anwenden
   for (const mv of moves) { const c = G.clubs[mv.cid]; const L = G.leagues[c.league]; L.teams = L.teams.filter(x => x !== c.id); }
   for (const mv of moves) { const c = G.clubs[mv.cid]; const t0 = c.tier; c.league = mv.to; c.tier = LEAGUES.find(l => l.id === mv.to).tier; if (c.tier > t0) c._down = true; G.leagues[mv.to].teams.push(c.id); }
@@ -732,6 +748,7 @@ function newSeason(out) {
   if (G.free.length > 400) { G.free.sort((a, b) => ovr(G.players[a]) - ovr(G.players[b])); const drop = G.free.splice(0, G.free.length - 400); drop.forEach(id => delete G.players[id]); }
   G.manager.years++;
   scheduleSeason();
+  if (typeof cupsNewSeason === 'function') { try { cupsNewSeason(); } catch (e) { console.error(e); } }
   news('saison', `Die Saison ${s}/${String(s + 1).slice(2)} beginnt. Die Vorbereitung läuft!`);
   out.newSeason = true;
 }
@@ -768,6 +785,7 @@ function setWorld(g) {
   }
   if (!G.v3) econInit(true);
   if (!G.v4) youthInit();
+  if (!G.v5 && typeof cupsMigrate === 'function') cupsMigrate();
 }
 const ENGINE = { setWorld, newWorld, advanceDay, table, scorers, nextMatchOf, ovr, ovrAt, age, marketValue, money, fmtDate, ymd, wday, dayOf, myClub, myRole, potRange };
 if (typeof module !== 'undefined') module.exports = { ENGINE, setG: g => { G = g; RS = g.rs; }, getG: () => G };

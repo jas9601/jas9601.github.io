@@ -6,7 +6,7 @@ const HL_T = { goal: 1, pen: 1, pensave: 1, penmiss: 1, post: 1, red: 1, gelbrot
 const isHL = e => HL_T[e.t] || (e.t === 'save' && e.xg > 0.18) || (e.t === 'miss' && e.xg > 0.25) || (e.t === 'fk');
 const CONF_LEVELS = [[1, 'Nur Tore'], [2, 'Tore, Platzverweise, Elfmeter'], [3, 'Dazu Großchancen und Aluminium'], [4, 'Alles inklusive Halbzeit- und Endstände']];
 function CS() { const s = G.settings; if (s.confLevel == null) s.confLevel = 2; if (!s.confMode) s.confMode = 'einzeln'; if (!s.confL) s.confL = []; if (!s.speed) s.speed = 45; return s; }
-function interestLeagues() { const my = myClub(); const l = new Set(CS().confL); if (my && my.league) l.add(my.league); return l; }
+function interestLeagues() { const my = myClub(); const l = new Set(CS().confL); if (my && my.league) l.add(my.league); if (my && typeof cupsOf === 'function') for (const k of cupsOf(my.id)) l.add(k); return l; }
 function isMine(m) { const my = myClub(); return my && (m[0] === my.id || m[1] === my.id); }
 function hubWorthy() {
   if (UI.skipHub === G.day) return false;
@@ -50,7 +50,7 @@ function viewPrematch() {
   const repl = canCoach() ? (myTactic().xi || []).filter(id => { const p = G.players[id]; return p && !avail(p); }).length : 0;
   $('#go').innerHTML = `<div class="in"><button class="btn" id="quick">⏩ Nur Ergebnis</button><button class="btn acc" id="kick">▶ Live</button></div>`;
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Spieltag</h1></div>
-  <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(nm.lid))} · ${nm.r + 1}. Spieltag · ${DAYN[wday(G.day)]} ${timeTxt(nm.t)} Uhr</div>
+  <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(nm.lid))} · ${esc(rLabel(nm.lid, nm.r))} · ${DAYN[wday(G.day)]} ${timeTxt(nm.t)} Uhr</div>
   <div class="row" style="justify-content:center;margin-top:12px;gap:18px"><div class="col" style="align-items:center;width:40%">${badge(H, 'lg')}<b class="small" style="margin-top:6px">${esc(H.name)}</b><span class="tiny">${placeOf(H.id) ? ord(placeOf(H.id)) + ' Platz' : ''}</span></div><b style="font-size:22px">vs.</b><div class="col" style="align-items:center;width:40%">${badge(A, 'lg')}<b class="small" style="margin-top:6px">${esc(A.name)}</b><span class="tiny">${placeOf(A.id) ? ord(placeOf(A.id)) + ' Platz' : ''}</span></div></div></div>
   <h2>Gegner</h2><div class="card small">Trainer ${esc(opp.coach.fn + ' ' + opp.coach.ln)} lässt meist <b>${esc((STYLES[opp.coach.style] || {}).n || '')}</b> spielen, zuletzt im ${esc(opp.tc.f)}.</div>
   <h2>Deine Startelf · ${esc(tc.f)}</h2><div class="card list">${lu.xi.map(x => `<div class="it"><span class="pos ${posCls(x.pos)}">${x.pos}</span><div class="sp col"><span class="small"><b>${esc(pname(x.p))}</b></span><span class="tiny">${esc(PROLES[x.role].n)} · ${DUTY_NAME[x.duty]}</span></div>${x.p.fit < 75 ? `<span class="pill amb">${Math.round(x.p.fit)}%</span>` : ''}${ovrBox(Math.round(roleOvr(x.p, x.pos, x.role)))}</div>`).join('')}</div>
@@ -425,7 +425,7 @@ function viewMatch() {
   if (Ls.tk && UI.showTk) { const PM = { h: Ls.h, a: Ls.a, sc: [Ls.hg, Ls.ag], st: { poss: st ? st.poss : [50, 50] }, T: [{ ins: { press: 50 } }, { ins: { press: 50 } }] }; tkHtml = `<div class="card" style="padding:4px 12px">${Ls.tk.map(e => tickerLine(PM, e)).filter(Boolean).reverse().map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; }
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Spielbericht</h1></div>
   ${typeof pkPostOpen === 'function' && pkPostOpen() ? `<button class="btn acc" style="margin-bottom:10px" onclick="openPK('post')">🎙️ Pressekonferenz nach dem Spiel</button>` : ''}
-  <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(Ls.lid))} · ${Ls.round}. Spieltag</div>
+  <div class="card" style="text-align:center"><div class="tiny">${esc(lgName(Ls.lid))} · ${esc(rLabel(Ls.lid, Ls.round - 1))}${Ls.ko ? ' · ' + (Ls.ko.x === 'i.E.' ? 'Sieg im Elfmeterschießen (' + Ls.ko.ps + ') für ' + esc(club(Ls.ko.w).name) : 'Entscheidung nach Verlängerung') : ''}</div>
   <div class="row" style="justify-content:center;margin-top:10px;gap:14px"><div class="col" style="align-items:center;width:34%">${badge(H, 'lg')}<b class="small" style="margin-top:6px">${esc(H ? H.name : '')}</b></div><div class="score">${Ls.hg}:${Ls.ag}</div><div class="col" style="align-items:center;width:34%">${badge(A, 'lg')}<b class="small" style="margin-top:6px">${esc(A ? A.name : '')}</b></div></div></div>
   <h2>Spielverlauf</h2><div class="card">${evHtml || '<div class="empty">Keine besonderen Vorkommnisse</div>'}</div>
   ${stRows ? `<h2>Statistik</h2><div class="card"><table>${stRows.map(r => `<tr><td class="l" style="width:30%"><b>${r[1]}</b></td><td style="text-align:center" class="muted">${r[0]}</td><td><b>${r[2]}</b></td></tr>`).join('')}</table></div>` : ''}

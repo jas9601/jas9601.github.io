@@ -295,7 +295,7 @@ function openNeg(pid) {
 
 // ---------- Finanzen ----------
 const SHIFT = 2.5;
-const LED_IN = [['tv', 'TV-Gelder'], ['intl', 'Europapokal-Prämien'], ['tix', 'Spieltag / Tickets'], ['spo', 'Sponsoren und Werbung'], ['mer', 'Merchandising'], ['son', 'Sonstiges'], ['iiIn', 'Zweite Mannschaft (Einnahmen)'], ['trfIn', 'Transfererlöse und Leihgebühren'], ['inv', 'Kapitalspritzen und Investoren'], ['kredIn', 'Kredite']];
+const LED_IN = [['tv', 'TV-Gelder'], ['intl', 'Europapokal-Prämien'], ['tix', 'Spieltag / Tickets'], ['spo', 'Sponsoren und Werbung'], ['mer', 'Merchandising'], ['son', 'Sonstiges'], ['iiIn', 'Zweite Mannschaft (Einnahmen)'], ['trfIn', 'Transfererlöse und Leihgebühren'], ['pokal', 'Pokalprämien'], ['inv', 'Kapitalspritzen und Investoren'], ['kredIn', 'Kredite']];
 const LED_OUT = [['wag', 'Spielergehälter'], ['staff', 'Trainerteam und Stab'], ['ops', 'Verwaltung, Spielbetrieb, Jugend'], ['nlz', 'NLZ-Ausbau und -Änderungen'], ['iiOut', 'Zweite Mannschaft (Kosten)'], ['trfOut', 'Ablösen, Raten, Handgelder'], ['abf', 'Abfindungen'], ['kred', 'Kreditraten'], ['infra', 'Stadion und Infrastruktur']];
 function viewFinanzen() {
   const my = myClub(); if (!my) { UI.view = null; return render(); }

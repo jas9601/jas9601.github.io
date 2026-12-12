@@ -1,0 +1,62 @@
+// Kabinenpredigt – Ansicht Pokal & Europa
+'use strict';
+
+function viewCups() {
+  const my = myClub(); if (!G.cups) { UI.view = null; return render(); }
+  const mine = my ? cupsOf(my.id) : [];
+  const keys = ['DFB', 'UCL', 'UEL', 'UECL', 'FAC', 'CDR', 'CIT', 'CDF'].filter(k => G.cups[k]);
+  let sel = UI.cupSel; if (!sel || (sel !== 'coef' && !G.cups[sel])) sel = mine.find(k => k !== 'DFB' && CUPS[k].eu) || (my && NAT_CUP[my.land] && G.cups[NAT_CUP[my.land]] ? NAT_CUP[my.land] : 'DFB');
+  let body = '';
+  if (sel === 'coef') body = coefHtml();
+  else body = cupHtml(sel);
+  app.innerHTML = `<div class="top"><h1 class="sp">Pokal & Europa</h1></div>
+  <div class="chips">${keys.map(k => `<button class="chip ${sel === k ? 'on' : ''}" data-cs="${k}">${CUPS[k].ic} ${esc(CUPS[k].short)}${mine.includes(k) ? ' •' : ''}</button>`).join('')}<button class="chip ${sel === 'coef' ? 'on' : ''}" data-cs="coef">📈 Koeffizient</button></div>${body}`;
+  app.querySelectorAll('[data-cs]').forEach(b => b.onclick = () => { UI.cupSel = b.dataset.cs; UI.cupMode = null; render(); });
+  app.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { UI.cupMode = b.dataset.cm; render(); });
+  app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => go(() => { UI.clubView = b.dataset.c; UI.view = viewClub; }));
+}
+function cupMatchRow(m, my, R) {
+  const H = club(m[0]), A = club(m[1]); if (!H || !A) return '';
+  const me = my && (m[0] === my.id || m[1] === my.id);
+  const w = m[2] != null ? koWinner(m) : null;
+  const sc = m[2] != null ? `${m[2]}:${m[3]}${m[6] && m[6].x ? ` <span class="tiny">${m[6].x}${m[6].ps ? ' ' + m[6].ps : ''}</span>` : ''}` : `<span class="tiny">${fmtDate(mDay(R, m))} ${timeTxt(m[5])}</span>`;
+  const b = id => (R.lp || R.leg === 1 || !w) ? '' : (w === id ? 'font-weight:700' : 'opacity:.6');
+  return `<div class="it ${me ? 'me' : ''}" style="${me ? 'background:rgba(46,229,157,.08);border-radius:8px' : ''}"><span class="sp small" style="text-align:right;${b(m[0])}">${esc(H.name)}${H.amat ? ' <span class="tiny">(A)</span>' : ''}</span><b class="small" style="min-width:64px;text-align:center">${sc}</b><span class="sp small" style="${b(m[1])}">${esc(A.name)}${A.amat ? ' <span class="tiny">(A)</span>' : ''}</span></div>`;
+}
+function cupHtml(k) {
+  const C = G.cups[k]; const my = myClub(); const cf = CUPS[k];
+  let h = '';
+  if (C.win && club(C.win)) h += `<div class="card" style="text-align:center;border-color:var(--acc)"><div class="tiny">Sieger</div><div class="row" style="justify-content:center;gap:8px;margin-top:4px">${badge(club(C.win))}<b>${esc(club(C.win).name)}</b></div></div>`;
+  if (cf.eu) {
+    const mode = UI.cupMode || (C.st === 'lp' ? 'tab' : 'ko');
+    h += `<div class="seg"><button class="${mode === 'tab' ? 'on' : ''}" data-cm="tab">Ligaphase</button><button class="${mode === 'ko' ? 'on' : ''}" data-cm="ko">K.-o.-Runde</button><button class="${mode === 'sp' ? 'on' : ''}" data-cm="sp">Spiele</button></div>`;
+    if (mode === 'tab') {
+      const tb = lpTable(C);
+      h += `<div class="card" style="padding:6px 8px"><table><tr><th class="zone"></th><th>#</th><th class="l">Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr>${tb.map((t, i) => { const c = club(t.id); const z = i < 8 ? '#2ee59d' : i < 24 ? '#f5b942' : '#e57373'; if (!c) return ''; return `<tr class="${my && t.id === my.id ? 'me' : ''}" data-c="${t.id}"><td class="zone" style="background:${z}"></td><td>${i + 1}</td><td class="l"><div class="row" style="gap:6px">${badge(c, 'sm')}<span>${esc(c.name)}</span></div></td><td>${t.sp}</td><td>${t.gd > 0 ? '+' : ''}${t.gd}</td><td><b>${t.p}</b></td></tr>`; }).join('')}</table>
+        <div class="tiny" style="padding:6px 2px">Platz 1–8 direkt ins Achtelfinale, 9–24 in die Play-offs, ab 25 ausgeschieden.</div></div>`;
+    } else if (mode === 'ko') {
+      const ko = C.rounds.filter(r => r.ko);
+      if (!ko.length) h += '<div class="card empty">Die K.-o.-Runde beginnt im Februar.</div>';
+      const groups = {}; for (const R of ko) (groups[R.ko] = groups[R.ko] || []).push(R);
+      for (const st of ['po', 'r16', 'qf', 'sf', 'f']) { const Rs = groups[st]; if (!Rs) continue;
+        h += `<h2>${ROUND_N[st]}</h2><div class="card list">${Rs[0].m.map((m, i) => { const m2 = Rs[1] ? Rs[1].m[i] : null; if (!m2) return cupMatchRow(m, my, Rs[0]); const H = club(m[0]), A = club(m[1]); if (!H || !A) return ''; const agg = m[2] != null && m2[2] != null ? `${m[2] + m2[3]}:${m[3] + m2[2]}` : m[2] != null ? `${m[2]}:${m[3]}` : '–'; const w = m2[2] != null ? koWinner(m2) : null; const me = my && (m[0] === my.id || m[1] === my.id); return `<div class="it" style="${me ? 'background:rgba(46,229,157,.08);border-radius:8px' : ''}"><span class="sp small" style="text-align:right;${w ? (w === m[0] ? 'font-weight:700' : 'opacity:.6') : ''}">${esc(H.name)}</span><b class="small" style="min-width:64px;text-align:center">${agg}${m2[6] && m2[6].x ? ` <span class="tiny">${m2[6].x}</span>` : ''}</b><span class="sp small" style="${w ? (w === m[1] ? 'font-weight:700' : 'opacity:.6') : ''}">${esc(A.name)}</span></div>`; }).join('')}</div>`; }
+    } else h += roundsHtml(C, my, true);
+  } else {
+    h += roundsHtml(C, my, false);
+    if (k === 'DFB') h += `<div class="tiny" style="margin:6px 4px">(A) = Amateurverein. In der 1. Runde und gegen höherklassige Gegner haben unterklassige Teams Heimrecht. Das Finale steigt in Berlin.</div>`;
+  }
+  return h;
+}
+function roundsHtml(C, my, onlyMine) {
+  const Rs = C.rounds.slice().reverse();
+  if (!Rs.length) return '<div class="card empty">Noch keine Spiele angesetzt.</div>';
+  return Rs.map(R => { let ms = R.m; if (onlyMine && R.lp && my) { const mm = ms.filter(m => m[0] === my.id || m[1] === my.id); if (UI.cupAll !== true && mm.length) ms = mm.concat(ms.filter(m => !mm.includes(m)).slice(0, 6)); }
+    return `<h2>${esc(R.n)}</h2><div class="card list">${ms.map(m => cupMatchRow(m, my, R)).join('')}</div>`; }).join('');
+}
+function coefHtml() {
+  const rk = coefRank(); const yrs = (G.coef.hist.EN || []).length;
+  const flags = { EN: 'England', IT: 'Italien', ES: 'Spanien', DE: 'Deutschland', FR: 'Frankreich', PT: 'Portugal', NL: 'Niederlande', BE: 'Belgien', TR: 'Türkei', CZ: 'Tschechien', SC: 'Schottland', AT: 'Österreich', GR: 'Griechenland', NO: 'Norwegen', DK: 'Dänemark', CH: 'Schweiz', HR: 'Kroatien', RS: 'Serbien', PL: 'Polen', UA: 'Ukraine', SE: 'Schweden', HU: 'Ungarn', SK: 'Slowakei' };
+  const cur = G.coef.cur;
+  return `<div class="card" style="padding:6px 8px"><table><tr><th>#</th><th class="l">Land</th><th>5 Jahre</th><th>Saison</th><th>Ansehen</th></tr>${rk.map((n, i) => { const e = cur[n]; const now = e && e.ids.length ? (e.p / e.ids.length).toFixed(1).replace('.', ',') : '–'; return `<tr><td>${i + 1}</td><td class="l">${esc(flags[n] || n)}</td><td><b>${coefSum(n).toFixed(1).replace('.', ',')}</b></td><td>${now}</td><td>${G.lp[n] != null ? Math.round(G.lp[n]) : ''}</td></tr>`; }).join('')}</table>
+    <div class="tiny" style="padding:6px 2px">Der Koeffizient summiert die Europapokal-Punkte der letzten ${yrs} Jahre (Sieg 2, Unentschieden 1, Bonus fürs Weiterkommen) geteilt durch die Zahl der Vereine eines Landes. Er entscheidet über die Startplätze: Platz 1–4 je vier Teams in der Champions League, Platz 5 drei, dazu je ein Extraplatz für die zwei besten Länder der Vorsaison.<br>„Ansehen“ bestimmt TV-Gelder, Gehaltsniveau und wie gern Spieler in einer Liga spielen. Es folgt dem Koeffizienten nur sehr langsam – ein Machtwechsel dauert Jahrzehnte.</div></div>`;
+}

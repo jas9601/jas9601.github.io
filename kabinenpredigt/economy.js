@@ -66,7 +66,7 @@ function lastPlace(c) {
 }
 function expRev(c, raw) {
   const k = ecoKey(c); const L = LG_ECO[k]; const fr = relF(c);
-  const tv = L.tv[0] + L.tv[1] * Math.pow(fr, L.tv[2]);
+  const tv = (L.tv[0] + L.tv[1] * Math.pow(fr, L.tv[2])) * (c.league && G.lp && typeof lpF === 'function' ? lpF(c.land) : 1);
   let intl = 0;
   if (k === 'EU') intl = 8e6 * (0.5 + fr);
   else if (c.tier === 1 && !c.ii) {
@@ -75,6 +75,7 @@ function expRev(c, raw) {
     const cl = k === 'L1' ? 3 : 4;
     intl = pl <= cl ? 50e6 + 30e6 * fr : pl === cl + 1 ? 18e6 : pl === cl + 2 ? 9e6 : 0;
   }
+  if (G.v5s != null && G.season >= G.v5s) intl = 0; // Europapokal-Geld kommt jetzt aus echten Spielen
   const g = G.leagues[c.league] ? G.leagues[c.league].teams.length : L.games * 2;
   const mod = !raw && G.vb && c === myClub();
   let att = Math.min(capOf(c), capOf(c) * L.fill * (c.ii ? 0.25 : 1)) * 1000;
@@ -192,7 +193,9 @@ function interest(p, c) {
   if (c.land === 'DE' && p.nat === 'DE') tol += 1.5;
   if (c.ii && ag > 23) need += 8;
   const r = expRole(p, c); if (r >= 3 && ag <= 30) need += (r - 2) * 3; else if (r <= 1) tol += 2;
-  return c.rep - (need - tol);
+  let lg = 0; // Anziehungskraft der Liga
+  if (G.lp && typeof lpOf === 'function' && c.league) { const lc = lpOf(c), lu = cur && cur.league ? lpOf(cur) : 70; lg = (lc - lu) * 0.07 + (lc - 80) * 0.02; }
+  return c.rep - (need - tol) + lg;
 }
 const INT_TXT = s => s >= 10 ? ['sehr interessiert', 'acc'] : s >= 4 ? ['interessiert', 'acc'] : s >= 0 ? ['zögerlich', 'amb'] : ['kein Interesse', 'red'];
 function wageDemand(p, c) {
