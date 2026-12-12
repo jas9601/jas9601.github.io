@@ -152,9 +152,9 @@ function renderLive(full) {
     <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)}</b><div class="col" style="align-items:center"><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><span id="lmin" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc);font-size:13px">${st}</span></div><b class="small sp">${esc(A.name)}</b>${badge(A)}</div>
     <div class="seg" style="margin:8px 0 0"><button class="${L.mode === 'full' ? 'on' : ''}" data-mo="full">Ganzes Spiel</button><button class="${L.mode === 'hl' ? 'on' : ''}" data-mo="hl">Nur Highlights${L.mode === 'hl' && !L.inScene && L.playing ? ' ⏩' : ''}</button></div>
     <div class="row" style="margin-top:8px;gap:6px">${L.done ? `<button class="btn acc" id="lfin">Ergebnisse übernehmen ›</button>` : L.ht ? `<button class="btn acc" id="l2h">▶ 2. Halbzeit</button>` : `<button class="btn sm" id="lplay" style="min-width:46px">${L.playing ? '⏸' : '▶'}</button><div class="chips" style="margin:0;padding:0;flex:1">${(L.mode === 'hl' ? SPEEDS.slice(0, 4) : SPEEDS).map(([n, v]) => `<button class="chip ${(L.mode === 'hl' ? L.hlSpeed : L.speed) === v ? 'on' : ''}" data-sp="${v}">${n}</button>`).join('')}</div><button class="btn sm" id="lend">⏭</button>`}</div>
-    ${myLiveSide(M) >= 0 ? `<button class="btn ${L.tab === 'team' ? 'acc' : ''}" id="lteam" style="width:100%;margin-top:8px">${coach ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}${L.ht && coach ? ' (Halbzeit)' : ''}</button>` : ''}
-    <div class="chips" style="margin:8px 0 0;flex-wrap:wrap;overflow:visible">${tabs.map(([k, n]) => `<button class="chip ${L.tab === k ? 'on' : ''}" data-lt="${k}">${n}${k === 'conf' && L.unread ? ` (${L.unread})` : ''}</button>`).join('')}</div></div>
-    <div id="lban"></div><div id="lbody"></div>`;
+    <div class="chips" style="margin:8px 0 0">${tabs.map(([k, n]) => `<button class="chip ${L.tab === k ? 'on' : ''}" data-lt="${k}">${n}${k === 'conf' && L.unread ? ` (${L.unread})` : ''}</button>`).join('')}</div></div>
+    <div id="lban"></div><div id="lbody"></div>
+    ${myLiveSide(M) >= 0 && !['ticker', 'ck', 'conf'].includes(L.tab) ? `<button class="btn ${L.tab === 'team' ? 'acc' : ''}" id="lteam" style="width:100%;margin:10px 0 4px">${L.tab === 'team' ? '‹ Zurück zum Spiel' : coach ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}${L.ht && coach && L.tab !== 'team' ? ' (Halbzeit)' : ''}</button>` : ''}`;
     $('#lback').onclick = () => { L.playing = false; goBack(); };
     if ($('#lteam')) $('#lteam').onclick = () => { L.tab = L.tab === 'team' ? '2d' : 'team'; renderLive(true); };
     if ($('#lplay')) $('#lplay').onclick = () => { L.playing = !L.playing; renderLive(true); };
@@ -178,6 +178,7 @@ function renderLive(full) {
 function needTalk(M) { return myLiveSide(M) >= 0 && canCoach(); }
 function renderLiveBody(full) {
   const L = UI.live; const M = L.Ms[L.focus]; const body = $('#lbody'); if (!body) return;
+  if (!body._tb) { body._tb = 1; body.addEventListener('click', ev => { const t = ev.target.closest('[data-lteam]'); if (t) { L.tab = 'team'; renderLive(true); } }); }
   if (L.ht && needTalk(M) && !L.talked) {
     body.innerHTML = `<h2>Halbzeitansprache</h2><div class="card"><div class="small" style="margin-bottom:10px">Stand ${liveScoreTxt(M, L).join(':')}. Was sagst du deiner Mannschaft in der Kabine?</div>${Object.entries(TALKS).map(([k, n]) => `<button class="btn" style="margin-bottom:8px" data-talk="${k}">${n}</button>`).join('')}</div><div class="tiny">Auswechseln kannst du auch in der Pause, unter „Team“.</div>`;
     body.querySelectorAll('[data-talk]').forEach(b => b.onclick = () => { const r = halftimeTalk(M, myLiveSide(M), b.dataset.talk); L.talked = true; L.talkRes = r; renderLive(true); });
@@ -186,7 +187,8 @@ function renderLiveBody(full) {
   if (L.tab === 'ticker') {
     const lines = L.lines[L.focus];
     const talk = L.talkRes ? `<div class="card small">🗣️ ${talkText(L.talkRes)}</div>` : '';
-    body.innerHTML = talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
+    const tbtn = myLiveSide(M) >= 0 ? `<button class="btn" data-lteam="1" style="width:100%;margin-bottom:8px">${liveCoach(M) ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}</button>` : '';
+    body.innerHTML = tbtn + talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
   } else if (L.tab === '2d') {
     if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button></div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; }
   } else if (L.tab === 'conf') {
