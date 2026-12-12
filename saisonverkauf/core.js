@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Markt- & Saisonverkauf · Kern: Daten, Rechnen, Hilfsfunktionen ===== */
-const VERSION = '1.0.4';
+const VERSION = '1.1.0';
 const KEY = 'msv-daten-v1';
 const framed = window.self !== window.top;
 const $ = s => document.querySelector(s);
@@ -210,7 +210,7 @@ function closeAll() { if (sheets.length) closeSheet(sheets.length); }
 function confirmSheet(title, text, okLabel, fn, danger) {
   openSheet(() => ({
     html: `<h2>${esc(title)}</h2><p class="mute">${text}</p><div class="btns" style="justify-content:flex-end"><button class="btn" data-act="close">Abbrechen</button><button class="btn ${danger ? 'r' : 'p'}" id="okb">${esc(okLabel)}</button></div>`,
-    mount: p => p.querySelector('#okb').onclick = () => { closeSheet(); setTimeout(fn, 60); },
+    mount: p => p.querySelector('#okb').onclick = () => { closeSheet(); fn(); },
   }));
 }
 function askAmount(title, value, fn, { hint = '', allowEmpty = false, label = 'Übernehmen', extra } = {}) {
@@ -219,9 +219,9 @@ function askAmount(title, value, fn, { hint = '', allowEmpty = false, label = '�
       <div class="btns" style="justify-content:flex-end">${extra ? `<button class="btn g" id="ex">${esc(extra.label)}</button>` : ''}<button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="okb">${esc(label)}</button></div>`,
     mount: p => {
       const i = p.querySelector('#amt'); setTimeout(() => { i.focus(); i.select(); }, 80);
-      const go = () => { const v = parseEur(i.value); if (v === null && !allowEmpty) { p.querySelector('#aerr').textContent = 'Bitte einen Betrag eingeben.'; return; } if (v !== null && v < 0) { p.querySelector('#aerr').textContent = 'Der Betrag darf nicht negativ sein.'; return; } closeSheet(); setTimeout(() => fn(v), 60); };
+      const go = () => { const v = parseEur(i.value); if (v === null && !allowEmpty) { p.querySelector('#aerr').textContent = 'Bitte einen Betrag eingeben.'; return; } if (v !== null && v < 0) { p.querySelector('#aerr').textContent = 'Der Betrag darf nicht negativ sein.'; return; } closeSheet(); fn(v); };
       p.querySelector('#okb').onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); };
-      if (extra) p.querySelector('#ex').onclick = () => { closeSheet(); setTimeout(extra.fn, 60); };
+      if (extra) p.querySelector('#ex').onclick = () => { closeSheet(); extra.fn(); };
     },
   }));
 }

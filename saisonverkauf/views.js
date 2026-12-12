@@ -155,7 +155,7 @@ function viewAdvent() {
     const done = S.advents.filter(x => x.status === 'closed').sort((x, y) => x.start < y.start ? 1 : -1);
     let h = backupNote() + `<div class="card"><h2>Kein Adventsverkauf geöffnet</h2><p class="mute">Zu Beginn legst du Wechselgeld und Anfangsbestand fest. Danach verkaufst du hier über vier Wochen und schließt jede Woche selbst ab.</p><button class="btn p wide" data-act="adventStart">Adventsverkauf starten</button></div>`;
     h += `<div class="sec">Frühere Adventsverkäufe</div>` + (done.length ? done.map(x => { const st = stats(salesOf('a:' + x.id)); const ex = (x.expenses || []).reduce((t, e) => t + (e.amount || 0), 0); return `<div class="card"><div class="row"><div class="grow"><b>${esc(x.title)}</b><div class="mute small">${range(x.start, x.end)} · Gewinn ${eur(st.gross - ex)}</div></div><span class="amt">${eur(st.gross)}</span></div>
-      <div class="btns" style="margin-top:10px"><button class="btn sm" data-act="weekLists" data-id="${x.id}">Wochenlisten</button><button class="btn sm" data-act="pdfBilanz" data-id="${x.id}">Bilanz-PDF</button><button class="btn sm g" data-act="adventReopen" data-id="${x.id}">Wieder öffnen</button><button class="btn sm r" data-act="adventDelete" data-id="${x.id}">Löschen</button></div></div>`; }).join('') : '<p class="empty">Noch keiner abgeschlossen.</p>');
+      <div class="btns" style="margin-top:10px"><button class="btn sm" data-act="weekLists" data-id="${x.id}">Wochenlisten</button><button class="btn sm" data-act="pdfBilanz" data-id="${x.id}">Bilanz-PDF</button><button class="btn sm g" data-act="adventInfo" data-id="${x.id}">Mehr …</button></div></div>`; }).join('') : '<p class="empty">Noch keiner abgeschlossen.</p>');
     return { title: 'Adventsverkauf', html: h };
   }
   const ctx = 'a:' + a.id, w = curWeek(a), sub = S.ui.sub.advent;
@@ -190,7 +190,7 @@ ACT.adventStart = () => {
 ACT.adventReopen = el => {
   if (openAdvent()) { toast('Es läuft schon ein Adventsverkauf.'); return; }
   const a = S.advents.find(x => x.id === el.dataset.id);
-  confirmSheet('Wieder öffnen?', `„${esc(a.title)}“ wird wieder geöffnet, z. B. um Fehler zu korrigieren.`, 'Wieder öffnen', () => { a.status = 'open'; save(); render(); });
+  confirmSheet('Wieder öffnen?', `„${esc(a.title)}“ wird wieder geöffnet, z. B. um Fehler zu korrigieren.`, 'Wieder öffnen', () => { a.status = 'open'; a.end = null; save(); closeAll(); S.ui.tab = 'advent'; S.ui.sub.advent = 'kasse'; save(); render(); });
 };
 
 /* ---- Wochen ---- */
@@ -223,7 +223,7 @@ ACT.weekLists = el => {
     const ws = [...a.weeks].reverse().filter(w => w.closed || salesOf('a:' + a.id).some(s => s.week === w.n) || a.status === 'open');
     return {
       html: `<h2>Wochenlisten</h2>${ws.map(w => { const st = stats(salesOf('a:' + a.id).filter(s => s.week === w.n)); return `<div class="card"><div class="row"><div class="grow"><b>Woche ${w.n}</b> ${w.closed ? '' : '<span class="badge">läuft</span>'}<div class="mute small">${weekRange(a, w)} · ${st.count} Verkäufe</div></div><span class="amt">${eur(st.gross)}</span></div>
-        <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="pdfWeekDetail" data-id="${a.id}" data-n="${w.n}">Mit Produkten</button><button class="btn sm" data-act="pdfWeekSum" data-id="${a.id}" data-n="${w.n}">Tagessummen</button>${w.closed && w.n === a.weeks.length - 1 && a.status === 'open' ? `<button class="btn sm g" data-act="weekReopen" data-n="${w.n}">Wieder öffnen</button>` : ''}<button class="btn sm r" data-act="weekDelete" data-id="${a.id}" data-n="${w.n}">Löschen</button></div></div>`; }).join('')}
+        <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="pdfWeekDetail" data-id="${a.id}" data-n="${w.n}">Mit Produkten</button><button class="btn sm" data-act="pdfWeekSum" data-id="${a.id}" data-n="${w.n}">Tagessummen</button>${w.closed && w.n === a.weeks.length - 1 && a.status === 'open' ? `<button class="btn sm g" data-act="weekReopen" data-n="${w.n}">Wieder öffnen</button>` : ''}<button class="btn sm g" data-act="weekEdit" data-id="${a.id}" data-n="${w.n}">Daten ändern</button><button class="btn sm r" data-act="weekDelete" data-id="${a.id}" data-n="${w.n}">Löschen</button></div></div>`; }).join('')}
         <button class="btn g wide" data-act="close">Schließen</button>`,
     };
   });
@@ -259,6 +259,54 @@ ACT.adventDelete = el => {
   }, true);
 };
 
+ACT.weekEdit = el => {
+  const a = S.advents.find(x => x.id === el.dataset.id); const w = a.weeks.find(x => x.n === +el.dataset.n);
+  openSheet(() => ({
+    html: `<h2>Woche ${w.n}: Daten</h2><div class="g2"><div class="fld"><span>Von</span><input type="date" id="wf" value="${w.from}"></div><div class="fld"><span>Bis</span><input type="date" id="wt" value="${w.to || ''}"></div></div>
+      <p class="mute small">${w.closed ? '' : 'Die Woche läuft noch, „Bis“ kann leer bleiben. '}Die Daten stehen oben auf den Wochenlisten.</p>
+      <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="ok">Speichern</button></div>`,
+    mount: p => p.querySelector('#ok').onclick = () => { const f = p.querySelector('#wf').value, t = p.querySelector('#wt').value; if (!f) return toast('Bitte ein Startdatum wählen.'); if (t && t < f) return toast('„Bis“ liegt vor „Von“.'); if (w.closed && !t) return toast('Bei einer abgeschlossenen Woche braucht „Bis“ ein Datum.'); w.from = f; w.to = t || null; if (w.n === 1) a.start = f; save(); closeSheet(); toast('Gespeichert'); },
+  }));
+};
+/* Adventsverkauf verwalten – wie bei den Märkten: ansehen, bearbeiten, abschließen, wieder öffnen, löschen */
+ACT.adventInfo = el => {
+  const a = S.advents.find(x => x.id === el.dataset.id); if (!a) return; const ctx = 'a:' + a.id;
+  openSheet(() => {
+    const st = stats(salesOf(ctx)); const ex = a.expenses.reduce((t, e) => t + (e.amount || 0), 0);
+    return {
+      html: `<h2>${esc(a.title)}</h2><p class="mute">${a.status === 'open' ? 'Läuft seit ' + dFull(a.start) : range(a.start, a.end)} · Wechselgeld ${eur(a.float)}</p>
+        <table class="t"><tr><td>Verkäufe</td><td class="r">${st.count}</td></tr><tr><td>Einnahmen</td><td class="r">${eur(st.gross)}</td></tr><tr><td>Ausgaben</td><td class="r">${eur(-ex)}</td></tr><tr class="sum"><td>Gewinn</td><td class="r">${eur(st.gross - ex)}</td></tr></table>
+        <button class="vbtn" style="margin-top:14px" id="ed">Bearbeiten <small>Bezeichnung, Starttag, Wechselgeld</small></button>
+        <button class="vbtn" data-act="weekLists" data-id="${a.id}">Wochen <small>Listen, Daten ändern, löschen</small></button>
+        <button class="vbtn" data-act="bons" data-ctx="${ctx}">Alle Verkäufe <small>ändern oder löschen</small></button>
+        <button class="vbtn" data-act="history" data-sid="${ctx}">Bestandsverlauf <small>ändern oder löschen</small></button>
+        <button class="vbtn" data-act="pdfBilanz" data-id="${a.id}">Bilanz als PDF <small>PDF</small></button>
+        <div class="btns" style="margin-top:6px">${a.status === 'open' ? '<button class="btn a" id="fin">Abschließen</button>' : '<button class="btn p" id="ro">Wieder öffnen</button>'}<button class="btn r" id="del">Löschen</button><span style="flex:1"></span><button class="btn g" data-act="close">Schließen</button></div>`,
+      mount: p => {
+        p.querySelector('#ed').onclick = () => openAdventEdit(a);
+        p.querySelector('#fin')?.addEventListener('click', () => ACT.adventFinish());
+        p.querySelector('#ro')?.addEventListener('click', () => ACT.adventReopen({ dataset: { id: a.id } }));
+        p.querySelector('#del').onclick = () => ACT.adventDelete({ dataset: { id: a.id } });
+      },
+    };
+  });
+};
+function openAdventEdit(a) {
+  openSheet(() => ({
+    html: `<h2>Adventsverkauf bearbeiten</h2>
+      <div class="fld"><span>Bezeichnung</span><input id="et" value="${esc(a.title)}"></div>
+      <div class="g2"><div class="fld"><span>Erster Verkaufstag</span><input type="date" id="es" value="${a.start}"></div><div class="fld"><span>Wechselgeld</span><input id="ew" inputmode="decimal" value="${eurIn(a.float)}" placeholder="0,00"></div></div>
+      ${a.status === 'closed' ? `<div class="fld"><span>Letzter Verkaufstag</span><input type="date" id="ee" value="${a.end || ''}"></div>` : ''}
+      <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="ok">Speichern</button></div>`,
+    mount: p => p.querySelector('#ok').onclick = () => {
+      const t = p.querySelector('#et').value.trim(), s = p.querySelector('#es').value; if (!t || !s) return toast('Bitte Bezeichnung und Datum ausfüllen.');
+      a.title = t; a.start = s; if (a.weeks[0]) a.weeks[0].from = s; a.float = parseEur(p.querySelector('#ew').value) || 0;
+      const e = p.querySelector('#ee'); if (e && e.value) a.end = e.value;
+      save(); closeSheet(); toast('Gespeichert');
+    },
+  }));
+}
+
 /* ---- Bilanz ---- */
 function bilanzView(a) {
   const ctx = 'a:' + a.id; const all = salesOf(ctx); const st = stats(all);
@@ -273,7 +321,7 @@ function bilanzView(a) {
     <div class="fld" style="margin-top:10px"><span>Gezählt (optional)</span><input data-inp="acount" inputmode="decimal" placeholder="Bargeld in der Kasse" value="${eurIn(a.counted)}"></div>
     ${diff !== null ? `<p style="margin:0" class="${diff === 0 ? 'pos' : 'neg'}"><b>${diff === 0 ? 'Stimmt auf den Cent.' : 'Differenz: ' + eur(diff)}</b></p>` : ''}
     <p class="mute small" style="margin:6px 0 0">Ohne Wechselgeld bleiben ${eur((a.counted ?? soll) - a.float)} in bar.</p></div>`;
-  h += `<div class="btns"><button class="btn" data-act="pdfBilanz" data-id="${a.id}">Bilanz als PDF</button><button class="btn" data-act="weekLists">Wochenlisten</button></div><button class="btn a wide" style="margin-top:8px" data-act="adventFinish">Adventsverkauf abschließen …</button><button class="btn r wide" style="margin-top:8px" data-act="adventDelete" data-id="${a.id}">Adventsverkauf löschen …</button>`;
+  h += `<div class="btns"><button class="btn" data-act="pdfBilanz" data-id="${a.id}">Bilanz als PDF</button><button class="btn" data-act="weekLists">Wochenlisten</button></div><button class="btn a wide" style="margin-top:8px" data-act="adventFinish">Adventsverkauf abschließen …</button><button class="btn wide" style="margin-top:8px" data-act="adventInfo" data-id="${a.id}">Bearbeiten, löschen …</button>`;
   return h;
 }
 INP.exname = (el, t) => { const a = openAdvent(); const e = a.expenses.find(x => x.id === el.dataset.id); e.name = el.value; save(); };
@@ -286,7 +334,7 @@ ACT.adventFinish = () => {
   if (m && m.source === 'advent' && m.adventId === a.id) { toast('Bitte zuerst den laufenden Markt abschließen.'); return; }
   confirmSheet('Adventsverkauf abschließen?', `„${esc(a.title)}“ wird abgeschlossen. Bilanz und Wochenlisten findest du danach unter „Frühere Adventsverkäufe“.`, 'Abschließen', () => {
     const w = curWeek(a); if (!salesOf('a:' + a.id).some(s => s.week === w.n)) a.weeks = a.weeks.filter(x => x !== w); else { w.closed = true; w.to = w.to || lastDay('a:' + a.id) || dayStr(); }
-    a.status = 'closed'; a.end = lastDay('a:' + a.id) || dayStr(); delete S.ui.cart['a:' + a.id]; save(); render(); toast('Adventsverkauf abgeschlossen. Frohe Weihnachten! 🎄');
+    a.status = 'closed'; a.end = lastDay('a:' + a.id) || dayStr(); delete S.ui.cart['a:' + a.id]; save(); closeAll(); render(); toast('Adventsverkauf abgeschlossen. Frohe Weihnachten! 🎄');
   });
 };
 
@@ -731,8 +779,9 @@ ACT.settings = () => openSheet(() => ({
     <div class="card"><h2>Gespeicherte Marktnamen</h2>${S.settings.marketNames.length ? [...S.settings.marketNames].sort(sortDe).map(n => `<div class="row"><span class="grow">${esc(n)}</span><button class="x" data-mn="${esc(n)}" aria-label="Entfernen">×</button></div>`).join('') : '<p class="mute small">Noch keine. Sie entstehen beim Starten eines Markts.</p>'}</div>
     <div class="card"><h2>Datensicherung</h2><p class="mute small">Alles liegt nur auf diesem Handy. Sichere regelmäßig, z. B. nach jedem Markt.${S.settings.lastBackup ? ' Letzte Sicherung: ' + dFull(S.settings.lastBackup) + '.' : ''}</p>
       <div class="btns"><button class="btn sm p" data-act="backup">Sicherung speichern</button><label class="btn sm">Sicherung laden<input type="file" id="rf" accept=".json,application/json" hidden></label></div></div>
-    <p class="mute small" style="text-align:center">Markt- &amp; Saisonverkauf · Version ${VERSION}</p><button class="btn g wide" data-act="close">Schließen</button>`,
+    <p class="mute small" style="text-align:center">Markt- &amp; Saisonverkauf · Version ${VERSION}</p><button class="btn sm wide" id="upd" style="margin-bottom:8px">Nach Update suchen</button><button class="btn g wide" data-act="close">Schließen</button>`,
   mount: p => {
+    p.querySelector('#upd').onclick = checkUpdate;
     p.querySelector('#sk').onchange = e => { S.settings.karte = e.target.checked; save(); };
     p.querySelector('#sp').onchange = e => { S.settings.paypal = e.target.checked; save(); };
     p.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => { S.settings.marketNames = S.settings.marketNames.filter(n => n !== b.dataset.mn); save(); refreshSheet(); });
@@ -752,6 +801,17 @@ document.addEventListener('click', e => { const el = e.target.closest('[data-act
 document.addEventListener('input', e => { const el = e.target.closest('[data-inp]'); if (el && INP[el.dataset.inp]) INP[el.dataset.inp](el, 'input'); });
 document.addEventListener('change', e => { const el = e.target.closest('[data-inp]'); if (el && INP[el.dataset.inp]) INP[el.dataset.inp](el, 'change'); });
 
-if (!framed && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
+/* Updates: neue Version erkennen und per Knopf sofort laden */
+let swReg = null;
+if (!framed && 'serviceWorker' in navigator) {
+  const hadCtrl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(r => { swReg = r; r.update().catch(() => { }); }).catch(() => { });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadCtrl) toast('Neue Version ist da.', 'Jetzt laden', () => location.reload(), 60000); });
+}
+async function checkUpdate() {
+  if (!swReg) { location.reload(); return; }
+  toast('Suche nach Updates …'); try { await swReg.update(); } catch (e) { }
+  setTimeout(() => location.reload(), 1500);
+}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
 render();
