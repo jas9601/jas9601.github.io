@@ -400,7 +400,8 @@ function econDay() {
   if (!inWindow()) { if (rnd() < 0.15) { const keys = Object.keys(G.clubs); const c = G.clubs[pick(keys)]; if (c !== my || !userSD) { const idx = { }; POS.forEach(ps => idx[ps] = []); G.free.forEach(id => { const p = G.players[id]; if (p) idx[p.pos].push(id); }); aiBuy(c, idx, false); } } return; }
   const idx = buildIndex(); const keys = Object.keys(G.clubs);
   const summer = ymd(G.day)[1] >= 7;
-  const n = summer ? 11 : 5;
+  const dlf = typeof dlFactor === 'function' ? dlFactor() : 1;
+  const n = Math.round((summer ? 11 : 5) * dlf);
   for (let i = 0; i < n; i++) {
     const c = G.clubs[pick(keys)]; if (!c) continue;
     if (c === my && userSD) continue;
@@ -408,7 +409,7 @@ function econDay() {
     if (e && my && c === my) news('transfer', `Der Sportdirektor hat ${e.n} (${e.pos}, ${e.ag}) von ${e.fn} verpflichtet${e.fee ? ' – Ablöse ' + money(e.fee) : ' – ablösefrei'}.`);
     if (e && my && e.f === my.id) news('transfer', `Der Sportdirektor hat ${e.n} für ${money(e.fee)} an ${e.tn} verkauft.`);
   }
-  if (my && userSD && rnd() < 0.12 + 0.05 * my.players.filter(id => G.players[id].tl).length) aiOfferForMine(my, keys);
+  if (my && userSD && rnd() < (0.12 + 0.05 * my.players.filter(id => G.players[id].tl).length) * dlf) aiOfferForMine(my, keys);
   if (my && userSD && rnd() < 0.15 * my.players.filter(id => G.players[id].lo).length) aiLoanOfferForMine(my, keys);
   for (let i = 0; i < (summer ? 3 : 1); i++) aiLoanDay(keys, my, userSD);
 }

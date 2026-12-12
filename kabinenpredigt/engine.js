@@ -263,6 +263,19 @@ function scheduleSeason() {
     }
     L.rounds = rr.map((m, i) => ({ d: days[i], m: m.map(([h, a]) => [h, a, null, null, 0, 930]) }));
     L.rounds.forEach((r, i) => slotRound(lg.id, r, i === L.rounds.length - 1));
+    fixGaps(L);
+  }
+}
+// Mindestens ein freier Tag zwischen zwei Ligaspielen eines Teams
+function fixGaps(L) {
+  const last = {};
+  for (const r of L.rounds) {
+    const mid = wday(r.d) !== 5; const alts = mid ? [0, -1, 1] : [0, -1, 1, 2];
+    for (const m of r.m) {
+      const ok = o => [m[0], m[1]].every(id => last[id] == null || r.d + o - last[id] >= 2);
+      if (!ok(m[4] || 0)) { const o = alts.find(ok); if (o != null) m[4] = o; }
+      last[m[0]] = last[m[1]] = mDay(r, m);
+    }
   }
 }
 
@@ -363,7 +376,7 @@ const mDay = (r, m) => r.d + (m[4] || 0);
 // Alle Spiele eines Tages (optional nur bis zu einer Uhrzeit)
 function matchesOn(day, maxTime) {
   const out = [];
-  const scan = (lid, L) => L.rounds.forEach((r, ri_) => { if (Math.abs(r.d - day) > 3) return; r.m.forEach(m => { if (mDay(r, m) === day && (maxTime == null || m[5] <= maxTime)) out.push({ lid, ri: ri_, m, t: m[5] }); }); });
+  const scan = (lid, L) => L.rounds.forEach((r, ri_) => { if (Math.abs(r.d - day) > 6) return; r.m.forEach(m => { if (mDay(r, m) === day && (maxTime == null || m[5] <= maxTime)) out.push({ lid, ri: ri_, m, t: m[5] }); }); });
   for (const lid in G.leagues) scan(lid, G.leagues[lid]);
   if (G.cups) for (const k in G.cups) scan(k, G.cups[k]);
   return out.sort((a, b) => a.t - b.t);
@@ -373,7 +386,8 @@ function recordResult(lid, rIdx, m, res, out) {
   for (const cid of [m[0], m[1]]) for (const pid of G.clubs[cid].players) { const p = G.players[pid]; if (p.sus > 0 && !(pid in res.RH.mins) && !(pid in res.RA.mins)) p.sus--; }
   const cup = G.cups && G.cups[lid];
   applyMatch(res, !cup);
-  if (cup && typeof cupResult === 'function') { const k = cupResult(lid, rIdx, m); if (k && k.x) { res.ko = k; } }
+  if (cup && cup.rounds[rIdx] && cup.rounds[rIdx].test) res.test = true;
+  else if (cup && typeof cupResult === 'function') { const k = cupResult(lid, rIdx, m); if (k && k.x) { res.ko = k; } }
   const my = myClub(); const mine = my && (m[0] === my.id || m[1] === my.id);
   if (mine) { res.lid = lid; res.round = rIdx + 1; G.last = slimRes(res); afterMyMatch(res); if (out) out.mine = res; }
   if (out) out.matches.push({ lid, round: rIdx + 1, h: m[0], a: m[1], hg: res.hg, ag: res.ag, t: m[5], ev: mine ? null : res.ev.filter(e => e.t === 'goal' || e.t === 'red') });
@@ -386,7 +400,7 @@ function playUnplayed(day, out, maxTime) {
 function nextMatchOf(cid, from) {
   const c = G.clubs[cid]; if (!c) return null;
   let best = null;
-  const scan = (lid, L) => { for (let i = 0; i < L.rounds.length; i++) { const r = L.rounds[i]; if (r.d + 3 < from) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && m[2] == null && mDay(r, m) >= from) { const d = mDay(r, m); if (!best || d < best.d || (d === best.d && m[5] < best.t)) best = { r: i, d, t: m[5], m, lid }; return; } } };
+  const scan = (lid, L) => { for (let i = 0; i < L.rounds.length; i++) { const r = L.rounds[i]; if (r.d + 6 < from) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && m[2] == null && mDay(r, m) >= from) { const d = mDay(r, m); if (!best || d < best.d || (d === best.d && m[5] < best.t)) best = { r: i, d, t: m[5], m, lid }; return; } } };
   if (c.league && G.leagues[c.league]) scan(c.league, G.leagues[c.league]);
   if (G.cups) for (const k in G.cups) scan(k, G.cups[k]);
   return best;
@@ -424,6 +438,7 @@ function advanceDay() {
   if (G.v3 && typeof mdDay === 'function') { try { mdDay(); } catch (e) { console.error(e); } }
   if (G.v3 && typeof vbDay === 'function') { try { vbDay(); } catch (e) { console.error(e); } }
   if (G.cups && typeof cupsDay === 'function') cupsDay();
+  if (G.v3 && typeof erDay === 'function') erDay();
   if (G.v4) yPlayDay();
 
   // Monatswechsel: Entwicklung
@@ -438,8 +453,8 @@ function advanceDay() {
 }
 function slimRes(r) { return { h: r.h, a: r.a, hg: r.hg, ag: r.ag, ev: r.ev, ratings: r.ratings, mh: r.RH.mins, ma: r.RA.mins, ph: r.RH.posOf, pa: r.RA.posOf, lid: r.lid, round: r.round, d: G.day, stats: r.stats || null, tk: r.tk || null, ko: r.ko || null }; }
 function afterMyMatch(res) {
-  if (typeof umAfterMatch === 'function' && G.v3) umAfterMatch(res);
-  if (typeof mdAfterMatch === 'function' && G.v3) { try { mdAfterMatch(res); } catch (e) { console.error(e); } }
+  if (typeof umAfterMatch === 'function' && G.v3 && !res.test) umAfterMatch(res);
+  if (typeof mdAfterMatch === 'function' && G.v3 && !res.test) { try { mdAfterMatch(res); } catch (e) { console.error(e); } }
   const my = myClub(); const home = res.h === my.id; const og = home ? res.hg : res.ag, tg = home ? res.ag : res.hg;
   const opp = G.clubs[home ? res.a : res.h];
   const word = og > tg ? 'Sieg' : og < tg ? 'Niederlage' : 'Remis';
@@ -526,6 +541,7 @@ function endSeason(out) {
   const s = G.season; const moves = []; const T = {};
   for (const lid in G.leagues) T[lid] = finalTable(lid);
   if (typeof cupsEndSeason === 'function') { try { cupsEndSeason(T); } catch (e) { console.error(e); } }
+  if (typeof seasonReview === 'function') { try { seasonReview(T); } catch (e) { console.error(e); } }
   // Historie festhalten
   const h = { s, leagues: {} };
   for (const lid in G.leagues) {

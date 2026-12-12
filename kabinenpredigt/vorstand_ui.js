@@ -85,15 +85,18 @@ function viewStaffPick() {
   const my = myClub(); const kind = UI.staffK; const f = UI.staffF || 'alle';
   const C = staffCands(kind);
   const phs = kind === 'tr' ? Object.keys(STYLES) : Object.keys(SD_PHIL);
-  const L = C.filter(x => f === 'alle' || (kind === 'tr' ? x.s.style : x.s.phil) === f);
+  const onlyInt = UI.staffInt !== false;
+  const L = C.filter(x => (f === 'alle' || (kind === 'tr' ? x.s.style : x.s.phil) === f) && (!onlyInt || x.int));
   const cur = kind === 'tr' ? my.coach : my.sdir; const sev = cur && !cur.me ? severanceStaff(cur) : 0;
   app.innerHTML = `<div class="top"><h1 class="sp">${kind === 'tr' ? 'Neuer Trainer' : 'Neuer Sportdirektor'}</h1></div>
   <div class="tiny" style="margin:0 4px 8px">Abfindung für ${cur ? esc(cur.fn + ' ' + cur.ln) : 'den Vorgänger'}: ${money(sev)}. Trainer und Sportdirektoren mit Vertrag kosten zusätzlich Ablöse. Topleute kommen nur zu Vereinen, die zu ihrem Ruf passen.</div>
+  <div class="day" style="border:0;margin:0 4px"><span class="sp small">Nur Interessierte anzeigen</span><button class="sw ${onlyInt ? 'on' : ''}" id="sint"><i></i></button></div>
   <div class="chips"><button class="chip ${f === 'alle' ? 'on' : ''}" data-sf="alle">Alle</button>${phs.map(k => `<button class="chip ${f === k ? 'on' : ''}" data-sf="${k}">${esc(kind === 'tr' ? STYLES[k].n : SD_PHIL[k].n)}</button>`).join('')}</div>
   ${L.map((x, i) => { const s = x.s; const ph = kind === 'tr' ? STYLES[s.style].n : SD_PHIL[s.phil].n; return `<div class="card"><div class="row"><div class="sp col"><b class="small">${esc(s.fn + ' ' + s.ln)}</b><span class="tiny">${s.age} J. · ${x.free ? 'vereinslos' : 'bei ' + esc(G.clubs[x.club].name)}</span></div><div style="text-align:right"><div style="color:#ffd54a;font-size:12px">${stars(s.rep)}</div><div class="tiny">Qualität ${s.rep}</div></div></div>
     <div class="tiny" style="margin-top:4px">${esc(ph)}${kind === 'tr' ? ' · Jugendförderung ' + s.yt : ''} · Gehalt ${money(s.wage)}${x.fee ? ' · Ablöse ' + money(x.fee) : ''}</div>
     ${x.int ? `<button class="btn sm acc" style="margin-top:6px" data-hire="${C.indexOf(x)}">Verpflichten · ${money(sev + x.fee)}</button>` : '<div class="tiny" style="color:#e57373;margin-top:6px">Kein Interesse – der Verein ist ihm zu klein.</div>'}</div>`; }).join('') || '<div class="card empty">Keine Kandidaten mit dieser Ausrichtung.</div>'}`;
   app.querySelectorAll('[data-sf]').forEach(b => b.onclick = () => { UI.staffF = b.dataset.sf; render(); });
+  $('#sint').onclick = () => { UI.staffInt = !onlyInt; render(); };
   app.querySelectorAll('[data-hire]').forEach(b => b.onclick = () => {
     if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Wirklich? Nochmal tippen'; return; }
     const x = C[+b.dataset.hire]; const e = hireStaff(kind, x); if (e) return toast(e);

@@ -120,6 +120,9 @@ function propExec(pr) {
 function staffCands(kind) {
   const my = myClub(); const V = G.vb; const out = [];
   const pool = kind === 'tr' ? V.cpool : V.spool;
+  // Genug Kandidaten passend zur Vereinsgröße (auch für Regionalligisten)
+  const lim = repOf(my) + 14; let fit = pool.filter(s => s.rep <= lim).length;
+  while (fit < 10) { pool.push(poolCoach(clamp(repOf(my) + gauss(2, 7), 22, lim), kind === 'sd')); fit++; }
   pool.forEach((s, i) => out.push({ s, free: true, i }));
   for (const id in G.clubs) { const c = G.clubs[id]; if (c === my || !c.league || c.par) continue; const s = kind === 'tr' ? c.coach : c.sdir; if (!s || s.rep < repOf(my) - 20) continue; out.push({ s, free: false, club: c.id }); }
   for (const x of out) { x.int = x.s.rep <= repOf(my) + (x.free ? 14 : 8); x.fee = x.free ? 0 : Math.round(x.s.wage * (G.clubs[x.club].tier === 1 ? 1.5 : 1) / 1e4) * 1e4; }

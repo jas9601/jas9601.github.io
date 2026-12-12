@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '0.12.0 · Etappe 5';
+const VERSION = '1.0.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -251,6 +251,8 @@ function renderBuero() {
   <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:6px"><span class="pill">${fmtDate(G.day, true)}</span><span class="pill acc">${role.icon} ${role.name}</span><span class="pill">${esc(G.manager.name)} · ${G.manager.years + 1}. Dienstjahr</span></div>
   <h2>Nächstes Spiel</h2><div class="card">${next}</div>${last}
   ${typeof moodCard === 'function' ? moodCard() : ''}
+  ${typeof prepCard === 'function' ? prepCard() : ''}
+  ${my && my.nlz && typeof canManage === 'function' && canManage() ? `<button class="card tap" id="tonlz" style="width:100%;text-align:left"><b class="small">🌱 Nachwuchs (NLZ)</b><div class="tiny">Ausstattung ${my.nlz.fac}/10 · Jugendtrainer ${my.nlz.coach}/10 · Scouting ${my.nlz.recr}/10 – ausbauen, U19 und U17</div></button>` : ''}
   ${typeof vbCard === 'function' ? vbCard() : ''}
   ${typeof mediaCard === 'function' ? mediaCard() : ''}
   ${G.v3 ? `<h2>Finanzen</h2><button class="card tap" id="fin" style="width:100%;text-align:left"><div class="grid2"><div><div class="tiny">Kontostand</div><b>${money(my.money)}</b></div><div><div class="tiny">Transferbudget</div><b>${money(my.tb)}</b></div></div><div class="tiny" style="margin-top:6px">Einnahmen, Ausgaben, Gehaltsrahmen ›</div></button>` : ''}
@@ -261,6 +263,8 @@ function renderBuero() {
   if (typeof bindMood === 'function') bindMood();
   if (typeof bindMediaCard === 'function') bindMediaCard();
   if (typeof bindVbCard === 'function') bindVbCard();
+  if (typeof bindPrep === 'function') bindPrep();
+  if ($('#tonlz')) $('#tonlz').onclick = () => { UI.ksq = 'u19'; UI.tab = 'kader'; UI.view = null; render(); window.scrollTo(0, 0); };
   bindNews();
 }
 const NEWS_IC = { gespraech: '🗣️', medien: '🎙️', fans: '🏟️', scout: '🔭', transfer: '💸', angebot: '📨', finanzen: '💶', spiel: '⚽', verletzung: '🚑', sperre: '🟥', vertrag: '✍️', jugend: '🌱', karriere: '👋', liga: '🏆', saison: '📆', wichtig: '📣' };
@@ -327,6 +331,7 @@ function playerSheet(id) {
   <h2>Stärke nach Position</h2><div class="card row" style="justify-content:space-around">${posRatings.map(([ps, v]) => `<div class="col" style="align-items:center;gap:6px"><span class="pos ${posCls(ps)}">${ps}</span>${ovrBox(v)}</div>`).join('')}</div>
   ${Object.entries(groups).map(([g, list]) => `<h2>${g}</h2><div class="card">${list.map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar">${v.exact ? '' : `<i style="position:absolute;left:0;top:0;width:${v.hi}%;background:${barCol(v.e)};opacity:.25"></i>`}<i style="width:${v.exact ? v.e : v.lo}%;background:${barCol(v.e)}"></i></div><b style="${v.exact ? '' : 'width:52px;font-weight:600;color:var(--tx2)'}">${v.exact ? v.e : v.lo + '–' + v.hi}</b></div>`).join('')}</div>`).join('')}${fz ? `<div class="tiny" style="margin:-4px 4px 10px">Werte geschätzt (Kenntnis ${knOf(p)} %). Ein Scout macht sie genau.</div>` : ''}
   ${hidden}
+  ${ed && typeof viewEditPlayer === 'function' ? '<button class="btn" id="pedit" style="width:100%;margin-bottom:8px">✏️ Spieler bearbeiten</button>' : ''}
   ${typeof trBlock === 'function' ? trBlock(p) : ''}
   <h2>Saison ${G.season}/${String(G.season + 1).slice(2)}</h2><div class="card"><table><tr><th class="l">Spiele</th><th>Min.</th><th>Tore</th><th>Vorl.</th><th>Ø Bew.</th><th>🟨</th><th>🟥</th></tr><tr><td class="l">${st.ap}</td><td>${st.mn}</td><td>${st.g}</td><td>${st.as}</td><td>${avgN}</td><td>${st.y}</td><td>${st.r}</td></tr></table></div>
   ${p.hist.length ? `<h2>Letzte Saisons</h2><div class="card"><table><tr><th class="l">Saison</th><th class="l">Verein</th><th>Sp.</th><th>Tore</th><th>Vorl.</th><th>Ø</th></tr>${p.hist.map(h => `<tr><td class="l">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</td><td class="l">${esc(h.c)}</td><td>${h.ap}</td><td>${h.g}</td><td>${h.as}</td><td>${h.rn ? (h.rt / h.rn).toFixed(1).replace('.', ',') : '–'}</td></tr>`).join('')}</table></div>` : ''}
@@ -334,6 +339,7 @@ function playerSheet(id) {
   document.body.appendChild(box);
   box.onclick = e => { if (e.target === box) box.remove(); };
   box.querySelector('#cls').onclick = () => box.remove();
+  if (box.querySelector('#pedit')) box.querySelector('#pedit').onclick = () => { box.remove(); go(() => { UI.edP = p.id; UI.view = viewEditPlayer; }); };
   if (typeof bindTr === 'function') bindTr(box, p);
 }
 
@@ -371,10 +377,11 @@ function renderLiga() {
 function viewClub() {
   const c = club(UI.clubView); if (!c) { UI.view = null; return render(); }
   const pl = placeOf(c.id); const xi = pickXI(c).xi; const xiAvg = xi.reduce((s, x) => s + ovrAt(x.p, x.pos), 0) / xi.length;
-  app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button>${badge(c, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(c.name)}</h1><span class="small muted">${esc(lgName(c.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
+  app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button>${badge(c, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(c.name)}${G.settings.editor ? ' <button class="btn sm" id="cedit">✏️</button>' : ''}</h1><span class="small muted">${esc(lgName(c.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
   <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div><b style="font-size:20px">${xiAvg.toFixed(1).replace('.', ',')}</b></div><div class="card" style="margin:0"><div class="tiny">Saisonziel</div><b>${expectation(c)}</b></div></div>
   ${squadList(c, c === myClub())}`;
   bindSquad();
+  if ($('#cedit')) $('#cedit').onclick = () => go(() => { UI.edC = c.id; UI.view = viewEditClub; });
 }
 
 // ---------- Woche / Training ----------
@@ -384,7 +391,9 @@ function renderKalender() {
   const ps = my.players.map(id => G.players[id]);
   const fit = ps.reduce((s, p) => s + p.fit, 0) / ps.length, form = ps.reduce((s, p) => s + p.form, 0) / ps.length;
   const L = G.leagues[my.league]; const up = [];
-  if (L) for (const r of L.rounds) { if (r.d + 3 < G.day) continue; for (const m of r.m) if ((m[0] === my.id || m[1] === my.id) && mDay(r, m) >= G.day && m[2] == null) up.push({ d: mDay(r, m), t: m[5], m }); if (up.length >= 6) break; }
+  const scanUp = (lid, Lx) => { for (const r of Lx.rounds) { if (r.d + 6 < G.day) continue; for (const m of r.m) if ((m[0] === my.id || m[1] === my.id) && mDay(r, m) >= G.day && m[2] == null) up.push({ d: mDay(r, m), t: m[5], m, lid }); } };
+  if (L) scanUp(my.league, L); if (G.cups) for (const k in G.cups) scanUp(k, G.cups[k]);
+  up.sort((a, b) => a.d - b.d || a.t - b.t); up.splice(6);
   const today = wday(G.day);
   app.innerHTML = `<div class="top"><h1 class="sp">Trainingswoche</h1></div>
   <div class="card"><div class="att"><span>Eingespieltheit</span><div class="bar"><i style="width:${my.tac}%;background:${barCol(my.tac)}"></i></div><b>${Math.round(my.tac)}</b></div>
@@ -392,7 +401,7 @@ function renderKalender() {
   <div class="att"><span>Ø Form</span><div class="bar"><i style="width:${form}%;background:${barCol(form)}"></i></div><b>${Math.round(form)}</b></div></div>
   <h2>Wochenplan</h2><div class="card">${WDL.map((d, i) => `<div class="day"><span class="sp">${i === today ? '<b>' + d + '</b> <span class="pill acc">heute</span>' : d}</span>${G.plan[i] === 'Spiel' ? '<span class="pill">⚽ Spieltag</span>' : can ? `<select data-d="${i}">${UNITS.map(u => `<option ${u === G.plan[i] ? 'selected' : ''}>${u}</option>`).join('')}</select>` : `<span class="pill">${G.plan[i]}</span>`}</div>`).join('')}
   <div class="tiny" style="margin-top:10px">${can ? 'Taktik und Spielform steigern die Eingespieltheit, Regeneration und freie Tage füllen die Fitness auf, Fitness stärkt langfristig die Ausdauer. Spiele unter der Woche ersetzen die Einheit an diesem Tag.' : 'Den Trainingsplan legt dein Trainer fest.'}</div></div>
-  <h2>Nächste Spiele</h2><div class="card list">${up.length ? up.map(({ d, m }) => { const home = m[0] === my.id; const o = club(home ? m[1] : m[0]); return `<div class="it"><span class="tiny" style="width:96px">${fmtDate(d)} ${timeTxt(up.find(u => u.d === d && u.m === m).t)}</span>${badge(o, 'sm')}<span class="sp small">${home ? 'vs.' : '@'} ${esc(o ? o.name : '')}</span><span class="pill">${home ? 'H' : 'A'}</span></div>`; }).join('') : '<div class="empty">Keine Spiele angesetzt</div>'}</div>`;
+  <h2>Nächste Spiele</h2><div class="card list">${up.length ? up.map(({ d, m, lid }) => { const home = m[0] === my.id; const o = club(home ? m[1] : m[0]); return `<div class="it"><span class="tiny" style="width:96px">${fmtDate(d)} ${timeTxt(up.find(u => u.d === d && u.m === m).t)}</span>${badge(o, 'sm')}<span class="sp small">${home ? 'vs.' : '@'} ${esc(o ? o.name : '')}${isCupL(lid) ? `<br><span class="tiny">${CUPS[lid].ic} ${esc(CUPS[lid].short)}</span>` : ''}</span><span class="pill">${home ? 'H' : 'A'}</span></div>`; }).join('') : '<div class="empty">Keine Spiele angesetzt</div>'}</div>`;
   app.querySelectorAll('[data-d]').forEach(s => s.onchange = () => { G.plan[+s.dataset.d] = s.value; save(); render(); });
 }
 
@@ -407,9 +416,10 @@ function renderMehr() {
   <h2>Du</h2><div class="card"><div class="row"><div class="sp col"><b>${esc(G.manager.name)}</b><span class="tiny">${ROLES[myRole()].name} · ${G.manager.years + 1}. Dienstjahr · seit ${G.manager.start}</span></div></div></div>
   <h2>Einstellungen</h2><div class="card">
   <div class="day"><div class="sp col"><span>Rauswurf abschalten</span><span class="tiny">Du kannst nicht entlassen werden</span></div><button class="sw ${S.noFire ? 'on' : ''}" data-sw="noFire"><i></i></button></div>
-  <div class="day"><div class="sp col"><span>Ingame-Editor</span><span class="tiny">Zeigt versteckte Werte. Bearbeiten folgt in Etappe 5.</span></div><button class="sw ${S.editor ? 'on' : ''}" data-sw="editor"><i></i></button></div>
+  <div class="day"><div class="sp col"><span>Ingame-Editor</span><span class="tiny">Zeigt versteckte Werte und erlaubt das Bearbeiten von Spielern, Vereinen und dir selbst</span></div><button class="sw ${S.editor ? 'on' : ''}" data-sw="editor"><i></i></button></div>
   <div class="day"><div class="sp col"><span>Regionalliga-Reform</span><span class="tiny">${G.kompass ? 'Seit 2028/29 aktiv: vier Staffeln nach dem Kompassmodell, alle Meister steigen auf.' : 'Kompassmodell: 2027/28 ist Qualifikationssaison, ab 2028/29 vier Staffeln à 20 Teams.'}</span></div>${G.kompass ? '<span class="pill acc">aktiv</span>' : `<button class="sw ${S.kompass !== false ? 'on' : ''}" data-sw="kompass"><i></i></button>`}</div>
   <div class="day"><div class="sp col"><span>Spielbericht: andere Plätze</span><span class="tiny">Was der Bericht nach deinem Spiel zeigt</span></div><select id="conf">${[['tore', 'Mit Torschützen'], ['ergebnisse', 'Nur Ergebnisse'], ['aus', 'Aus']].map(([k, n]) => `<option value="${k}" ${S.conf === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+  ${typeof editorMehrHtml === 'function' ? editorMehrHtml() : ''}
   <h2>Konferenz und Livespiel</h2><div class="card">
   <div class="day"><div class="sp col"><span>Meldungen</span><span class="tiny">Was von anderen Plätzen gemeldet wird</span></div><select id="clvl">${CONF_LEVELS.map(([v, n]) => `<option value="${v}" ${CS().confLevel === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="day"><div class="sp col"><span>Einblendung</span><span class="tiny">Jede Meldung kurz einblenden oder sammeln</span></div><select id="cmode"><option value="einzeln" ${CS().confMode === 'einzeln' ? 'selected' : ''}>Einzeln einblenden</option><option value="gesammelt" ${CS().confMode === 'gesammelt' ? 'selected' : ''}>Gesammelt (nur Tore einblenden)</option></select></div>
@@ -419,6 +429,7 @@ function renderMehr() {
   <h2>Spielstand</h2><div class="card"><div class="grid2"><button class="btn" id="sv">💾 Speichern</button><button class="btn" id="menu">🏠 Hauptmenü</button></div></div>
   <div class="tiny" style="text-align:center;margin-top:16px">Kabinenpredigt ${VERSION}</div>`;
   app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw; S[k] = k === 'kompass' ? S[k] === false : !S[k]; save(); render(); });
+  if (typeof bindEditorMehr === 'function') bindEditorMehr();
   $('#conf').onchange = e => { S.conf = e.target.value; save(); };
   $('#clvl').onchange = e => { G.settings.confLevel = +e.target.value; save(); };
   $('#cmode').onchange = e => { G.settings.confMode = e.target.value; save(); };

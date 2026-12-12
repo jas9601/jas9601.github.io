@@ -75,6 +75,7 @@ function createMatch(hId, aId, opt) {
   if (opt.brain || (myId && (hId === myId || aId === myId) && opt.brain !== false)) M.T.forEach(T => T.brain = true);
   if (opt.sim || (myId && (hId === myId || aId === myId) && opt.sim !== false && opt.brain !== false && typeof simStepTo === 'function')) M.sim = true;
   if (typeof umMatchMods === 'function') umMatchMods(M);
+  if (typeof matchAtmo === 'function') { try { matchAtmo(M, opt); } catch (e) { console.error(e); } }
   M.kick2 = 1 - M.att;
   ev(M, 'ko', M.att, {});
   return M;

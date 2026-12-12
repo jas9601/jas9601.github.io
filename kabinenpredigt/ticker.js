@@ -182,7 +182,7 @@ function tickerLine(M, e) {
     case 'ko': {
       const fH = M.T && M.T[0].form, fA = M.T && M.T[1].form;
       const sty = i => { const c = G.clubs[i === 0 ? M.h : M.a]; return c && c.coach ? (STYLES[c.coach.style] || {}).n : ''; };
-      return out('📣', `Anpfiff! ${SHORTN(M.h)} gegen ${SHORTN(M.a)}, der Ball rollt.${fH ? ` ${SHORTN(M.h)} beginnt im ${fH}, ${SHORTN(M.a)} im ${fA}.` : ''}${sty(0) ? (sty(0) === sty(1) ? ` Beide Trainer setzen auf ${sty(0)}.` : ` ${SHORTN(M.h)} steht für ${sty(0)}, ${SHORTN(M.a)} für ${sty(1)}.`) : ''}`);
+      return out('📣', `Anpfiff! ${SHORTN(M.h)} gegen ${SHORTN(M.a)}, der Ball rollt.${fH ? ` ${SHORTN(M.h)} beginnt im ${fH}, ${SHORTN(M.a)} im ${fA}.` : ''}${sty(0) ? (sty(0) === sty(1) ? ` Beide Trainer setzen auf ${sty(0)}.` : ` ${SHORTN(M.h)} steht für ${sty(0)}, ${SHORTN(M.a)} für ${sty(1)}.`) : ''}${typeof atmoText === 'function' && M.wx ? ' ' + atmoText(M) : ''}`);
     }
     case 'ko2': return out('📣', tsub(tpick(['Weiter geht\'s, die zweite Halbzeit läuft. {T} hat Anstoß.', 'Wiederanpfiff! Mal sehen, was die Trainer ihren Teams in der Kabine mitgegeben haben.'], e), M, e));
     case 'ht': case 'ft': {

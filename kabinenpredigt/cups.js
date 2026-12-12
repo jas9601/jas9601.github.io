@@ -10,6 +10,7 @@ const CUPS = {
   UCL: { n: 'Champions League', short: 'Champions League', ic: '⭐', eu: 1, md: 8 },
   UEL: { n: 'Europa League', short: 'Europa League', ic: '🟠', eu: 2, md: 8 },
   UECL: { n: 'Conference League', short: 'Conference League', ic: '🟢', eu: 3, md: 6 },
+  TEST: { n: 'Testspiel', short: 'Testspiel', ic: '🤝', test: true },
 };
 const NAT_CUP = { DE: 'DFB', EN: 'FAC', ES: 'CDR', IT: 'CIT', FR: 'CDF' };
 const BIG5 = ['EN', 'IT', 'ES', 'DE', 'FR'];
@@ -52,17 +53,29 @@ const wdOnOrAfter = (n, wd) => n + ((wd - wday(n) + 7) % 7);
 const isCup = lid => !!(G.cups && G.cups[lid]);
 function rLabel(lid, r) { if (isCup(lid)) { const R = G.cups[lid].rounds[r]; return R ? R.n : ''; } return `${r + 1}. Spieltag`; }
 function cupName(lid) { return CUPS[lid] ? CUPS[lid].n : ''; }
-function busy(cid, day) {
-  for (const lid in G.leagues) for (const r of G.leagues[lid].rounds) { if (Math.abs(r.d - day) > 4) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && Math.abs(mDay(r, m) - day) < 2) return true; }
-  for (const k in G.cups) for (const r of G.cups[k].rounds) { if (Math.abs(r.d - day) > 4) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && Math.abs(mDay(r, m) - day) < 2) return true; }
+function busy(cid, day, gap = 2) {
+  for (const lid in G.leagues) for (const r of G.leagues[lid].rounds) { if (Math.abs(r.d - day) > 8) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && Math.abs(mDay(r, m) - day) < gap) return true; }
+  for (const k in G.cups) for (const r of G.cups[k].rounds) { if (Math.abs(r.d - day) > 8) continue; for (const m of r.m) if ((m[0] === cid || m[1] === cid) && Math.abs(mDay(r, m) - day) < gap) return true; }
   return false;
 }
 // Spiele einer Runde terminieren: Tage verteilen, Kollisionen mit Ligaspielen vermeiden
 function placeRound(R, pairs, offs, times, opts = {}) {
+  // ganze Runde verschieben, wenn viele Teams an diesem Termin keinen Platz haben
+  if (opts.shifts) {
+    const d0 = R.d; let best = 0, bf = 1e9;
+    for (const sh of opts.shifts) {
+      let f = 0; pairs.forEach(([h, a], i) => { const base = offs[i % offs.length]; if (![0, 1, -1, 2, -2].some(t => !busy(h, d0 + sh + base + t, 2) && !busy(a, d0 + sh + base + t, 2))) f++; });
+      if (f < bf) { bf = f; best = sh; } if (!f) break;
+    }
+    R.d = d0 + best;
+  }
   R.m = [];
   pairs.forEach(([h, a], i) => {
-    let off = offs[i % offs.length];
-    for (const tryO of [off, off + 1, off - 1, off + 2, off - 2]) { if (!busy(h, R.d + tryO) && !busy(a, R.d + tryO)) { off = tryO; break; } }
+    // mindestens ein freier Tag zwischen zwei Spielen, möglichst zwei
+    const base = offs[i % offs.length]; let off = null;
+    const tries = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5].map(d => base + d);
+    for (const gap of [3, 2]) { for (const t of tries) { if (!busy(h, R.d + t, gap) && !busy(a, R.d + t, gap)) { off = t; break; } } if (off != null) break; }
+    if (off == null) off = base;
     R.m.push([h, a, null, null, off, times[i % times.length], null, opts.neutral ? 1 : 0]);
   });
 }
@@ -202,7 +215,7 @@ function cupNat(k, nat, y) {
   if (pre.length >= 2) {
     const pairs = []; while (pre.length >= 2) pairs.push([pre.pop(), pre.pop()]);
     C.bye = bye.concat(pre);
-    const R = { d: C.dates[0], n: C.names[0], m: [] }; placeRound(R, pairs, [0, 0, 1], [1125, 1260, 1260]); C.rounds.push(R); C.st = 1;
+    const R = { d: C.dates[0], n: C.names[0], m: [] }; placeRound(R, pairs, [0, 0, 1], [1125, 1260, 1260], { shifts: [0, 7, -7, 1, -1, 14] }); C.rounds.push(R); C.st = 1;
   } else { C.bye = t; C.st = 0; }
   G.cups[k] = C;
 }
@@ -248,7 +261,7 @@ function cupsDay() {
   cupsLater();
 }
 function cupProgress(k) {
-  const C = G.cups[k]; if (C.win) return;
+  const C = G.cups[k]; if (C.win || !CUPS[k] || CUPS[k].test) return;
   const last = C.rounds[C.rounds.length - 1];
   if (last && !roundDone(last)) return;
   const my = myClub();
@@ -280,7 +293,7 @@ function cupProgress(k) {
     }
     const fin = pairs.length === 1;
     const R = { d, n: C.names[si], m: [], final: fin };
-    placeRound(R, pairs, fin ? [0] : [0, 0, 1, 1], fin ? [1200] : [1125, 1245, 1125, 1245], { neutral: fin });
+    placeRound(R, pairs, fin ? [0] : [0, 0, 1, 1], fin ? [1200] : [1125, 1245, 1125, 1245], { neutral: fin, shifts: fin ? [0, 1, -1] : [0, 7, -7, 1, -1, 2, 6, 8, -6, -8, 14] });
     C.rounds.push(R);
     if (my && pairs.some(p => p.includes(my.id))) { const p = pairs.find(p => p.includes(my.id)); const o = G.clubs[p[0] === my.id ? p[1] : p[0]]; news('spiel', `${CUPS[k].n}, ${R.n}: ${p[0] === my.id ? 'Heimspiel gegen' : 'Auswärtsspiel bei'} ${o.name}${fin ? ' im Finale' : ''} (${fmtDate(mDay(R, R.m[pairs.indexOf(p)]))}).`); }
     return;

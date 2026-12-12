@@ -14,7 +14,7 @@ const frT = (s, u, v) => s === 0 ? [u, v] : [PW - u, PLEN - v];
 const onL = T => { const a = []; for (const m of T.pl) if (m.on) a.push(m); return a; };
 const onS = T => T._on || onL(T);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function sprintOf(m) { return (6.3 + m.p.a[AI.spd] * 0.033) * (0.8 + 0.2 * m.fit / 100) * (m.pos === 'TW' ? 0.85 : 1); }
+function sprintOf(m) { return (6.3 + m.p.a[AI.spd] * 0.033) * (0.8 + 0.2 * m.fit / 100) * (m.pos === 'TW' ? 0.85 : 1) * (m.wxs || 1); }
 
 function simPlace(M, T, m, X, Y) {
   m._side = T.side;
@@ -466,7 +466,7 @@ function simPass(M, car, to, X, Y, kind, setpiece) {
   const pressF = pr < 2 ? 1.6 : pr < 4 ? 1.25 : 1;
   { const [, tv] = toT(side, X, Y); if (tv < cv - 5) S.backPass = M.clock + 2; }
   const I = T.ins; const drill = lofted ? 1 : 1.08 - (100 - I.pass) * 0.0012 - I.geduld * 0.0008; // eingespieltes Kurzpassspiel
-  const sig = (0.3 + d * (112 - sk) / 1150) * pressF * drill * (setpiece ? 0.8 : 1) * SIM_T.pass;
+  const sig = (0.3 + d * (112 - sk) / 1150) * pressF * drill * (setpiece ? 0.8 : 1) * SIM_T.pass * (M.wxP || 1);
   const ex = gauss(0, sig), ey = gauss(0, sig);
   let X1 = X + ex, Y1 = Y + ey;
   if (!lofted && pr > 4) { X1 = clamp(X1, 0.8, 67.2); Y1 = clamp(Y1, 0.8, 104.2); } // unbedrängt spielt keiner ins Aus
