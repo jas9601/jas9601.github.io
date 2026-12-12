@@ -47,7 +47,7 @@ function menuItems() {
     ['📅', 'Trainingswoche & Spielplan', tab('kalender')], ['💶', 'Finanzen', view(viewFinanzen)], ['🎩', 'Verein & Personal', view(viewVerein)],
     r === 'board' ? ['🏟️', 'Infrastruktur', view(viewVerein, () => { UI.vbScroll = 'infra'; })] : null,
     canManage() && (my.nlz || (my.league && my.land === 'DE')) ? ['🌱', my.nlz ? 'Nachwuchs (NLZ)' : 'NLZ gründen', my.nlz ? () => { UI.ksq = 'u19'; tab('kader')(); } : tab('buero')] : null,
-    ['🗣️', 'Spielergespräche', view(viewTalks)], ['🏛️', 'Vereinsprofil', view(viewClub, () => { UI.clubView = my.id; })],
+    ['🗣️', 'Spielergespräche', view(viewTalks)], ['🛋️', 'Kabine & Mannschaftsrat', view(viewKabine)], ['📜', 'Karriere-Chronik', view(viewChronik)], ['🏛️', 'Vereinsprofil', view(viewClub, () => { UI.clubView = my.id; })],
   ]]);
   S.push(['Transfers', [
     ['🔎', 'Spielersuche', () => { UI.mkt = 'suche'; tab('markt')(); }], ['🤝', 'Verhandlungen', () => { UI.mkt = 'verh'; tab('markt')(); }], ['📨', 'Angebote', () => { UI.mkt = 'angeb'; tab('markt')(); }],
@@ -94,6 +94,7 @@ function tasksList() {
   if (coach) { const inj = my.players.map(id => G.players[id]).filter(p => p && p.injD > 0); if (inj.length) add('🚑', `${inj.length} Verletzte${inj.length > 1 ? '' : 'r'}`, inj.slice(0, 3).map(p => `${p.ln} (${p.injD} T.)`).join(', '), tab('kader', () => { UI.ksq = 'pro'; }), 0); }
   if (typeof windowInfo === 'function') { const w = windowInfo(); if (w.open && w.end - G.day <= 3) add('🚨', w.end === G.day ? 'Deadline Day – heute schließt das Fenster' : `Transferfenster schließt in ${w.end - G.day} Tagen`, `${w.name}-Transferfenster`, tab('markt', () => { UI.mkt = 'suche'; }), 2); }
   if (coach && ymd(G.day)[1] === 7 && typeof prepState === 'function') { const P = prepState(); if (!P.camp || P.tests.length < 3) add('🏕️', 'Saisonvorbereitung planen', `${P.camp ? 'Trainingslager gebucht' : 'Kein Trainingslager'} · ${P.tests.length}/3 Testspiele`, () => { const el = document.querySelector('[data-camp],[data-test]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 0); }
+  if (G.cwish) add('🗣️', 'Wunsch des Mannschaftsrats', CWISH[G.cwish.k].n, view(viewKabine), 1);
   if (canManage() && !my.nlz && my.league && my.land === 'DE') add('🌱', 'Kein Nachwuchsleistungszentrum', 'Jetzt gründen', view(viewVerein, () => { UI.vbScroll = 'nlz'; }), 0);
   return T.sort((a, b) => b.urg - a.urg);
 }
@@ -145,7 +146,7 @@ function trSeasonEnd() {
   const list = (G.tlog || []).filter(e => e.s === s && (e.f === my.id || e.t === my.id));
   const slim = e => ({ d: e.d, pid: e.pid, n: e.n, pos: e.pos, ag: e.ag, o: e.o, f: e.f, fn: e.fn, t: e.t, tn: e.tn, fee: e.fee, k: e.k });
   H[my.id] = H[my.id] || {}; H[my.id][s] = list.map(slim);
-  for (const cid in H) for (const ss of Object.keys(H[cid])) if (+ss < s - 19) delete H[cid][ss];
+  for (const cid in H) for (const ss of Object.keys(H[cid])) if (+ss < s - 29) delete H[cid][ss];
 }
 const trKind = e => e.k === 'loan' || e.k === 'leihe' ? 'Leihe' : e.k === 'loanEnd' ? 'Leihende' : e.k === 'end' ? 'Vertragsende' : e.k === 'youth' ? 'Jugend' : e.fee ? money(e.fee) : 'ablösefrei';
 function trRow(e, side) {

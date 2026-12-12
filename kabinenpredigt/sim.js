@@ -110,8 +110,10 @@ function simTargets(M) {
     u += (bu2 - u) * 0.22 * int;
     const lim = bv2 + 10; if (v > lim) v -= (v - lim) * 0.6 * int;
     // Niemand steht viel weiter vorn als der Ball – nur beim hohen Anlaufen in der gegnerischen Hälfte
-    const maxA = bv2 > 55 ? 8 + D.ins.press * 0.12 : 6;
-    if (v > bv2 + maxA) v = bv2 + maxA + (v - bv2 - maxA) * 0.25;
+    // Gegen den Ball: niemand hängt hinter dem Ball beim gegnerischen Torwart herum (höchstens ein Stürmer als Konteranspiel)
+    const stay = m.pos === 'ST' && !D._stay ? (D._stay = m) : D._stay === m;
+    const maxA = bv2 > 55 ? 8 + D.ins.press * 0.12 : stay ? 12 : 3;
+    if (v > bv2 + maxA) v = bv2 + maxA + (v - bv2 - maxA) * 0.1;
     if (D.ins.falle !== 'aus' && (m.pos === 'IV' || m.pos === 'LV' || m.pos === 'RV') && bv2 > 35) {
       // Abseitsfalle: gemeinsam herausrücken (bei Rückpässen des Gegners), Timing hängt an der Antizipation
       const back = S.backPass > M.clock; const step = D.ins.falle === 'aggressiv' ? (back ? 8 : 4.5) : (back ? 6 : 1.5);
@@ -143,6 +145,18 @@ function attackShape(M, A) {
     if (dm && ivs.length === 2 && !atw) placeT(dm, 34, depth + 1); // nur der abkippende Sechser lässt sich fallen
     const reg = L.find(m => (m.role === 'reg' || m.role === 'tsp') && m !== car); if (reg) { const [u, v] = toT(side, reg.bx, reg.by); placeT(reg, u, Math.max(v, depth + 18)); }
     for (const fb of L.filter(m => (m.pos === 'LV' || m.pos === 'RV') && m !== car)) { const [u] = toT(side, fb.bx, fb.by); placeT(fb, u < 34 ? 3 + (100 - I.width) * 0.05 : 65 - (100 - I.width) * 0.05, 28 + I.line * 0.1); }
+  }
+  // Rotation: Positionswechsel auf dem Flügel und im Zentrum (je nach Anweisung)
+  if (I.rot > 40 && bv > 30) {
+    if (!A.sw || A.sw.until < M.clock) {
+      A.sw = null;
+      if (rnd() < (I.rot - 40) / 60 * 0.05) {
+        const P2 = ps => L.find(m => m.on && m.pos === ps && m !== car);
+        const cand = [['LA', 'LV'], ['RA', 'RV'], ['ST', 'ZOM'], ['LA', 'ST'], ['RA', 'ST'], ['ZM', 'ZOM'], ['LM', 'LV'], ['RM', 'RV'], ['LA', 'RA']].map(([x, y]) => [P2(x), P2(y)]).filter(([x, y]) => x && y);
+        if (cand.length) { const [x, y] = pick(cand); A.sw = { a: x, b: y, until: M.clock + 7 + rnd() * 7 }; }
+      }
+    }
+    const w = A.sw; if (w && w.a.on && w.b.on && w.a !== car && w.b !== car && w.a.bx != null && w.b.bx != null) { const tx = w.a.bx, ty = w.a.by; w.a.bx = w.b.bx; w.a.by = w.b.by; w.b.bx = tx; w.b.by = ty; }
   }
   // Mitspielender Torwart als Feldspieler: rückt mit auf, bietet sich an, ist Spielmacher
   const gk2 = L.find(m => m.pos === 'TW');
@@ -230,7 +244,7 @@ function offsideV(M, side) {
 // ---------- Bewegung ----------
 function steer(m, dt) {
   const spr = sprintOf(m);
-  const vmax = m.urg >= 1 ? spr : m.urg > 0 ? spr * (0.62 + m.urg * 0.3) : spr * 0.58;
+  const vmax = m.urg >= 1 ? spr : m.urg > 0 ? spr * (0.46 + m.urg * 0.4) : spr * 0.4; // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
   const ex = m.tx - m.x, ey = m.ty - m.y, d = Math.hypot(ex, ey);
   const want = Math.min(vmax, d * 1.4);
   const dvx = d > 0.05 ? ex / d * want : 0, dvy = d > 0.05 ? ey / d * want : 0;
@@ -336,7 +350,7 @@ function simAgents(M) {
           else if (M.clock - S.posAt < 4 && S.lossSide === T.side) urg = T.ins.verl === 'gegenpress' ? 0.85 : 1; // Umschalten nach Ballverlust
         }
       }
-      m.tx = tx; m.ty = ty; m.urg = urg;
+      m.tx = tx; m.ty = ty; m.urg = (!dead && m._side !== As) ? Math.max(urg, 0.45) : urg;
     }
   }
   // Abstände: Mitspieler stehen sich nicht auf den Füßen (außer direkt am Ball)
@@ -569,8 +583,9 @@ function simBall(M) {
   } else if (b.st === 'loose') {
     b.x += b.vx * dt; b.y += b.vy * dt; const f = Math.max(0, 1 - 1.6 * dt); b.vx *= f; b.vy *= f;
     let best = null, bd = 1.1, riv = null, rd = 1.8;
-    for (const T of M.T) for (const m of onS(T)) { const d = Math.hypot(m.x - b.x, m.y - b.y); if (d < bd) { bd = d; best = m; } }
-    if (best) {
+    for (const T of M.T) for (const m of onS(T)) { const d = Math.hypot(m.x - b.x, m.y - b.y) - (m.pos === 'TW' && inOwnBox(m) ? 0.9 : 0); if (d < bd) { bd = d; best = m; } }
+    if (best && best.pos === 'TW' && inOwnBox(best) && b.z < 2.4) { controlBall(M, best); } // Torwart nimmt den Ball auf
+    else if (best) {
       for (const m of onS(M.T[1 - best._side])) { const d = Math.hypot(m.x - b.x, m.y - b.y); if (d < rd) { rd = d; riv = m; } }
       if (riv && rnd() < 0.45 * (attr(riv, 'zwk') + attr(riv, 'kra')) / (attr(best, 'bal') + attr(best, 'kra') + 1) * (1.8 - rd) / 1.8 * 2) best = riv;
       if (toT(best._side, best.x, best.y)[1] < 22 && rnd() < 0.5 && best.pos !== 'TW' && nearestOpp(M, best._side, best.x, best.y) < 4) clearBall(M, best); else controlBall(M, best); // nur unter Druck befreien
@@ -809,6 +824,9 @@ function decide(M) {
   if (!forced && !gk && cv > 70 && Math.abs(cu - 34) < 26) {
     const geo = shotGeo(M, car); const d = geo.d; const xg = geo.xg * (1 - Math.min(0.7, geo.blockers.length * 0.26));
     const q = attr(car, d > 19 ? 'dis' : 'abs');
+    const gkO = onS(M.T[1 - side]).find(q => q.pos === 'TW'); const gv = gkO ? toT(side, gkO.x, gkO.y) : [34, 105];
+    const empty = d < 22 && (!gkO || gv[1] < cv - 0.5 || Math.hypot(gv[0] - 34, 105 - gv[1]) > 7) && geo.blockers.length === 0;
+    if (empty) { opts.push({ a: 'shot', u: 1 }); }
     opts.push({ a: 'shot', u: SIM_T.shot * xg * (0.75 + q / 300) * (0.8 + PROLES[car.role].sh * 0.4) - 0.012 + (d < 11 ? 0.03 : 0) + (d < 18 && !geo.blockers.length && pr > 2.2 && geo.xg > 0.1 ? 0.045 : 0) + (d > 15 && d < 28 && pr > 2 ? SIM_T.ls * 0.012 * (attr(car, 'dis') / 65) * (I.dist / 50) - g * 0.006 : 0) });
   }
   // Flanke
@@ -940,6 +958,7 @@ function simStep(M) {
   if (b.st === 'car' && car) {
     if (M.clock >= S.nextDec) { decide(M); if (S.b.st === 'car' && S.car === car && S.nextDec <= M.clock) S.nextDec = M.clock + (0.5 + rnd() * 0.5) * (1.25 - M.T[car._side].ins.tempo / 200) * SIM_T.dec; }
     else if (S.b.st === 'car' && nearestOpp(M, car._side, car.x, car.y) < 2.2 && S.nextDec - M.clock > 0.3) S.nextDec = M.clock + 0.2; // unter Druck schneller entscheiden
+    else if (S.b.st === 'car' && toT(car._side, car.x, car.y)[1] > 84 && Math.abs(toT(car._side, car.x, car.y)[0] - 34) < 20 && S.nextDec - M.clock > 0.25) S.nextDec = M.clock + 0.2; // vor dem Tor nicht trödeln
     if (S.car === car && S.b.st === 'car') { if (!(S.dribUntil > M.clock)) { car.urg = 0; } }
   }
   for (const T of M.T) for (const m of T.pl) if (m.on) steer(m, SDT);

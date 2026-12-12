@@ -97,7 +97,8 @@ function doTalk(talk, opt) {
 // ---------- Fans und Vorstand ----------
 function expPts(my, opp, home) { return clamp(1.35 + (strNow(my) - strNow(opp)) * 0.09 + (home ? 0.3 : -0.3), 0.25, 2.7); }
 function strNow(c) { const a = c.players.map(i => G.players[i]).filter(Boolean).map(ovr).sort((x, y) => y - x).slice(0, 11); return a.length ? a.reduce((s, v) => s + v, 0) / a.length : c.str; }
-function isDerby(a, b) { if (!a || !b || a.land !== 'DE' || b.land !== 'DE') return false; const d = kmDist(coordOf(a), coordOf(b)); return d < 70 || (a.region && a.region === b.region && d < 140 && Math.min(capOf(a), capOf(b)) > 25); }
+function isDerby(a, b) { return isDerbyGeo(a, b) || (typeof rivOf === 'function' && rivOf(a, b) >= 8); }
+function isDerbyGeo(a, b) { if (!a || !b || a.land !== 'DE' || b.land !== 'DE') return false; const d = kmDist(coordOf(a), coordOf(b)); return d < 70 || (a.region && a.region === b.region && d < 140 && Math.min(capOf(a), capOf(b)) > 25); }
 function umAfterMatch(res) {
   if (!G.um) umInit();
   const my = myClub(); if (!my) return;

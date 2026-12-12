@@ -135,6 +135,7 @@ function cupEU(k, list, y) {
   const datesCL = [[y, 9, 15], [y, 9, 29], [y, 10, 20], [y, 11, 3], [y, 11, 24], [y, 12, 8], [y + 1, 1, 19], [y + 1, 1, 26]];
   const datesCO = [[y, 10, 1], [y, 10, 22], [y, 11, 5], [y, 11, 26], [y, 12, 10], [y, 12, 17]];
   const ds = (md === 6 ? datesCO : datesCL).map(([a, b, c]) => wdOnOrAfter(dayOf(a, b, c), wd));
+  G.cups[k] = C; // vor dem Ansetzen eintragen, damit eigene Spieltage berücksichtigt werden
   const pairs = leaguePhasePairs(teams, md);
   pairs.forEach((ps, i) => { const R = { d: ds[i], n: `Ligaphase, ${i + 1}. Spieltag`, lp: 1, m: [] }; placeRound(R, ps, k === 'UCL' ? [0, 0, 1, 1] : [0], k === 'UCL' ? [1125, 1260, 1260, 1260] : [1125, 1260]); C.rounds.push(R); });
   C.ko = { po: [[y + 1, 2, 10], [y + 1, 2, 17]], r16: [[y + 1, 3, 3], [y + 1, 3, 10]], qf: [[y + 1, 4, 7], [y + 1, 4, 14]], sf: [[y + 1, 4, 28], [y + 1, 5, 5]] };
@@ -195,6 +196,7 @@ function cupDFB(y, q) {
   while (pot1.length >= 2) { const a = pot1.pop(), b = pot1.pop(); pairs.push(rnd() < 0.5 ? [a, b] : [b, a]); }
   const C = { id: 'DFB', rounds: [], alive: pairs.flat(), st: 1, win: null };
   const sat = satOnOrAfter(dayOf(y, 8, 14));
+  G.cups.DFB = C;
   const R = { d: sat, n: '1. Runde', m: [] };
   placeRound(R, pairs, [-1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 2], [1245, 1080, 930, 930, 930, 1110, 1245, 930, 1110, 1245, 1125]);
   C.rounds.push(R);
@@ -343,6 +345,7 @@ function cupLow(c) { if (!c) return 0; if (c.amat) return 6; return c.tier || 5;
 function cupWinMedia(k) {
   const my = myClub();
   news('wichtig', `🏆 ${my.name} gewinnt ${CUPS[k].eu ? 'die' : 'den'} ${CUPS[k].n}! Was für ein Triumph!`);
+  if (typeof chronMoment === 'function') chronMoment(`${CUPS[k].n} gewonnen! 🏆`);
   my.fan = clamp((my.fan || 60) + 8, 3, 99); if (G.um) G.um.boardC = clamp(G.um.boardC + 12, 0, 100); if (G.vb) G.vb.mem = clamp(G.vb.mem + 10, 0, 100);
   if (typeof mdArticle === 'function') { mdArticle('Abseits-Blatt', 'boul', `POKAL-HELDEN!`, `${my.name} holt ${CUPS[k].eu ? 'die' : 'den'} ${CUPS[k].n}`, [`Was für eine Nacht! ${my.name} krönt sich zum Sieger ${CUPS[k].eu ? 'der' : 'des'} ${CUPS[k].n}.`, `In ${typeof mdCity === 'function' ? mdCity(my) : my.name} wird bis in die Morgenstunden gefeiert.`]); mdPost('c:' + my.id, `🏆🏆🏆 POKALSIEGER! Danke an alle! ${mdTag(my)}`, { f: 4 }); }
 }

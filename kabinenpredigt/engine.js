@@ -439,6 +439,7 @@ function advanceDay() {
   if (G.v3 && typeof vbDay === 'function') { try { vbDay(); } catch (e) { console.error(e); } }
   if (G.cups && typeof cupsDay === 'function') cupsDay();
   if (G.v3 && typeof erDay === 'function') erDay();
+  if (G.v3 && typeof tiefeDay === 'function') tiefeDay();
   if (G.v4) yPlayDay();
 
   // Monatswechsel: Entwicklung
@@ -454,6 +455,7 @@ function advanceDay() {
 function slimRes(r) { return { h: r.h, a: r.a, hg: r.hg, ag: r.ag, ev: r.ev, ratings: r.ratings, mh: r.RH.mins, ma: r.RA.mins, ph: r.RH.posOf, pa: r.RA.posOf, lid: r.lid, round: r.round, d: G.day, stats: r.stats || null, tk: r.tk || null, ko: r.ko || null }; }
 function afterMyMatch(res) {
   if (typeof umAfterMatch === 'function' && G.v3 && !res.test) umAfterMatch(res);
+  if (G.v3 && !res.test && typeof rivAfterMatch === 'function') { try { rivAfterMatch(res); chronAfterMatch(res); } catch (e) { console.error(e); } }
   if (typeof mdAfterMatch === 'function' && G.v3 && !res.test) { try { mdAfterMatch(res); } catch (e) { console.error(e); } }
   const my = myClub(); const home = res.h === my.id; const og = home ? res.hg : res.ag, tg = home ? res.ag : res.hg;
   const opp = G.clubs[home ? res.a : res.h];
@@ -543,13 +545,14 @@ function endSeason(out) {
   if (typeof cupsEndSeason === 'function') { try { cupsEndSeason(T); } catch (e) { console.error(e); } }
   if (typeof seasonReview === 'function') { try { seasonReview(T); } catch (e) { console.error(e); } }
   if (typeof trSeasonEnd === 'function') { try { trSeasonEnd(); } catch (e) { console.error(e); } }
+  if (typeof chronSeason === 'function') { try { chronSeason(T); } catch (e) { console.error(e); } }
   // Historie festhalten
   const h = { s, leagues: {} };
   for (const lid in G.leagues) {
     const tb = table(lid);
     h.leagues[lid] = { t: tb.map(x => [G.clubs[x.id].name, x.pk, x.tf, x.tg, x.s, x.u, x.n]), top: scorers(lid, 5).map(p => [`${p.fn} ${p.ln}`, G.clubs[p.club].name, p.st.g]) };
   }
-  G.history.unshift(h);
+  G.history.unshift(h); if (G.history.length > 30) G.history.length = 30;
   // Älter als 5 Saisons: nur noch Eckdaten; älter als 20: weg
   G.history.forEach((x, i) => { if (i >= 5 && !x.lite) { for (const lid in x.leagues) { const L = x.leagues[lid]; x.leagues[lid] = { t: L.t.map(r => [r[0], r[1]]), top: L.top.slice(0, 1) }; } x.lite = true; } });
   G.history = G.history.filter(x => s - x.s < 20);
@@ -723,7 +726,7 @@ function newSeason(out) {
   for (const id in G.players) {
     const p = G.players[id];
     if (p.st.ap || p.st.mn) p.hist.unshift({ s: s - 1, c: p.club && G.clubs[p.club] ? G.clubs[p.club].short : '–', ...p.st });
-    if (p.hist.length > 5) p.hist.length = 5;
+    if (p.hist.length > (p.mh ? 30 : 5)) p.hist.length = p.mh ? 30 : 5;
     p.st = newStats(); p.yel = 0; p.sus = 0; p.stp = 0;
   }
   const retired = [];
@@ -733,11 +736,13 @@ function newSeason(out) {
     if (rnd() < pr) { retired.push(p); }
   }
   for (const p of retired) {
+    if (typeof farewell === 'function') { try { farewell(p); } catch (e) { console.error(e); } }
     if (my && p.club === my.id) news('karriere', `${p.fn} ${p.ln} (${age(p, s)}) beendet seine Karriere.`);
     if (p.club && G.clubs[p.club]) G.clubs[p.club].players = G.clubs[p.club].players.filter(x => x !== p.id);
     G.free = G.free.filter(x => x !== p.id);
     delete G.players[p.id];
   }
+  if (typeof tiefeNewSeason === 'function') { try { tiefeNewSeason(); } catch (e) { console.error(e); } }
   if (G.v3) applyPending();
   // Vereinslose ohne neuen Klub nach einer Saison: Karriereende
   G.free = G.free.filter(id => { const p = G.players[id]; if (!p) return false; if (p.freeSince != null && p.freeSince < s - 1) { delete G.players[id]; return false; } return true; });
