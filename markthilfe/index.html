@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#B08A57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Markthilfe">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Markthilfe</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="../saisonverkauf/app.css?v=7">
+<style>nav.bottom button{font-size:11px}.faq{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}.faq b{display:block;margin-bottom:4px}.faq p{margin:0;white-space:pre-line}</style>
+</head><body>
+<header><div class="hrow"><button class="ib" id="back" data-act="back" aria-label="Zurück" hidden style="margin-left:-8px;color:var(--txt)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><h1 id="title">Markthilfe</h1><button class="ib" data-act="mhMenu" aria-label="Abgleich mit dem Haupthandy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button></div>
+<div class="hsub" id="hsub"></div><div class="subnav" id="subnav"></div></header>
+<main id="main"></main>
+<div id="cartbar" hidden></div>
+<nav class="bottom">
+ <button data-act="tab" data-tab="liste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="1.5"/><path d="M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41L12.59 3.59A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3z"/></svg>Preise &amp; Bestand</button>
+ <button data-act="tab" data-tab="verkauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>Verkauf</button>
+ <button data-act="tab" data-tab="faq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg>FAQ</button>
+ <button data-act="tab" data-tab="notizen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg>Notizen</button>
+</nav>
+<div id="sheet" hidden></div>
+<div id="toastbox"></div>
+<script>window.MARKTHILFE = true; window.APP_KEY = 'mh-daten-v1'; window.QR_LIB_BASE = '../saisonverkauf/lib/'; function SEED_PRODUCTS() { return []; }</script>
+<script src="../saisonverkauf/core.js?v=7"></script>
+<script src="../saisonverkauf/kasse.js?v=7"></script>
+<script src="../saisonverkauf/qr.js?v=7"></script>
+<script src="mh.js?v=7"></script>
+</body></html>

@@ -1,12 +1,20 @@
 'use strict';
 /* ===== Markt- & Saisonverkauf · Kern: Daten, Rechnen, Hilfsfunktionen ===== */
-const VERSION = '1.1.0';
-const KEY = 'msv-daten-v1';
+const VERSION = '1.2.0';
+const KEY = window.APP_KEY || 'msv-daten-v1';
+const HELPER = !!window.MARKTHILFE; // true in der App „Markthilfe“
+const ACT = {}, INP = {};
 const framed = window.self !== window.top;
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+const DEFAULT_FAQ = [
+  ['Sind die Weiden gefärbt?', 'Nein, hier ist nichts gefärbt. Alle Farbtöne sind natürlich.'],
+  ['Wie lange halten die Sachen draußen?', 'Das hängt stark vom Standort und vom Wetter ab. Am meisten setzt der Weide der ständige Wechsel zwischen nass und trocken zu, also Regen und danach pralle Sonne. Ein Platz in voller Sonne und ein Jahr mit wechselhaftem Wetter lassen sie am schnellsten altern und verrotten. Am längsten hält sie an einem halbwegs geschützten Platz, an dem es selten zwischen heiß und nass wechselt. Ein Sichtschutz hält deshalb meist 5 bis 10 Jahre. Andere Stücke, die frei im Wetter stehen, halten eher kürzer.'],
+  ['Wann finden Kurse statt, wie lange dauern sie und was kosten sie?', 'Die meisten Kurse finden samstags statt, übers Jahr verteilt, ab und zu auch abends unter der Woche. Es gibt dreistündige Workshops und Ganztageskurse, sie dauern also etwa 3 bis 9 Stunden. Die Preise liegen zwischen 35 und 100 €, das Material ist inklusive.'],
+  ['Wo finde ich das Kursprogramm?', 'Online unter flechtschlag.de. Wer möchte, kann seine E-Mail-Adresse hinterlassen und bekommt das Kursprogramm dann per Mail.'],
+];
 const DEFAULT_EXP = ['Miete', 'Werbekosten Anzeige', 'Werbekosten Karten', 'Werbekosten Plakate', 'Fahrtkosten', 'Dekoration'];
 
 /* ---------- Geld ---------- */
@@ -41,7 +49,8 @@ const tTime = ts => ts.slice(11, 16);
 function blank() {
   return {
     v: 1, products: SEED_PRODUCTS(),
-    settings: { karte: false, paypal: false, marketNames: [], lastBackup: null },
+    settings: { karte: false, paypal: false, marketNames: [], lastBackup: null, faq: DEFAULT_FAQ.map(([q, a]) => ({ id: uid(), q, a })) },
+    notes: [],
     advents: [], markets: [], moves: [], sales: [],
     ui: { tab: 'markt', sub: { markt: 'kasse', advent: 'kasse' }, cart: {}, all: {}, closing: null },
   };
@@ -247,3 +256,12 @@ function saveFile(bytes, name, mime) {
   }));
 }
 const fileSafe = s => String(s).replace(/[^\wäöüÄÖÜß .-]/g, '').replace(/\s+/g, ' ').trim();
+
+/* ---------- Ereignisse (für beide Apps) ---------- */
+ACT.tab = el => go(() => { S.ui.tab = el.dataset.tab; });
+ACT.sub = el => go(() => { S.ui.sub[S.ui.tab] = el.dataset.k; });
+ACT.back = () => history.back();
+ACT.close = () => closeSheet();
+document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = ACT[el.dataset.act]; if (f) f(el, e); });
+document.addEventListener('input', e => { const el = e.target.closest('[data-inp]'); if (el && INP[el.dataset.inp]) INP[el.dataset.inp](el, 'input'); });
+document.addEventListener('change', e => { const el = e.target.closest('[data-inp]'); if (el && INP[el.dataset.inp]) INP[el.dataset.inp](el, 'change'); });

@@ -1,6 +1,5 @@
 'use strict';
 /* ===== Markt- & Saisonverkauf · Ansichten und Bedienung ===== */
-const ACT = {}, INP = {};
 
 /* ---------------- Grundgerüst ---------------- */
 function render() {
@@ -10,14 +9,10 @@ function render() {
   $('#title').textContent = v.title; $('#hsub').textContent = v.sub || '';
   $('#subnav').innerHTML = (v.subnav || []).map(([k, l]) => `<button class="${v.subOn === k ? 'on' : ''}" data-act="sub" data-k="${k}">${l}</button>`).join('');
   $('#subnav').style.display = v.subnav && v.subnav.length ? '' : 'none';
-  $('#main').innerHTML = v.html;
+  $('#main').innerHTML = (S.notes.length ? `<div class="note row" data-act="notes" style="cursor:pointer"><span class="grow"><b>📝 ${S.notes.length} ${S.notes.length === 1 ? 'Notiz' : 'Notizen'} von der Markthilfe</b><br><span class="small">${esc(S.notes[S.notes.length - 1].text.slice(0, 80))}${S.notes[S.notes.length - 1].text.length > 80 ? ' …' : ''}</span></span><span>›</span></div>` : '') + v.html;
   $('#back').hidden = !navStack.length;
   renderCartBar(v.kasse);
 }
-ACT.tab = el => go(() => { S.ui.tab = el.dataset.tab; });
-ACT.sub = el => go(() => { S.ui.sub[S.ui.tab] = el.dataset.k; });
-ACT.back = () => history.back();
-ACT.close = () => closeSheet();
 
 function backupNote() {
   if (!S.sales.length && !S.moves.length) return '';
@@ -40,7 +35,7 @@ function viewMarkt() {
   const ctx = 'm:' + m.id, today = dayStr(), n = daysBetween(m.from, today) + 1;
   const sub = S.ui.sub.markt;
   const head = `${dShort(m.from)}${n > 1 ? ' · heute Tag ' + n : ''} · ${m.source === 'advent' ? 'Ware aus dem Adventsbestand' : 'eigene Bestandsliste'}`;
-  const html = sub === 'bestand' ? stockView(ctx) + `<button class="btn a wide" data-act="marketClose" style="margin-top:8px">Markt abschließen …</button>` : kasseView(ctx);
+  const html = mhRow(m) + (sub === 'bestand' ? stockView(ctx) + `<button class="btn a wide" data-act="marketClose" style="margin-top:8px">Markt abschließen …</button>` : kasseView(ctx));
   return { title: m.name, sub: head, subnav: [['bestand', 'Bestand'], ['kasse', 'Verkauf']], subOn: sub, html, kasse: sub === 'kasse' ? ctx : null };
 }
 
@@ -86,7 +81,8 @@ function viewKassensturz(m) {
   const left = [...lv.entries()].filter(([, q]) => q > 0).map(([k, q]) => [k, keyLabel(k), q]).sort((a, b) => sortDe(a[1], b[1]));
   const soll = cashNow(ctx); const diff = m.counted === null || m.counted === undefined ? null : m.counted - soll;
   const adv = m.source === 'advent' ? S.advents.find(a => a.id === m.adventId) : null;
-  let h = `<div class="card"><h2>Name und Datum für die Listen</h2>
+  let h = Object.keys(m.helpers || {}).length ? `<div class="note"><b>Markthilfe:</b> Hol dir vor dem Abschließen noch ihren letzten QR-Code, damit alle Verkäufe drin sind.${m.helperLast ? ' Letzter Abgleich: ' + dShort(m.helperLast) + ' ' + tTime(m.helperLast) + '.' : ''}<div class="btns" style="margin-top:8px"><button class="btn sm p" data-act="mhScan">Markthilfe scannen</button></div></div>` : '';
+  h += `<div class="card"><h2>Name und Datum für die Listen</h2>
     <div class="fld"><span>Name</span><input data-inp="kname" value="${esc(m.name)}"></div>
     <div class="g2"><div class="fld"><span>Von</span><input type="date" data-inp="kfrom" value="${m.from}"></div><div class="fld"><span>Bis</span><input type="date" data-inp="kto" value="${m.to || ''}"></div></div>
     <p class="mute small" style="margin:0">Steht auf beiden Listen: ${esc(m.name)} · ${range(m.from, m.to)}</p></div>`;
@@ -124,6 +120,7 @@ function openListsDone(m) {
     html: `<h2>Markt abgeschlossen ✓</h2><p class="mute">${esc(m.name)} · ${range(m.from, m.to)}</p>
       <button class="vbtn" data-act="pdfMarketDetail" data-id="${m.id}">Liste nach Tagen <small>PDF</small></button>
       <button class="vbtn" data-act="pdfMarketTax" data-id="${m.id}">Liste fürs Finanzamt <small>PDF</small></button>
+      ${Object.keys(m.helpers || {}).length ? `<button class="vbtn" data-act="mhShow" data-id="${m.id}">Abschluss-QR für die Markthilfe <small>löscht dort alles</small></button>` : ''}
       <p class="mute small">Beide Listen findest du später unter „Abgeschlossene Märkte“.</p><button class="btn g wide" data-act="close">Fertig</button>`,
   }));
 }
@@ -133,7 +130,7 @@ ACT.marketInfo = el => {
     html: `<h2>${esc(m.name)}</h2><p class="mute">${range(m.from, m.to)} · Wechselgeld ${eur(m.float)}${m.counted != null ? ' · gezählt ' + eur(m.counted) : ''}</p>
       <table class="t">${sortedItems(st.items).map(([n, it]) => `<tr><td>${it.qty}× ${esc(n)}</td><td class="r">${eur(it.amount)}</td></tr>`).join('')}<tr class="sum"><td>Gesamteinnahmen</td><td class="r">${eur(st.gross)}</td></tr></table>
       <div class="btns" style="margin-top:14px"><button class="btn sm" data-act="bons" data-ctx="${ctx}">Alle Verkäufe</button><button class="btn sm" data-act="history" data-sid="${ctx}">Bestandsverlauf</button>
-      <button class="btn sm" id="ro">Wieder öffnen</button><button class="btn sm r" id="del">Löschen</button></div>`,
+      <button class="btn sm" data-act="mhShow" data-id="${m.id}">Abschluss-QR Markthilfe</button><button class="btn sm" id="ro">Wieder öffnen</button><button class="btn sm r" id="del">Löschen</button></div>`,
     mount: p => {
       p.querySelector('#ro').onclick = () => {
         if (openMarket()) { toast('Es ist schon ein anderer Markt geöffnet.'); return; }
@@ -146,6 +143,69 @@ ACT.marketInfo = el => {
       }, true);
     },
   }));
+};
+
+/* ================= MARKTHILFE (QR-Abgleich) ================= */
+function mhRow(m) {
+  const n = Object.keys(m.helpers || {}).length;
+  return `<div class="card row" style="padding:10px 12px"><div class="grow"><b>Markthilfe</b><div class="mute small">${n ? 'Letzter Abgleich ' + (m.helperLast ? dShort(m.helperLast) + ' ' + tTime(m.helperLast) : '–') + ' · ' + salesOf('m:' + m.id).filter(s => s.helper).length + ' Verkäufe von dort' : 'Zweites Handy zum Verkaufen'}</div></div><button class="btn sm" data-act="mhShow" data-id="${m.id}">QR zeigen</button><button class="btn sm p" data-act="mhScan">Scannen</button></div>`;
+}
+function mhPackage(m) {
+  const lv = levels('m:' + m.id); const l = {}; for (const [k, q] of lv) if (q) l[k] = q;
+  const prods = S.products.filter(p => !p.archived || keysOf(p).some(k => l[k])).sort(byName);
+  return {
+    t: 'p', v: 1, at: nowTs(), c: m.status === 'closed' ? 1 : 0, m: { id: m.id, name: m.name, from: m.from }, h: m.helpers || {},
+    k: S.settings.karte ? 1 : 0, pp: S.settings.paypal ? 1 : 0, f: S.settings.faq.map(x => [x.q, x.a]),
+    p: prods.map(p => [p.id, p.name, p.price, p.variants.map(x => [x.id, x.name, x.price]), p.addons.map(x => [x.id, x.name, x.price]), p.tiers.map(x => [x.qty, x.price])]), l,
+  };
+}
+ACT.mhShow = el => {
+  const m = S.markets.find(x => x.id === el.dataset.id) || openMarket(); if (!m) return;
+  const closed = m.status === 'closed';
+  showQrSheet(closed ? 'Abschluss-QR für die Markthilfe' : 'QR für die Markthilfe', closed ? 'Die Markthilfe scannt diesen Code über „Stand vom Haupthandy scannen“. Wenn dort alles übertragen ist, löscht sie sich danach komplett.' : 'In der App „Markthilfe“ scannen. Darin stecken Preisliste, Bestand dieses Markts und die FAQ. Nach jedem Abgleich am besten neu zeigen, dann stimmt der Bestand dort wieder.', mhPackage(m));
+};
+ACT.mhScan = () => scanQr('Markthilfe scannen', 'Auf der Markthilfe „An Haupthandy senden“ tippen und den Code hier ins Bild halten.', mhImport);
+function mhImport(o) {
+  if (!o || o.t !== 'u') { toast('Das ist kein Code der Markthilfe.'); return; }
+  const m = S.markets.find(x => x.id === o.m);
+  if (!m) { toast('Der Code gehört zu einem Markt, den es hier nicht gibt.'); return; }
+  if (m.status !== 'open') { confirmSheet('Markt ist schon abgeschlossen', `„${esc(m.name)}“ ist abgeschlossen. Öffne ihn zuerst wieder (Abgeschlossene Märkte → Mehr … → Wieder öffnen), dann scannst du nochmal.`, 'Verstanden', () => { }); return; }
+  m.helpers = m.helpers || {}; const ack = m.helpers[o.d] || 0; const ctx = 'm:' + m.id; let max = ack, ns = 0, sum = 0, nn = 0;
+  const known = new Set(S.sales.map(s => s.id));
+  for (const r of o.s || []) {
+    const [id, seq, ts, list, total, tip, pay, given, lines] = r; max = Math.max(max, seq);
+    if (seq <= ack || known.has(id)) continue;
+    S.sales.push({ id, ts, ctx, week: null, list, total, tip, pay, given, helper: true, lines: lines.map(([pid, vid, add, qty, unit, addP, amount, name, free]) => { const p = P(pid); return { pid, vid, add, addP, unit, name, qty, amount, free: !!free, t: !free && p && unit === unitOf(p, vid) ? p.tiers.map(t => ({ ...t })) : [] }; }) });
+    ns++; sum += total + tip;
+  }
+  for (const [id, seq, ts, text] of o.n || []) { max = Math.max(max, seq); if (seq <= ack || S.notes.some(n => n.id === id)) continue; S.notes.push({ id, ts, text, market: m.name }); nn++; }
+  m.helpers[o.d] = max; m.helperLast = nowTs(); save(); render();
+  openSheet(() => ({
+    html: `<h2>Übernommen ✓</h2><p>${ns ? `<b>${ns} ${ns === 1 ? 'Verkauf' : 'Verkäufe'}</b> (${eur(sum)})` : 'Keine neuen Verkäufe'}${nn ? ` und <b>${nn} ${nn === 1 ? 'Notiz' : 'Notizen'}</b>` : ''} von der Markthilfe, jeweils mit der Uhrzeit des Verkaufs.</p>
+      <p class="mute small">Zeig der Markthilfe jetzt den neuen QR-Code, dann ist ihr Bestand wieder aktuell und sie schickt diese Verkäufe nicht nochmal.</p>
+      <button class="btn p wide" id="nq">Neuen QR für die Markthilfe zeigen</button><button class="btn g wide" data-act="close" style="margin-top:6px">Später</button>`,
+    mount: p => p.querySelector('#nq').onclick = () => { closeSheet(); ACT.mhShow({ dataset: { id: m.id } }); },
+  }));
+}
+ACT.notes = () => openSheet(() => ({
+  html: `<h2>Notizen von der Markthilfe</h2>${S.notes.length ? `<div class="list">${[...S.notes].reverse().map(n => `<div class="li" style="cursor:default;align-items:flex-start"><div class="t"><b style="font-weight:500;white-space:pre-wrap">${esc(n.text)}</b><small>${dShort(n.ts)} ${tTime(n.ts)}${n.market ? ' · ' + esc(n.market) : ''}</small></div><button class="x" data-del="${n.id}" aria-label="Notiz löschen">×</button></div>`).join('')}</div>` : '<p class="empty">Keine Notizen.</p>'}
+    <p class="mute small">Notizen bleiben hier stehen, bis du sie löschst.</p><button class="btn g wide" data-act="close">Schließen</button>`,
+  mount: p => p.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const n = S.notes.find(x => x.id === b.dataset.del); const i = S.notes.indexOf(n); S.notes.splice(i, 1); save(); render(); if (!S.notes.length) closeSheet(); else refreshSheet(); toast('Notiz gelöscht', 'Rückgängig', () => { S.notes.splice(i, 0, n); save(); render(); }); }),
+}));
+ACT.faqEdit = () => {
+  const d = S.settings.faq.map(x => ({ ...x }));
+  openSheet(() => ({
+    html: `<h2>FAQ für die Markthilfe</h2><p class="mute small">Erscheint in der Markthilfe im Reiter „FAQ“. Änderungen kommen dort beim nächsten QR-Abgleich an.</p>
+      ${d.map((x, i) => `<div class="card"><div class="fld"><span>Frage ${i + 1}</span><input data-i="${i}" data-f="q" value="${esc(x.q)}"></div><div class="fld"><span>Antwort</span><textarea data-i="${i}" data-f="a" rows="4">${esc(x.a)}</textarea></div><button class="btn sm r" data-del="${i}">Frage löschen</button></div>`).join('')}
+      <button class="btn sm" id="add">＋ Frage hinzufügen</button>
+      <div class="btns sticky"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" style="flex:1" id="ok">Speichern</button></div>`,
+    mount: p => {
+      const rd = () => p.querySelectorAll('[data-f]').forEach(i => d[+i.dataset.i][i.dataset.f] = i.value);
+      p.querySelector('#add').onclick = () => { rd(); d.push({ id: uid(), q: '', a: '' }); refreshSheet(); const qs = p.ownerDocument.querySelectorAll('#sheet [data-f=q]'); qs[qs.length - 1]?.focus(); };
+      p.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { rd(); d.splice(+b.dataset.del, 1); refreshSheet(); });
+      p.querySelector('#ok').onclick = () => { rd(); S.settings.faq = d.filter(x => x.q.trim()).map(x => ({ ...x, q: x.q.trim(), a: x.a.trim() })); save(); closeSheet(); toast('FAQ gespeichert'); };
+    },
+  }), { full: true });
 };
 
 /* ================= ADVENTSVERKAUF ================= */
@@ -499,212 +559,6 @@ function openHistory(sid) {
 }
 ACT.editMove = el => { const mv = S.moves.find(x => x.id === el.dataset.id); if (mv) openMove({ sid: el.dataset.sid, mv }); };
 
-/* ================= KASSE ================= */
-function getCart(ctx) { if (!S.ui.cart[ctx]) S.ui.cart[ctx] = { lines: [], override: null, tip: 0, given: null, pay: 'bar' }; return S.ui.cart[ctx]; }
-const cartList = c => c.lines.reduce((t, l) => t + lineAmount(l), 0);
-const cartTotal = c => c.override ?? cartList(c);
-function inCartByKey(c) { const m = new Map(); for (const l of c.lines) if (l.pid) { const k = l.pid + ':' + (l.vid || ''); m.set(k, (m.get(k) || 0) + l.qty); } return m; }
-
-function kasseView(ctx) {
-  const o = ctxObj(ctx); const c = getCart(ctx); const lv = levels(ctx); const inc = inCartByKey(c); const showAll = !!S.ui.all['k' + ctx];
-  const today = dayStr(); const st = stats(salesOf(ctx).filter(s => s.ts.startsWith(today)));
-  let h = '';
-  if (ctx[0] === 'a') { const w = curWeek(o); h += `<div class="card row" style="padding:10px 12px"><div class="grow"><b>Woche ${w.n}</b> <span class="mute small">seit ${dShort(w.from)}</span></div><button class="btn sm" data-act="weekLists">Listen</button><button class="btn sm a" data-act="weekClose">Woche ${w.n} abschließen</button></div>`; }
-  h += `<div class="kpi"><div><span>Kassenstand (bar)</span><b>${eur(cashNow(ctx))}</b></div><div data-act="bons" data-ctx="${ctx}" style="cursor:pointer"><span>Heute · ${st.count} Verkäufe ›</span><b>${eur(st.gross)}</b></div></div>`;
-  h += `<div class="chips"><button class="chip ${!showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="0">Nur vorrätige</button><button class="chip ${showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="1">Alle Produkte</button><button class="chip" data-act="bons" data-ctx="${ctx}">Bons</button></div>`;
-  let tiles = '';
-  for (const p of activeProducts()) {
-    const ks = keysOf(p); const have = ks.reduce((t, k) => t + (lv.get(k) || 0), 0); const inC = ks.reduce((t, k) => t + (inc.get(k) || 0), 0);
-    if (!showAll && have <= 0 && !inC) continue;
-    const avail = have - inC;
-    tiles += `<button class="tile ${have <= 0 ? 'dim' : ''}" data-act="prod" data-id="${p.id}" data-ctx="${ctx}"><b>${esc(p.name)}</b><span class="pr">${esc(priceText(p))}</span><span class="st ${avail <= 0 ? 'zero' : ''}">${avail}</span>${inC ? `<span class="inc">×${inC}</span>` : ''}</button>`;
-  }
-  tiles += `<button class="tile free" data-act="freeAmt" data-ctx="${ctx}"><b style="padding:0">＋ Freier Betrag</b></button>`;
-  if (!showAll && tiles.split('class="tile ').length <= 2) h += `<div class="note">Im Bestand ist gerade nichts. ${ctx[0] === 'm' ? 'Pack unter „Bestand“ Ware ein oder' : 'Erfasse Ware unter „Bestand“ oder'} zeig alle Produkte.</div>`;
-  h += `<div class="grid">${tiles}</div>`;
-  return h;
-}
-ACT.kAll = el => { S.ui.all['k' + el.dataset.ctx] = el.dataset.v === '1'; save(); render(); };
-function renderCartBar(ctx) {
-  const bar = $('#cartbar'); const c = ctx ? getCart(ctx) : null;
-  if (!c || !c.lines.length || sheets.length) { bar.hidden = true; document.body.classList.remove('cart'); return; }
-  const n = c.lines.reduce((t, l) => t + l.qty, 0);
-  bar.hidden = false; document.body.classList.add('cart'); bar.dataset.ctx = ctx;
-  bar.innerHTML = `<div class="grow" style="flex:1"><div class="small">${n} Artikel${c.override != null ? ' · Rabatt' : ''}</div><b>${eur(cartTotal(c) + c.tip)}</b></div><span class="go">Kassieren ›</span>`;
-}
-$('#cartbar').onclick = () => openCheckout($('#cartbar').dataset.ctx);
-
-function addToCart(ctx, { pid, vid = '', add = [], qty = 1, unit }) {
-  const p = P(pid); const c = getCart(ctx); const custom = unit !== undefined;
-  const u = custom ? unit : unitOf(p, vid); const ad = p.addons.filter(a => add.includes(a.id));
-  const v = vid ? p.variants.find(x => x.id === vid) : null;
-  const name = p.name + (v ? ' ' + v.name : '') + ad.map(a => ' + ' + a.name).join('');
-  const key = [pid, vid, ad.map(a => a.id).join(','), u].join('|');
-  let l = c.lines.find(x => x.key === key);
-  if (l) l.qty += qty; else { l = { key, pid, vid, add: ad.map(a => a.id), addP: ad.reduce((t, a) => t + a.price, 0), t: custom ? [] : p.tiers.map(t => ({ ...t })), unit: u, name, qty }; c.lines.push(l); }
-  c.override = null; c.given = null;
-  const k = pid + ':' + vid; const left = (levels(ctx).get(k) || 0) - (inCartByKey(c).get(k) || 0);
-  save(); render();
-  if (left < 0) toast(`${name}: laut Bestand nicht mehr da. Trotzdem im Warenkorb.`);
-}
-ACT.prod = el => {
-  const p = P(el.dataset.id), ctx = el.dataset.ctx;
-  if (p.variants.length || p.addons.length || p.tiers.length) return openPicker(ctx, p);
-  if (p.price === null) return askAmount('Preis: ' + p.name, null, v => addToCart(ctx, { pid: p.id, unit: v }), { hint: 'Für dieses Produkt ist kein fester Preis hinterlegt.', label: 'In den Warenkorb' });
-  addToCart(ctx, { pid: p.id });
-};
-function openPicker(ctx, p) {
-  const st = { add: [] }; const lv = levels(ctx); const inc = inCartByKey(getCart(ctx));
-  openSheet(() => {
-    const addP = p.addons.filter(a => st.add.includes(a.id)).reduce((t, a) => t + a.price, 0);
-    const avail = k => (lv.get(k) || 0) - (inc.get(k) || 0);
-    let h = `<h2>${esc(p.name)}</h2>`;
-    if (p.addons.length) h += `<div class="fld"><span>Optionen</span><div class="chips">${p.addons.map(a => `<button class="chip ${st.add.includes(a.id) ? 'on' : ''}" data-ad="${a.id}">${esc(a.name)} +${eur(a.price)}</button>`).join('')}</div></div>`;
-    if (p.variants.length) h += p.variants.map(v => `<button class="vbtn" data-v="${v.id}" data-n="1"><span>${esc(v.name)} <small>· da: ${avail(p.id + ':' + v.id)}</small></span><span>${v.price === null ? 'Preis eingeben' : eur(v.price + addP)}</span></button>`).join('');
-    else {
-      h += `<button class="vbtn" data-v="" data-n="1"><span>1 Stück <small>· da: ${avail(p.id + ':')}</small></span><span>${p.price === null ? 'Preis eingeben' : eur(p.price + addP)}</span></button>`;
-      h += p.tiers.map(t => `<button class="vbtn" data-v="" data-n="${t.qty}"><span>${t.qty} Stück <small>Mengenpreis</small></span><span>${eur(t.price + addP * t.qty)}</span></button>`).join('');
-    }
-    if (p.tiers.length && p.variants.length) h += `<p class="mute small">Mengenpreis ${p.tiers.map(t => t.qty + ' für ' + eur(t.price)).join(', ')} wird automatisch berechnet.</p>`;
-    else if (p.tiers.length) h += `<p class="mute small">Tipp: Der Mengenpreis greift auch automatisch, wenn du einzeln tippst.</p>`;
-    return {
-      html: h + `<button class="btn g wide" data-act="close">Abbrechen</button>`,
-      mount: pn => {
-        pn.querySelectorAll('[data-ad]').forEach(b => b.onclick = () => { const id = b.dataset.ad; st.add = st.add.includes(id) ? st.add.filter(x => x !== id) : [...st.add, id]; refreshSheet(); });
-        pn.querySelectorAll('[data-v]').forEach(b => b.onclick = () => {
-          const vid = b.dataset.v, n = +b.dataset.n; const u = unitOf(p, vid);
-          closeSheet();
-          if (u === null) setTimeout(() => askAmount('Preis: ' + p.name, null, v => addToCart(ctx, { pid: p.id, vid, add: st.add, qty: n, unit: v }), { label: 'In den Warenkorb' }), 60);
-          else addToCart(ctx, { pid: p.id, vid, add: st.add, qty: n });
-        });
-      },
-    };
-  });
-}
-ACT.freeAmt = el => {
-  const ctx = el.dataset.ctx;
-  openSheet(() => ({
-    html: `<h2>Freier Betrag</h2><p class="mute">Für etwas, das nicht in der Liste steht (kein Bestand).</p><div class="fld"><span>Bezeichnung</span><input id="fn" placeholder="Sonderanfertigung"></div><div class="fld"><span>Betrag</span><input id="fa" inputmode="decimal" placeholder="0,00"></div><p class="small neg" id="ferr"></p>
-      <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="ok">In den Warenkorb</button></div>`,
-    mount: p => { setTimeout(() => p.querySelector('#fn').focus(), 80); p.querySelector('#ok').onclick = () => {
-      const a = parseEur(p.querySelector('#fa').value); const n = p.querySelector('#fn').value.trim() || 'Sonstiges';
-      if (a === null || a <= 0) { p.querySelector('#ferr').textContent = 'Bitte einen Betrag eingeben.'; return; }
-      const c = getCart(ctx); c.lines.push({ key: 'free|' + uid(), pid: null, vid: '', add: [], addP: 0, t: [], unit: a, name: n, qty: 1, free: true }); c.override = null; save(); closeSheet();
-    }; },
-  }));
-};
-
-/* ---- Kassieren ---- */
-function openCheckout(ctx) {
-  openSheet(() => {
-    const c = getCart(ctx); if (!c.lines.length) return { html: '<p class="empty">Der Warenkorb ist leer.</p><button class="btn wide" data-act="close">Schließen</button>' };
-    const list = cartList(c), total = cartTotal(c), due = total + c.tip; const pm = payMethods(); if (!pm.includes(c.pay)) c.pay = 'bar';
-    const quick = [5, 10, 20, 50, 100, 200].map(x => x * 100).filter(x => x > due).slice(0, 5);
-    const chg = c.given != null ? c.given - due : null;
-    return {
-      html: `<div class="row"><h2 class="grow" style="margin:0">Kassieren</h2><button class="btn sm g" id="clr">Leeren</button></div>
-        <div class="list" style="margin-top:10px">${c.lines.map((l, i) => `<div class="li" style="cursor:default"><div class="t"><b>${esc(l.name)}</b><small>${l.qty} × ${eur(l.unit + l.addP)}${lineAmount(l) !== l.qty * (l.unit + l.addP) ? ' · Mengenpreis' : ''}</small></div><div class="step"><button data-i="${i}" data-d="-1">${l.qty === 1 ? '×' : '−'}</button><b>${l.qty}</b><button data-i="${i}" data-d="1">+</button></div><span class="amt" style="min-width:74px;text-align:right">${eur(lineAmount(l))}</span></div>`).join('')}</div>
-        <div class="totalbox" id="tot"><div class="row"><span class="grow mute">Summe ${c.override != null ? '(angepasst)' : ''} · antippen zum Ändern</span></div><div class="big">${eur(total)}</div>${c.override != null ? `<div class="small">statt ${eur(list)} · Rabatt ${eur(list - total)}</div>` : ''}</div>
-        <div class="row" style="margin-bottom:8px"><button class="btn sm" id="tip">${c.tip ? 'Trinkgeld: ' + eur(c.tip) : 'Aufrunden / Trinkgeld …'}</button>${c.tip ? `<span class="grow mute small">Zu zahlen: <b>${eur(due)}</b></span>` : ''}</div>
-        ${pm.length > 1 ? `<div class="fld"><span>Zahlungsart</span><div class="chips">${pm.map(k => `<button class="chip ${c.pay === k ? 'on' : ''}" data-pay="${k}">${PAYNAME[k]}</button>`).join('')}</div></div>` : ''}
-        ${c.pay === 'bar' ? `<div class="fld"><span>Gegeben</span><div class="qbtns"><button class="btn sm ${c.given === due ? 'p' : ''}" data-g="${due}">Passend</button>${quick.map(q => `<button class="btn sm ${c.given === q ? 'p' : ''}" data-g="${q}">${eur(q)}</button>`).join('')}</div><input id="gv" inputmode="decimal" placeholder="Anderer Betrag" value="${c.given != null && c.given !== due && !quick.includes(c.given) ? eurIn(c.given) : ''}"></div>
-        <div class="change" id="chg" ${chg === null ? 'hidden' : ''}>${chgHtml(chg)}</div>` : ''}
-        <div class="sticky"><button class="btn p wide" id="done" style="min-height:52px;font-size:17px">Fertig · ${eur(due)} buchen</button></div>`,
-      mount: p => {
-        p.querySelector('#clr').onclick = () => { const old = JSON.stringify(c); S.ui.cart[ctx] = null; save(); closeSheet(); toast('Warenkorb geleert', 'Rückgängig', () => { S.ui.cart[ctx] = JSON.parse(old); save(); render(); }); };
-        p.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const l = c.lines[+b.dataset.i]; l.qty += +b.dataset.d; if (l.qty <= 0) c.lines.splice(+b.dataset.i, 1); c.override = null; c.given = null; save(); if (!c.lines.length) { closeSheet(); return; } refreshSheet(); });
-        p.querySelector('#tot').onclick = () => askAmount('Summe anpassen', total, v => { c.override = v === null || v === list ? null : v; save(); refreshSheet(); }, { hint: `Listenpreis: ${eur(list)}. Für einen Rabatt einfach den neuen Betrag eingeben.`, allowEmpty: true, extra: c.override != null ? { label: 'Zurücksetzen', fn: () => { c.override = null; save(); refreshSheet(); } } : null });
-        p.querySelector('#tip').onclick = () => openTip(c, total);
-        p.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { c.pay = b.dataset.pay; save(); refreshSheet(); });
-        p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { c.given = +b.dataset.g; save(); refreshSheet(); });
-        const gv = p.querySelector('#gv'); if (gv) gv.oninput = () => { const v = parseEur(gv.value); c.given = v; const box = p.querySelector('#chg'); box.hidden = v === null; box.innerHTML = chgHtml(v === null ? null : v - due); bindChg(p, c, due); p.querySelectorAll('[data-g]').forEach(b => b.classList.remove('p')); };
-        bindChg(p, c, due);
-        p.querySelector('#done').onclick = () => {
-          if (c.pay === 'bar' && c.given != null && c.given < due) { toast('Es fehlen noch ' + eur(due - c.given) + '.'); return; }
-          bookSale(ctx);
-        };
-      },
-    };
-  });
-}
-/* Trinkgeld: Kunde sagt „Machen Sie 55“ → App rechnet den Rest als Trinkgeld aus */
-function openTip(c, total) {
-  const ups = [...new Set([100, 500, 1000].map(s => Math.ceil((total + 1) / s) * s))].filter(x => x > total).sort((a, b) => a - b).slice(0, 3);
-  openSheet(() => ({
-    html: `<h2>Aufrunden / Trinkgeld</h2><p class="mute">Summe: <b>${eur(total)}</b></p>
-      <div class="fld"><span>Kunde zahlt insgesamt</span><div class="qbtns">${ups.map(u => `<button class="btn sm" data-up="${u}">${eur(u)}</button>`).join('')}</div>
-      <input id="tz" inputmode="decimal" placeholder="z. B. 55" value="${c.tip ? eurIn(total + c.tip) : ''}"></div>
-      <p id="tinfo" class="mute" style="min-height:22px">${c.tip ? 'Trinkgeld: <b>' + eur(c.tip) + '</b>' : ''}</p>
-      <div class="fld"><span>Oder Trinkgeld direkt</span><input id="tt" inputmode="decimal" placeholder="z. B. 2" value="${c.tip ? eurIn(c.tip) : ''}"></div>
-      <p class="small neg" id="terr"></p>
-      <div class="btns" style="justify-content:flex-end">${c.tip ? '<button class="btn g" id="t0">Kein Trinkgeld</button>' : ''}<button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="tok">Übernehmen</button></div>`,
-    mount: p => {
-      const tz = p.querySelector('#tz'), tt = p.querySelector('#tt'), info = p.querySelector('#tinfo'), err = p.querySelector('#terr');
-      setTimeout(() => tz.focus(), 80);
-      const fromTotal = () => { const v = parseEur(tz.value); err.textContent = ''; if (v === null) { info.innerHTML = ''; return; } if (v < total) { info.innerHTML = ''; err.textContent = 'Das ist weniger als die Summe. Für einen Rabatt die Summe antippen.'; return; } tt.value = eurIn(v - total); info.innerHTML = 'Trinkgeld: <b>' + eur(v - total) + '</b>'; };
-      tz.oninput = fromTotal;
-      tt.oninput = () => { const v = parseEur(tt.value); err.textContent = ''; tz.value = v === null ? '' : eurIn(total + v); info.innerHTML = v ? 'Kunde zahlt insgesamt: <b>' + eur(total + v) + '</b>' : ''; };
-      const apply = tip => { c.tip = tip; save(); closeSheet(); refreshSheet(); }; // „Gegeben“ bleibt stehen
-      p.querySelectorAll('[data-up]').forEach(b => b.onclick = () => apply(+b.dataset.up - total));
-      p.querySelector('#t0')?.addEventListener('click', () => apply(0));
-      p.querySelector('#tok').onclick = () => { const v = parseEur(tt.value); if (v === null || v < 0) { if (!tt.value.trim() && !tz.value.trim()) return apply(0); err.textContent = 'Bitte einen gültigen Betrag eingeben.'; return; } apply(v); };
-      tz.onkeydown = tt.onkeydown = e => { if (e.key === 'Enter') p.querySelector('#tok').click(); };
-    },
-  }));
-}
-function chgHtml(chg) { if (chg === null) return ''; if (chg < 0) return `<div class="mute">Es fehlen noch</div><div class="big neg">${eur(-chg)}</div>`; return `<div class="mute">Rückgeld</div><div class="big">${eur(chg)}</div>${chg > 0 ? '<button class="btn sm g" id="chg2tip">Rückgeld als Trinkgeld</button>' : ''}`; }
-function bindChg(p, c, due) { const b = p.querySelector('#chg2tip'); if (b) b.onclick = () => { c.tip += c.given - due; save(); refreshSheet(); }; }
-function bookSale(ctx) {
-  const c = getCart(ctx); const o = ctxObj(ctx);
-  const lines = c.lines.map(l => ({ pid: l.pid, vid: l.vid, add: l.add, addP: l.addP, t: l.t, unit: l.unit, name: l.name, qty: l.qty, amount: lineAmount(l), free: !!l.free }));
-  const list = lines.reduce((t, l) => t + l.amount, 0);
-  const s = { id: uid(), ts: nowTs(), ctx, week: ctx[0] === 'a' ? curWeek(o).n : null, lines, list, total: cartTotal(c), tip: c.tip || 0, pay: c.pay || 'bar', given: c.given };
-  S.sales.push(s); const old = JSON.stringify(c); S.ui.cart[ctx] = null; save(); closeSheet();
-  toast('Gebucht · ' + eur(s.total + s.tip), 'Rückgängig', () => { S.sales = S.sales.filter(x => x !== s); S.ui.cart[ctx] = JSON.parse(old); save(); render(); }, 5000);
-}
-
-/* ---- Bons ---- */
-ACT.bons = el => openBons(el.dataset.ctx);
-function openBons(ctx) {
-  openSheet(() => {
-    const ss = salesOf(ctx).sort((a, b) => a.ts < b.ts ? 1 : -1); let h = '', last = '';
-    for (const s of ss) {
-      const d = s.ts.slice(0, 10); if (d !== last) { last = d; const st = stats(ss.filter(x => x.ts.startsWith(d))); h += `<div class="li head"><span style="flex:1">${dLong(d)}</span><span>${eur(st.gross)}</span></div>`; }
-      h += `<div class="li" data-act="openSale" data-id="${s.id}"><div class="t"><b>${tTime(s.ts)} · ${esc(s.lines.map(l => (l.qty > 1 ? l.qty + '× ' : '') + l.name).join(', '))}</b><small>${s.week ? 'Woche ' + s.week + ' · ' : ''}${PAYNAME[s.pay || 'bar']}${s.tip ? ' · Trinkgeld ' + eur(s.tip) : ''}${s.list !== s.total ? ' · Rabatt ' + eur(s.list - s.total) : ''}</small></div><span class="amt">${eur(s.total + s.tip)}</span></div>`;
-    }
-    return { html: `<h2>Bons · ${esc(ctxName(ctx))}</h2>${h ? `<div class="list">${h}</div>` : '<p class="empty">Noch keine Verkäufe.</p>'}<p class="mute small">Bon antippen, um ihn zu ändern oder zu löschen. Der Bestand rechnet sich automatisch mit.</p><button class="btn g wide" data-act="close">Schließen</button>` };
-  }, { full: true });
-}
-ACT.openSale = el => {
-  const s = S.sales.find(x => x.id === el.dataset.id); if (!s) return;
-  const d = JSON.parse(JSON.stringify(s)); const disc0 = s.list - s.total; let touched = false;
-  const o = ctxObj(s.ctx);
-  openSheet(() => {
-    d.lines.forEach(l => l.amount = l.free ? l.unit * l.qty : lineAmount(l)); d.list = d.lines.reduce((t, l) => t + l.amount, 0);
-    if (!touched) d.total = Math.max(0, d.list - disc0);
-    return {
-      html: `<h2>Bon vom ${dShort(d.ts)} ${tTime(d.ts)}</h2>
-        <div class="list">${d.lines.map((l, i) => `<div class="li" style="cursor:default"><div class="t"><b>${esc(l.name)}</b><small>${eur(l.unit + (l.addP || 0))} pro Stück</small></div><div class="step"><button data-i="${i}" data-d="-1">${l.qty === 1 ? '×' : '−'}</button><b>${l.qty}</b><button data-i="${i}" data-d="1">+</button></div><span class="amt" style="min-width:70px;text-align:right">${eur(l.amount)}</span></div>`).join('')}</div>
-        <div class="g2"><button class="totalbox" id="tot" style="font:inherit;color:inherit;text-align:left;margin:0"><span class="mute small">Summe${d.list !== d.total ? ' (Rabatt ' + eur(d.list - d.total) + ')' : ''}</span><div style="font-size:22px;font-weight:800">${eur(d.total)}</div></button><button class="totalbox" id="tip" style="font:inherit;color:inherit;text-align:left;margin:0"><span class="mute small">Trinkgeld</span><div style="font-size:22px;font-weight:800">${eur(d.tip)}</div></button></div>
-        <div class="g2" style="margin-top:10px"><div class="fld"><span>Datum und Uhrzeit</span><input type="datetime-local" id="bt" value="${d.ts.slice(0, 16)}"></div>
-        ${s.ctx[0] === 'a' ? `<div class="fld"><span>Woche</span><select id="bw">${o.weeks.map(w => `<option value="${w.n}" ${w.n === d.week ? 'selected' : ''}>Woche ${w.n}</option>`).join('')}</select></div>` : `<div class="fld"><span>Zahlungsart</span><select id="bp">${['bar', 'karte', 'paypal'].map(k => `<option value="${k}" ${d.pay === k ? 'selected' : ''}>${PAYNAME[k]}</option>`).join('')}</select></div>`}</div>
-        ${s.ctx[0] === 'a' ? `<div class="fld"><span>Zahlungsart</span><select id="bp">${['bar', 'karte', 'paypal'].map(k => `<option value="${k}" ${d.pay === k ? 'selected' : ''}>${PAYNAME[k]}</option>`).join('')}</select></div>` : ''}
-        <div class="btns sticky"><button class="btn r" id="del">Bon löschen</button><span style="flex:1"></span><button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="ok">Speichern</button></div>`,
-      mount: p => {
-        const rd = () => { const t = p.querySelector('#bt').value; if (t) d.ts = t + ':00'; const w = p.querySelector('#bw'); if (w) d.week = +w.value; d.pay = p.querySelector('#bp').value; };
-        p.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { rd(); const l = d.lines[+b.dataset.i]; l.qty += +b.dataset.d; if (l.qty <= 0) d.lines.splice(+b.dataset.i, 1); refreshSheet(); });
-        p.querySelector('#tot').onclick = () => { rd(); askAmount('Summe', d.total, v => { touched = true; d.total = v ?? d.list; refreshSheet(); }, { hint: 'Listenpreis: ' + eur(d.list) }); };
-        p.querySelector('#tip').onclick = () => { rd(); askAmount('Trinkgeld', d.tip || null, v => { d.tip = v || 0; refreshSheet(); }, { allowEmpty: true }); };
-        p.querySelector('#del').onclick = () => confirmSheet('Bon löschen?', 'Die Ware zählt dann wieder zum Bestand.', 'Löschen', () => { const i = S.sales.indexOf(s); S.sales.splice(i, 1); save(); closeSheet(); toast('Bon gelöscht', 'Rückgängig', () => { S.sales.splice(i, 0, s); save(); render(); }); }, true);
-        p.querySelector('#ok').onclick = () => {
-          rd(); if (!d.lines.length) { toast('Ohne Artikel bitte „Bon löschen“ nehmen.'); return; }
-          Object.assign(s, { ts: d.ts, week: d.week, pay: d.pay, lines: d.lines, list: d.list, total: d.total, tip: d.tip }); save(); closeSheet(); toast('Bon gespeichert');
-        };
-      },
-    };
-  });
-};
-
 /* ================= PRODUKTE & PREISE ================= */
 function viewProdukte() {
   const act = activeProducts(), arch = S.products.filter(p => p.archived).sort(byName);
@@ -776,6 +630,7 @@ ACT.settings = () => openSheet(() => ({
       <label class="check" style="padding:6px 0"><input type="checkbox" id="sk" ${S.settings.karte ? 'checked' : ''}><span class="grow">Karte</span></label>
       <label class="check" style="padding:6px 0"><input type="checkbox" id="sp" ${S.settings.paypal ? 'checked' : ''}><span class="grow">PayPal</span></label>
       <p class="mute small" style="margin:6px 0 0">Ist nur Bar aktiv, fragt die Kasse nicht nach.</p></div>
+    <button class="vbtn" data-act="faqEdit">FAQ für die Markthilfe <small>${S.settings.faq.length} Fragen ›</small></button>
     <div class="card"><h2>Gespeicherte Marktnamen</h2>${S.settings.marketNames.length ? [...S.settings.marketNames].sort(sortDe).map(n => `<div class="row"><span class="grow">${esc(n)}</span><button class="x" data-mn="${esc(n)}" aria-label="Entfernen">×</button></div>`).join('') : '<p class="mute small">Noch keine. Sie entstehen beim Starten eines Markts.</p>'}</div>
     <div class="card"><h2>Datensicherung</h2><p class="mute small">Alles liegt nur auf diesem Handy. Sichere regelmäßig, z. B. nach jedem Markt.${S.settings.lastBackup ? ' Letzte Sicherung: ' + dFull(S.settings.lastBackup) + '.' : ''}</p>
       <div class="btns"><button class="btn sm p" data-act="backup">Sicherung speichern</button><label class="btn sm">Sicherung laden<input type="file" id="rf" accept=".json,application/json" hidden></label></div></div>
@@ -797,9 +652,6 @@ ACT.backup = () => {
 };
 
 /* ================= Ereignisse ================= */
-document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = ACT[el.dataset.act]; if (f) f(el, e); });
-document.addEventListener('input', e => { const el = e.target.closest('[data-inp]'); if (el && INP[el.dataset.inp]) INP[el.dataset.inp](el, 'input'); });
-document.addEventListener('change', e => { const el = e.target.closest('[data-inp]'); if (el && INP[el.dataset.inp]) INP[el.dataset.inp](el, 'change'); });
 
 /* Updates: neue Version erkennen und per Knopf sofort laden */
 let swReg = null;
