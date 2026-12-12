@@ -64,7 +64,7 @@ function lastPlace(c) {
   const h = G.history && G.history[0]; if (!h || !c.league || !h.leagues[c.league]) return null;
   const i = h.leagues[c.league].t.findIndex(r => r[0] === c.name); return i >= 0 ? i + 1 : null;
 }
-function expRev(c) {
+function expRev(c, raw) {
   const k = ecoKey(c); const L = LG_ECO[k]; const fr = relF(c);
   const tv = L.tv[0] + L.tv[1] * Math.pow(fr, L.tv[2]);
   let intl = 0;
@@ -76,9 +76,13 @@ function expRev(c) {
     intl = pl <= cl ? 50e6 + 30e6 * fr : pl === cl + 1 ? 18e6 : pl === cl + 2 ? 9e6 : 0;
   }
   const g = G.leagues[c.league] ? G.leagues[c.league].teams.length : L.games * 2;
-  const att = Math.min(capOf(c), capOf(c) * L.fill * (c.ii ? 0.25 : 1)) * 1000;
-  const tix = (g - 1) * att * L.price * (0.85 + 0.3 * fr) * (c.fan != null && c === myClub() ? 0.85 + 0.3 * c.fan / 100 : 1);
-  const spo = L.spo * Math.exp((repOf(c) - lrepOf(k)) / 15) * (c.ii ? 0.1 : 1) * (1 + Math.max(0, repOf(c) - 85) / 16);
+  const mod = !raw && G.vb && c === myClub();
+  let att = Math.min(capOf(c), capOf(c) * L.fill * (c.ii ? 0.25 : 1)) * 1000;
+  const tp = mod ? (c.tp || 1) : 1;
+  if (mod && tp !== 1) att = Math.min(capOf(c) * 1000, att * clamp(1 - (tp - 1) * 0.55 * (1.25 - (c.fan || 60) / 100), 0.35, 1.2));
+  const tix = (g - 1) * att * L.price * tp * (0.85 + 0.3 * fr) * (c.fan != null && c === myClub() ? 0.85 + 0.3 * c.fan / 100 : 1);
+  let spo = L.spo * Math.exp((repOf(c) - lrepOf(k)) / 15) * (c.ii ? 0.1 : 1) * (1 + Math.max(0, repOf(c) - 85) / 16);
+  if (mod && c.spon) spo = spo * 0.45 + (c.spon.sh ? c.spon.sh.a : 0) + (c.spon.nm ? c.spon.nm.a : 0);
   const mer = 0.12 * (spo + tix) + 0.03 * tv;
   const son = L.son * (c.ii ? 0.3 : 1);
   const r = { tv, intl, tix, spo, mer, son }; r.tot = tv + intl + tix + spo + mer + son; r.att = att;
@@ -113,7 +117,7 @@ function bookMonth(m) {
     add('tv', R.tv / 12); add('intl', R.intl / 12); add('spo', R.spo / 12); add('mer', R.mer / 12); add('son', R.son / 12);
     if (tixMonth) add('tix', R.tix / 10);
     const W = payroll(c0);
-    add('wag', -W / 12); add('staff', -W * 0.12 / 12); add('ops', -(viaII ? 0.5 : oprOf(c0)) * R.tot / 12);
+    add('wag', -W / 12); add('staff', -W * 0.12 / 12); add('ops', -(viaII ? 0.5 : oprOf(c0)) * (G.vb && c0 === myClub() ? expRev(c0, true).tot : R.tot) / 12);
     if (!viaII && c.nlz && c.nlz0) { const ex = nlzCost(c.nlz) - nlzCost(c.nlz0); if (ex) { c.money -= ex / 12; book(c, 'nlz', ex / 12); } }
     c.money = Math.round(c.money);
   }
@@ -332,11 +336,13 @@ function aiBuy(c, idx, mineOk) {
     if (fee > marketValue(p) * 1.8) continue;
     const w = wageDemand(p, c); if (w > room) continue;
     found++;
-    const sc = (o - minO) * 2 + (ag <= 23 ? (p.pot - o) * 0.3 : 0) - Math.max(0, ag - 29) * 1.5 - fee / Math.max(1, oc.tb || 1) * 4 + (s ? 0 : 1.5) + rnd();
+    if (typeof boardBlocks === 'function' && boardBlocks(c, fee, ag)) continue;
+    const sc = (o - minO) * 2 + (ag <= 23 ? (p.pot - o) * 0.3 : 0) - Math.max(0, ag - 29) * 1.5 - fee / Math.max(1, oc.tb || 1) * 4 + (s ? 0 : 1.5) + rnd() + (typeof sdBias === 'function' ? sdBias(c, p, ag, fee, s, o, minO) : 0);
     if (sc > bs) { bs = sc; best = { p, fee, w }; }
   }
   if (!best) return null;
   const fee = best.fee ? roundMoney(best.fee * (0.92 + rnd() * 0.12)) : 0;
+  if (my && typeof boardPropose === 'function' && (c === my || best.p.club === my.id) && boardPropose(c === my ? 'buy' : 'sell', best.p, c === my ? best.p.club : c.id, fee, best.w)) return null;
   const e = doTransfer(best.p, c, fee, best.w, contractYearsAI(best.p), expRole(best.p, c));
   if (c.players.length > 28) {
     const worst = c.players.map(id => G.players[id]).sort((a, b) => (ovr(a) - Math.max(0, age(a, G.season) - 29) * 2 + Math.max(0, a.pot - ovr(a)) * 0.4) - (ovr(b) - Math.max(0, age(b, G.season) - 29) * 2 + Math.max(0, b.pot - ovr(b)) * 0.4))[0];
@@ -370,7 +376,7 @@ function aiOfferForMine(my, keys) {
 }
 function trainerWish(my) {
   const pid = G.wish[0]; const p = G.players[pid]; G.wish.shift(); if (!p) return;
-  const sdn = 'Der Sportdirektor';
+  const sdn = my.sdir && !my.sdir.me ? `Sportdirektor ${my.sdir.fn} ${my.sdir.ln}` : 'Der Sportdirektor';
   if (p.club === my.id) return;
   if (interest(p, my) < 0) { news('transfer', `${sdn}: ${p.fn} ${p.ln} hat kein Interesse an einem Wechsel zu ${my.name}.`); return; }
   const s = p.club ? G.clubs[p.club] : null; const fee = s ? askingFee(p, my).fee : 0; const w = wageDemand(p, my);
@@ -408,6 +414,7 @@ function econMonthHook(m) {
   bookMonth(m);
   if (m === 7) payInstallments();
   if (typeof umMonth === 'function') umMonth(m);
+  if (typeof vbMonth === 'function') { try { vbMonth(m); } catch (e) { console.error(e); } }
   const my = myClub(); const role = myRole();
   if (!my) return;
   if (m === 1 && G.v4) for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii2 && c !== my) iiShuffle(c); }

@@ -356,12 +356,14 @@ function trackRunner(M, m, T) {
 }
 function keeperTarget(M, m, T) {
   const S = M.S; const b = S.b;
+  if (b.st === 'air' && b.to === m) return [b.x1, b.y1, 1]; // Zuspiel auf den Torwart: dem Ball entgegen
   if (m.gkPlay > M.clock && S.pos === T.side && b.st !== 'loose') return [m.bx, m.by, 0.4];
   // Ball hinter die Kette: Jeder Torwart läuft heraus, wenn er vor dem Angreifer am Ball ist
-  if ((b.st === 'air' && b.from && b.from._side !== T.side && b.kind !== 'cross') || (b.st === 'loose' && S.pos !== T.side)) {
+  if ((b.st === 'air' && b.from && b.from._side !== T.side && b.kind !== 'cross') || b.st === 'loose') {
     const Lx = b.st === 'air' ? b.x1 : b.x + b.vx * 0.7, Ly = b.st === 'air' ? b.y1 : b.y + b.vy * 0.7;
     const [lu, lv] = toT(T.side, Lx, Ly);
-    if (lv < 38 && lv > -1 && Math.abs(lu - 34) < 30) {
+    const zone = (m.role === 'atw' || m.role === 'mtw' ? 36 : 28) - (b.st === 'loose' ? 6 : 0);
+    if (lv < zone && lv > -1 && Math.abs(lu - 34) < 30) {
       const tG = Math.hypot(m.x - Lx, m.y - Ly) / (sprintOf(m) * 0.92) + 0.15 - (m.p.a[AI.her] - 60) / 200;
       let tA = 99; for (const o of onS(M.T[1 - T.side])) { const t = Math.hypot(o.x - Lx, o.y - Ly) / sprintOf(o); if (t < tA) tA = t; }
       if ((b.st === "air" && m.sweep === b.t0) || tG < tA + 0.15 + (T.ins.line - 50) / 250) { if (b.st === "air") m.sweep = b.t0; return [Lx, Ly, 1]; } // einmal entschieden: durchziehen
@@ -466,7 +468,8 @@ function simPass(M, car, to, X, Y, kind, setpiece) {
   const I = T.ins; const drill = lofted ? 1 : 1.08 - (100 - I.pass) * 0.0012 - I.geduld * 0.0008; // eingespieltes Kurzpassspiel
   const sig = (0.3 + d * (112 - sk) / 1150) * pressF * drill * (setpiece ? 0.8 : 1) * SIM_T.pass;
   const ex = gauss(0, sig), ey = gauss(0, sig);
-  const X1 = X + ex, Y1 = Y + ey;
+  let X1 = X + ex, Y1 = Y + ey;
+  if (!lofted && pr > 4) { X1 = clamp(X1, 0.8, 67.2); Y1 = clamp(Y1, 0.8, 104.2); } // unbedrängt spielt keiner ins Aus
   const v = lofted ? 17 + d * 0.12 : clamp(9 + d * 0.42, 10, 24);
   const D = Math.hypot(X1 - car.x, Y1 - car.y);
   S.b = { st: 'air', x: car.x, y: car.y, z: 0, x0: car.x, y0: car.y, x1: X1, y1: Y1, t0: M.clock, T: Math.max(0.25, D / v), h: lofted ? clamp(D * 0.12, 2.2, 9) : 0, to: to, from: car, kind, vx: 0, vy: 0, err: Math.hypot(ex, ey) };
@@ -556,7 +559,7 @@ function simBall(M) {
     if (best) {
       for (const m of onS(M.T[1 - best._side])) { const d = Math.hypot(m.x - b.x, m.y - b.y); if (d < rd) { rd = d; riv = m; } }
       if (riv && rnd() < 0.45 * (attr(riv, 'zwk') + attr(riv, 'kra')) / (attr(best, 'bal') + attr(best, 'kra') + 1) * (1.8 - rd) / 1.8 * 2) best = riv;
-      if (toT(best._side, best.x, best.y)[1] < 22 && rnd() < 0.5 && best.pos !== 'TW') clearBall(M, best); else controlBall(M, best);
+      if (toT(best._side, best.x, best.y)[1] < 22 && rnd() < 0.5 && best.pos !== 'TW' && nearestOpp(M, best._side, best.x, best.y) < 4) clearBall(M, best); else controlBall(M, best); // nur unter Druck befreien
     }
   } else if (b.st === 'shot') {
     const k = clamp((M.clock - b.t0) / b.T, 0, 1); b.x = b.x0 + (b.x1 - b.x0) * k; b.y = b.y0 + (b.y1 - b.y0) * k; b.z = b.hz * Math.sin(Math.PI * k * 0.9);
@@ -811,7 +814,7 @@ function decide(M) {
   for (const m of onS(T)) {
     if (m === car || (m.pos === 'TW' && cv > ((m.role === 'atw' || m.role === 'mtw') ? 62 : 40))) continue;
     if (forced === 'ti' && Math.hypot(m.x - car.x, m.y - car.y) > 24) continue; // Einwürfe gehen nicht über den halben Platz
-    const lead = 0.5; let X = m.x + m.vx * lead, Y = m.y + m.vy * lead;
+    const lead = 0.5; let X = clamp(m.x + m.vx * lead, 1.5, 66.5), Y = clamp(m.y + m.vy * lead, 1.5, 103.5);
     const d = Math.hypot(X - car.x, Y - car.y); if (d < 4) continue;
     if (d > vis && rnd() > 0.2) continue;
     const [u, v] = toT(side, X, Y);

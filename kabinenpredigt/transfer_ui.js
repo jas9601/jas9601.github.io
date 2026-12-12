@@ -161,7 +161,7 @@ function trBlock(p) {
   <div class="row" style="flex-wrap:wrap;gap:6px">${intPill(p, my)}${c ? `<span class="pill">Vertrag bis ${endTxt(p.ctr)}</span>` : '<span class="pill acc">ablösefrei</span>'}${p.tl ? '<span class="pill amb">Transferliste</span>' : ''}${p.lo ? '<span class="pill amb">wird verliehen</span>' : ''}${a.unsell ? '<span class="pill red">gilt als unverkäuflich</span>' : ''}</div>
   ${c ? `<div class="tiny" style="margin-top:8px">Geschätzte Ablöse für ${esc(my.short)}: <b>${money(roundMoney(a.fee * (0.9 + (p.id % 7) / 30)))}</b>${pre ? ' · Vertrag läuft aus: Vorvertrag möglich, ab 1. Juli ablösefrei' : ''}</div>` : ''}
   <div class="grid2" style="margin-top:10px"><button class="btn" id="tr-watch">${w ? '⭐ Beobachtet' : '☆ Beobachten'}</button>
-  ${canDeal() ? `<button class="btn acc" id="tr-neg">${lbl}</button>` : role === 'trainer' ? `<button class="btn acc" id="tr-wish">${(G.wish || []).includes(p.id) ? '✅ Vorgeschlagen' : '📝 Dem SD vorschlagen'}</button>` : '<span></span>'}
+  ${canDeal() ? `<button class="btn acc" id="tr-neg">${lbl}</button>` : (role === 'trainer' || role === 'board') ? `<button class="btn acc" id="tr-wish">${(G.wish || []).includes(p.id) ? '✅ Vorgeschlagen' : '📝 Dem SD vorschlagen'}</button>` : '<span></span>'}
   ${canDeal() ? `<button class="btn" id="tr-scout" ${sc || knOf(p) >= 100 ? 'disabled' : ''}>${sc ? '🔭 Scout unterwegs' : knOf(p) >= 100 ? '🔭 Bekannt' : '🔭 Scout schicken'}</button>` : ''}
   ${canDeal() && c && !p.loan ? `<button class="btn" id="tr-loan">🔁 Leihe anfragen</button>` : ''}</div></div>`;
 }
@@ -295,8 +295,8 @@ function openNeg(pid) {
 
 // ---------- Finanzen ----------
 const SHIFT = 2.5;
-const LED_IN = [['tv', 'TV-Gelder'], ['intl', 'Europapokal-Prämien'], ['tix', 'Spieltag / Tickets'], ['spo', 'Sponsoren und Werbung'], ['mer', 'Merchandising'], ['son', 'Sonstiges'], ['iiIn', 'Zweite Mannschaft (Einnahmen)'], ['trfIn', 'Transfererlöse und Leihgebühren']];
-const LED_OUT = [['wag', 'Spielergehälter'], ['staff', 'Trainerteam und Stab'], ['ops', 'Verwaltung, Spielbetrieb, Jugend'], ['nlz', 'NLZ-Ausbau und -Änderungen'], ['iiOut', 'Zweite Mannschaft (Kosten)'], ['trfOut', 'Ablösen, Raten, Handgelder'], ['abf', 'Abfindungen']];
+const LED_IN = [['tv', 'TV-Gelder'], ['intl', 'Europapokal-Prämien'], ['tix', 'Spieltag / Tickets'], ['spo', 'Sponsoren und Werbung'], ['mer', 'Merchandising'], ['son', 'Sonstiges'], ['iiIn', 'Zweite Mannschaft (Einnahmen)'], ['trfIn', 'Transfererlöse und Leihgebühren'], ['inv', 'Kapitalspritzen und Investoren'], ['kredIn', 'Kredite']];
+const LED_OUT = [['wag', 'Spielergehälter'], ['staff', 'Trainerteam und Stab'], ['ops', 'Verwaltung, Spielbetrieb, Jugend'], ['nlz', 'NLZ-Ausbau und -Änderungen'], ['iiOut', 'Zweite Mannschaft (Kosten)'], ['trfOut', 'Ablösen, Raten, Handgelder'], ['abf', 'Abfindungen'], ['kred', 'Kreditraten'], ['infra', 'Stadion und Infrastruktur']];
 function viewFinanzen() {
   const my = myClub(); if (!my) { UI.view = null; return render(); }
   const L = my.led || newLed(); const R = expRev(my); const W = payrollOrg(my);

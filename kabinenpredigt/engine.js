@@ -414,6 +414,7 @@ function advanceDay() {
   econDay();
   if (G.v3 && typeof umDay === 'function') umDay();
   if (G.v3 && typeof mdDay === 'function') { try { mdDay(); } catch (e) { console.error(e); } }
+  if (G.v3 && typeof vbDay === 'function') { try { vbDay(); } catch (e) { console.error(e); } }
   if (G.v4) yPlayDay();
 
   // Monatswechsel: Entwicklung
@@ -466,6 +467,7 @@ function develop() {
       const gap = Math.max(0, p.pot - o);
       g = gap * rate * (0.35 + 0.95 * share + perf) * (ag <= 19 && c && c.nlz ? nlzF(c) : ag <= 21 && c && orgOf(c).nlz ? 0.5 + nlzF(orgOf(c)) / 2 : 1) + gauss(0, 0.08);
       if (p.amb > 70) g *= 1.08;
+      if (c && typeof trainF === 'function' && G.vb) g *= trainF(c, ag);
       if (gap <= 0) g = Math.min(g, 0.02);
     } else {
       g = -(ag - 28) * 0.075 - (ag >= 33 ? 0.12 : 0) + gauss(0, 0.06) + perf * 0.2;
@@ -725,6 +727,7 @@ function newSeason(out) {
   }
   anchorWorld();
   if (G.v3) econSeason();
+  if (G.v3 && typeof vbSeason === 'function') { try { vbSeason(); } catch (e) { console.error(e); } }
   if (G.v4) { linkII(); youthSeason(); for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii2 && c !== my) iiShuffle(c); } }
   if (G.free.length > 400) { G.free.sort((a, b) => ovr(G.players[a]) - ovr(G.players[b])); const drop = G.free.splice(0, G.free.length - 400); drop.forEach(id => delete G.players[id]); }
   G.manager.years++;
