@@ -31,7 +31,7 @@ function viewMarkt() {
   if (m && S.ui.closing === m.id) return viewKassensturz(m);
   if (!m) {
     const done = S.markets.filter(x => x.status === 'closed').sort((a, b) => a.from < b.from ? 1 : -1);
-    let h = backupNote() + `<div class="card"><h2>Kein Markt geöffnet</h2><p class="mute">Starte einen Markt, pack die Ware ein und los geht's mit der Kasse.</p><button class="btn p wide" data-act="marketStart">Markt starten</button></div>`;
+    let h = backupNote() + `<div class="card"><h2>Kein Markt geöffnet</h2><p class="mute">Starte einen Markt, pack die Ware ein und los geht's mit dem Verkauf.</p><button class="btn p wide" data-act="marketStart">Markt starten</button></div>`;
     h += `<div class="sec">Abgeschlossene Märkte</div>`;
     h += done.length ? done.map(x => { const st = stats(salesOf('m:' + x.id)); return `<div class="card"><div class="row"><div class="grow"><b>${esc(x.name)}</b><div class="mute small">${range(x.from, x.to)} · ${st.count} Verkäufe</div></div><span class="amt">${eur(st.gross)}</span></div>
       <div class="btns" style="margin-top:10px"><button class="btn sm" data-act="pdfMarketDetail" data-id="${x.id}">Liste nach Tagen</button><button class="btn sm" data-act="pdfMarketTax" data-id="${x.id}">Liste Finanzamt</button><button class="btn sm g" data-act="marketInfo" data-id="${x.id}">Mehr …</button></div></div>`; }).join('') : `<p class="empty">Noch keine Märkte abgeschlossen.</p>`;
@@ -41,7 +41,7 @@ function viewMarkt() {
   const sub = S.ui.sub.markt;
   const head = `${dShort(m.from)}${n > 1 ? ' · heute Tag ' + n : ''} · ${m.source === 'advent' ? 'Ware aus dem Adventsbestand' : 'eigene Bestandsliste'}`;
   const html = sub === 'bestand' ? stockView(ctx) + `<button class="btn a wide" data-act="marketClose" style="margin-top:8px">Markt abschließen …</button>` : kasseView(ctx);
-  return { title: m.name, sub: head, subnav: [['bestand', 'Bestand'], ['kasse', 'Kasse']], subOn: sub, html, kasse: sub === 'kasse' ? ctx : null };
+  return { title: m.name, sub: head, subnav: [['bestand', 'Bestand'], ['kasse', 'Verkauf']], subOn: sub, html, kasse: sub === 'kasse' ? ctx : null };
 }
 
 ACT.marketStart = () => {
@@ -100,7 +100,7 @@ function viewKassensturz(m) {
     <p class="mute small" style="margin:6px 0 0">Wechselgeld wieder raus: ${eur(m.float)} → bleiben ${eur((m.counted ?? soll) - m.float)} Einnahmen in bar.</p></div>`;
   h += `<div class="card"><h2>Restbestand zum Abhaken</h2>${adv ? `<p class="mute small">${adv.status === 'open' ? 'Geht beim Abschließen automatisch zurück in den Adventsbestand.' : 'Der Adventsverkauf ist schon abgeschlossen, deshalb bleibt der Rest hier stehen.'}</p>` : ''}
     ${left.length ? `<div class="list" style="margin:0">${left.map(([k, l, q]) => `<label class="check ${m.checked[k] ? 'done' : ''}"><input type="checkbox" data-inp="kcheck" data-k="${k}" ${m.checked[k] ? 'checked' : ''}><span class="grow">${esc(l)}</span><b>${q}</b></label>`).join('')}</div>` : '<p class="mute">Alles verkauft. Läuft bei dir! 🎉</p>'}</div>`;
-  h += `<div class="btns"><button class="btn" data-act="kBack">Zurück zur Kasse</button><button class="btn p" style="flex:1" data-act="kFinish">Kassensturz abschließen</button></div>`;
+  h += `<div class="btns"><button class="btn" data-act="kBack">Zurück zum Verkauf</button><button class="btn p" style="flex:1" data-act="kFinish">Kassensturz abschließen</button></div>`;
   return { title: 'Kassensturz', sub: m.name, html: h };
 }
 INP.kname = (el, t) => { const m = openMarket(); m.name = el.value.trim() || m.name; save(); if (t === 'change') render(); };
@@ -137,7 +137,7 @@ ACT.marketInfo = el => {
     mount: p => {
       p.querySelector('#ro').onclick = () => {
         if (openMarket()) { toast('Es ist schon ein anderer Markt geöffnet.'); return; }
-        confirmSheet('Markt wieder öffnen?', 'Der Markt wird wieder zur Kasse. Ware, die automatisch in den Adventsbestand zurückgebucht wurde, kommt wieder hierher.', 'Wieder öffnen', () => {
+        confirmSheet('Markt wieder öffnen?', 'Der Markt ist dann wieder im Verkauf. Ware, die automatisch in den Adventsbestand zurückgebucht wurde, kommt wieder hierher.', 'Wieder öffnen', () => {
           S.moves = S.moves.filter(mv => mv.auto !== m.id); m.status = 'open'; save(); closeAll(); S.ui.tab = 'markt'; S.ui.sub.markt = 'kasse'; save(); render();
         });
       };
@@ -160,7 +160,7 @@ function viewAdvent() {
   }
   const ctx = 'a:' + a.id, w = curWeek(a), sub = S.ui.sub.advent;
   let html = sub === 'bestand' ? stockView(ctx) : sub === 'bilanz' ? bilanzView(a) : kasseView(ctx);
-  return { title: a.title, sub: `seit ${dShort(a.start)} · Woche ${w.n} läuft`, subnav: [['bestand', 'Bestand'], ['kasse', 'Kasse'], ['bilanz', 'Bilanz']], subOn: sub, html, kasse: sub === 'kasse' ? ctx : null };
+  return { title: a.title, sub: `seit ${dShort(a.start)} · Woche ${w.n} läuft`, subnav: [['bestand', 'Bestand'], ['kasse', 'Verkauf'], ['bilanz', 'Bilanz']], subOn: sub, html, kasse: sub === 'kasse' ? ctx : null };
 }
 ACT.adventStart = () => {
   const last = S.advents.filter(x => x.status === 'closed').sort((x, y) => x.start < y.start ? 1 : -1)[0];
