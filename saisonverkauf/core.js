@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Markt- & Saisonverkauf · Kern: Daten, Rechnen, Hilfsfunktionen ===== */
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const KEY = 'msv-daten-v1';
 const framed = window.self !== window.top;
 const $ = s => document.querySelector(s);

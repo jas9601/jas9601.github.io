@@ -532,7 +532,7 @@ function openCheckout(ctx) {
       html: `<div class="row"><h2 class="grow" style="margin:0">Kassieren</h2><button class="btn sm g" id="clr">Leeren</button></div>
         <div class="list" style="margin-top:10px">${c.lines.map((l, i) => `<div class="li" style="cursor:default"><div class="t"><b>${esc(l.name)}</b><small>${l.qty} × ${eur(l.unit + l.addP)}${lineAmount(l) !== l.qty * (l.unit + l.addP) ? ' · Mengenpreis' : ''}</small></div><div class="step"><button data-i="${i}" data-d="-1">${l.qty === 1 ? '×' : '−'}</button><b>${l.qty}</b><button data-i="${i}" data-d="1">+</button></div><span class="amt" style="min-width:74px;text-align:right">${eur(lineAmount(l))}</span></div>`).join('')}</div>
         <div class="totalbox" id="tot"><div class="row"><span class="grow mute">Summe ${c.override != null ? '(angepasst)' : ''} · antippen zum Ändern</span></div><div class="big">${eur(total)}</div>${c.override != null ? `<div class="small">statt ${eur(list)} · Rabatt ${eur(list - total)}</div>` : ''}</div>
-        <div class="row" style="margin-bottom:8px"><button class="btn sm" id="tip">Trinkgeld${c.tip ? ': ' + eur(c.tip) : ' …'}</button>${c.tip ? `<span class="grow mute small">Zu zahlen: <b>${eur(due)}</b></span>` : ''}</div>
+        <div class="row" style="margin-bottom:8px"><button class="btn sm" id="tip">${c.tip ? 'Trinkgeld: ' + eur(c.tip) : 'Aufrunden / Trinkgeld …'}</button>${c.tip ? `<span class="grow mute small">Zu zahlen: <b>${eur(due)}</b></span>` : ''}</div>
         ${pm.length > 1 ? `<div class="fld"><span>Zahlungsart</span><div class="chips">${pm.map(k => `<button class="chip ${c.pay === k ? 'on' : ''}" data-pay="${k}">${PAYNAME[k]}</button>`).join('')}</div></div>` : ''}
         ${c.pay === 'bar' ? `<div class="fld"><span>Gegeben</span><div class="qbtns"><button class="btn sm ${c.given === due ? 'p' : ''}" data-g="${due}">Passend</button>${quick.map(q => `<button class="btn sm ${c.given === q ? 'p' : ''}" data-g="${q}">${eur(q)}</button>`).join('')}</div><input id="gv" inputmode="decimal" placeholder="Anderer Betrag" value="${c.given != null && c.given !== due && !quick.includes(c.given) ? eurIn(c.given) : ''}"></div>
         <div class="change" id="chg" ${chg === null ? 'hidden' : ''}>${chgHtml(chg)}</div>` : ''}
@@ -541,7 +541,7 @@ function openCheckout(ctx) {
         p.querySelector('#clr').onclick = () => { const old = JSON.stringify(c); S.ui.cart[ctx] = null; save(); closeSheet(); toast('Warenkorb geleert', 'Rückgängig', () => { S.ui.cart[ctx] = JSON.parse(old); save(); render(); }); };
         p.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const l = c.lines[+b.dataset.i]; l.qty += +b.dataset.d; if (l.qty <= 0) c.lines.splice(+b.dataset.i, 1); c.override = null; c.given = null; save(); if (!c.lines.length) { closeSheet(); return; } refreshSheet(); });
         p.querySelector('#tot').onclick = () => askAmount('Summe anpassen', total, v => { c.override = v === null || v === list ? null : v; c.given = null; save(); refreshSheet(); }, { hint: `Listenpreis: ${eur(list)}. Für einen Rabatt einfach den neuen Betrag eingeben.`, allowEmpty: true, extra: c.override != null ? { label: 'Zurücksetzen', fn: () => { c.override = null; save(); refreshSheet(); } } : null });
-        p.querySelector('#tip').onclick = () => askAmount('Trinkgeld', c.tip || null, v => { c.tip = v || 0; c.given = null; save(); refreshSheet(); }, { allowEmpty: true });
+        p.querySelector('#tip').onclick = () => openTip(c, total);
         p.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { c.pay = b.dataset.pay; save(); refreshSheet(); });
         p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { c.given = +b.dataset.g; save(); refreshSheet(); });
         const gv = p.querySelector('#gv'); if (gv) gv.oninput = () => { const v = parseEur(gv.value); c.given = v; const box = p.querySelector('#chg'); box.hidden = v === null; box.innerHTML = chgHtml(v === null ? null : v - due); bindChg(p, c, due); p.querySelectorAll('[data-g]').forEach(b => b.classList.remove('p')); };
@@ -553,6 +553,31 @@ function openCheckout(ctx) {
       },
     };
   });
+}
+/* Trinkgeld: Kunde sagt „Machen Sie 55“ → App rechnet den Rest als Trinkgeld aus */
+function openTip(c, total) {
+  const ups = [...new Set([100, 500, 1000].map(s => Math.ceil((total + 1) / s) * s))].filter(x => x > total).sort((a, b) => a - b).slice(0, 3);
+  openSheet(() => ({
+    html: `<h2>Aufrunden / Trinkgeld</h2><p class="mute">Summe: <b>${eur(total)}</b></p>
+      <div class="fld"><span>Kunde zahlt insgesamt</span><div class="qbtns">${ups.map(u => `<button class="btn sm" data-up="${u}">${eur(u)}</button>`).join('')}</div>
+      <input id="tz" inputmode="decimal" placeholder="z. B. 55" value="${c.tip ? eurIn(total + c.tip) : ''}"></div>
+      <p id="tinfo" class="mute" style="min-height:22px">${c.tip ? 'Trinkgeld: <b>' + eur(c.tip) + '</b>' : ''}</p>
+      <div class="fld"><span>Oder Trinkgeld direkt</span><input id="tt" inputmode="decimal" placeholder="z. B. 2" value="${c.tip ? eurIn(c.tip) : ''}"></div>
+      <p class="small neg" id="terr"></p>
+      <div class="btns" style="justify-content:flex-end">${c.tip ? '<button class="btn g" id="t0">Kein Trinkgeld</button>' : ''}<button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="tok">Übernehmen</button></div>`,
+    mount: p => {
+      const tz = p.querySelector('#tz'), tt = p.querySelector('#tt'), info = p.querySelector('#tinfo'), err = p.querySelector('#terr');
+      setTimeout(() => tz.focus(), 80);
+      const fromTotal = () => { const v = parseEur(tz.value); err.textContent = ''; if (v === null) { info.innerHTML = ''; return; } if (v < total) { info.innerHTML = ''; err.textContent = 'Das ist weniger als die Summe. Für einen Rabatt die Summe antippen.'; return; } tt.value = eurIn(v - total); info.innerHTML = 'Trinkgeld: <b>' + eur(v - total) + '</b>'; };
+      tz.oninput = fromTotal;
+      tt.oninput = () => { const v = parseEur(tt.value); err.textContent = ''; tz.value = v === null ? '' : eurIn(total + v); info.innerHTML = v ? 'Kunde zahlt insgesamt: <b>' + eur(total + v) + '</b>' : ''; };
+      const apply = tip => { c.tip = tip; c.given = null; save(); closeSheet(); refreshSheet(); };
+      p.querySelectorAll('[data-up]').forEach(b => b.onclick = () => apply(+b.dataset.up - total));
+      p.querySelector('#t0')?.addEventListener('click', () => apply(0));
+      p.querySelector('#tok').onclick = () => { const v = parseEur(tt.value); if (v === null || v < 0) { if (!tt.value.trim() && !tz.value.trim()) return apply(0); err.textContent = 'Bitte einen gültigen Betrag eingeben.'; return; } apply(v); };
+      tz.onkeydown = tt.onkeydown = e => { if (e.key === 'Enter') p.querySelector('#tok').click(); };
+    },
+  }));
 }
 function chgHtml(chg) { if (chg === null) return ''; if (chg < 0) return `<div class="mute">Es fehlen noch</div><div class="big neg">${eur(-chg)}</div>`; return `<div class="mute">Rückgeld</div><div class="big">${eur(chg)}</div>${chg > 0 ? '<button class="btn sm g" id="chg2tip">Rückgeld als Trinkgeld</button>' : ''}`; }
 function bindChg(p, c, due) { const b = p.querySelector('#chg2tip'); if (b) b.onclick = () => { c.tip += c.given - due; save(); refreshSheet(); }; }
