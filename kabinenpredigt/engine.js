@@ -425,7 +425,7 @@ function advanceDay() {
       p.form += (50 - p.form) * 0.01;
     }
     if (c === my) {
-      if (unit === 'Taktik') c.tac = clamp(c.tac + 1.2, 0, 100);
+      if (unit === 'Taktik') { c.tac = clamp(c.tac + 1.2, 0, 100); for (const pid of c.players) { const p = G.players[pid]; if (p.einC === p.club) p.einG = Math.min(40, (p.einG || 0) + 0.25); } }
       else if (unit === 'Spielform') { c.tac = clamp(c.tac + 0.5, 0, 100); for (const pid of c.players) G.players[pid].form = clamp(G.players[pid].form + 0.6, 0, 100); }
       else if (unit === 'Standards') c.tac = clamp(c.tac + 0.4, 0, 100);
       else if (unit === 'Fitness') for (const pid of c.players) { const p = G.players[pid]; if (rnd() < 0.03) p.a[AI.aus] = r1(Math.min(99, p.a[AI.aus] + 0.2)); }

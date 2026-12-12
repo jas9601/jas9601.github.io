@@ -80,8 +80,9 @@ function createMatch(hId, aId, opt) {
   opt = opt || {};
   const H = G.clubs[hId], A = G.clubs[aId];
   const myId = G.jobs[0].club; const userCoach = myRole() === 'trainer' || myRole() === 'both';
+  const ntMe = G.nt && G.nt.coach ? 'N_' + G.nt.coach.nat : null;
   const M = {
-    h: hId, a: aId, T: [teamState(H, 0, userCoach && hId === myId, opt.neutral), teamState(A, 1, userCoach && aId === myId)],
+    h: hId, a: aId, T: [teamState(H, 0, (userCoach && hId === myId) || hId === ntMe, opt.neutral), teamState(A, 1, (userCoach && aId === myId) || aId === ntMe)],
     half: 1, clock: 0, st1: ri(20, 200), st2: ri(80, 380), phase: 'live', sc: [0, 0], ev: [], live: !!opt.live, neutral: !!opt.neutral,
     st: { poss: [0, 0], sh: [0, 0], sot: [0, 0], xg: [0, 0], ec: [0, 0], fo: [0, 0], off: [0, 0], pa: [0, 0], po: [0, 0], tk: [0, 0] },
     att: rnd() < 0.5 ? 0 : 1, bx: 50, by: 50, car: null, counter: false, lastErr: null, trk: [], nextFlow: ri(240, 420), kick2: 0,
@@ -547,7 +548,7 @@ function stepTo(M, half, clock) {
 }
 function secondHalf(M) {
   if (M.phase !== 'ht') return;
-  M.half = 2; M.clock = HALF; M.phase = 'live'; M.att = M.kick2; M.bx = 50; M.by = 50; M.car = null; M.nextFlow = HALF + ri(200, 400);
+  M.half = 2; M.clock = HALF; M.phase = 'live'; M.att = M.kick2; M.bx = 50; M.by = 50; M.car = null; M.nextFlow = M.sim ? 1e9 : HALF + ri(200, 400);
   for (const T of M.T) for (const m of T.pl) if (m.on) m.fit = Math.min(100, m.fit + 4);
   ev(M, 'ko2', M.att, {});
   if (M.sim && M.S) simKickoff(M, M.att);
@@ -585,7 +586,7 @@ function finishMatch(M) {
       const mn = Math.max(1, Math.round((Math.min(end, 5400) - Math.min(m.from, 5400)) / 60));
       mins[m.id] = (mins[m.id] || 0) + mn; posOf[m.id] = m.pos;
       if (m.s.g) goalsBy[m.id] = m.s.g; if (m.s.a) assBy[m.id] = m.s.a;
-      fitEnd[m.id] = m.fit;
+      fitEnd[m.id] = m.fit; if (mn >= 20 && m.p.einC === m.p.club) m.p.einG = Math.min(40, (m.p.einG || 0) + 1);
       if (mn >= 15 || m.s.g || m.red) {
         const res = (i === 0 ? winS : -winS) * 0.22;
         const share = Math.min(1, mn / 70);

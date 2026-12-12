@@ -86,7 +86,8 @@ function startLive(items, focusId) {
   pushHist(); UI.view = viewLive; render(); window.scrollTo(0, 0);
   clearInterval(UI.liveTimer); UI.liveTimer = setInterval(liveTick, 100);
 }
-function myLiveSide(M) { const my = myClub(); return my ? (M.h === my.id ? 0 : M.a === my.id ? 1 : -1) : -1; }
+function myLiveSide(M) { const my = myClub(); const nt = G.nt && G.nt.coach ? 'N_' + G.nt.coach.nat : null; if (nt && (M.h === nt || M.a === nt)) return M.h === nt ? 0 : 1; return my ? (M.h === my.id ? 0 : M.a === my.id ? 1 : -1) : -1; }
+const liveCoach = M => { const nt = G.nt && G.nt.coach ? 'N_' + G.nt.coach.nat : null; return (nt && (M.h === nt || M.a === nt)) || canCoach(); };
 function visible(L, e) { return e.h < L.half || (e.h === L.half && e.c <= L.clock); }
 function liveTick() {
   const L = UI.live; if (!L || UI.view !== viewLive) { clearInterval(UI.liveTimer); return; }
@@ -120,7 +121,7 @@ function collect(L) {
       const cat = ckCat(e); if (cat && ln) { L.ck = L.ck || []; L.ck.unshift({ i, cat, min: ln.min, ic: ln.ic, txt: ln.txt, big: ln.big || e.t === 'goal', sc: liveScoreTxt(M, L) }); if (L.ck.length > 400) L.ck.length = 400; }
       if (i !== L.focus) { const c = confLine(M, e, lvl); if (c) { L.feed.unshift(c); if (CS().confMode === 'einzeln' || c.goal) L.banners.push({ c, until: Date.now() + 3800 }); else L.unread++; } }
       else if (e.t === 'goal') L.flash = { until: Date.now() + 2500, side: e.side };
-      if (e.t === 'inj' && L.playing && i === L.focus && myLiveSide(M) === e.side && canCoach()) { L.playing = false; toast('Verletzung! Wechsle unter „Team“ aus.'); L.tab = 'team'; }
+      if (e.t === 'inj' && L.playing && i === L.focus && myLiveSide(M) === e.side && canCoach()) { L.playing = false; toast('Verletzung! Wechsle über „Wechsel & Taktik“ aus.'); L.tab = 'team'; }
     }
     L.seen[i] = k;
   });
@@ -145,15 +146,17 @@ function renderLive(full) {
   const st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : clockTxt(L.half, L.half === 1 && L.clock < 1 ? 0 : Math.min(L.clock, M.clock + 0.1));
   if (full || !$('#lhead')) {
     const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ['conf', 'Konferenz'], ['ck', 'Konferenzticker'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
-    const coach = myLiveSide(M) >= 0 && canCoach(); if (coach) tabs.push(['team', 'Team']);
+    const coach = myLiveSide(M) >= 0 && liveCoach(M); 
     $('#go').innerHTML = '';
     app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button><span class="tiny sp" style="text-align:center">${esc(lgName(M.fx.lid))} · ${timeTxt(M.fx.m[5])} Uhr</span><span style="width:40px"></span></div>
     <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)}</b><div class="col" style="align-items:center"><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><span id="lmin" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc);font-size:13px">${st}</span></div><b class="small sp">${esc(A.name)}</b>${badge(A)}</div>
     <div class="seg" style="margin:8px 0 0"><button class="${L.mode === 'full' ? 'on' : ''}" data-mo="full">Ganzes Spiel</button><button class="${L.mode === 'hl' ? 'on' : ''}" data-mo="hl">Nur Highlights${L.mode === 'hl' && !L.inScene && L.playing ? ' ⏩' : ''}</button></div>
     <div class="row" style="margin-top:8px;gap:6px">${L.done ? `<button class="btn acc" id="lfin">Ergebnisse übernehmen ›</button>` : L.ht ? `<button class="btn acc" id="l2h">▶ 2. Halbzeit</button>` : `<button class="btn sm" id="lplay" style="min-width:46px">${L.playing ? '⏸' : '▶'}</button><div class="chips" style="margin:0;padding:0;flex:1">${(L.mode === 'hl' ? SPEEDS.slice(0, 4) : SPEEDS).map(([n, v]) => `<button class="chip ${(L.mode === 'hl' ? L.hlSpeed : L.speed) === v ? 'on' : ''}" data-sp="${v}">${n}</button>`).join('')}</div><button class="btn sm" id="lend">⏭</button>`}</div>
-    <div class="chips" style="margin:8px 0 0">${tabs.map(([k, n]) => `<button class="chip ${L.tab === k ? 'on' : ''}" data-lt="${k}">${n}${k === 'conf' && L.unread ? ` (${L.unread})` : ''}</button>`).join('')}</div></div>
+    ${myLiveSide(M) >= 0 ? `<button class="btn ${L.tab === 'team' ? 'acc' : ''}" id="lteam" style="width:100%;margin-top:8px">${coach ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}${L.ht && coach ? ' (Halbzeit)' : ''}</button>` : ''}
+    <div class="chips" style="margin:8px 0 0;flex-wrap:wrap;overflow:visible">${tabs.map(([k, n]) => `<button class="chip ${L.tab === k ? 'on' : ''}" data-lt="${k}">${n}${k === 'conf' && L.unread ? ` (${L.unread})` : ''}</button>`).join('')}</div></div>
     <div id="lban"></div><div id="lbody"></div>`;
     $('#lback').onclick = () => { L.playing = false; goBack(); };
+    if ($('#lteam')) $('#lteam').onclick = () => { L.tab = L.tab === 'team' ? '2d' : 'team'; renderLive(true); };
     if ($('#lplay')) $('#lplay').onclick = () => { L.playing = !L.playing; renderLive(true); };
     if ($('#lend')) $('#lend').onclick = () => toEnd();
     if ($('#l2h')) $('#l2h').onclick = () => { if (needTalk(M) && !L.talked) { toast('Erst die Halbzeitansprache halten'); return; } L.Ms.forEach(m => { if (m.phase === 'ht') secondHalf(m); }); L.half = 2; L.clock = HALF; L.ht = false; L.playing = true; L.talked = false; renderLive(true); };
@@ -223,6 +226,13 @@ function liveTable(lid, L) {
 }
 function renderTeamTab(body, M, L) {
   const side = myLiveSide(M); const T = M.T[side];
+  if (!liveCoach(M)) { // Sportdirektor oder Vorstand: nur zuschauen, was der Trainer macht
+    const notes = M.ev.filter(e => e.side === side && (e.t === 'note' || e.t === 'sub' || e.t === 'form') && visible(L, e)).slice(-8).reverse();
+    body.innerHTML = `<div class="card small">Du sitzt auf der Tribüne – <b>${esc(T.c.coach ? T.c.coach.fn + ' ' + T.c.coach.ln : 'dein Trainer')}</b> coacht. Formation: <b>${esc(T.form || T.tc.f)}</b> · Wechsel ${T.subs}/5${T.shout ? ` · Zuruf: ${SHOUTS[T.shout.k].n}` : ''}</div>
+    <h2>Auf dem Platz</h2><div class="card list">${T.pl.filter(m => m.on).map(m => `<div class="it"><span class="pos ${posCls(m.pos)}">${m.pos}</span><span class="sp small">${esc(pname(m.p))}${m.yel ? ' 🟨' : ''}${m.subOut ? ' 🔁' : ''}</span><span class="tiny">Note ${liveNote(m).toFixed(1).replace('.', ',')}</span></div>`).join('')}</div>
+    <h2>Entscheidungen des Trainers</h2><div class="card list">${notes.length ? notes.map(e => { const ln = tickerLine(M, e); return ln ? `<div class="it small"><span class="tiny" style="width:34px">${ln.min}</span><span class="sp">${ln.ic} ${esc(ln.txt)}</span></div>` : ''; }).join('') : '<div class="empty">Noch keine Wechsel oder Umstellungen</div>'}</div>`;
+    return;
+  }
   const win = T.winMins ? T.winMins.length : 0;
   const can = T.subs < 5 && (win < 3 || L.ht);
   const sel = L.sel;
