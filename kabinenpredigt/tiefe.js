@@ -136,7 +136,7 @@ function tiefeNewSeason() {
 // ---------- Länderspiele ----------
 const NAT_TEAMS = ['DE', 'EN', 'ES', 'FR', 'IT', 'NL', 'PT', 'BE', 'AT', 'CH', 'HR', 'PL', 'TR', 'DK', 'SE', 'NO', 'CZ', 'RS', 'SC', 'UA', 'HU', 'BR', 'AR'];
 function natSquads() {
-  const by = {}; for (const id in G.players) { const p = G.players[id]; if (!NAT_TEAMS.includes(p.nat) || p.injD > 0 || !p.club) continue; (by[p.nat] = by[p.nat] || []).push(p); }
+  const by = {}; for (const id in G.players) { const p = G.players[id]; if (!(typeof NAT_INFO !== 'undefined' ? NAT_INFO[p.nat] : NAT_TEAMS.includes(p.nat)) || p.injD > 0 || !p.club) continue; (by[p.nat] = by[p.nat] || []).push(p); }
   const out = {}; for (const n in by) { if (by[n].length < 14) continue; const sq = by[n].sort((a, b) => ovr(b) - ovr(a)).slice(0, 23); out[n] = { sq, str: sq.slice(0, 11).reduce((s, p) => s + ovr(p), 0) / 11 }; }
   return out;
 }

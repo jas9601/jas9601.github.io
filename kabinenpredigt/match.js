@@ -83,7 +83,7 @@ function createMatch(hId, aId, opt) {
   const ntMe = G.nt && G.nt.coach ? 'N_' + G.nt.coach.nat : null;
   const M = {
     h: hId, a: aId, T: [teamState(H, 0, (userCoach && hId === myId) || hId === ntMe, opt.neutral), teamState(A, 1, (userCoach && aId === myId) || aId === ntMe)],
-    half: 1, clock: 0, st1: ri(20, 200), st2: ri(80, 380), phase: 'live', sc: [0, 0], ev: [], live: !!opt.live, neutral: !!opt.neutral,
+    half: 1, clock: 0, st1: ri(20, 200), st2: ri(80, 380), st3: ri(20, 100), st4: ri(40, 180), lid: opt.lid, ri: opt.ri, phase: 'live', sc: [0, 0], ev: [], live: !!opt.live, neutral: !!opt.neutral,
     st: { poss: [0, 0], sh: [0, 0], sot: [0, 0], xg: [0, 0], ec: [0, 0], fo: [0, 0], off: [0, 0], pa: [0, 0], po: [0, 0], tk: [0, 0] },
     att: rnd() < 0.5 ? 0 : 1, bx: 50, by: 50, car: null, counter: false, lastErr: null, trk: [], nextFlow: ri(240, 420), kick2: 0,
   };
@@ -101,9 +101,15 @@ function createMatch(hId, aId, opt) {
 }
 const MOM_W = { goal: 2, save: 1.2, miss: 0.9, post: 1.4, block: 0.7, corner: 0.6, cross: 0.25, fk: 0.5, pen: 1.5, counter: 0.5, off: 0.15 };
 function ev(M, t, side, d) { const e = Object.assign({ c: M.clock, h: M.half, t, side }, d); M.ev.push(e); if (M.mom && MOM_W[t] && side != null) M.mom[side] += MOM_W[t] + (d && d.xg ? d.xg * 4 : 0); return e; }
-const minuteOf = (h, c) => h === 1 ? (c < HALF ? Math.floor(c / 60) + 1 : 45) : (c < 2 * HALF ? Math.floor(c / 60) + 1 : 90);
-const minuteTxt = (h, c) => { const lim = h === 1 ? HALF : 2 * HALF; return c < lim ? `${Math.floor(c / 60) + 1}'` : `${lim / 60}+${Math.floor((c - lim) / 60) + 1}'`; };
-const halfEnd = M => M.half === 1 ? HALF + M.st1 : 2 * HALF + M.st2;
+const minuteOf = (h, c) => h === 1 ? (c < HALF ? Math.floor(c / 60) + 1 : 45) : (c < 2 * HALF ? Math.floor(c / 60) + 1 : c >= ET0 ? Math.min(120, 90 + Math.floor((c - ET0) / 60) + 1) : 90);
+const minuteTxt = (h, c) => { if (h === 2 && c >= 2 * HALF + 700) { if (c < ET0) return "90'"; const k = Math.floor((c - ET0) / 60) + 1; return k <= 15 ? `${90 + k}'` : c < ET0 + 900 + 200 && k <= 16 ? `105+'` : k <= 30 ? `${90 + k}'` : `120+${k - 30}'`; } const lim = h === 1 ? HALF : 2 * HALF; return c < lim ? `${Math.floor(c / 60) + 1}'` : `${lim / 60}+${Math.floor((c - lim) / 60) + 1}'`; };
+const ET0 = 2 * HALF + 800; // Anpfiff der Verlängerung (Uhrzeit-Sprung nach dem Abpfiff der regulären Spielzeit)
+const halfEnd = M => M.half === 1 ? HALF + M.st1 : M.et === 1 ? ET0 + 900 + M.st3 : M.et === 2 ? ET0 + 1800 + M.st4 : 2 * HALF + M.st2;
+// K.-o.-Spiel? Dann gibt es bei Gleichstand (auch über Hin- und Rückspiel) Verlängerung und Elfmeterschießen
+function koAgg(M) { if (M.koA !== undefined) return M.koA; M.koA = null; const C = G.cups && M.lid && G.cups[M.lid]; const R = C && C.rounds && C.rounds[M.ri];
+  if (!R || R.lp || R.leg === 1 || !(R.ko || (M.lid !== 'NAT' && typeof CUPS !== 'undefined' && CUPS[M.lid] && CUPS[M.lid].nat))) return null;
+  const m = R.m.find(x => x[0] === M.h && x[1] === M.a); if (!m) return null; if (R.leg === 2) { const L1 = C.rounds[M.ri - 1] && C.rounds[M.ri - 1].m[R.m.indexOf(m)]; M.koA = L1 ? [L1[3] || 0, L1[2] || 0] : [0, 0]; } else M.koA = [0, 0]; return M.koA; }
+const koTie = M => { const a = koAgg(M); return !!a && M.sc[0] + a[0] === M.sc[1] + a[1]; };
 
 function frame(M, x, y, car) {
   if (!M.live) return;
@@ -612,7 +618,8 @@ function finishMatch(M) {
     else if (e.t === 'sub') old.push({ m, t: 'sub', side: e.side, inn: e.inn, out: e.out });
   }
   const st = M.st; const tot = st.poss[0] + st.poss[1] || 1;
-  return { an: M.user || M.T.some(T => T.user) ? anSummary(M) : null, refE: M.refE || [], kit: M.kit, tk: M.ev, h: M.h, a: M.a, hg: M.sc[0], ag: M.sc[1], ev: old, RH: R[0], RA: R[1], ratings, fitEnd, stats: { poss: [Math.round(st.poss[0] / tot * 100), Math.round(st.poss[1] / tot * 100)], sh: st.sh, sot: st.sot, xg: st.xg.map(v => Math.round(v * 100) / 100), ec: st.ec, fo: st.fo, off: st.off, pa: st.pa, po: st.po } };
+  const koPre = M.pso ? { w: M.pso.w ? M.a : M.h, x: 'i.E.', ps: M.pso.s[0] + ':' + M.pso.s[1] } : M.et ? { w: M.sc[0] + (M.koA ? M.koA[0] : 0) > M.sc[1] + (M.koA ? M.koA[1] : 0) ? M.h : M.a, x: 'n.V.' } : null;
+  return { koPre, an: M.user || M.T.some(T => T.user) ? anSummary(M) : null, refE: M.refE || [], kit: M.kit, tk: M.ev, h: M.h, a: M.a, hg: M.sc[0], ag: M.sc[1], ev: old, RH: R[0], RA: R[1], ratings, fitEnd, stats: { poss: [Math.round(st.poss[0] / tot * 100), Math.round(st.poss[1] / tot * 100)], sh: st.sh, sot: st.sot, xg: st.xg.map(v => Math.round(v * 100) / 100), ec: st.ec, fo: st.fo, off: st.off, pa: st.pa, po: st.po } };
 }
 function playMatch(hId, aId, neutral, lid, ri) { const M = createMatch(hId, aId, { neutral, lid, ri }); runToEnd(M); return finishMatch(M); }
 

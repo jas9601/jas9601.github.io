@@ -109,6 +109,7 @@ function newPlayer(club, pos, target, ageWanted) {
     club: club ? club.id : null, ctr: season + ri(1, 4), form: 50, fit: 100, injD: 0, injT: '', sus: 0, yel: 0,
     st: newStats(), hist: [],
   });
+  if (typeof realNat === 'function') p.nat = realNat(p.nat, club ? club.land : null, p.ln); // echte Nationalität statt Sammelcode
   p.wage = wageFor(p, club);
   G.players[p.id] = p;
   return p;
@@ -388,6 +389,7 @@ function recordResult(lid, rIdx, m, res, out) {
   applyMatch(res, !cup);
   if (cup && cup.rounds[rIdx] && cup.rounds[rIdx].test) res.test = true;
   else if (cup && typeof cupResult === 'function') { const k = cupResult(lid, rIdx, m); if (k && k.x) { res.ko = k; } }
+  if (res.koPre && cup) { m[6] = res.koPre; res.ko = res.koPre; } // in der Engine ausgespielt: Verlängerung / Elfmeterschießen
   if (typeof storeMini === 'function') { try { storeMini(lid, rIdx, m, res); } catch (e) { console.error(e); } }
   const my = myClub(); const mine = my && (m[0] === my.id || m[1] === my.id);
   if (mine) { res.lid = lid; res.round = rIdx + 1; G.last = slimRes(res); afterMyMatch(res); if (out) out.mine = res; }

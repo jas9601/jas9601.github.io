@@ -271,7 +271,7 @@ function foulText(M, e) {
   return t;
 }
 function tickerLine(M, e) {
-  const minute = minuteTxt(e.h, e.c);
+  const minute = e.t === 'pso' || e.t === 'psoEnd' ? 'i.E.' : minuteTxt(e.h, e.c);
   const cap = t => t.replace(/(^|[.!?]\s+)([a-zäöü])/g, (m0, a, b) => a + b.toUpperCase());
   const out = (ic, txt, big) => { if (big || e.t === 'save' || e.t === 'miss') M._big = e.c; M._ll = e.c; return { min: minute, ic, txt: cap(txt), big: !!big, t: e.t, side: e.side }; };
   const T = SHORTN(e.side === 0 ? M.h : M.a);
@@ -285,6 +285,10 @@ function tickerLine(M, e) {
     case 'miss': if (e.xg < 0.05 && hsh(e) % 3) return null; return out('💨', chanceText(M, e, 'miss'), e.xg > 0.28);
     case 'post': return out('🥅', chanceText(M, e, 'post'), true);
     case 'block': if (hsh(e) % 2) return null; return out('🛡️', tsub(tpick(['{S} zieht aus der Drehung ab, doch {B} wirft sich mit allem, was er hat, in den Schuss.', 'Abschluss {S}, {B} blockt mutig ab.', '{S} versucht es, aber {B} ist mit dem Fuß dazwischen.'], e), M, e));
+    case 'et': return out('⏱', tpick(['Unentschieden nach 90 Minuten – es geht in die Verlängerung!', 'Keine Entscheidung in der regulären Spielzeit. Verlängerung! Die Trainer geben letzte Anweisungen, die Beine werden schwer.'], e), true);
+    case 'et2': return out('⏱', tpick(['Halbzeit in der Verlängerung, kurzer Seitenwechsel, weiter geht\'s.', 'Die ersten 15 Minuten der Verlängerung sind vorbei.'], e));
+    case 'pso': { const p = LN(e.p), g = LN(e.gk); const t = e.ok ? [`${p} verwandelt sicher.`, `${p} schießt flach ins Eck, ${g} ist in der falschen Ecke.`, `${p} lässt sich nicht beirren: drin!`] : e.how === 'save' ? [`${g} hält gegen ${p}!`, `Pariert! ${g} ahnt die Ecke und wehrt den Schuss von ${p} ab.`] : e.how === 'post' ? [`${p} trifft nur den Pfosten!`] : [`${p} jagt den Ball über das Tor!`, `Verschossen! ${p} schießt neben das Tor.`]; return out(e.ok ? '✅' : '❌', `Elfmeterschießen, ${e.s[0]}:${e.s[1]} – ` + tpick(t, e), !e.ok); }
+    case 'psoEnd': return out('🏆', tsub(tpick(['{T} gewinnt das Elfmeterschießen mit ' + e.s[e.side] + ':' + e.s[1 - e.side] + '!', 'Entschieden! {T} setzt sich vom Punkt durch, ' + e.s[e.side] + ':' + e.s[1 - e.side] + '.'], e), M, e), true);
     case 'flag': return out('⏳', tsub(tpick(['{S} trägt den Ball an die Eckfahne und schirmt ihn ab, jede Sekunde zählt.', 'Clever von {S}: ab in die Ecke, Körper rein, Ball behaupten.', 'Zeit von der Uhr nehmen: {S} verschanzt sich mit dem Ball an der Eckfahne.'], e), M, e));
     case 'mis': if (hsh(e) % 2) return null; return out('🤷', tsub(tpick(['Missverständnis: {S} spielt in den Lauf, aber {M2} kommt entgegen. Der Ball ist weg.', '{S} und {M2} sind sich nicht einig, der Pass geht ins Leere.', 'Da stimmt die Abstimmung nicht: {S} spielt dorthin, wo {M2} gerade nicht hinläuft.'], e).replace(/\{M2\}/g, LN(e.m)), M, e));
     case 'rudel': return out('🗣️', tsub(tpick(e.red ? ['Rudelbildung! Die Spieler von {T} umringen den Schiedsrichter, der bleibt aber bei seiner Entscheidung.', 'Riesige Aufregung bei {T}, mehrere Spieler reden auf den Unparteiischen ein.'] : ['Diskussionen: {S} und seine Mitspieler beschweren sich lautstark beim Schiedsrichter.', '{T} ist mit der Karte nicht einverstanden, es wird lange diskutiert.'], e), M, e));

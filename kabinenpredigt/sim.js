@@ -98,6 +98,20 @@ function quickRestart(M) {
   let free = false; for (const m of onS(M.T[rs.side])) { if (m === tk || m.pos === 'TW') continue; const d = Math.hypot(m.x - b.x, m.y - b.y); if (d > 26 || d < 5) continue; let nd = 99; for (const o of opp) nd = Math.min(nd, Math.hypot(o.x - m.x, o.y - m.y)); if (nd > 7) { free = true; break; } }
   return free && unsorted >= 3 && rnd() < 0.25;
 }
+// Elfmeterschießen: fünf Schützen je Team, danach K.-o.-Modus; Nerven, Abschluss und der Torwart entscheiden
+function pso(M) {
+  const t0 = M.clock + 75; const sq = M.T.map(T => onS(T).filter(m => m.pos !== 'TW').sort((a, b) => (attr(b, 'abs') + attr(b, 'ner') * 1.2) - (attr(a, 'abs') + attr(a, 'ner') * 1.2)));
+  const gk = M.T.map(T => onS(T).find(m => m.pos === 'TW') || onS(T)[0]); const s = [0, 0], n = [0, 0]; const first = rnd() < 0.5 ? 0 : 1; const seq = []; let k = 0;
+  while (k < 60) { const side = k % 2 === 0 ? first : 1 - first; const i = n[side]; const L = sq[side]; const sh = L[i % L.length]; const g = gk[1 - side];
+    const q = attr(sh, 'abs') * 0.45 + attr(sh, 'ner') * 0.55 - (n[side] >= 5 ? 3 : 0) - Math.max(0, 50 - sh.fit) * 0.1; const pr = clamp(0.76 + (q - 70) / 240 - (attr(g, 'ref') - 70) / 420, 0.55, 0.93);
+    const r = rnd(); const ok = r < pr; const how = ok ? '' : r < pr + (1 - pr) * 0.6 ? 'save' : rnd() < 0.5 ? 'post' : 'miss'; n[side]++; if (ok) s[side]++;
+    seq.push({ side, p: sh.id, ok, how }); ev(M, 'pso', side, { p: sh.id, gk: g.id, ok, how, s: s.slice(), i: n[side] }).c = t0 + k * 24; k++;
+    const rem = side => Math.max(0, 5 - n[side]);
+    if (n[0] <= 5 && n[1] <= 5) { if (s[0] + rem(0) < s[1] || s[1] + rem(1) < s[0]) break; if (n[0] === 5 && n[1] === 5 && s[0] !== s[1]) break; }
+    else if (n[0] === n[1] && s[0] !== s[1]) break; }
+  const w = s[0] > s[1] ? 0 : 1; M.pso = { s, w, seq, t0, end: t0 + k * 24 }; ev(M, 'psoEnd', w, { s: s.slice() }).c = t0 + k * 24 + 4; M.clock = t0 + k * 24 + 6;
+  for (const e of M.ev) if (e.t === 'pso' || e.t === 'psoEnd') e.h = 2;
+}
 function simKickoff(M, side, goal) {
   const S = M.S;
   // Aufstellung zum Anstoß: alle in der eigenen Hälfte, die Gegner außerhalb des Anstoßkreises
@@ -1590,10 +1604,13 @@ function decide(M) {
 function simStepTo(M, half, clock) {
   if (!M.S) simInit(M);
   let guard = 0;
-  while (M.phase === 'live' && guard++ < 20000) {
+  while (M.phase === 'live' && guard++ < 45000) {
     if (M.half > half || (M.half === half && M.clock >= clock)) break;
     if (M.clock >= halfEnd(M) && M.S.b.st !== 'shot' && !simDanger(M)) {
       if (M.half === 1) { M.phase = 'ht'; ev(M, 'ht', 0, { sc: M.sc.slice() }); aiTalk(M); break; }
+      if (!M.et && koTie(M)) { M.etGap = [M.clock + 20, ET0 - 25]; ev(M, 'et', 0, { sc: M.sc.slice() }); M.et = 1; M.clock = ET0; for (const T of M.T) for (const m of T.pl) if (m.on) m.fit = Math.min(100, m.fit + 3); simKickoff(M, M.kick2 != null ? 1 - M.kick2 : 0); continue; } // Verlängerung
+      if (M.et === 1) { M.et = 2; ev(M, 'et2', 0, { sc: M.sc.slice() }); M.clock = ET0 + 905; simKickoff(M, M.kick2 != null ? M.kick2 : 1); continue; }
+      if (M.et === 2 && koTie(M)) pso(M); // Elfmeterschießen
       M.phase = 'ft'; for (const T of M.T) for (const m of T.pl) m.sc *= SIM_T.rat; ev(M, 'ft', 0, { sc: M.sc.slice() }); break;
     }
     simStep(M);

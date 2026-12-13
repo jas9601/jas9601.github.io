@@ -101,10 +101,11 @@ function liveTick() {
     if (hl && L.clock >= hl.c - 16) { L.clock += L.hlSpeed * 0.1; L.inScene = true; }
     else { L.inScene = false; const lim = hl ? hl.c - 16 : L.clock + 60; L.clock = Math.min(L.clock + 60, Math.max(L.clock + 0.1, lim)); }
   } else L.clock += L.speed * 0.1;
+  for (const M of L.Ms) if (M.etGap && L.half === 2 && L.clock > M.etGap[0] && L.clock < M.etGap[1]) L.clock = M.etGap[1]; // Pause vor der Verlängerung überspringen
   for (const M of L.Ms) stepTo(M, L.half, L.clock + 1);
   // Halbzeit / Abpfiff, wenn alle Spiele so weit sind
   const allStopped = L.Ms.every(M => M.phase !== 'live' || M.half > L.half);
-  if (allStopped) { L.clock = Math.max(L.clock, ...L.Ms.map(M => M.clock)); }
+  if (allStopped && !L.Ms.some(M => M.pso && L.half === 2 && M.pso.end + 8 > L.clock && L.clock > M.pso.t0 - 120)) { L.clock = Math.max(L.clock, ...L.Ms.map(M => M.pso && L.clock < M.pso.t0 - 120 ? Math.min(M.clock, M.pso.t0 - 60) : M.clock)); } // das Elfmeterschießen läuft Schuss für Schuss
   collect(L);
   rpCheck(L);
   if (allStopped && L.Ms.every(M => M.ev.every(e => visible(L, e)))) {
@@ -150,6 +151,7 @@ function viewLive() {
 // Spieluhr wie im Fernsehen: 67:42, in der Nachspielzeit 90:00 +2:13
 function clockTxt(half, c) {
   const mmss = t => { t = Math.max(0, Math.floor(t)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+  if (half === 2 && c >= 2 * HALF + 700) { if (c < ET0) return '90:00'; const e = c - ET0 + 2 * HALF; const lim2 = c < ET0 + 900 + 200 ? 2 * HALF + 900 : 2 * HALF + 1800; return e < lim2 ? mmss(e) : `${mmss(lim2)} +${mmss(e - lim2).replace(/^0/, '')}`; }
   const lim = half === 1 ? HALF : 2 * HALF;
   return c < lim ? mmss(c) : `${mmss(lim)} +${mmss(c - lim).replace(/^0/, '')}`;
 }
@@ -392,8 +394,15 @@ function start2D() {
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + bz * 0.25, 2.2 + bz * 0.12, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
     g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + Math.min(3, bz * 0.3), 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke(); }
     g2.restore();
+    if (M.pso && now >= M.pso.t0 - 70) { // Elfmeterschießen: Anzeigetafel
+      const K2 = M.kit || { h: club(M.h).c1, a: club(M.a).c2 }; const vis = M.ev.filter(e => e.t === 'pso' && e.c <= now); const sc = [0, 0]; vis.forEach(e => { if (e.ok) sc[e.side]++; });
+      g2.fillStyle = 'rgba(10,14,20,.86)'; g2.fillRect(10, h / 2 - 62, w - 20, 124); g2.textAlign = 'center'; g2.fillStyle = '#fff'; g2.font = '800 14px system-ui'; g2.fillText('ELFMETERSCHIESSEN  ' + sc[0] + ' : ' + sc[1], w / 2, h / 2 - 38);
+      for (let sd = 0; sd < 2; sd++) { const row = vis.filter(e => e.side === sd); g2.textAlign = 'left'; g2.font = '700 12px system-ui'; g2.fillStyle = '#ccd'; g2.fillText(club(sd ? M.a : M.h).short, 20, h / 2 - 6 + sd * 36);
+        const n = Math.max(5, row.length); for (let i = 0; i < n; i++) { const x = 78 + i * Math.min(26, (w - 100) / n), y = h / 2 - 10 + sd * 36; g2.beginPath(); g2.arc(x, y, 8, 0, 7); const e = row[i]; g2.fillStyle = !e ? 'rgba(255,255,255,.12)' : e.ok ? '#2ee59d' : '#ff5a5a'; g2.fill(); g2.strokeStyle = sd ? K2.a : K2.h; g2.lineWidth = 1.5; g2.stroke(); } }
+      const last = vis[vis.length - 1]; if (last) { g2.textAlign = 'center'; g2.font = '600 11px system-ui'; g2.fillStyle = '#fff'; const p = G.players[last.p]; g2.fillText((p ? p.ln : '') + (last.ok ? ' trifft' : last.how === 'save' ? ' scheitert am Torwart' : last.how === 'post' ? ' trifft nur den Pfosten' : ' verschießt'), w / 2, h / 2 + 52); } }
+    else if (M.etGap && now > M.etGap[0] - 25 && now < ET0 + 3) { g2.fillStyle = 'rgba(10,14,20,.82)'; g2.fillRect(10, h / 2 - 24, w - 20, 48); g2.fillStyle = '#ffd34d'; g2.font = '800 16px system-ui'; g2.textAlign = 'center'; g2.fillText('⏱ VERLÄNGERUNG', w / 2, h / 2 + 6); }
     if (L.rp) { g2.fillStyle = 'rgba(10,14,20,.8)'; g2.fillRect(8, 8, 172, 24); g2.fillStyle = '#ffd34d'; g2.font = '800 12px system-ui'; g2.textAlign = 'left'; g2.fillText('🔁 WIEDERHOLUNG · ' + L.rp.lab, 14, 24); }
-    if (!L.rp && f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText(f0.call, w / 2, 28); }
+    if (!L.rp && f0.call && !(M.pso && now >= M.pso.t0 - 70) && !(M.etGap && now > M.etGap[0] - 25 && now < ET0 + 3)) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText(f0.call, w / 2, 28); }
     if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
   };
