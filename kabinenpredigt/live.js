@@ -148,14 +148,15 @@ function renderLive(full) {
     const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ['conf', 'Konferenz'], ['ck', 'Konferenzticker'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
     const coach = myLiveSide(M) >= 0 && liveCoach(M); 
     $('#go').innerHTML = '';
-    app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button><span class="tiny sp" style="text-align:center">${esc(lgName(M.fx.lid))} · ${timeTxt(M.fx.m[5])} Uhr</span><span style="width:40px"></span></div>
+    app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button><span class="tiny sp" style="text-align:center">${L.lab ? '🧪 ' + esc(LAB[L.lab].n) : esc(lgName(M.fx.lid)) + ' · ' + timeTxt(M.fx.m[5]) + ' Uhr'}</span>${L.lab ? '<button class="btn sm" id="labre">🔁 Szene neu</button>' : '<span style="width:40px"></span>'}</div>
     <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)}</b><div class="col" style="align-items:center"><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><span id="lmin" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc);font-size:13px">${st}</span></div><b class="small sp">${esc(A.name)}</b>${badge(A)}</div>
     <div class="seg" style="margin:8px 0 0"><button class="${L.mode === 'full' ? 'on' : ''}" data-mo="full">Ganzes Spiel</button><button class="${L.mode === 'hl' ? 'on' : ''}" data-mo="hl">Nur Highlights${L.mode === 'hl' && !L.inScene && L.playing ? ' ⏩' : ''}</button></div>
     <div class="row" style="margin-top:8px;gap:6px">${L.done ? `<button class="btn acc" id="lfin">Ergebnisse übernehmen ›</button>` : L.ht ? `<button class="btn acc" id="l2h">▶ 2. Halbzeit</button>` : `<button class="btn sm" id="lplay" style="min-width:46px">${L.playing ? '⏸' : '▶'}</button><div class="chips" style="margin:0;padding:0;flex:1">${(L.mode === 'hl' ? SPEEDS.slice(0, 4) : SPEEDS).map(([n, v]) => `<button class="chip ${(L.mode === 'hl' ? L.hlSpeed : L.speed) === v ? 'on' : ''}" data-sp="${v}">${n}</button>`).join('')}</div><button class="btn sm" id="lend">⏭</button>`}</div>
     <div class="chips" style="margin:8px 0 0">${tabs.map(([k, n]) => `<button class="chip ${L.tab === k ? 'on' : ''}" data-lt="${k}">${n}${k === 'conf' && L.unread ? ` (${L.unread})` : ''}</button>`).join('')}</div></div>
     <div id="lban"></div><div id="lbody"></div>
     ${myLiveSide(M) >= 0 && !['ticker', 'ck', 'conf'].includes(L.tab) ? `<button class="btn ${L.tab === 'team' ? 'acc' : ''}" id="lteam" style="width:100%;margin:10px 0 4px">${L.tab === 'team' ? '‹ Zurück zum Spiel' : coach ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}${L.ht && coach && L.tab !== 'team' ? ' (Halbzeit)' : ''}</button>` : ''}`;
-    $('#lback').onclick = () => { L.playing = false; goBack(); };
+    $('#lback').onclick = () => { L.playing = false; if (L.lab) { clearInterval(UI.liveTimer); labRestore(L); UI.live = null; UI.view = viewLab; return render(); } goBack(); };
+    if ($('#labre')) $('#labre').onclick = () => labRestart();
     if ($('#lteam')) $('#lteam').onclick = () => { L.tab = L.tab === 'team' ? '2d' : 'team'; renderLive(true); };
     if ($('#lplay')) $('#lplay').onclick = () => { L.playing = !L.playing; renderLive(true); };
     if ($('#lend')) $('#lend').onclick = () => toEnd();
@@ -190,7 +191,7 @@ function renderLiveBody(full) {
     const tbtn = myLiveSide(M) >= 0 ? `<button class="btn" data-lteam="1" style="width:100%;margin-bottom:8px">${liveCoach(M) ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}</button>` : '';
     body.innerHTML = tbtn + talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
   } else if (L.tab === '2d') {
-    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button></div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; }
+    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button>${G.settings.dev ? `<button class="chip ${L.ana ? 'on' : ''}" id="anat" style="padding:5px 10px">🧠 Denkblasen</button>` : ''}</div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; const ab = $('#anat'); if (ab) ab.onclick = () => { L.ana = !L.ana; for (const m of L.Ms) m.ana = L.ana; ab.classList.toggle('on', L.ana); }; }
   } else if (L.tab === 'conf') {
     body.innerHTML = `<div class="card list">${L.Ms.map((m, i) => { const s = liveScoreTxt(m, L); return `<button class="it tap ${i === L.focus ? 'me' : ''}" style="width:100%" data-fo="${i}">${badge(club(m.h), 'sm')}<span class="sp small" style="text-align:left">${esc(club(m.h).name)}</span><b>${s[0]}:${s[1]}</b><span class="sp small" style="text-align:right">${esc(club(m.a).name)}</span>${badge(club(m.a), 'sm')}</button>`; }).join('')}</div>
     <h2>Meldungen von den anderen Plätzen</h2><div class="card" style="padding:4px 12px">${L.feed.length ? L.feed.slice(0, 60).map(c => `<div class="tk ${c.goal ? 'goal' : ''}"><span class="m">${c.min}</span><span class="sp">${esc(c.txt)}</span></div>`).join('') : '<div class="empty">Noch ruhig auf den anderen Plätzen</div>'}</div>`;
@@ -270,6 +271,7 @@ function toEnd() {
 }
 function finishLive() {
   const L = UI.live; clearInterval(UI.liveTimer);
+  if (L.lab) { labRestore(L); UI.live = null; UI.view = viewLab; render(); return; }
   const out = { matches: [] }; let mineLid = null;
   for (const M of L.Ms) { if (M.phase !== 'ft') { runToEnd(M); } const res = finishMatch(M); if (M.fx.m[2] == null) recordResult(M.fx.lid, M.fx.ri, M.fx.m, res, out); if (isMine(M.fx.m)) mineLid = M.fx.lid; }
   if (mineLid) storeConf2(out, mineLid);
@@ -314,7 +316,7 @@ function start2D() {
   };
   // Durchgehende Simulation: echte Positionen aus den Aufzeichnungen, zwischen zwei Schritten weich überblendet
   const drawSim = (M, now) => {
-    const F = M.sf; let i1 = F.length - 1;
+    const F = M.sf; if (!F || !F.length) return; let i1 = F.length - 1;
     while (i1 > 0 && (F[i1].h > L.half || (F[i1].h === L.half && F[i1].c > now))) i1--;
     const f0 = F[i1], f1 = F[Math.min(F.length - 1, i1 + 1)];
     const k = f1 !== f0 && f1.h === f0.h ? clamp((now - f0.c) / Math.max(0.01, f1.c - f0.c), 0, 1) : 0;
@@ -324,9 +326,13 @@ function start2D() {
     const bx = ip(f0.b[0], f1.b[0]) / 68 * 100, by = ip(f0.b[1], f1.b[1]) / 105 * 100, bz = ip(f0.b[2], f1.b[2]);
     if (f0.t) { const [a1, b1] = P(f0.b[0] / 68 * 100, f0.b[1] / 105 * 100), [c1, d1] = P(f0.t[0] / 68 * 100, f0.t[1] / 105 * 100); g2.strokeStyle = 'rgba(255,255,255,.16)'; g2.setLineDash([4, 5]); g2.beginPath(); g2.moveTo(a1, b1); g2.lineTo(c1, d1); g2.stroke(); g2.setLineDash([]); }
     const list = [];
-    for (let s = 0; s < 2; s++) { const T = M.T[s]; T.pl.forEach((m, j) => { if (j >= f0.n[s] || j >= f1.n[s]) return; const o0 = 2 * (s ? f0.n[0] + j : j), o1 = 2 * (s ? f1.n[0] + j : j); const x0 = f0.p[o0], y0 = f0.p[o0 + 1], x1 = f1.p[o1], y1 = f1.p[o1 + 1]; if (x0 !== x0 || x1 !== x1) return; list.push([m, s, ip(x0, x1) / 68 * 100, ip(y0, y1) / 105 * 100, f0.car === m.id]); }); }
+    for (let s = 0; s < 2; s++) { const T = M.T[s]; T.pl.forEach((m, j) => { if (j >= f0.n[s] || j >= f1.n[s]) return; const o0 = 2 * (s ? f0.n[0] + j : j), o1 = 2 * (s ? f1.n[0] + j : j); const x0 = f0.p[o0], y0 = f0.p[o0 + 1], x1 = f1.p[o1], y1 = f1.p[o1 + 1]; if (x0 !== x0 || x1 !== x1) return; list.push([m, s, ip(x0, x1) / 68 * 100, ip(y0, y1) / 105 * 100, f0.car === m.id, s ? f0.n[0] + j : j]); }); }
     list.sort((a, b) => b[3] - a[3]);
-    for (const [m, s, x, y, isCar] of list) {
+    if (L.ana && f0.a) for (const [m, s, x, y, isCar, idx] of list) { // Denkblasen: Ziel des Spielers als Linie
+      const a = f0.a[idx]; if (!a || isCar) continue; const [px, py] = P(clamp(x, 0.5, 99.5), clamp(y, 0.5, 99.5)); const [qx, qy] = P(clamp(a[1] / 68 * 100, 0, 100), clamp(a[2] / 105 * 100, 0, 100));
+      if (Math.hypot(qx - px, qy - py) > 6) { g2.strokeStyle = s === 0 ? 'rgba(255,255,255,.45)' : 'rgba(255,220,120,.5)'; g2.lineWidth = 1; g2.beginPath(); g2.moveTo(px, py); g2.lineTo(qx, qy); g2.stroke(); g2.beginPath(); g2.arc(qx, qy, 1.8, 0, 7); g2.fillStyle = g2.strokeStyle; g2.fill(); }
+    }
+    for (const [m, s, x, y, isCar, idx] of list) {
       const T = M.T[s]; const [px, py] = P(clamp(x, 0.5, 99.5), clamp(y, 0.5, 99.5));
       g2.beginPath(); g2.arc(px + 1, py + 2, 8, 0, 7); g2.fillStyle = 'rgba(0,0,0,.25)'; g2.fill();
       g2.beginPath(); g2.arc(px, py, 8, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? K.gh : K.ga) : (s === 0 ? colA : colB); g2.fill();
@@ -334,6 +340,7 @@ function start2D() {
       const fc = lum(m.pos === 'TW' ? (s === 0 ? K.gh : K.ga) : (s === 0 ? colA : colB)) > 0.6 ? '#111' : '#fff';
       g2.fillStyle = fc; g2.font = '700 9px system-ui'; g2.textAlign = 'center'; g2.fillText(String(shirtNo(T, m)), px, py + 3.2);
       if (L.names || isCar) { g2.fillStyle = 'rgba(255,255,255,.95)'; g2.font = (isCar ? '700 10px' : '9px') + ' system-ui'; g2.fillText(m.p.ln, px, py - 11); }
+      if (L.ana && f0.a && f0.a[idx] && f0.a[idx][0] && !isCar) { const t = f0.a[idx][0]; g2.font = '600 7.5px system-ui'; const tw = g2.measureText(t).width + 5; g2.fillStyle = s === 0 ? 'rgba(0,0,0,.62)' : 'rgba(60,30,0,.7)'; g2.fillRect(px - tw / 2, py + 9.5, tw, 9.5); g2.fillStyle = s === 0 ? '#fff' : '#ffd88a'; g2.fillText(t, px, py + 16.6); }
     }
     if (f0.r && f1.r) { // Schiedsrichter und Linienrichter
       const rr = [0, 1, 2, 3].map(i => ip(f0.r[i], f1.r[i])); const [rx, ry] = P(clamp(rr[0] / 68 * 100, 1, 99), clamp(rr[1] / 105 * 100, 1, 99));

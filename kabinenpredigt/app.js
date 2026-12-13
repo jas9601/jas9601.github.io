@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.5.1';
+const VERSION = '1.6.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -435,6 +435,8 @@ function renderMehr() {
   <h2>Einstellungen</h2><div class="card">
   <div class="day"><div class="sp col"><span>Rauswurf abschalten</span><span class="tiny">Du kannst nicht entlassen werden</span></div><button class="sw ${S.noFire ? 'on' : ''}" data-sw="noFire"><i></i></button></div>
   <div class="day"><div class="sp col"><span>Ingame-Editor</span><span class="tiny">Zeigt versteckte Werte und erlaubt das Bearbeiten von Spielern, Vereinen und dir selbst</span></div><button class="sw ${S.editor ? 'on' : ''}" data-sw="editor"><i></i></button></div>
+  <div class="day"><div class="sp col"><span>Entwickler-Werkzeuge</span><span class="tiny">Denkblasen in der 2D-Ansicht und Szenen-Labor (solange die Engine entwickelt wird)</span></div><button class="sw ${S.dev ? 'on' : ''}" data-sw="dev"><i></i></button></div>
+  ${S.dev && typeof viewLab === 'function' && my ? `<button class="btn" id="labb" style="width:100%;margin:8px 0">🧪 Szenen-Labor öffnen</button>` : ''}
   <div class="day"><div class="sp col"><span>Regionalliga-Reform</span><span class="tiny">${G.kompass ? 'Seit 2028/29 aktiv: vier Staffeln nach dem Kompassmodell, alle Meister steigen auf.' : 'Kompassmodell: 2027/28 ist Qualifikationssaison, ab 2028/29 vier Staffeln à 20 Teams.'}</span></div>${G.kompass ? '<span class="pill acc">aktiv</span>' : `<button class="sw ${S.kompass !== false ? 'on' : ''}" data-sw="kompass"><i></i></button>`}</div>
   <div class="day"><div class="sp col"><span>Spielbericht: andere Plätze</span><span class="tiny">Was der Bericht nach deinem Spiel zeigt</span></div><select id="conf">${[['tore', 'Mit Torschützen'], ['ergebnisse', 'Nur Ergebnisse'], ['aus', 'Aus']].map(([k, n]) => `<option value="${k}" ${S.conf === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
   ${typeof editorMehrHtml === 'function' ? editorMehrHtml() : ''}
@@ -450,6 +452,7 @@ function renderMehr() {
   app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw; S[k] = k === 'kompass' ? S[k] === false : !S[k]; save(); render(); });
   if (typeof bindEditorMehr === 'function') bindEditorMehr();
   if (typeof bindMenu === 'function') bindMenu();
+  if ($('#labb')) $('#labb').onclick = () => go(() => { UI.view = viewLab; });
   if ($('#memb')) $('#memb').onclick = () => { const n = JSON.stringify(G).length; $('#memv').textContent = `Spielstand: ${(n / 1048576).toFixed(1).replace('.', ',')} MB · ${Object.keys(G.players).length.toLocaleString('de-DE')} Spieler · ${Object.keys(G.clubs).length} Vereine`; };
   $('#conf').onchange = e => { S.conf = e.target.value; save(); };
   $('#clvl').onchange = e => { G.settings.confLevel = +e.target.value; save(); };
