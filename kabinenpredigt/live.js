@@ -191,7 +191,7 @@ function renderLiveBody(full) {
     const tbtn = myLiveSide(M) >= 0 ? `<button class="btn" data-lteam="1" style="width:100%;margin-bottom:8px">${liveCoach(M) ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}</button>` : '';
     body.innerHTML = tbtn + talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
   } else if (L.tab === '2d') {
-    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button>${G.settings.dev ? `<button class="chip ${L.ana ? 'on' : ''}" id="anat" style="padding:5px 10px">🧠 Denkblasen</button>` : ''}</div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; const ab = $('#anat'); if (ab) ab.onclick = () => { L.ana = !L.ana; for (const m of L.Ms) m.ana = L.ana; ab.classList.toggle('on', L.ana); }; }
+    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button>${G.settings.dev ? `<button class="chip ${L.ana ? 'on' : ''}" id="anat" style="padding:5px 10px">🧠 Denkblasen</button><button class="chip ${L.lanes ? 'on' : ''}" id="lant" style="padding:5px 10px">▦ Räume</button>` : ''}</div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; const ab = $('#anat'); if (ab) ab.onclick = () => { L.ana = !L.ana; for (const m of L.Ms) m.ana = L.ana; ab.classList.toggle('on', L.ana); }; const lb = $('#lant'); if (lb) lb.onclick = () => { L.lanes = !L.lanes; lb.classList.toggle('on', L.lanes); }; }
   } else if (L.tab === 'conf') {
     body.innerHTML = `<div class="card list">${L.Ms.map((m, i) => { const s = liveScoreTxt(m, L); return `<button class="it tap ${i === L.focus ? 'me' : ''}" style="width:100%" data-fo="${i}">${badge(club(m.h), 'sm')}<span class="sp small" style="text-align:left">${esc(club(m.h).name)}</span><b>${s[0]}:${s[1]}</b><span class="sp small" style="text-align:right">${esc(club(m.a).name)}</span>${badge(club(m.a), 'sm')}</button>`; }).join('')}</div>
     <h2>Meldungen von den anderen Plätzen</h2><div class="card" style="padding:4px 12px">${L.feed.length ? L.feed.slice(0, 60).map(c => `<div class="tk ${c.goal ? 'goal' : ''}"><span class="m">${c.min}</span><span class="sp">${esc(c.txt)}</span></div>`).join('') : '<div class="empty">Noch ruhig auf den anderen Plätzen</div>'}</div>`;
@@ -314,6 +314,18 @@ function start2D() {
     for (const [m, p] of ctx.D) out.set(m, side === 1 ? p : [100 - p[0], 100 - p[1]]);
     return out;
   };
+  // Räume: die fünf Korridore und wie wertvoll jeder Raum gerade für die Mannschaft am Ball ist (frei + gefährlich)
+  const drawLanes = (M, f0) => {
+    let side = -1; if (f0.car) for (let s = 0; s < 2; s++) if (M.T[s].pl.some(m => m.id === f0.car)) side = s;
+    if (side < 0) side = L.lpSide != null ? L.lpSide : -1; else L.lpSide = side;
+    if (side >= 0) { const opp = []; const n0 = f0.n[0]; for (let j = 0; j < f0.n[1 - side]; j++) { const o = 2 * (side === 0 ? n0 + j : j); if (!isNaN(f0.p[o])) opp.push([f0.p[o], f0.p[o + 1]]); }
+      for (let li = 0; li < 5; li++) for (let r = 0; r < 10; r++) { const u = LANES[li], u2 = LANES[li + 1], v = r * 10.5, v2 = v + 10.5; const cu = (u + u2) / 2, cv = (v + v2) / 2;
+        const X = side === 0 ? cu : 68 - cu, Y = side === 0 ? cv : 105 - cv; let fd = 99; for (const [ox, oy] of opp) fd = Math.min(fd, Math.hypot(ox - X, oy - Y));
+        const val = zVm(cu, cv) * Math.min(1, fd / 7); const al = clamp(Math.log(Math.max(val, 1e-4) / 0.006) / Math.log(45), 0, 1) * 0.45; if (al < 0.03) continue;
+        const x1 = side === 0 ? u : 68 - u2, y1 = side === 0 ? v : 105 - v2; const [a, b] = P(x1 / 68 * 100, (y1 + 10.5) / 105 * 100), [c, d] = P((x1 + (u2 - u)) / 68 * 100, y1 / 105 * 100);
+        g2.fillStyle = `rgba(255,235,90,${al.toFixed(3)})`; g2.fillRect(a, b, c - a, d - b); } }
+    g2.strokeStyle = 'rgba(255,255,255,.22)'; g2.setLineDash([3, 6]); g2.lineWidth = 1; for (const u of [11, 24, 44, 57]) { const [a, b] = P(u / 68 * 100, 0), [, d] = P(u / 68 * 100, 100); g2.beginPath(); g2.moveTo(a, b); g2.lineTo(a, d); g2.stroke(); } g2.setLineDash([]);
+  };
   // Durchgehende Simulation: echte Positionen aus den Aufzeichnungen, zwischen zwei Schritten weich überblendet
   const drawSim = (M, now) => {
     const F = M.sf; if (!F || !F.length) return; let i1 = F.length - 1;
@@ -322,6 +334,7 @@ function start2D() {
     const k = f1 !== f0 && f1.h === f0.h ? clamp((now - f0.c) / Math.max(0.01, f1.c - f0.c), 0, 1) : 0;
     const ip = (a, b) => a + (b - a) * k;
     g2.drawImage(bg, 0, 0, w, h);
+    if (L.lanes) drawLanes(M, f0);
     const K = M.kit || { h: club(M.h).c1, a: club(M.a).c2, gh: '#f6c453', ga: '#b58cff', ref: '#111111' }; const colA = K.h, colB = K.a;
     const bx = ip(f0.b[0], f1.b[0]) / 68 * 100, by = ip(f0.b[1], f1.b[1]) / 105 * 100, bz = ip(f0.b[2], f1.b[2]);
     if (f0.t) { const [a1, b1] = P(f0.b[0] / 68 * 100, f0.b[1] / 105 * 100), [c1, d1] = P(f0.t[0] / 68 * 100, f0.t[1] / 105 * 100); g2.strokeStyle = 'rgba(255,255,255,.16)'; g2.setLineDash([4, 5]); g2.beginPath(); g2.moveTo(a1, b1); g2.lineTo(c1, d1); g2.stroke(); g2.setLineDash([]); }
