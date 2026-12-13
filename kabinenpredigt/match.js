@@ -15,7 +15,7 @@ function teamState(c, side, user, neutral) {
   const tc = ensureTactic(c);
   const lu = buildLineup(c, user ? { fixed: tc.xi, bench: tc.bench } : null);
   const ins = insFull(Object.assign({}, tc.ins));
-  const pl = lu.xi.map(mkMP); const hb = side === 0 && !neutral ? 1.018 : 1; pl.forEach(m => m.hb = hb);
+  const pl = lu.xi.map(mkMP); const hb = side === 0 && !neutral ? 1.023 : 1; pl.forEach(m => m.hb = hb);
   const tak = pl.reduce((s, m) => s + m.p.a[AI.tak], 0) / Math.max(1, pl.length);
   return { c, side, ins, tc, pl, bench: lu.bench.map(p => p.id), subs: 0, win: 0, fam: clamp(c.tac / 100, 0, 1), tak, user: !!user, form: c.tc.f };
 }
@@ -125,7 +125,7 @@ function tick(M, s) {
   if (M.sim) { if (!M.mom) { M.mom = [0, 0]; M.momH = []; } const f = Math.exp(-s / 150); M.mom[0] *= f; M.mom[1] *= f; if (M.S && M.S.b.st === 'car' && M.S.car) { const [, cv] = toT(M.S.pos, M.S.car.x, M.S.car.y); if (cv > 70) M.mom[M.S.pos] += 0.004 * s * (cv - 70) / 10; } // Druckphasen
     const mn = Math.min(120, minuteOf(M.half, M.clock)); if (mn >= 1) M.momH[mn - 1] = Math.round((M.mom[0] - M.mom[1]) * 10) / 10; }
   for (const T of M.T) {
-    const k = (0.16 + T.ins.press * 0.0012 + T.ins.tempo * 0.0006 + T.ins.rot * 0.0012) / 60 * s;
+    const k = (0.14 + T.ins.press * 0.0014 + (T.ins.pint || 50) * 0.0014 + T.ins.tempo * 0.0006 + T.ins.rot * 0.0012) / 60 * s; // hohes, intensives Pressing kostet Kraft
     for (const m of T.pl) if (m.on) {
       m.fit = Math.max(5, m.fit - k * (1.25 - m.p.a[AI.aus] / 200) * (m.pos === 'TW' ? 0.3 : 1));
       if (rnd() < 8e-7 * s * (0.5 + m.p.inj / 60) * (m.fit < 45 ? 1.8 : 1)) injure(M, T, m);
