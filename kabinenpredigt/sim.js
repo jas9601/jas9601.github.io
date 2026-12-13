@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { boxV: 2.05, out: 3.4, dT: { ti: 2.85, gk: 2.9, fk: 2.9, corner: 2.1, fkd: 1.2 }, lng: 0.0075, hd: 1.45, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 4.2, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 5.8, pass: 1.4, shot: 3.2, drib: 0.85, tack: 1, int: 2, foul: 1.45, cross: 2.1, xg: 2.45, fin: 1.2, run: 1, risk: 1, tau: 1, rat: 0.55, offE: 0.72 };
+const SIM_T = { boxV: 2.05, out: 1.8, dT: { ti: 2.6, gk: 2.7, fk: 2.7, corner: 2.1, fkd: 1.2 }, lng: 0.016, hd: 1.45, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 3, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 5.8, pass: 1.4, shot: 2.5, drib: 0.85, tack: 1.05, int: 2, foul: 1.45, cross: 2.1, xg: 2.45, fin: 1.2, run: 1, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -49,7 +49,7 @@ function setPos(M, side, m, how) {
       if (S.lossSide === side && M.clock - S.lossAt < 6 && v > 52) ev(M, 'gegenpress', side, { p: m.id });
       // Konter? Lage lesen: Wie viele können mitgehen, wie viele Gegner stehen noch torseitig, wie viel Raum ist da?
       const T = M.T[side]; const L0 = counterEval(M, side, m); const kon = T.ins.gew === 'konter';
-      if (v < 72 && L0.space > 16 && L0.nOut >= (kon ? 3 : 4) && L0.nD <= Math.min(L0.nA, 4) - (kon ? 0 : 1) && (kon || rnd() < 0.8)) { S.counter = M.clock + 11; S.cn = { side, t0: M.clock, nA: L0.nA, nD: L0.nD }; ev(M, 'counter', side, { p: m.id, nA: L0.nA, nD: L0.nD }); counterRuns(M, side, m); if (M.T[1 - side].ins.verl === 'gegenpress') S.tacF = { t: M.clock + 0.8 + rnd(), side }; } else S.counter = 0;
+      if (v < 72 && L0.space > 16 && L0.nOut >= (kon ? 3 : 4) && L0.nD <= Math.min(L0.nA, 4) - (kon ? 0 : 1) && (kon || rnd() < 0.6)) { S.counter = M.clock + 11; S.cn = { side, t0: M.clock, nA: L0.nA, nD: L0.nD }; ev(M, 'counter', side, { p: m.id, nA: L0.nA, nD: L0.nD }); counterRuns(M, side, m); if (M.T[1 - side].ins.verl === 'gegenpress') S.tacF = { t: M.clock + 0.8 + rnd(), side }; } else S.counter = 0;
     } else S.counter = 0;
     if (S.dbg) { (S.dbg.seqs = S.dbg.seqs || []).push(S.dbg.cur || 0); S.dbg.cur = 0; }
     if (prev != null && S.tw) { S.tw.to[prev]++; if (m) { const [, wv] = toT(side, m.x, m.y); if (wv > 60) S.tw.hi[side]++; } if (how === 'win' && wasCnt && m) scene(M, prev, 'cstop', { o: m.id }); }
@@ -251,12 +251,13 @@ function simTargets(M) {
     let [u, v] = toT(Ds, m.bx, m.by);
     const dF = clamp((42 - bv2) / 20, 0, 1) * (0.5 + D.ins.kompakt / 100); // vor dem eigenen Strafraum: eng zum Ball schieben und hinter den Ball kommen
     u += (bu2 - u) * Math.min(0.45, (0.22 + 0.12 * dF) * int);
-    const lim = bv2 + 10 - 7 * Math.min(1, dF); if (v > lim) v -= (v - lim) * Math.min(1, (0.6 + 0.4 * dF) * int);
+    const lim = bv2 + 10 - 7 * Math.min(1, dF); if (v > lim && m.pos !== 'ST') v -= (v - lim) * Math.min(1, (0.6 + 0.4 * dF) * int);
     // Niemand steht viel weiter vorn als der Ball – nur beim hohen Anlaufen in der gegnerischen Hälfte
     // Gegen den Ball: niemand hängt hinter dem Ball beim gegnerischen Torwart herum (höchstens ein Stürmer als Konteranspiel)
     const stay = D._stays && D._stays.has(m);
     // Gegen den Ball arbeiten alle hinter den Ball zurück – außer denen, die laut Taktik vorn bleiben (und dem hohen Anlaufen im gegnerischen Aufbau)
-    const maxA = stay ? 14 : (bv2 > 60 && !settled) ? 6 + D.ins.press * 0.1 : (bv2 > 62 && D.ins.press >= 65) ? 6 : 1;
+    const fwd = m.pos === 'ST' ? 9 : (m.pos === 'LA' || m.pos === 'RA' || m.pos === 'ZOM') ? 5 : 0; /* echte Teams lassen 2–3 Spieler vor dem Ball: erste Linie und Konteranspiel */
+    const maxA = stay ? 14 : fwd && bv2 < 70 ? Math.max(fwd, 1) : (bv2 > 60 && !settled) ? 6 + D.ins.press * 0.1 : (bv2 > 62 && D.ins.press >= 65) ? 6 : 1;
     if (v > bv2 + maxA) v = bv2 + maxA + (v - bv2 - maxA) * 0.1;
     if (D.trigU > M.clock && bv2 > 30 && !['IV', 'LV', 'RV'].includes(m.pos)) v += (3 + D.ins.press * 0.05) * (0.6 + m.p.a[AI.tak] / 250); // gemeinsam herausrücken (die Kette regelt sich selbst)
     // Abstand zur eigenen Pressinglinie halten: die Kette rückt nach
@@ -532,8 +533,8 @@ function kiAttack(M, A, car) {
     pts.sort((a, b) => b.sc - a.sc); const used = [];
     for (const p of pts) { if (used.length >= nSup) break; if (used.some(q => Math.hypot(q.u - p.u, q.v - p.v) < 7)) continue; used.push(p); J('kurz', p.u, p.v, 88 - used.length * 6, 'kurz'); } }
   // 4. Tiefe: ein Spieler auf der letzten Linie (nicht im Abseits), bereit für den Lauf
-  if (cv > 28) J('tiefe', 34 + sgn * 4 + (cu - 34) * 0.25, onLim - 0.5, 86, 'tiefe');
-  if (cv > 64 && !low) J('tiefe', 34 - sgn * 10, onLim - 1, 81, 'tiefe'); /* zweiter Mann auf der letzten Linie im ballfernen Halbraum: mehr Präsenz vor dem Ball */
+  if (cv > 28) J('tiefe', 34 + sgn * 4 + (cu - 34) * 0.25, onLim - 2.4, 86, 'tiefe');
+  if (cv > 64 && !low) J('tiefe', 34 - sgn * 10, onLim - 3, 81, 'tiefe'); /* zweiter Mann auf der letzten Linie im ballfernen Halbraum: mehr Präsenz vor dem Ball */
   // 5. Strafraumbesetzung, sobald eine Flanke droht – je nach Flankenart
   const wide = Math.abs(cu - 34) > 13;
   const crossing = (cv > 70 && Math.abs(cu - 34) > 15) || (cv > 86 && Math.abs(cu - 34) > 9);
@@ -641,7 +642,7 @@ function anStep(M) {
   const A = M.an, S = M.S, dt = SDT * 2;
   for (const T of M.T) for (const m of T.pl) { if (!m.on) continue; let r = A.p[m.id]; if (!r) r = A.p[m.id] = { s: T.side, d: 0, sp: 0, sq: 0, h: new Array(54).fill(0), ax: 0, ay: 0, an: 0, lx: m.x, ly: m.y };
     const dd = Math.hypot(m.x - r.lx, m.y - r.ly); if (dd < 25) r.d += dd; r.lx = m.x; r.ly = m.y;
-    const fast = dd / dt > 7.75; r.fc = fast ? (r.fc || 0) + 1 : 0; if (r.fc === 2) r.sp++; // Sprint: mindestens gut eine Sekunde über 25 km/h
+    const fast = dd / dt > 7.3; r.fc = fast ? (r.fc || 0) + 1 : 0; if (r.fc === 2) r.sp++; // Sprint: mindestens gut eine Sekunde über 25 km/h
     const [u, v] = toT(T.side, m.x, m.y); const ci = clamp(Math.floor(u / 68 * 6), 0, 5) * 9 + clamp(Math.floor(v / 105 * 9), 0, 8); r.h[ci]++;
     if (S.pos === T.side && S.b.st !== 'dead') { r.ax += u; r.ay += v; r.an++; } }
 }
@@ -660,10 +661,13 @@ function offsideV(M, side) {
 }
 
 // ---------- Bewegung ----------
+const ALL_OUT = { 'holen': 1, 'Ball': 1, 'zurück!': 1, 'Läufer': 1, 'Tiefe!': 1, 'Duell': 1, 'abfangen': 1, 'raus': 1, 'Jagen': 1, 'hinter': 1 };
+function M_S_all(m) { return !!ALL_OUT[m.tk] || m._ao > 0; }
 function steer(m, dt) {
   const spr = sprintOf(m);
   const tired = m.fit < 45 ? 0.9 + m.fit / 450 : 1; // müde: der letzte Antritt fehlt
-  const vmax = m.urg >= 1 ? spr * tired : m.urg > 0 ? spr * (0.36 + m.urg * 0.46) : spr * 0.32; // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
+  const allOut = m.recv || M_S_all(m); /* Vollsprint nur, wenn es wirklich brennt – sonst zügiges Laufen (echte Profis sprinten 6–12-mal pro Spiel, nicht 40-mal) */
+  const vmax = m.urg >= 1 ? spr * tired * (allOut ? 1 : m.run ? 0.92 : 0.77) : m.urg > 0 ? spr * (0.43 + m.urg * 0.39) : spr * 0.4; // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
   const ex = m.tx - m.x, ey = m.ty - m.y, d = Math.hypot(ex, ey);
   const want = Math.min(vmax, d * (m.urg >= 0.8 ? 1.4 : 0.8));
   const dvx = d > 0.05 ? ex / d * want : 0, dvy = d > 0.05 ? ey / d * want : 0;
@@ -729,14 +733,15 @@ function simAgents(M) {
     const dk = D.ins.deck; const zB = 80, zV = dk === 'mann' ? 62 : dk === 'gemischt' ? 57 : 52, zR = dk === 'mann' ? 24 : dk === 'gemischt' ? 23 : 22; // auch Raumdeckung nimmt in der Gefahrenzone den Mann auf
     if (bvD < zB) {
       const lineD = D.lineS != null ? D.lineS : 0; const falle = D.ins.falle !== 'aus';
-      const danger = onS(A).filter(o => o !== S.car && o.pos !== 'TW').map(o => { const [u, v] = toT(1 - As, o.x, o.y); return [o, u, v]; }).filter(([, u, v]) => v < Math.min(zV, bvD + 9) && Math.abs(u - 34) < 34 && !(falle && bvD > 20 && v < lineD - 1.5)).sort((a, c) => a[2] - c[2]); // wer hinter der Kette im Abseits steht, wird nicht verfolgt
-      const free = onS(D).filter(m => m.pos !== 'TW' && m !== p1 && m !== p2 && m !== gp3 && (!m.inLine || bvD < 30));
-      for (const [o] of danger) {
-        let best = null, bd = zR; for (const m of free) { if (mark.has(m)) continue; const d = Math.hypot(m.x - o.x, m.y - o.y); if (d < bd) { bd = d; best = m; } }
+      const danger = onS(A).filter(o => o !== S.car && o.pos !== 'TW').map(o => { const [u, v] = toT(1 - As, o.x, o.y); return [o, u, v]; }).filter(([, u, v]) => v < Math.min(zV, bvD + 9) && Math.abs(u - 34) < 34 && !(bvD > 20 && v < lineD - 1.5)).sort((a, c) => a[2] - c[2]); // wer hinter der Kette im Abseits steht, wird nicht verfolgt
+      const free = onS(D).filter(m => m.pos !== 'TW' && m !== p1 && m !== p2 && m !== gp3 && (!m.inLine || bvD < 30) && !(m.pos === 'ST' && bvD > 28)); /* Stürmer decken nicht im Mittelfeld mit: sie bleiben als erste Linie vor dem Ball */
+      for (const [o, , ov] of danger) {
+        let best = null, bd = zR; for (const m of free) { if (mark.has(m)) continue; if (!m.inLine && bvD > 30 && ov < lineD + 3) continue; /* Angreifer auf der letzten Linie gehören der Kette – kein Mittelfeldspieler läuft ihnen bis vors eigene Tor nach */ const d = Math.hypot(m.x - o.x, m.y - o.y); if (d < bd) { bd = d; best = m; } }
         if (!best) continue;
         const dg = Math.hypot(o.x - gx, o.y - gy) || 1; const k = 1.1 + (100 - best.p.a[AI.ste]) / 80;
         let mx = o.x + (gx - o.x) / dg * k + o.vx * 0.25, my = o.y + (gy - o.y) / dg * k + o.vy * 0.25;
         if (best.inLine && bvD > 18) { const [mu, mv] = toT(1 - As, mx, my); if (mv < lineD - 3) { const [X, Y] = frT(1 - As, mu, lineD - 3); mx = X; my = Y; } } // aus der Kette nur ein paar Meter herauslösen
+        if (!best.inLine && bvD > 30) { let la = 99; for (const q of onS(D)) if (q.inLine) la = Math.min(la, toT(1 - As, q.x, q.y)[1]); if (la < 99) { const [mu, mv] = toT(1 - As, mx, my); const lo = Math.max(lineD, la) - 1; if (mv < lo) { const [X, Y] = frT(1 - As, mu, lo); mx = X; my = Y; } } } /* kein Mittelfeldspieler deckt hinter der eigenen Kette Mann gegen Mann – dort regelt es die Abseitslinie */
         mark.set(best, [mx, my]);
       }
     }
@@ -770,6 +775,9 @@ function simAgents(M) {
     const nC = dg < 35 ? 3 : 2;
     L.slice(0, nC).forEach((m, i) => { const k = 3.5 + i * 2.2; const side = (i % 2 ? 1 : -1) * (1.5 + i); cover.set(m, [car.x + ux * k - uy * side, car.y + uy * k + ux * side]); });
   }
+  let pAir = null; const [gxA, gyA] = frT(1 - As, 34, 0);
+  if (!dead && b.st === 'air' && b.to && b.to._side === As && b.kind !== 'cross') { const D = M.T[1 - As]; const [, rv] = toT(As, b.x1, b.y1); const pl2 = 105 - (37 + D.ins.press * 0.62);
+    if (rv >= pl2) { let bd = 12; for (const q of onS(D)) { if (q.pos === 'TW' || q.inLine && toT(1 - As, b.x1, b.y1)[1] > (D.lineS || 0) + 9) continue; const d = Math.hypot(q.x - b.x1, q.y - b.y1); if (d < bd) { bd = d; pAir = q; } } } }
   for (const T of M.T) {
     const att = T.side === As;
     for (const m of onS(T)) {
@@ -806,6 +814,7 @@ function simAgents(M) {
           const sd = delay ? 3 : go ? 0.9 : 1.6 + (100 - T.ins.hart) / 120;
           tx = car.x + ux * sd + ix; ty = car.y + uy * sd + iy; urg = 1; tag = delay ? 'verzögern' : go ? 'Attacke' : 'Stellen'; }
         else if (m === p2) { const car = S.car; tx = (car.x + m.bx) / 2; ty = (car.y + m.by) / 2; urg = 0.8; tag = 'Doppeln'; }
+        else if (m === pAir) { const k = 2.6; const dg = Math.hypot(b.x1 - gxA, b.y1 - gyA) || 1; tx = b.x1 + (gxA - b.x1) / dg * k; ty = b.y1 + (gyA - b.y1) / dg * k; urg = 0.7; tag = 'Anlaufen'; } /* Pressing auf den Pass: der Nächste läuft schon an, während der Ball unterwegs ist */
         else if (m === gp3) { const car = S.car; tx = car.x + (rnd() - 0.5) * 3; ty = car.y + (rnd() - 0.5) * 3; urg = 1; tag = 'Jagen'; }
         else if (mark.has(m)) { const c = mark.get(m); tx = c[0]; ty = c[1]; urg = 0.85; tag = 'Decken'; }
         else if (cover.has(m)) { const c = cover.get(m); tx = c[0]; ty = c[1]; urg = 0.75; tag = 'Absichern'; }
@@ -844,7 +853,7 @@ function simAgents(M) {
   if (!dead) for (const T of M.T) {
     const L = onS(T).filter(m => m.pos !== 'TW' && m !== S.car && m !== p1 && m !== p2 && m !== gp3 && !chase.has(m) && !(m.recv && b.st === 'air'));
     for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-      const a = L[i], c = L[j]; const dx = c.tx - a.tx, dy = c.ty - a.ty; const d = Math.hypot(dx, dy); const minD = T.side === As ? 7 : 3.5;
+      const a = L[i], c = L[j]; const dx = c.tx - a.tx, dy = c.ty - a.ty; const d = Math.hypot(dx, dy); const minD = T.side === As ? 7 : (Math.abs(S.b.y - (T.side === 0 ? 0 : PLEN)) > 26 ? 5.5 : 3.5); /* gegen den Ball: keine Dreierhaufen im Mittelfeld, nur vor dem eigenen Tor wird es eng */
       if (d < minD) { const k = (minD - d) / 2 / (d || 1); const ex = d ? dx * k : 1.5, ey = d ? dy * k : 0; a.tx = clamp(a.tx - ex, 1, 67); a.ty = clamp(a.ty - ey, 1, 104); c.tx = clamp(c.tx + ex, 1, 67); c.ty = clamp(c.ty + ey, 1, 104); }
     }
   }
@@ -868,7 +877,10 @@ function trackRunner(M, m, T) {
   }
   const re = (m.p.a[AI.aty] + m.p.a[AI.ste]) / 2; if (rnd() < 0.02 && re < 55) return null;
   const [gx, gy] = frT(T.side, 34, 0); const d = Math.hypot(best.x - gx, best.y - gy) || 1;
-  return [best.x + (gx - best.x) / d * 1.5 + best.vx * 0.3, best.y + (gy - best.y) / d * 1.5 + best.vy * 0.3];
+  let rx2 = best.x + (gx - best.x) / d * 1.5 + best.vx * 0.3, ry2 = best.y + (gy - best.y) / d * 1.5 + best.vy * 0.3;
+  { const bb = M.S.b; const played = bb.st === 'air' && bb.to === best; /* ohne Zuspiel folgt niemand allein bis vors eigene Tor: höchstens ein paar Meter unter die Linie, den Rest regelt die Kette gemeinsam */
+    if (!played && T.lineS != null) { const [u2, v2] = toT(T.side, rx2, ry2); const lim = T.lineS - (m.inLine ? 5 : 2); if (v2 < lim && toT(T.side, bb.x, bb.y)[1] > 30) { const [X, Y] = frT(T.side, u2, lim); rx2 = X; ry2 = Y; } } }
+  return [rx2, ry2];
 }
 function keeperTarget(M, m, T) {
   const S = M.S; const b = S.b;
@@ -1200,7 +1212,7 @@ function knockOut(M, m, src) {
 }
 const nearLine = (m, d) => Math.min(m.x, PW - m.x) < d;
 // Entscheidungstempo: im Aufbau hat man Zeit am Ball, im letzten Drittel wird schnell und instinktiv gehandelt
-function decK(M, m) { const v = toT(m._side, m.x, m.y)[1]; const I = M.T[m._side].ins; const pr0 = nearestOpp(M, m._side, m.x, m.y); /* unter Druck muss es schnell gehen */ return SIM_T.dec * (v > 86 ? 0.3 : v > 72 ? 0.55 : v > 55 ? 0.85 : 1) * (M.S.counter > M.clock ? 0.3 : 1) * (pr0 < 2.5 ? 0.4 : pr0 < 4.5 ? 0.65 : 1) * (1.45 - I.tempo / 110) * (I.verlU > M.clock ? 0.8 : 1); } // Konter und Tempofußball: schnell spielen
+function decK(M, m) { const v = toT(m._side, m.x, m.y)[1]; const I = M.T[m._side].ins; const pr0 = nearestOpp(M, m._side, m.x, m.y); /* unter Druck muss es schnell gehen */ return SIM_T.dec * (v > 86 ? 0.5 : v > 72 ? 0.75 : v > 55 ? 0.92 : 1) * (M.S.counter > M.clock ? 0.3 : 1) * (pr0 < 2.5 ? 0.4 : pr0 < 4.5 ? 0.65 : 1) * (1.45 - I.tempo / 110) * (I.verlU > M.clock ? 0.8 : 1); } // Konter und Tempofußball: schnell spielen
 function clearBall(M, m) {
   if (rnd() < 0.3 * SIM_T.out && nearLine(m, 18)) { m.s.cl++; m.sc += 0.03; return knockOut(M, m, 'clear'); } // sicher ist sicher: ins Seitenaus
   const [gx, gy] = frT(m._side, 34, 0); const d = Math.hypot(m.x - gx, m.y - gy) || 1;
@@ -1565,7 +1577,7 @@ function decide(M) {
     const gkO = onS(M.T[1 - side]).find(q => q.pos === 'TW'); const gv = gkO ? toT(side, gkO.x, gkO.y) : [34, 105];
     const empty = d < 22 && (!gkO || gv[1] < cv - 0.5 || (105 - gv[1] > 11 && Math.hypot(gv[0] - cu, gv[1] - cv) > 7)) && geo.blockers.length === 0; // Tor wirklich verwaist: Torwart überlaufen oder weit draußen
     if (empty) { opts.push({ a: 'shot', u: 1 }); }
-    opts.push({ a: 'shot', u: SIM_T.shot * xg * (0.75 + q / 300) * (0.8 + PROLES[car.role].sh * 0.4) - 0.012 + (d < 11 ? 0.055 : d < 16.5 ? 0.026 : 0) * Math.pow(0.78, geo.blockers.length) + (d < 16 && !geo.blockers.length && pr > 2.2 && geo.xg > 0.1 ? 0.045 : 0) + (d > 15 && d < 28 && pr > 2 && !(S.counter > M.clock) ? SIM_T.ls * 0.012 * (attr(car, 'dis') / 65) * (I.dist / 50) * Math.pow(0.82, geo.blockers.length) - g * 0.006 : 0) });
+    opts.push({ a: 'shot', u: SIM_T.shot * xg * (0.75 + q / 300) * (0.8 + PROLES[car.role].sh * 0.4) - 0.012 + (d < 11 ? 0.065 : d < 16.5 ? 0.012 : 0) * Math.pow(0.78, geo.blockers.length) + (d < 16 && !geo.blockers.length && pr > 2.2 && geo.xg > 0.1 ? 0.045 : 0) + (d > 15 && d < 28 && pr > 2 && !(S.counter > M.clock) ? SIM_T.ls * 0.012 * (attr(car, 'dis') / 65) * (I.dist / 50) * Math.pow(0.82, geo.blockers.length) - g * 0.006 : 0) });
   }
   // Flanke
   const crossOk = I.flanke === 'frueh' ? (cu < 19 || cu > 49) && cv > 62 : I.flanke === 'flach' ? (cu < 21 || cu > 47) && cv > 74 : (cu < 15 || cu > 53) && cv > 78;
@@ -1606,6 +1618,7 @@ function decide(M) {
     if (S.oneT && M.clock - (S.carSince || 0) < 0.3) { if (d < 16) val *= 1.18; else p *= 0.85; } // Direktspiel: kurz und klatschen
     let ut = p * val - (1 - p) * lossM(u, v) * 1.1 * SIM_T.risk * lossMul + (long ? (direct - 0.5) * 0.02 : (0.5 - direct) * 0.004);
     if (!long && d < 30) ut += p * onward(M, side, car, m, X, Y) * (0.14 + ueb / 450) * ((car.fam || 70) / 85); // zwei Pässe vorausdenken
+    if (m.pos === 'TW' && cv < 55 && rr > 9) ut += p * (pr < 6 ? 0.016 : 0.007) * (m.role === 'atw' ? 1.25 : m.role === 'mtw' ? 0.95 : 1.8) * (0.6 + g * 0.8); /* der Torwart ist die elfte Anspielstation: unter Druck und im Aufbau wird er eingebunden */
     if (T.verlU > M.clock && Math.abs(u - cu) > 24) ut += p * (0.012 + Math.max(0, g - 0.6) * 0.01); // Verlagerung, wenn es auf der Ballseite eng wird
     if (sw && rr > 9 && g > 0.6) ut += p * (g - 0.6) * 0.012 * Math.min(1.2, rr / 12); // drüben ist Platz: verlagern
     if (long && !sw && v > cv + 15 && !(S.counter > M.clock) && g > 0.6) ut -= (g - 0.6) * 0.06 * (1.2 - direct); // Ballbesitzteams dreschen nicht nach vorn
@@ -1614,7 +1627,8 @@ function decide(M) {
     if (p < 0.82) ut -= g * g * 0.03 * (0.82 - p);
     if (I.geduld > 60 && p < 0.6 + I.geduld / 400 && cv < 62 && !(sw && rr > 9 && p > 0.55)) ut -= 0.05; // Ballbesitzteams spielen keine Harakiri-Pässe
     if (cv < 35) { if (I.aufbau === 'kurz') ut += long ? -0.03 : 0.004; else if (I.aufbau === 'lang' && long) ut += 0.015; }
-    if (cv < 55 && v > cv + 6 && !long) ut += clamp((M.clock - S.posAt - (4 + I.geduld * 0.1)) / 10, 0, 1) * 0.012; // nicht ewig querspielen: Lücke suchen
+    if (cv < 66 && v > cv + 6 && !long) ut += clamp((M.clock - S.posAt - (3 + I.geduld * 0.08)) / 8, 0, 1) * 0.013; /* nicht ewig querspielen: Lücke suchen */
+    if (cv > 35 && cv < 70 && v >= 70 && !long) ut += p * p * 0.006 * (1.3 - g * 0.6); /* der Pass ins letzte Drittel ist das Ziel des Mittelfeldspiels */
     if (forced === 'gk' && long) ut += (direct - 0.4) * 0.02;
     if (long && !(sw && rr > 8 && g > 0.6) && !(S.counter > M.clock) && !(I.aufbau === 'lang' && cv < 40) && forced !== 'gk') ut -= SIM_T.lng * (0.6 + (1 - direct) * 1.2 + g * 0.8); // lange Bälle nur, wenn sie sich lohnen
     opts.push({ a: 'pass', to: m, X, Y, kind: long ? 'long' : 'short', u: ut, p });
