@@ -115,11 +115,19 @@ const Camp = {
     const t = this.target(); let r = document.getElementById('campring');
     if (!t) { this.hideRing(); return; }
     if (!r) { r = document.createElement('div'); r.id = 'campring'; document.body.appendChild(r); }
-    const b = t.getBoundingClientRect(); const top = parseFloat(getComputedStyle(document.body).getPropertyValue('--camph')) || 0;
-    if (b.bottom < top + 10 || b.top > window.innerHeight - 60) { if (!this._scrolled) { this._scrolled = true; t.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => this._scrolled = false, 1200); } }
+    const top = parseFloat(getComputedStyle(document.body).getPropertyValue('--camph')) || 0;
+    // Nur EINMAL pro neuem Ziel hinscrollen – danach darf man frei scrollen
+    if (t !== this._ringTarget) { this._ringTarget = t; const b0 = t.getBoundingClientRect(); if (b0.bottom < top + 10 || b0.top > window.innerHeight - 70) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    const b = t.getBoundingClientRect();
     Object.assign(r.style, { left: b.left - 5 + 'px', top: b.top - 5 + 'px', width: b.width + 10 + 'px', height: b.height + 10 + 'px' });
+    // Liegt das Ziel außerhalb des Bildschirms: kleiner Wegweiser statt Zwangs-Scrollen
+    let pill = document.getElementById('camppill'); const off = b.bottom < top + 10 ? 'up' : b.top > window.innerHeight - 70 ? 'down' : null;
+    if (off) {
+      if (!pill) { pill = document.createElement('button'); pill.id = 'camppill'; document.body.appendChild(pill); pill.onclick = () => this._ringTarget && this._ringTarget.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      pill.textContent = off === 'up' ? '💡 Tipp ist weiter oben ↑' : '💡 Tipp ist weiter unten ↓'; pill.className = off;
+    } else pill?.remove();
   },
-  hideRing() { document.getElementById('campring')?.remove(); },
+  hideRing() { document.getElementById('campring')?.remove(); document.getElementById('camppill')?.remove(); this._ringTarget = null; },
   /* ---------- Übersicht und Urkunde ---------- */
   menu() {
     const rec = this.recommended();

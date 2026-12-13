@@ -114,3 +114,4 @@ textarea.autogrow{resize:none;overflow:hidden;line-height:1.35;min-height:44px;f
 @keyframes campulse{50%{box-shadow:0 0 0 12px #E2A72E22}}
 body.campaign{padding-top:var(--camph,0px)}body.campaign header{top:var(--camph,0px)}
 body.campaign #sheet .panel{max-height:calc(100vh - var(--camph,0px) - 16px)}body.campaign #sheet .panel.full{height:calc(100vh - var(--camph,0px) - 16px)}
+#camppill{position:fixed;left:50%;transform:translateX(-50%);z-index:68;border:0;border-radius:20px;background:#E2A72E;color:#3B2E1E;font:700 14px system-ui,sans-serif;padding:8px 14px;box-shadow:0 4px 14px #0003;cursor:pointer}#camppill.down{bottom:calc(84px + env(safe-area-inset-bottom))}#camppill.up{top:calc(var(--camph,0px) + 10px)}
