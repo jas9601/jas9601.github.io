@@ -9,6 +9,6 @@
 - Knopfnamen in der Anleitung genau so schreiben, wie sie in der App heißen.
 
 ## Aufbau
-- `saisonverkauf/`: Haupt-App. `core.js` (Daten, Hilfsfunktionen, Blätter), `kasse.js` (Verkauf – wird auch von der Markthilfe geladen), `qr.js` (QR-Abgleich, auch Markthilfe), `views.js` (Ansichten), `lists.js` (PDFs), `help.js` (Anleitung, Tour, Übungsmodus), `kampagne.js` (Kampagnen-Motor, auch Markthilfe), `missionen.js` (10 Missionen), `lib/` (jsQR Apache-2.0, qrcode-generator MIT).
+- `saisonverkauf/`: Haupt-App. `core.js` (Daten, Hilfsfunktionen, Blätter), `kasse.js` (Verkauf – wird auch von der Markthilfe geladen), `numpad.js` (eigener Zahlenblock für alle Betragsfelder: `<input ${NUM}>`, auch Markthilfe), `qr.js` (QR-Abgleich, auch Markthilfe), `views.js` (Ansichten), `lists.js` (PDFs), `help.js` (Anleitung, Tour, Übungsmodus), `kampagne.js` (Kampagnen-Motor, auch Markthilfe), `missionen.js` (10 Missionen), `lib/` (jsQR Apache-2.0, qrcode-generator MIT).
 - `markthilfe/`: Helfer-App, lädt `core.js`, `kasse.js`, `qr.js` und `app.css` aus `../saisonverkauf/`.
 - Bei jedem Update: `?v=` in beiden `index.html`, `V` in beiden `sw.js`, `QR_V` in `qr.js` und die Versionsnummern (`VERSION` in core.js, `MH_VERSION` in mh.js) hochzählen.

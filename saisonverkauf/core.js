@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Markt- & Saisonverkauf · Kern: Daten, Rechnen, Hilfsfunktionen ===== */
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 let PRACTICE = false; try { PRACTICE = !window.MARKTHILFE && localStorage.getItem('msv-modus') === 'uebung'; } catch (e) { }
 const KEY = window.APP_KEY || (PRACTICE ? 'msv-uebung-v1' : 'msv-daten-v1'); // Übungsmodus hat einen eigenen Speicher
 const HELPER = !!window.MARKTHILFE; // true in der App „Markthilfe“
@@ -225,7 +225,7 @@ function confirmSheet(title, text, okLabel, fn, danger) {
 }
 function askAmount(title, value, fn, { hint = '', allowEmpty = false, label = 'Übernehmen', extra } = {}) {
   openSheet(() => ({
-    html: `<h2>${esc(title)}</h2>${hint ? `<p class="mute">${hint}</p>` : ''}<div class="fld"><input id="amt" inputmode="decimal" placeholder="0,00" value="${eurIn(value)}"></div><p class="small neg" id="aerr"></p>
+    html: `<h2>${esc(title)}</h2>${hint ? `<p class="mute">${hint}</p>` : ''}<div class="fld"><input id="amt" ${NUM} aria-label="${esc(title)}" placeholder="0,00" value="${eurIn(value)}"></div><p class="small neg" id="aerr"></p>
       <div class="btns" style="justify-content:flex-end">${extra ? `<button class="btn g" id="ex">${esc(extra.label)}</button>` : ''}<button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="okb">${esc(label)}</button></div>`,
     mount: p => {
       const i = p.querySelector('#amt'); setTimeout(() => { i.focus(); i.select(); }, 80);

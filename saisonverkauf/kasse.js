@@ -87,7 +87,7 @@ function openPicker(ctx, p) {
 ACT.freeAmt = el => {
   const ctx = el.dataset.ctx;
   openSheet(() => ({
-    html: `<h2>Freier Betrag</h2><p class="mute">Für etwas, das nicht in der Liste steht (kein Bestand).</p><div class="fld"><span>Bezeichnung</span><input id="fn" placeholder="Sonderanfertigung"></div><div class="fld"><span>Betrag</span><input id="fa" inputmode="decimal" placeholder="0,00"></div><p class="small neg" id="ferr"></p>
+    html: `<h2>Freier Betrag</h2><p class="mute">Für etwas, das nicht in der Liste steht (kein Bestand).</p><div class="fld"><span>Bezeichnung</span><input id="fn" placeholder="Sonderanfertigung"></div><div class="fld"><span>Betrag</span><input id="fa" ${NUM} placeholder="0,00"></div><p class="small neg" id="ferr"></p>
       <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="ok">In den Warenkorb</button></div>`,
     mount: p => { setTimeout(() => p.querySelector('#fn').focus(), 80); p.querySelector('#ok').onclick = () => {
       const a = parseEur(p.querySelector('#fa').value); const n = p.querySelector('#fn').value.trim() || 'Sonstiges';
@@ -102,29 +102,46 @@ function openCheckout(ctx) {
   openSheet(() => {
     const c = getCart(ctx); if (!c.lines.length) return { html: '<p class="empty">Der Warenkorb ist leer.</p><button class="btn wide" data-act="close">Schließen</button>' };
     const list = cartList(c), total = cartTotal(c), due = total + c.tip; const pm = payMethods(); if (!pm.includes(c.pay)) c.pay = 'bar';
-    const quick = [5, 10, 20, 50, 100, 200].map(x => x * 100).filter(x => x > due).slice(0, 5);
-    const chg = c.given != null ? c.given - due : null;
+    const bar = c.pay === 'bar'; if (!bar && c.field === 'given') c.field = null; if (bar && !c.field) c.field = 'given';
+    const quick = [5, 10, 20, 50, 100, 200].map(x => x * 100).filter(x => x > due).slice(0, 3);
+    const chg = c.given != null ? c.given - due : null; const n = c.lines.reduce((t, l) => t + l.qty, 0);
+    const showLines = c.showLines ?? c.lines.length <= 2;
+    const typing = f => c.field === f && c.buf != null;
     return {
       html: `<div class="row"><h2 class="grow" style="margin:0">Kassieren</h2><button class="btn sm g" id="clr">Leeren</button></div>
-        <div class="list" style="margin-top:10px">${c.lines.map((l, i) => `<div class="li" style="cursor:default"><div class="t"><b>${esc(l.name)}</b><small>${l.qty} × ${eur(l.unit + l.addP)}${lineAmount(l) !== l.qty * (l.unit + l.addP) ? ' · Mengenpreis' : ''}</small></div><div class="step"><button data-i="${i}" data-d="-1">${l.qty === 1 ? '×' : '−'}</button><b>${l.qty}</b><button data-i="${i}" data-d="1">+</button></div><span class="amt" style="min-width:74px;text-align:right">${eur(lineAmount(l))}</span></div>`).join('')}</div>
-        <div class="totalbox" id="tot"><div class="row"><span class="grow mute">Summe ${c.override != null ? '(angepasst)' : ''} · antippen zum Ändern</span></div><div class="big">${eur(total)}</div>${c.override != null ? `<div class="small">statt ${eur(list)} · Rabatt ${eur(list - total)}</div>` : ''}</div>
-        <div class="row" style="margin-bottom:8px"><button class="btn sm" id="tip">${c.tip ? 'Trinkgeld: ' + eur(c.tip) : 'Aufrunden / Trinkgeld …'}</button>${c.tip ? `<span class="grow mute small">Zu zahlen: <b>${eur(due)}</b></span>` : ''}</div>
-        ${pm.length > 1 ? `<div class="fld"><span>Zahlungsart</span><div class="chips">${pm.map(k => `<button class="chip ${c.pay === k ? 'on' : ''}" data-pay="${k}">${PAYNAME[k]}</button>`).join('')}</div></div>` : ''}
-        ${c.pay === 'bar' ? `<div class="fld"><span>Gegeben</span><div class="qbtns"><button class="btn sm ${c.given === due ? 'p' : ''}" data-g="${due}">Passend</button>${quick.map(q => `<button class="btn sm ${c.given === q ? 'p' : ''}" data-g="${q}">${eur(q)}</button>`).join('')}</div><input id="gv" inputmode="decimal" placeholder="Anderer Betrag" value="${c.given != null && c.given !== due && !quick.includes(c.given) ? eurIn(c.given) : ''}"></div>
-        <div class="change" id="chg" ${chg === null ? 'hidden' : ''}>${chgHtml(chg)}</div>` : ''}
+        <button class="vbtn" id="tl" style="margin:10px 0 ${showLines ? '0' : '8px'};padding:9px 12px"><span>${n} ${n === 1 ? 'Artikel' : 'Artikel'} <small>· ${eur(list)}</small></span><small>${showLines ? 'Liste ausblenden ▴' : 'Liste anzeigen ▾'}</small></button>
+        ${showLines ? `<div class="list" style="margin:6px 0 8px">${c.lines.map((l, i) => `<div class="li" style="cursor:default"><div class="t"><b>${esc(l.name)}</b><small>${l.qty} × ${eur(l.unit + l.addP)}${lineAmount(l) !== l.qty * (l.unit + l.addP) ? ' · Mengenpreis' : ''}</small></div><div class="step"><button data-i="${i}" data-d="-1">${l.qty === 1 ? '×' : '−'}</button><b>${l.qty}</b><button data-i="${i}" data-d="1">+</button></div><span class="amt" style="min-width:74px;text-align:right">${eur(lineAmount(l))}</span></div>`).join('')}</div>` : ''}
+        <div class="${bar ? 'g2' : ''}">
+          <button class="cbox ${c.field === 'total' ? 'on' : ''}" id="tot"><span class="small mute">Summe${c.override != null ? ' (Rabatt)' : ''} · antippen</span><div class="cval">${typing('total') ? esc(c.buf || '0') + ' €' : eur(total)}</div>${c.override != null ? `<div class="small">statt ${eur(list)}</div>` : ''}</button>
+          ${bar ? `<button class="cbox ${c.field === 'given' ? 'on' : ''}" id="gbox"><span class="small mute">Gegeben</span><div class="cval">${typing('given') ? esc(c.buf || '0') + ' €' : c.given != null ? eur(c.given) : '–'}</div></button>` : ''}
+        </div>
+        ${c.override != null ? '<button class="btn sm g" id="rst" style="margin-top:4px">Rabatt zurücksetzen</button>' : ''}
+        <div class="row" style="margin:8px 0"><button class="btn sm" id="tip">${c.tip ? 'Trinkgeld: ' + eur(c.tip) : 'Aufrunden / Trinkgeld …'}</button>${c.tip ? `<span class="grow mute small">Zu zahlen: <b>${eur(due)}</b></span>` : ''}</div>
+        ${pm.length > 1 ? `<div class="chips">${pm.map(k => `<button class="chip ${c.pay === k ? 'on' : ''}" data-pay="${k}">${PAYNAME[k]}</button>`).join('')}</div>` : ''}
+        ${bar && chg !== null ? `<div class="change" id="chg">${chgHtml(chg)}</div>` : ''}
+        ${bar ? `<div class="qrow" id="qrow"><button class="btn sm ${c.given === due ? 'p' : ''}" data-g="${due}">Passend</button>${quick.map(q => `<button class="btn sm ${c.given === q ? 'p' : ''}" data-g="${q}">${q % 100 ? eur(q) : q / 100 + ' €'}</button>`).join('')}</div>` : ''}
+        ${c.field ? `<p class="small mute" style="margin:6px 2px 4px">Die Tasten tippen in: <b>${c.field === 'total' ? 'Summe' : 'Gegeben'}</b></p>${npPad('data-ck')}` : ''}
         <div class="sticky"><button class="btn p wide" id="done" style="min-height:52px;font-size:17px">Fertig · ${eur(due)} buchen</button></div>`,
       mount: p => {
         p.querySelector('#clr').onclick = () => { const old = JSON.stringify(c); S.ui.cart[ctx] = null; save(); closeSheet(); toast('Warenkorb geleert', 'Rückgängig', () => { S.ui.cart[ctx] = JSON.parse(old); save(); render(); }); };
-        p.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const l = c.lines[+b.dataset.i]; l.qty += +b.dataset.d; if (l.qty <= 0) c.lines.splice(+b.dataset.i, 1); c.override = null; c.given = null; save(); if (!c.lines.length) { closeSheet(); return; } refreshSheet(); });
-        p.querySelector('#tot').onclick = () => askAmount('Summe anpassen', total, v => { c.override = v === null || v === list ? null : v; save(); refreshSheet(); }, { hint: `Listenpreis: ${eur(list)}. Für einen Rabatt einfach den neuen Betrag eingeben.`, allowEmpty: true, extra: c.override != null ? { label: 'Zurücksetzen', fn: () => { c.override = null; save(); refreshSheet(); } } : null });
+        p.querySelector('#tl').onclick = () => { c.showLines = !showLines; save(); refreshSheet(); };
+        p.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const l = c.lines[+b.dataset.i]; l.qty += +b.dataset.d; if (l.qty <= 0) c.lines.splice(+b.dataset.i, 1); c.override = null; c.given = null; c.buf = null; save(); if (!c.lines.length) { closeSheet(); return; } refreshSheet(); });
+        p.querySelector('#tot').onclick = () => { c.field = 'total'; c.buf = null; save(); refreshSheet(); };
+        p.querySelector('#gbox')?.addEventListener('click', () => { c.field = 'given'; c.buf = null; save(); refreshSheet(); });
+        p.querySelector('#rst')?.addEventListener('click', () => { c.override = null; c.buf = null; save(); refreshSheet(); });
         p.querySelector('#tip').onclick = () => openTip(c, total);
-        p.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { c.pay = b.dataset.pay; save(); refreshSheet(); });
-        p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { c.given = +b.dataset.g; save(); refreshSheet(); });
-        const gv = p.querySelector('#gv'); if (gv) gv.oninput = () => { const v = parseEur(gv.value); c.given = v; const box = p.querySelector('#chg'); box.hidden = v === null; box.innerHTML = chgHtml(v === null ? null : v - due); bindChg(p, c, due); p.querySelectorAll('[data-g]').forEach(b => b.classList.remove('p')); };
+        p.querySelectorAll('[data-pay]').forEach(b => b.onclick = () => { c.pay = b.dataset.pay; c.buf = null; save(); refreshSheet(); });
+        p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { c.given = +b.dataset.g; c.field = 'given'; c.buf = null; save(); refreshSheet(); });
+        npBind(p, 'data-ck', key => {
+          const f = c.field; if (!f) return;
+          const s = npApply(c.buf ?? '', key, c.buf == null, false); c.buf = s; const v = parseEur(s);
+          if (f === 'given') c.given = v; else c.override = v === null || v === list ? null : v;
+          save(); refreshSheet();
+        });
         bindChg(p, c, due);
         p.querySelector('#done').onclick = () => {
           if (c.pay === 'bar' && c.given != null && c.given < due) { toast('Es fehlen noch ' + eur(due - c.given) + '.'); return; }
-          bookSale(ctx);
+          c.buf = null; c.field = null; bookSale(ctx);
         };
       },
     };
@@ -136,9 +153,9 @@ function openTip(c, total) {
   openSheet(() => ({
     html: `<h2>Aufrunden / Trinkgeld</h2><p class="mute">Summe: <b>${eur(total)}</b></p>
       <div class="fld"><span>Kunde zahlt insgesamt</span><div class="qbtns">${ups.map(u => `<button class="btn sm" data-up="${u}">${eur(u)}</button>`).join('')}</div>
-      <input id="tz" inputmode="decimal" placeholder="z. B. 55" value="${c.tip ? eurIn(total + c.tip) : ''}"></div>
+      <input id="tz" ${NUM} placeholder="z. B. 55" value="${c.tip ? eurIn(total + c.tip) : ''}"></div>
       <p id="tinfo" class="mute" style="min-height:22px">${c.tip ? 'Trinkgeld: <b>' + eur(c.tip) + '</b>' : ''}</p>
-      <div class="fld"><span>Oder Trinkgeld direkt</span><input id="tt" inputmode="decimal" placeholder="z. B. 2" value="${c.tip ? eurIn(c.tip) : ''}"></div>
+      <div class="fld"><span>Oder Trinkgeld direkt</span><input id="tt" ${NUM} placeholder="z. B. 2" value="${c.tip ? eurIn(c.tip) : ''}"></div>
       <p class="small neg" id="terr"></p>
       <div class="btns" style="justify-content:flex-end">${c.tip ? '<button class="btn g" id="t0">Kein Trinkgeld</button>' : ''}<button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="tok">Übernehmen</button></div>`,
     mount: p => {
@@ -147,7 +164,7 @@ function openTip(c, total) {
       const fromTotal = () => { const v = parseEur(tz.value); err.textContent = ''; if (v === null) { info.innerHTML = ''; return; } if (v < total) { info.innerHTML = ''; err.textContent = 'Das ist weniger als die Summe. Für einen Rabatt die Summe antippen.'; return; } tt.value = eurIn(v - total); info.innerHTML = 'Trinkgeld: <b>' + eur(v - total) + '</b>'; };
       tz.oninput = fromTotal;
       tt.oninput = () => { const v = parseEur(tt.value); err.textContent = ''; tz.value = v === null ? '' : eurIn(total + v); info.innerHTML = v ? 'Kunde zahlt insgesamt: <b>' + eur(total + v) + '</b>' : ''; };
-      const apply = tip => { c.tip = tip; save(); closeSheet(); refreshSheet(); }; // „Gegeben“ bleibt stehen
+      const apply = tip => { c.tip = tip; c.buf = null; save(); closeSheet(); refreshSheet(); }; // „Gegeben“ bleibt stehen
       p.querySelectorAll('[data-up]').forEach(b => b.onclick = () => apply(+b.dataset.up - total));
       p.querySelector('#t0')?.addEventListener('click', () => apply(0));
       p.querySelector('#tok').onclick = () => { const v = parseEur(tt.value); if (v === null || v < 0) { if (!tt.value.trim() && !tz.value.trim()) return apply(0); err.textContent = 'Bitte einen gültigen Betrag eingeben.'; return; } apply(v); };
@@ -155,8 +172,8 @@ function openTip(c, total) {
     },
   }));
 }
-function chgHtml(chg) { if (chg === null) return ''; if (chg < 0) return `<div class="mute">Es fehlen noch</div><div class="big neg">${eur(-chg)}</div>`; return `<div class="mute">Rückgeld</div><div class="big">${eur(chg)}</div>${chg > 0 ? '<button class="btn sm g" id="chg2tip">Rückgeld als Trinkgeld</button>' : ''}`; }
-function bindChg(p, c, due) { const b = p.querySelector('#chg2tip'); if (b) b.onclick = () => { c.tip += c.given - due; save(); refreshSheet(); }; }
+function chgHtml(chg) { if (chg === null) return ''; if (chg < 0) return `<div class="mute">Es fehlen noch</div><div class="big neg">${eur(-chg)}</div>`; return `<div class="mute">Rückgeld</div><div class="big">${eur(chg)}</div>${chg > 0 ? '<button class="btn sm" id="chg2tip">Stimmt so (Rückgeld als Trinkgeld)</button>' : ''}`; }
+function bindChg(p, c, due) { const b = p.querySelector('#chg2tip'); if (b) b.onclick = () => { c.tip += c.given - due; c.buf = null; save(); refreshSheet(); }; }
 function bookSale(ctx) {
   const c = getCart(ctx); const o = ctxObj(ctx);
   const lines = c.lines.map(l => ({ pid: l.pid, vid: l.vid, add: l.add, addP: l.addP, t: l.t, unit: l.unit, name: l.name, qty: l.qty, amount: lineAmount(l), free: !!l.free }));

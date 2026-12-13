@@ -55,7 +55,7 @@ ACT.marketStart = () => {
       <div class="fld"><span>Name des Markts</span><input id="mn" value="${esc(st.name)}" placeholder="Weihnachtsmarkt Musterdorf" list="mnl"><datalist id="mnl">${S.settings.marketNames.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
       ${S.settings.marketNames.length ? `<div class="chips">${[...S.settings.marketNames].sort(sortDe).map(n => `<button class="chip" data-name="${esc(n)}">${esc(n)}</button>`).join('')}</div>` : ''}
       <div class="g2"><div class="fld"><span>Erster Markttag</span><input type="date" id="mf" value="${st.from}"></div>
-      <div class="fld"><span>Wechselgeld in der Kasse</span><input id="mw" inputmode="decimal" placeholder="0,00" value="${eurIn(st.float)}"></div></div>
+      <div class="fld"><span>Wechselgeld in der Kasse</span><input id="mw" ${NUM} placeholder="0,00" value="${eurIn(st.float)}"></div></div>
       ${adv ? `<div class="fld"><span>Woher kommt die Ware?</span><div class="chips"><button class="chip ${st.source === 'advent' ? 'on' : ''}" data-src="advent">Aus dem Adventsbestand</button><button class="chip ${st.source === 'separat' ? 'on' : ''}" data-src="separat">Eigene Bestandsliste</button></div></div>` : ''}
       ${!adv && lastLeft > 0 ? `<label class="row" style="margin:4px 0 12px"><input type="checkbox" id="mc"><span>Restbestand vom letzten Markt („${esc(lastSep.name)}“, ${lastLeft} Stück) übernehmen</span></label>` : ''}
       <p class="small neg" id="merr"></p>
@@ -97,7 +97,7 @@ function viewKassensturz(m) {
     <tr class="sum"><td>Gesamteinnahmen</td><td class="r">${eur(st.gross)}</td></tr></table>` : '<p class="mute">Keine Verkäufe.</p>'}
     ${anyNonCash(salesOf(ctx)) ? `<p class="mute small">davon ${payMethods().map(k => PAYNAME[k] + ' ' + eur(st.pay[k])).join(' · ')}</p>` : ''}</div>`;
   h += `<div class="card"><h2>Kasse</h2><table class="t">${floatRow('m:' + m.id)}<tr><td>Bar eingenommen</td><td class="r">${eur(st.pay.bar)}</td></tr><tr class="sum"><td>Kassenstand laut App</td><td class="r">${eur(soll)}</td></tr></table>
-    <div class="fld" style="margin-top:10px"><span>Gezählt (optional)</span><input data-inp="kcount" inputmode="decimal" placeholder="Bargeld in der Kasse" value="${eurIn(m.counted)}"></div>
+    <div class="fld" style="margin-top:10px"><span>Gezählt (optional)</span><input data-inp="kcount" ${NUM} placeholder="Bargeld in der Kasse" value="${eurIn(m.counted)}"></div>
     ${diff !== null ? `<p style="margin:0" class="${diff === 0 ? 'pos' : 'neg'}"><b>${diff === 0 ? 'Stimmt auf den Cent.' : 'Differenz: ' + eur(diff)}</b></p>` : ''}
     <p class="mute small" style="margin:6px 0 0">Wechselgeld wieder raus: ${eur(m.float)} → bleiben ${eur((m.counted ?? soll) - m.float)} Einnahmen in bar.</p></div>`;
   h += `<div class="card"><h2>Restbestand zum Abhaken</h2>${adv ? `<p class="mute small">${adv.status === 'open' ? 'Geht beim Abschließen automatisch zurück in den Adventsbestand.' : 'Der Adventsverkauf ist schon abgeschlossen, deshalb bleibt der Rest hier stehen.'}</p>` : ''}
@@ -108,7 +108,7 @@ function viewKassensturz(m) {
 INP.kname = (el, t) => { const m = openMarket(); m.name = el.value.trim() || m.name; save(); if (t === 'change') render(); };
 INP.kfrom = (el, t) => { if (t !== 'change' || !el.value) return; const m = openMarket(); m.from = el.value; save(); render(); };
 INP.kto = (el, t) => { if (t !== 'change' || !el.value) return; const m = openMarket(); m.to = el.value; save(); render(); };
-INP.kcount = (el, t) => { if (t !== 'change') return; const m = openMarket(); m.counted = parseEur(el.value); save(); render(); };
+INP.kcount = (el, t) => { const m = openMarket(); m.counted = parseEur(el.value); save(); if (t === 'change') render(); };
 INP.kcheck = (el, t) => { if (t !== 'change') return; const m = openMarket(); m.checked[el.dataset.k] = el.checked; save(); el.closest('.check').classList.toggle('done', el.checked); };
 ACT.kBack = () => { if (navStack.length) history.back(); else go(() => { S.ui.closing = null; S.ui.sub.markt = 'kasse'; }); };
 ACT.kFinish = () => {
@@ -167,7 +167,7 @@ ACT.floatEdit = el => {
     return {
       html: `<h2>Wechselgeld ändern</h2><p class="mute">${esc(ctxName(ctx))}</p>
         <div class="totalbox" style="cursor:default"><span class="mute small">Aktuelles Wechselgeld</span><div class="big">${eur(o.float)}</div><div class="small mute">${last ? 'Zuletzt geändert: ' + dLong(last.ts) + ', ' + tTime(last.ts) + ' Uhr' : 'Seit dem Start nicht geändert'}</div></div>
-        <div class="fld"><span>Neuer Betrag</span><input id="fv" inputmode="decimal" placeholder="0,00" value="${eurIn(o.float)}"></div>
+        <div class="fld"><span>Neuer Betrag</span><input id="fv" ${NUM} placeholder="0,00" value="${eurIn(o.float)}"></div>
         <p class="mute small">Zum Korrigieren, falls am Anfang ein falscher Betrag eingetragen wurde. Kassenstand, Kassensturz und Bilanz rechnen sofort mit dem neuen Betrag.</p>
         ${log.length ? `<div class="fld"><span>Verlauf</span><div class="list" style="margin:0">${[...log].reverse().map(x => `<div class="li" style="cursor:default"><div class="t"><b>${eur(x.from)} → ${eur(x.to)}</b><small>${dLong(x.ts)}, ${tTime(x.ts)} Uhr</small></div></div>`).join('')}</div></div>` : ''}
         <p class="small neg" id="ferr"></p>
@@ -276,7 +276,7 @@ ACT.adventStart = () => {
     html: `<h2>Adventsverkauf starten</h2>
       <div class="fld"><span>Bezeichnung</span><input id="at" value="Adventsverkauf ${y}"></div>
       <div class="g2"><div class="fld"><span>Erster Verkaufstag</span><input type="date" id="as" value="${dayStr()}"></div>
-      <div class="fld"><span>Wechselgeld</span><input id="aw" inputmode="decimal" placeholder="0,00"></div></div>
+      <div class="fld"><span>Wechselgeld</span><input id="aw" ${NUM} placeholder="0,00"></div></div>
       <p class="mute small">Das Wechselgeld wird erst ganz am Ende des Adventsverkaufs wieder gegengerechnet.</p>
       ${lastLeft ? `<label class="row" style="margin:4px 0 12px"><input type="checkbox" id="ac"><span>Restbestand von „${esc(last.title)}“ (${lastLeft} Stück) als Anfangsbestand übernehmen</span></label>` : ''}
       <p class="small neg" id="aerr"></p>
@@ -409,7 +409,7 @@ function openAdventEdit(a) {
   openSheet(() => ({
     html: `<h2>Adventsverkauf bearbeiten</h2>
       <div class="fld"><span>Bezeichnung</span><input id="et" value="${esc(a.title)}"></div>
-      <div class="g2"><div class="fld"><span>Erster Verkaufstag</span><input type="date" id="es" value="${a.start}"></div><div class="fld"><span>Wechselgeld</span><input id="ew" inputmode="decimal" value="${eurIn(a.float)}" placeholder="0,00"></div></div>
+      <div class="g2"><div class="fld"><span>Erster Verkaufstag</span><input type="date" id="es" value="${a.start}"></div><div class="fld"><span>Wechselgeld</span><input id="ew" ${NUM} value="${eurIn(a.float)}" placeholder="0,00"></div></div>
       ${a.status === 'closed' ? `<div class="fld"><span>Letzter Verkaufstag</span><input type="date" id="ee" value="${a.end || ''}"></div>` : ''}
       <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="ok">Speichern</button></div>`,
     mount: p => p.querySelector('#ok').onclick = () => {
@@ -428,19 +428,19 @@ function bilanzView(a) {
   const soll = cashNow(ctx); const diff = a.counted == null ? null : a.counted - soll;
   let h = `<div class="card"><h2>Einnahmen</h2><table class="t">${a.weeks.filter(w => w.closed || all.some(s => s.week === w.n)).map(w => `<tr><td>Woche ${w.n} <span class="mute small">${weekRange(a, w)}</span></td><td class="r">${eur(stats(all.filter(s => s.week === w.n)).gross)}</td></tr>`).join('')}
     <tr class="sum"><td>Einnahmen gesamt</td><td class="r">${eur(st.gross)}</td></tr></table>${st.tip ? `<p class="mute small" style="margin:6px 0 0">inkl. ${eur(st.tip)} Trinkgeld</p>` : ''}</div>`;
-  h += `<div class="card"><h2>Ausgaben</h2>${a.expenses.map(e => `<div class="exrow"><textarea class="autogrow" rows="1" data-inp="exname" data-id="${e.id}" aria-label="Kategorie">${esc(e.name)}</textarea><div class="row" style="gap:6px;margin-top:6px"><input data-inp="examt" data-id="${e.id}" inputmode="decimal" placeholder="0,00 €" value="${eurIn(e.amount)}" aria-label="Betrag für ${esc(e.name)}" style="flex:1;text-align:right"><button class="x" data-act="exdel" data-id="${e.id}" aria-label="Kategorie löschen">×</button></div></div>`).join('')}
+  h += `<div class="card"><h2>Ausgaben</h2>${a.expenses.map(e => `<div class="exrow"><textarea class="autogrow" rows="1" data-inp="exname" data-id="${e.id}" aria-label="Kategorie">${esc(e.name)}</textarea><div class="row" style="gap:6px;margin-top:6px"><input data-inp="examt" data-id="${e.id}" ${NUM} placeholder="0,00 €" value="${eurIn(e.amount)}" aria-label="Betrag für ${esc(e.name)}" style="flex:1;text-align:right"><button class="x" data-act="exdel" data-id="${e.id}" aria-label="Kategorie löschen">×</button></div></div>`).join('')}
     <button class="btn sm" data-act="exadd">＋ Kategorie</button><table class="t" style="margin-top:8px"><tr class="sum"><td>Ausgaben gesamt</td><td class="r">${eur(ex)}</td></tr></table></div>`;
   h += `<div class="card"><h2>Ergebnis</h2><table class="t"><tr><td>Einnahmen</td><td class="r">${eur(st.gross)}</td></tr><tr><td>Ausgaben</td><td class="r">${eur(-ex)}</td></tr><tr class="sum"><td>Gewinn</td><td class="r ${profit >= 0 ? 'pos' : 'neg'}">${eur(profit)}</td></tr></table></div>`;
   h += `<div class="card"><h2>Kasse zum Schluss</h2><table class="t">${floatRow('a:' + a.id)}<tr><td>Bar eingenommen</td><td class="r">${eur(st.pay.bar)}</td></tr><tr class="sum"><td>Kassenstand laut App</td><td class="r">${eur(soll)}</td></tr></table>
-    <div class="fld" style="margin-top:10px"><span>Gezählt (optional)</span><input data-inp="acount" inputmode="decimal" placeholder="Bargeld in der Kasse" value="${eurIn(a.counted)}"></div>
+    <div class="fld" style="margin-top:10px"><span>Gezählt (optional)</span><input data-inp="acount" ${NUM} placeholder="Bargeld in der Kasse" value="${eurIn(a.counted)}"></div>
     ${diff !== null ? `<p style="margin:0" class="${diff === 0 ? 'pos' : 'neg'}"><b>${diff === 0 ? 'Stimmt auf den Cent.' : 'Differenz: ' + eur(diff)}</b></p>` : ''}
     <p class="mute small" style="margin:6px 0 0">Ohne Wechselgeld bleiben ${eur((a.counted ?? soll) - a.float)} in bar.</p></div>`;
   h += `<div class="btns"><button class="btn" data-act="pdfBilanz" data-id="${a.id}">Bilanz als PDF</button><button class="btn" data-act="weekLists">Wochenlisten</button></div><button class="btn a wide" style="margin-top:8px" data-act="adventFinish">Adventsverkauf abschließen …</button><button class="btn wide" style="margin-top:8px" data-act="adventInfo" data-id="${a.id}">Bearbeiten, löschen …</button>`;
   return h;
 }
 INP.exname = (el, t) => { const a = openAdvent(); const e = a.expenses.find(x => x.id === el.dataset.id); e.name = el.value.replace(/\n/g, ' '); save(); autogrow(el); };
-INP.examt = (el, t) => { if (t !== 'change') return; const a = openAdvent(); const e = a.expenses.find(x => x.id === el.dataset.id); e.amount = parseEur(el.value); save(); render(); };
-INP.acount = (el, t) => { if (t !== 'change') return; const a = openAdvent(); a.counted = parseEur(el.value); save(); render(); };
+INP.examt = (el, t) => { const a = openAdvent(); const e = a.expenses.find(x => x.id === el.dataset.id); e.amount = parseEur(el.value); save(); if (t === 'change') render(); };
+INP.acount = (el, t) => { const a = openAdvent(); a.counted = parseEur(el.value); save(); if (t === 'change') render(); };
 ACT.exadd = () => { const a = openAdvent(); a.expenses.push({ id: uid(), name: 'Neue Kategorie', amount: null }); save(); render(); setTimeout(() => { const i = document.querySelectorAll('[data-inp=exname]'); const l = i[i.length - 1]; l && (l.focus(), l.select()); }, 50); };
 ACT.exdel = el => { const a = openAdvent(); const e = a.expenses.find(x => x.id === el.dataset.id); a.expenses = a.expenses.filter(x => x !== e); save(); render(); toast(`„${e.name}“ gelöscht`, 'Rückgängig', () => { a.expenses.push(e); save(); render(); }); };
 ACT.adventFinish = () => {
@@ -519,7 +519,7 @@ function openMove({ sid, k, mv }) {
     return {
       html: `<h2>${esc(keyLabel(k))}</h2><p class="mute">Bestand jetzt: <b>${now}</b>${edit ? ' · Buchung vom ' + dShort(mv.ts) + ' ' + tTime(mv.ts) : ''}</p>
         ${linked ? `<p class="note">${esc(moveLabel(mv, sid))}. Ändern wirkt auf beide Bestände.</p>` : `<div class="chips"><button class="chip ${st.dir > 0 ? 'on' : ''}" data-d="1">＋ Dazu</button><button class="chip ${st.dir < 0 ? 'on' : ''}" data-d="-1">− Weg</button></div>`}
-        <div class="fld"><span>Anzahl</span><div class="step"><button data-q="-1">−</button><input id="mq" inputmode="numeric" value="${st.qty}" style="width:90px;text-align:center;font-size:20px;font-weight:700"><button data-q="1">+</button><button data-q="5" style="width:auto;padding:0 10px;font-size:15px">+5</button></div></div>
+        <div class="fld"><span>Anzahl</span><div class="step"><button data-q="-1">−</button><input id="mq" ${NUM} data-int="1" aria-label="Anzahl" value="${st.qty}" style="width:90px;text-align:center;font-size:20px;font-weight:700"><button data-q="1">+</button><button data-q="5" style="width:auto;padding:0 10px;font-size:15px">+5</button></div></div>
         ${linked ? '' : `<div class="fld"><span>Grund</span><div class="chips">${rs.map(r => `<button class="chip ${st.reason === r ? 'on' : ''}" data-r="${r}">${esc(st.dir < 0 ? (REASON_OUT[r] || REASONS[r]) : (r === 'pack' ? 'Aus dem Adventsbestand' : REASONS[r]))}</button>`).join('')}</div></div>`}
         <div class="g2"><div class="fld"><span>Datum und Uhrzeit</span><input type="datetime-local" id="mt" value="${st.ts}"></div><div class="fld"><span>Notiz</span><input id="mnote" value="${esc(st.note)}" placeholder="optional"></div></div>
         <div class="btns sticky" style="justify-content:flex-end">${edit ? '<button class="btn r" id="del">Löschen</button>' : ''}<button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="ok">${edit ? 'Speichern' : 'Buchen'}</button></div>`,
@@ -637,11 +637,11 @@ ACT.prodNew = () => openProduct(null);
 ACT.prodEdit = el => { const p = P(el.dataset.id); if (p.archived) return confirmSheet('Wiederherstellen?', `„${esc(p.name)}“ kommt zurück in die Preisliste und die Kasse.`, 'Wiederherstellen', () => { p.archived = false; save(); render(); }); openProduct(p); };
 function openProduct(p) {
   const d = p ? JSON.parse(JSON.stringify(p)) : { id: uid(), name: '', price: null, variants: [], addons: [], tiers: [], archived: false };
-  const rows = (arr, kind) => arr.map((x, i) => `<div class="edrow"><input data-k="${kind}" data-i="${i}" data-f="${kind === 'tiers' ? 'qty' : 'name'}" ${kind === 'tiers' ? 'inputmode="numeric"' : ''} value="${esc(kind === 'tiers' ? x.qty : x.name)}" placeholder="${kind === 'tiers' ? 'Anzahl' : kind === 'addons' ? 'z. B. lackiert' : 'z. B. klein'}"><input data-k="${kind}" data-i="${i}" data-f="price" inputmode="decimal" value="${eurIn(x.price)}" placeholder="${kind === 'addons' ? '+ €' : '€'}"><button class="x" data-del="${kind}" data-i="${i}" aria-label="Entfernen">×</button></div>`).join('');
+  const rows = (arr, kind) => arr.map((x, i) => `<div class="edrow"><input data-k="${kind}" data-i="${i}" data-f="${kind === 'tiers' ? 'qty' : 'name'}" ${kind === 'tiers' ? NUM + ' data-int="1" aria-label="Anzahl"' : ''} value="${esc(kind === 'tiers' ? x.qty : x.name)}" placeholder="${kind === 'tiers' ? 'Anzahl' : kind === 'addons' ? 'z. B. lackiert' : 'z. B. klein'}"><input data-k="${kind}" data-i="${i}" data-f="price" ${NUM} aria-label="${kind === 'addons' ? 'Aufpreis' : 'Preis'}" value="${eurIn(x.price)}" placeholder="${kind === 'addons' ? '+ €' : '€'}"><button class="x" data-del="${kind}" data-i="${i}" aria-label="Entfernen">×</button></div>`).join('');
   openSheet(() => ({
     html: `<h2>${p ? 'Produkt bearbeiten' : 'Neues Produkt'}</h2>
       <div class="fld"><span>Name</span><input id="pn" value="${esc(d.name)}" placeholder="z. B. Weidenherz"></div>
-      ${d.variants.length ? '' : `<div class="fld"><span>Preis</span><input id="pp" inputmode="decimal" value="${eurIn(d.price)}" placeholder="leer = Preis wird beim Verkauf abgefragt"></div>`}
+      ${d.variants.length ? '' : `<div class="fld"><span>Preis</span><input id="pp" ${NUM} value="${eurIn(d.price)}" placeholder="leer = Preis wird beim Verkauf abgefragt"></div>`}
       <div class="fld"><span>Ausführungen (z. B. klein/groß, mit/ohne Glas) – jede mit eigenem Preis und Bestand</span>${rows(d.variants, 'variants')}<button class="btn sm" data-addrow="variants">＋ Ausführung</button></div>
       <div class="fld"><span>Aufpreis-Optionen (z. B. lackiert)</span>${rows(d.addons, 'addons')}<button class="btn sm" data-addrow="addons">＋ Option</button></div>
       <div class="fld"><span>Mengenpreise (z. B. 5 Stück für 20 €)</span>${rows(d.tiers, 'tiers')}<button class="btn sm" data-addrow="tiers">＋ Mengenpreis</button></div>
