@@ -15,7 +15,7 @@ function teamState(c, side, user, neutral) {
   const tc = ensureTactic(c);
   const lu = buildLineup(c, user ? { fixed: tc.xi, bench: tc.bench } : null);
   const ins = insFull(Object.assign({}, tc.ins));
-  const pl = lu.xi.map(mkMP); const hb = side === 0 && !neutral ? 1.025 : 1; pl.forEach(m => m.hb = hb);
+  const pl = lu.xi.map(mkMP); const hb = side === 0 && !neutral ? 1.018 : 1; pl.forEach(m => m.hb = hb);
   const tak = pl.reduce((s, m) => s + m.p.a[AI.tak], 0) / Math.max(1, pl.length);
   return { c, side, ins, tc, pl, bench: lu.bench.map(p => p.id), subs: 0, win: 0, fam: clamp(c.tac / 100, 0, 1), tak, user: !!user, form: c.tc.f };
 }
