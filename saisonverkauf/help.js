@@ -11,7 +11,8 @@ function startPractice(withTour) {
   location.replace(location.pathname);
 }
 ACT.practiceEnd = () => confirmSheet('Übungsmodus beenden?', 'Alles aus der Übung wird gelöscht. Danach siehst du wieder deine echten Daten, genau so, wie du sie verlassen hast.', 'Übung beenden', () => {
-  try { localStorage.removeItem('msv-uebung-v1'); localStorage.removeItem('msv-modus'); localStorage.removeItem('msv-tour'); } catch (e) { }
+  if (typeof Camp !== 'undefined') Camp.stop();
+  try { localStorage.removeItem('msv-uebung-v1'); localStorage.removeItem('msv-modus'); localStorage.removeItem('msv-tour'); localStorage.removeItem('msv-kampagne-start'); } catch (e) { }
   location.replace(location.pathname);
 });
 function demoState() {
@@ -43,53 +44,63 @@ function demoState() {
   return d;
 }
 
-/* ---------------- Geführte Tour ---------------- */
+/* ---------------- Geführte Tour (öffnet jedes erklärte Fenster wirklich, im Übungsmodus) ---------------- */
+function tourGo(tab, sub) { closeAll(); S.ui.tab = tab; if (sub) S.ui.sub[tab] = sub; S.ui.closing = null; save(); render(); window.scrollTo(0, 0); }
+function tourCart(on) { const a = openAdvent(); if (!a) return; const A = 'a:' + a.id; S.ui.cart[A] = null; if (on) { const p = activeProducts().find(x => !x.variants.length && x.price !== null && !x.tiers.length); if (p) { const c = getCart(A); c.lines.push({ key: 'tour', pid: p.id, vid: '', add: [], addP: 0, t: [], unit: p.price, name: p.name, qty: 2 }); } } save(); }
 const TOUR = [
-  { tab: 'markt', sel: 'nav.bottom [data-tab=markt]', t: 'Markt', x: 'Hier verkaufst du auf Märkten. Unten wechselst du jederzeit zwischen den drei Bereichen der App.' },
-  { tab: 'markt', sel: '[data-act=marketStart]', t: 'Markt starten', x: 'Name, erster Markttag und Wechselgeld eintragen. Danach packst du die Ware ein, und schon geht der Verkauf los.' },
-  { tab: 'markt', sel: '#main .sec', t: 'Abgeschlossene Märkte', x: 'Nach dem Kassensturz landen Märkte hier, mit der Liste nach Tagen und der Liste fürs Finanzamt. Über „Mehr …“ öffnest du einen Markt wieder oder löschst ihn.' },
-  { tab: 'advent', sub: 'kasse', sel: 'nav.bottom [data-tab=advent]', t: 'Adventsverkauf', x: 'Der Adventsverkauf läuft über mehrere Wochen. Hier gibt es drei Reiter: Bestand, Verkauf und Bilanz.' },
-  { tab: 'advent', sub: 'kasse', sel: '#main .grid', t: 'Verkaufen', x: 'Jede Kachel ist ein Produkt. Antippen legt es in den Warenkorb, die Zahl rechts oben ist der Bestand. Bei Ausführungen (klein/groß, mit Glas …) öffnet sich eine Auswahl.' },
-  { tab: 'advent', sub: 'kasse', sel: '[data-act=floatEdit]', t: 'Kassenstand', x: 'So viel Bargeld sollte in der Kasse sein. Antippen, um das Wechselgeld zu ändern, falls am Anfang ein falscher Betrag eingetragen wurde.' },
-  { tab: 'advent', sub: 'kasse', sel: '.kpi [data-act=bons]', t: 'Bons', x: 'Alle Verkäufe von heute. Einen Bon antippen, um ihn zu ändern oder zu löschen. Der Bestand rechnet sich automatisch mit.' },
-  { tab: 'advent', sub: 'kasse', sel: '[data-act=weekClose]', t: 'Woche abschließen', x: 'Meist samstags: Woche abschließen, danach gibt es die beiden Wochenlisten als PDF. Unter „Listen“ findest du alle Wochen.' },
-  { tab: 'advent', sub: 'bestand', sel: '[data-act=bulk]', t: 'Bestand', x: 'Hergestellte Ware trägst du hier ein, gleich mehrere Sachen auf einmal. Das „+“ an einer Zeile zählt eins dazu, Antippen der Zeile öffnet mehr Möglichkeiten.' },
-  { tab: 'advent', sub: 'bestand', sel: '[data-act=history]', t: 'Verlauf', x: 'Jede Bestandsänderung und jeder Verkauf mit Datum und Uhrzeit. Einen Eintrag antippen, um ihn zu korrigieren.' },
-  { tab: 'advent', sub: 'bilanz', sel: '[data-act=adventInfo]', t: 'Bilanz', x: 'Einnahmen, Ausgaben und Gewinn. Hier bearbeitest du den Adventsverkauf, schließt ihn ab, öffnest ihn wieder oder löschst ihn.' },
-  { tab: 'produkte', sel: 'nav.bottom [data-tab=produkte]', t: 'Produkte und Preise', x: 'Die Preisliste: Preise ändern, neue Produkte anlegen, Ausführungen, Aufpreise (z. B. lackiert) und Mengenpreise (5 für 20 €).' },
-  { tab: 'produkte', sel: '[data-act=settings]', t: 'Zahnrad', x: 'Zahlungsarten, FAQ für die Markthilfe, Datensicherung, Updates und diese Hilfe mit Anleitung, Tour und Übungsmodus.' },
+  { t: 'Drei Bereiche', x: 'Unten wechselst du zwischen Markt, Adventsverkauf und Produkte & Preise. Oben links geht es zurück, oben rechts ist das Zahnrad.', go: () => tourGo('markt'), sel: 'nav.bottom' },
+  { t: 'Markt starten', x: 'So startest du einen Markt: Name (gespeicherte Namen erscheinen als Knöpfe), erster Markttag, Wechselgeld und woher die Ware kommt.', go: () => { tourGo('markt'); if (!openMarket()) ACT.marketStart(); }, sel: '#sheet .panel' },
+  { t: 'Abgeschlossene Märkte', x: 'Nach dem Kassensturz landen Märkte hier, mit „Liste nach Tagen“ und „Liste Finanzamt“ als PDF. „Mehr …“ zeigt Verkäufe und Verlauf, dort kannst du einen Markt auch wieder öffnen oder löschen.', go: () => tourGo('markt'), sel: () => document.querySelector('#main [data-act=pdfMarketDetail]')?.closest('.card') },
+  { t: 'Verkaufen', x: 'Im Adventsverkauf (und genauso auf dem Markt): Jede Kachel ist ein Produkt. Antippen legt es in den Warenkorb, die Zahl rechts oben ist der Bestand.', go: () => { tourCart(false); tourGo('advent', 'kasse'); }, sel: '#main .grid' },
+  { t: 'Ausführungen und Mengenpreise', x: 'Hat ein Produkt Größen oder Optionen, öffnet sich diese Auswahl. Mengenpreise und Aufpreise (z. B. lackiert) stehen gleich dabei.', go: () => { tourGo('advent', 'kasse'); const p = activeProducts().find(x => x.variants.length >= 2); if (p) openPicker('a:' + openAdvent().id, p); }, sel: '#sheet .panel' },
+  { t: 'Kassieren: Summe', x: 'Das Kassieren-Fenster. Tipp auf die große Summe, um einen Rabatt zu geben. Mit − und + änderst du die Mengen.', go: () => { tourGo('advent', 'kasse'); tourCart(true); render(); openCheckout('a:' + openAdvent().id); }, sel: '#sheet #tot' },
+  { t: 'Aufrunden und Trinkgeld', x: 'Sagt jemand „Machen Sie 55“, tippst du hier 55 ein. Die App rechnet das Trinkgeld aus.', sel: '#sheet #tip' },
+  { t: 'Gegeben und Rückgeld', x: 'Schnellknöpfe oder eigener Betrag. Das Rückgeld steht dann groß darunter. Die Reihenfolge ist egal.', sel: '#sheet .qbtns' },
+  { t: 'Kassenstand und Wechselgeld', x: 'So viel Bargeld sollte in der Kasse sein. Antippen, um das Wechselgeld zu ändern, mit Datum und Verlauf.', go: () => { tourCart(false); tourGo('advent', 'kasse'); }, sel: '[data-act=floatEdit]' },
+  { t: 'Bons', x: 'Alle Verkäufe nach Tagen. Einen Bon antippen, um ihn zu ändern oder zu löschen. Der Bestand rechnet sich automatisch mit.', go: () => { tourGo('advent', 'kasse'); openBons('a:' + openAdvent().id); }, sel: '#sheet .list' },
+  { t: 'Woche abschließen', x: 'Meist samstags. Danach gibt es die zwei Wochenlisten als PDF.', go: () => tourGo('advent', 'kasse'), sel: '[data-act=weekClose]' },
+  { t: 'Wochenlisten', x: 'Alle Wochen mit ihren PDFs: „Mit Produkten“ und „Tagessummen“. Hier kannst du auch Daten ändern und Wochen löschen.', go: () => { tourGo('advent', 'kasse'); ACT.weekLists({ dataset: {} }); }, sel: '#sheet .card' },
+  { t: 'Bestand', x: 'Jedes Produkt mit seiner Stückzahl. „+“ zählt eins dazu (hergestellt), Antippen der Zeile für mehr, weniger oder Korrekturen.', go: () => tourGo('advent', 'bestand'), sel: '#main .list' },
+  { t: 'Mehrere erfassen', x: 'Anfangsbestand oder frisch Hergestelltes gleich in einem Rutsch eintragen.', go: () => { tourGo('advent', 'bestand'); openBulk('a:' + openAdvent().id, 'made'); }, sel: '#sheet .panel' },
+  { t: 'Verlauf', x: 'Jede Bestandsänderung und jeder Verkauf mit Datum und Uhrzeit. Einen Eintrag antippen, um ihn zu korrigieren.', go: () => { tourGo('advent', 'bestand'); openHistory('a:' + openAdvent().id); }, sel: '#sheet .list' },
+  { t: 'Bilanz', x: 'Einnahmen pro Woche, Ausgaben (Kategorien frei benennbar) und der Gewinn.', go: () => tourGo('advent', 'bilanz'), sel: () => document.querySelector('[data-inp=examt]')?.closest('.card') },
+  { t: 'Adventsverkauf verwalten', x: 'Bearbeiten, Wochen, alle Verkäufe, Verlauf, Bilanz-PDF, abschließen, wieder öffnen oder löschen: alles an einem Ort.', go: () => { tourGo('advent', 'bilanz'); ACT.adventInfo({ dataset: { id: openAdvent().id } }); }, sel: '#sheet .panel' },
+  { t: 'Produkte und Preise', x: 'Die Preisliste. Ein Produkt antippen, um es zu bearbeiten. „＋ Neu“ legt ein neues an.', go: () => tourGo('produkte'), sel: '#main .list' },
+  { t: 'Produkt bearbeiten', x: 'Name, Preis (leer = wird beim Verkauf abgefragt), Ausführungen, Aufpreis-Optionen und Mengenpreise. „Streichen“ nimmt es aus der Kasse, alte Verkäufe bleiben erhalten.', go: () => { tourGo('produkte'); const p = activeProducts().find(x => x.addons.length) || activeProducts()[0]; openProduct(p); }, sel: '#sheet .panel' },
+  { t: 'Zahnrad', x: 'Hilfe (Anleitung, Tour, Tutorial-Kampagne, Übungsmodus), Zahlungsarten, FAQ für die Markthilfe, Datensicherung und Updates.', go: () => { tourGo('produkte'); ACT.settings(); }, sel: '#sheet .card' },
 ];
-ACT.tour = () => { closeAll(); setTimeout(() => startTour(0), 120); };
+ACT.tour = () => {
+  closeAll();
+  if (!PRACTICE) { confirmSheet('Tour starten?', 'Die Tour läuft im <b>Übungsmodus</b>, damit sie jedes Fenster wirklich öffnen kann. Deine echten Daten bleiben unberührt.', 'Tour starten', () => startPractice(true)); return; }
+  setTimeout(() => startTour(0), 150);
+};
 let tourState = null;
-function startTour(i) {
-  tourState = { i }; let el = document.getElementById('tour');
-  if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.appendChild(el); }
-  showTourStep();
-}
-function endTour() { const el = document.getElementById('tour'); if (el) el.remove(); tourState = null; render(); window.scrollTo(0, 0); }
+function startTour(i) { tourState = { i }; let el = document.getElementById('tour'); if (!el) { el = document.createElement('div'); el.id = 'tour'; document.body.appendChild(el); } showTourStep(); }
+function endTour() { document.getElementById('tour')?.remove(); tourState = null; tourCart(false); closeAll(); render(); window.scrollTo(0, 0); }
 function showTourStep() {
-  const st = TOUR[tourState.i]; const el = document.getElementById('tour');
-  S.ui.tab = st.tab; if (st.sub) S.ui.sub[st.tab] = st.sub; render();
-  const target = document.querySelector(st.sel);
-  if (target && target.getBoundingClientRect().top > window.innerHeight - 120 && !target.closest('nav.bottom')) target.scrollIntoView({ block: 'center' });
-  else if (target && !target.closest('nav.bottom') && target.getBoundingClientRect().top < 90) target.scrollIntoView({ block: 'center' });
-  requestAnimationFrame(() => {
-    const r = target ? target.getBoundingClientRect() : null; const last = tourState.i === TOUR.length - 1;
-    const spot = r ? `<div style="position:fixed;left:${r.left - 6}px;top:${r.top - 6}px;width:${r.width + 12}px;height:${r.height + 12}px;border-radius:14px;box-shadow:0 0 0 9999px rgba(30,22,10,.62);border:3px solid #fff;pointer-events:none;transition:all .2s"></div>` : '<div style="position:fixed;inset:0;background:rgba(30,22,10,.62)"></div>';
-    const below = !r || r.top + r.height / 2 < window.innerHeight / 2;
-    const pos = !r ? 'top:30%' : below ? `top:${Math.min(r.bottom + 16, window.innerHeight - 260)}px` : `bottom:${Math.min(window.innerHeight - r.top + 16, window.innerHeight - 120)}px`;
-    el.innerHTML = `<div style="position:fixed;inset:0;z-index:70" id="tourblock"></div><div style="position:fixed;inset:0;z-index:71;pointer-events:none">${spot}</div>
-      <div style="position:fixed;left:12px;right:12px;${pos};z-index:72;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px #0005;max-width:520px;margin:auto">
-        <div class="row"><b class="grow" style="font-size:17px">${esc(st.t)}</b><span class="mute small">${tourState.i + 1} / ${TOUR.length}</span></div>
-        <p style="margin:6px 0 12px">${esc(st.x)}</p>
-        <div class="btns"><button class="btn sm g" id="tx">Beenden</button><span style="flex:1"></span>${tourState.i ? '<button class="btn sm" id="tb">Zurück</button>' : ''}<button class="btn sm p" id="tn">${last ? 'Fertig' : 'Weiter'}</button></div>
-        ${last ? `<div style="margin-top:10px">${PRACTICE ? '<p class="mute small" style="margin:0">Du bist im Übungsmodus. Probier jetzt alles aus, es ist nichts echt.</p>' : '<button class="btn sm a wide" id="tp">Jetzt im Übungsmodus ausprobieren</button>'}</div>` : ''}
-      </div>`;
-    el.querySelector('#tx').onclick = endTour;
-    el.querySelector('#tn').onclick = () => { if (last) endTour(); else { tourState.i++; showTourStep(); } };
-    el.querySelector('#tb')?.addEventListener('click', () => { tourState.i--; showTourStep(); });
-    el.querySelector('#tp')?.addEventListener('click', () => { endTour(); startPractice(false); });
-  });
+  const st = TOUR[tourState.i]; const el = document.getElementById('tour'); el.innerHTML = '<div style="position:fixed;inset:0;z-index:70"></div>';
+  try { st.go && st.go(); } catch (e) { console.error(e); }
+  setTimeout(() => {
+    const target = typeof st.sel === 'function' ? st.sel() : document.querySelector(st.sel);
+    if (target && !target.closest('nav.bottom')) { const r0 = target.getBoundingClientRect(); if (r0.top < 70 || r0.bottom > window.innerHeight - 70) target.scrollIntoView({ block: 'nearest' }); }
+    setTimeout(() => {
+      const r = target ? target.getBoundingClientRect() : null; const last = tourState.i === TOUR.length - 1; const sheet = sheetIsOpen();
+      const box = r ? { l: Math.max(4, r.left - 6), t: Math.max(4, r.top - 6), w: Math.min(window.innerWidth - 8, r.width + 12), h: Math.min(window.innerHeight - 8, r.height + 12) } : null;
+      const spot = box ? `<div style="position:fixed;left:${box.l}px;top:${box.t}px;width:${box.w}px;height:${box.h}px;border-radius:14px;box-shadow:0 0 0 9999px rgba(30,22,10,.6);border:3px solid #E2A72E;pointer-events:none"></div>` : '<div style="position:fixed;inset:0;background:rgba(30,22,10,.6)"></div>';
+      const spaceTop = box ? box.t : 0, spaceBot = box ? window.innerHeight - (box.t + box.h) : 0;
+      const pos = !box ? 'top:30%' : spaceBot > 200 ? `top:${box.t + box.h + 10}px` : spaceTop > 200 ? `bottom:${window.innerHeight - box.t + 10}px` : (sheet ? 'top:10px' : 'bottom:90px');
+      el.innerHTML = `<div style="position:fixed;inset:0;z-index:70"></div><div style="position:fixed;inset:0;z-index:71;pointer-events:none">${spot}</div>
+        <div style="position:fixed;left:12px;right:12px;${pos};z-index:72;background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px #0006;max-width:520px;margin:auto">
+          <div class="row"><b class="grow" style="font-size:17px">${esc(st.t)}</b><span class="mute small">${tourState.i + 1} / ${TOUR.length}</span></div>
+          <p style="margin:6px 0 12px">${esc(st.x)}</p>
+          <div class="btns"><button class="btn sm g" id="tx">Beenden</button><span style="flex:1"></span>${tourState.i ? '<button class="btn sm" id="tb">Zurück</button>' : ''}<button class="btn sm p" id="tn">${last ? 'Fertig' : 'Weiter'}</button></div>
+          ${last ? '<p class="mute small" style="margin:10px 0 0">Lust auf mehr? In der <b>Tutorial-Kampagne</b> (Zahnrad → Hilfe) probierst du alles selbst aus und sammelst Sterne.</p>' : ''}
+        </div>`;
+      el.querySelector('#tx').onclick = endTour;
+      el.querySelector('#tn').onclick = () => { if (last) endTour(); else { tourState.i++; showTourStep(); } };
+      el.querySelector('#tb')?.addEventListener('click', () => { tourState.i--; showTourStep(); });
+    }, 120);
+  }, 260);
 }
 window.addEventListener('resize', () => { if (tourState) showTourStep(); });
 
@@ -102,7 +113,8 @@ const GUIDE = [
   ['Bestand und Verlauf', `<ul><li>Jede Änderung wird mit <b>Datum und Uhrzeit</b> gespeichert: hergestellt, eingepackt, zurück, verkauft, korrigiert.</li><li><b>„Verlauf“</b> zeigt alles nach Tagen, mit Filter für Zugänge, Abgänge und Verkäufe. Einen Eintrag antippen, um Anzahl, Zeit, Grund oder Notiz zu ändern oder ihn zu löschen.</li><li>Kommt ein Markt aus dem Adventsbestand, wird beim Einpacken dort abgezogen, und der Rest kommt beim Kassensturz automatisch zurück.</li><li>Rote Zahlen bedeuten, dass laut App mehr verkauft als vorhanden ist. Dann am besten mit einer Korrektur nachbuchen.</li></ul>`],
   ['Produkte und Preise', `<ul><li>Ein Produkt antippen, um es zu bearbeiten. <b>„＋ Neu“</b> legt ein neues an.</li><li><b>Preis leer lassen</b>: Die Kasse fragt beim Verkauf nach dem Betrag (z. B. bei der Urne).</li><li><b>Ausführungen</b>: jede mit eigenem Preis und eigenem Bestand (klein/groß, mit/ohne Glas).</li><li><b>Aufpreis-Optionen</b>: z. B. „lackiert +22 €“, wählbar beim Verkauf.</li><li><b>Mengenpreise</b>: z. B. 5 Stück für 20 €.</li><li><b>„Streichen“</b>: Das Produkt verschwindet aus Liste und Kasse, alte Verkäufe bleiben vollständig. Unter „Gestrichene Produkte“ holst du es zurück.</li><li>Preisänderungen gelten ab sofort. Schon gebuchte Verkäufe behalten ihren alten Preis, und auch Updates ändern deine Preise nicht.</li></ul>`],
   ['Markthilfe (zweites Handy)', `<ol><li>Die Helferin installiert die App „Markthilfe“. Im laufenden Markt tippst du oben auf <b>„Markthilfe → QR zeigen“</b>, sie scannt den Code und hat Preisliste, Bestand, Kasse und FAQ.</li><li>Sie verkauft auf ihrem Handy. Ändern kann sie nichts, Korrekturen laufen über dich.</li><li><b>Abgleich</b>: Sie tippt auf „An Haupthandy senden“, du auf <b>„Scannen“</b>. Die Verkäufe kommen mit der Uhrzeit des Verkaufs in deine Kasse. Danach zeigst du ihr den neuen QR, damit ihr Bestand wieder stimmt. Doppelt scannen schadet nicht.</li><li>Die Codes wechseln automatisch. Einfach draufhalten, bis alle Punkte grün sind. Notfalls über „Foto aufnehmen“.</li><li><b>Notizen</b> der Markthilfe (z. B. E-Mail-Adressen fürs Kursprogramm) erscheinen bei dir oben als Hinweis, bis du sie löschst.</li><li><b>Am Ende</b>: erst ihren letzten Code scannen, dann den Kassensturz machen und ihr den <b>„Abschluss-QR für die Markthilfe“</b> zeigen. Danach löscht sich die Markthilfe.</li></ol><p>Die <b>FAQ</b> für die Markthilfe bearbeitest du im Zahnrad.</p>`],
-  ['Übungsmodus', `<p>Zum Ausprobieren ohne Risiko: <b>Zahnrad → „Übungsmodus“</b>. Die App wechselt in eine Übungs-Kopie mit Beispieldaten (laufender Adventsverkauf, abgeschlossener Markt, eine Notiz).</p><ul><li>Oben steht dauerhaft <b>„Übungsmodus“</b>. Alles funktioniert wie echt, auch die PDFs.</li><li>Deine <b>echten Daten bleiben unberührt</b> und warten im Hintergrund.</li><li><b>„Beenden“</b> (oben im Hinweis oder im Zahnrad) löscht die Übung, danach siehst du wieder deine echten Daten.</li><li>Ideal für Testdurchläufe, danach muss man nichts aufräumen.</li></ul>`],
+  ['Übungsmodus', `<p>Zum Ausprobieren ohne Risiko: <b>Zahnrad → „Übungsmodus“</b>. Tutorial-Kampagne und Tour starten ihn automatisch. Die App wechselt in eine Übungs-Kopie mit Beispieldaten (laufender Adventsverkauf, abgeschlossener Markt, eine Notiz).</p><ul><li>Oben steht dauerhaft <b>„Übungsmodus“</b>. Alles funktioniert wie echt, auch die PDFs.</li><li>Deine <b>echten Daten bleiben unberührt</b> und warten im Hintergrund.</li><li><b>„Beenden“</b> (oben im Hinweis oder im Zahnrad) löscht die Übung, danach siehst du wieder deine echten Daten.</li><li>Ideal für Testdurchläufe, danach muss man nichts aufräumen.</li></ul>`],
+  ['Tutorial-Kampagne und Tour', `<p><b>Tutorial-Kampagne</b> (Zahnrad → Hilfe): Die App lernst du spielerisch kennen. In 10 Missionen sagt sie dir, was du tun sollst, und du machst es gleich selbst, im Übungsmodus mit Beispieldaten.</p><ul><li>Oben steht die <b>Missionskarte</b> mit der aktuellen Aufgabe. Die App merkt selbst, wann du sie erledigt hast.</li><li>Kommst du nicht weiter: <b>„💡 Tipp“</b>. Nach 15 Sekunden erscheint die Markierung auch von allein.</li><li>Für jede Mission gibt es bis zu <b>3 Sterne</b>. Überspringen und viele Tipps kosten Sterne. Wiederholen geht jederzeit.</li><li>Die Missionen sind frei wählbar, <b>empfohlen</b> ist die Reihenfolge von oben nach unten. Wer alle schafft, bekommt eine <b>Urkunde</b>. 🏆</li><li>Mit dem × auf der Karte pausierst du, der Fortschritt bleibt.</li></ul><p>Die Markthilfe-Mission funktioniert mit nur einem Handy, der Code der Markthilfe wird dabei simuliert.</p><p><b>Geführte Tour</b>: Die App öffnet nacheinander alle wichtigen Fenster und markiert, was wo ist. Mit „Weiter“ tippst du dich durch. Auch sie läuft im Übungsmodus.</p>`],
   ['Einstellungen, Sicherung und Updates', `<ul><li><b>Zahlungsarten</b>: Karte und PayPal einschalten. Dann fragt die Kasse nach. Ist nur Bar aktiv, fragt sie nicht.</li><li><b>Datensicherung</b>: „Sicherung speichern“ legt eine Datei ab (Herunterladen oder Teilen). Mit „Sicherung laden“ holst du sie zurück, z. B. auf ein neues Handy. Am besten nach jedem Markt sichern.</li><li><b>Updates</b>: Erscheint „Neue Version ist da“, einfach auf „Jetzt laden“ tippen. Oder im Zahnrad auf „Nach Update suchen“. Deine Daten bleiben dabei erhalten.</li><li><b>PDFs</b> lassen sich herunterladen, teilen oder öffnen und drucken.</li></ul>`],
 ];
 ACT.guide = () => openSheet(() => ({

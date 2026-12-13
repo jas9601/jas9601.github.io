@@ -2,7 +2,7 @@
 /* ===== Markthilfe · Helfer-App fürs zweite Handy =====
    Bekommt Preisliste, Bestand und FAQ per QR-Code vom Haupthandy, verkauft offline
    und schickt Verkäufe und Notizen per QR-Code zurück. Ändern kann sie nichts. */
-const MH_VERSION = '1.1.0';
+const MH_VERSION = '1.2.0';
 const TABS = ['liste', 'verkauf', 'faq', 'notizen'];
 function mhInit() {
   if (!S.mh) S.mh = { dev: uid(), seq: 0, ack: 0, pkgAt: null, faq: [], notes: [], marketId: null };
@@ -27,13 +27,13 @@ function render() {
   else if (tab === 'faq') h = faqView();
   else if (tab === 'notizen') h = notesView();
   else h = kasseView(ctx);
-  $('#main').innerHTML = h;
+  $('#main').innerHTML = (window.MH_PRACTICE ? `<div class="note row" style="background:#E7EEF6;border-color:#4B77A8"><span class="grow"><b>Übungsmodus</b><br><span class="small">Nichts hier ist echt.</span></span><button class="btn sm" data-act="mhPracticeEnd">Beenden</button></div>` : '') + h;
   renderCartBar(m && tab === 'verkauf' ? ctx : null);
 }
 function welcome() {
   return `<div class="card" style="text-align:center;padding:24px 16px"><div style="font-size:44px">🧺</div><h2 style="font-size:20px">Willkommen bei der Markthilfe</h2>
     <p class="mute">Lass dir auf dem Haupthandy im Markt den QR-Code zeigen („Markthilfe → QR zeigen“) und scanne ihn hier. Danach hast du Preisliste, Bestand, Kasse und die FAQ.</p>
-    <button class="btn p wide" data-act="mhScanPkg">QR-Code vom Haupthandy scannen</button><button class="btn wide" data-act="mhGuide" style="margin-top:8px">So funktioniert die Markthilfe</button></div>
+    <button class="btn p wide" data-act="mhScanPkg">QR-Code vom Haupthandy scannen</button><button class="btn wide" data-act="mhGuide" style="margin-top:8px">So funktioniert die Markthilfe</button><button class="btn wide a" data-act="mhCampaign" style="margin-top:8px">Spielerisch üben 🎮</button></div>
     <p class="mute small" style="text-align:center">Markthilfe · Version ${MH_VERSION}</p>`;
 }
 function listeView(ctx) {
@@ -80,10 +80,11 @@ ACT.mhMenu = () => {
       ${S.markets[0] ? `<button class="vbtn" id="ms">An Haupthandy senden <small>${n || nn ? [n ? n + ' Verkäufe' : '', nn ? nn + ' Notizen' : ''].filter(Boolean).join(', ') : 'nichts Neues'}</small></button>` : ''}
       <button class="vbtn" id="mp">Stand vom Haupthandy scannen <small>Preise, Bestand, FAQ</small></button>
       <button class="vbtn" id="mg">Anleitung <small>so funktioniert die Markthilfe ›</small></button>
+      <button class="vbtn" id="mk">Tutorial-Kampagne 🎮 <small>ausprobieren, Sterne sammeln ›</small></button>
       <p class="mute small">Ablauf: Du zeigst deinen Code, das Haupthandy scannt ihn. Danach zeigt dir das Haupthandy seinen neuen Code, und du scannst ihn. Dann sind beide auf dem gleichen Stand.</p>
       <p class="mute small" style="text-align:center">Markthilfe · Version ${MH_VERSION}</p><button class="btn sm wide" id="upd" style="margin-bottom:8px">Nach Update suchen</button>
       <button class="btn g wide" data-act="close">Schließen</button>`,
-    mount: p => { p.querySelector('#upd').onclick = checkUpdate; p.querySelector('#ms')?.addEventListener('click', () => { closeSheet(); ACT.mhSend(); }); p.querySelector('#mp').onclick = () => { closeSheet(); ACT.mhScanPkg(); }; p.querySelector('#mg').onclick = () => { closeSheet(); ACT.mhGuide(); }; },
+    mount: p => { p.querySelector('#upd').onclick = checkUpdate; p.querySelector('#ms')?.addEventListener('click', () => { closeSheet(); ACT.mhSend(); }); p.querySelector('#mp').onclick = () => { closeSheet(); ACT.mhScanPkg(); }; p.querySelector('#mg').onclick = () => { closeSheet(); ACT.mhGuide(); }; p.querySelector('#mk').onclick = () => { closeSheet(); ACT.mhCampaign(); }; },
   }));
 };
 ACT.mhSend = () => {
@@ -132,11 +133,81 @@ const MH_GUIDE = [
   ['Ans Haupthandy senden', `<ol><li>Oben rechts auf das <b>QR-Symbol</b> tippen → <b>„An Haupthandy senden“</b>.</li><li>Das Haupthandy tippt im Markt auf <b>„Scannen“</b> und hält die Kamera auf deinen Code.</li><li>Danach zeigt dir das Haupthandy seinen <b>neuen Code</b>. Den scannst du über „Stand vom Haupthandy scannen“. Dann stimmt dein Bestand wieder, und die übertragenen Verkäufe verschwinden hier.</li></ol><p>Das geht jederzeit und so oft ihr wollt. Doppelt senden schadet nicht. Jeder Verkauf behält die Uhrzeit, zu der er verkauft wurde.</p>`],
   ['Notizen', `<ul><li>Für alles, was das Haupthandy wissen soll: E-Mail-Adressen für das Kursprogramm, Fehlbuchungen, Wünsche von Kunden, Bestellungen.</li><li>Notizen gehen beim nächsten „An Haupthandy senden“ mit. Danach steht dort „beim Haupthandy angekommen ✓“.</li><li>Noch nicht übertragene Notizen kannst du löschen.</li></ul>`],
   ['FAQ', `<p>Antworten auf häufige Fragen von Kunden, z. B. ob die Weiden gefärbt sind oder wann Kurse stattfinden. Die Antworten kannst du so vorlesen oder sinngemäß weitergeben.</p>`],
+  ['Üben und Tutorial-Kampagne', `<p>Über das QR-Symbol oben rechts (oder auf dem Startbildschirm „Spielerisch üben“) startest du die <b>Tutorial-Kampagne</b>. Sie läuft im <b>Übungsmodus</b> mit einem simulierten Markt, du brauchst dafür kein zweites Handy.</p><ul><li>Oben steht die <b>Missionskarte</b> mit der Aufgabe. Die App merkt selbst, wann du sie erledigt hast.</li><li><b>„💡 Tipp“</b> markiert die richtige Stelle. Nach 15 Sekunden kommt die Markierung auch von allein.</li><li>Pro Mission gibt es bis zu <b>3 Sterne</b>, am Ende eine Urkunde. 🏆</li><li>„Beenden“ im blauen Hinweis beendet die Übung. Danach ist alles wieder leer.</li></ul>`],
   ['Am Ende des Markts', `<ol><li>Einmal <b>„An Haupthandy senden“</b>, damit alles drüben ist.</li><li>Das Haupthandy macht den Kassensturz und zeigt dir den <b>Abschluss-QR</b>.</li><li>Den scannst du über „Stand vom Haupthandy scannen“. Ist alles angekommen, <b>löscht sich die Markthilfe komplett</b>. Fehlt noch etwas, sagt sie dir, was zu tun ist.</li></ol><p>Danke fürs Helfen! 🧺</p>`],
 ];
 ACT.mhGuide = () => openSheet(() => ({
   html: `<h2>So funktioniert die Markthilfe</h2>${MH_GUIDE.map(([t, b], i) => `<details class="card" style="padding:0"${i === 0 ? ' open' : ''}><summary style="padding:14px;font-weight:700;cursor:pointer">${t}</summary><div class="guide" style="padding:0 14px 12px">${b}</div></details>`).join('')}<button class="btn g wide" data-act="close">Schließen</button>`,
 }), { full: true });
+
+/* ---------------- Übungsmodus und Tutorial-Kampagne ---------------- */
+function mhStartPractice(id) {
+  try { localStorage.setItem('mh-modus', 'uebung'); localStorage.removeItem('mh-uebung-v1'); localStorage.setItem('mh-kampagne-start', id || 'menu'); } catch (e) { }
+  location.replace(location.pathname);
+}
+ACT.mhPracticeEnd = () => confirmSheet('Übung beenden?', 'Alles aus der Übung wird gelöscht. Danach ist die Markthilfe wieder so wie vorher.', 'Beenden', () => {
+  Camp.stop(); try { localStorage.removeItem('mh-uebung-v1'); localStorage.removeItem('mh-modus'); localStorage.removeItem('mh-kampagne-start'); } catch (e) { }
+  location.replace(location.pathname);
+});
+ACT.mhCampaign = () => { closeAll(); if (!window.MH_PRACTICE) confirmSheet('Spielerisch üben?', 'Die Kampagne läuft im <b>Übungsmodus</b> mit einem simulierten Markt. Echte Daten auf diesem Handy bleiben unberührt.', 'Los geht’s', () => mhStartPractice('menu')); else Camp.menu(); };
+if (window.MH_PRACTICE) loadScript('../saisonverkauf/data.js?v=10').catch(() => { });
+function mhUebungPkg(closed) {
+  const prods = typeof SEED !== 'undefined' ? SEED_PRODUCTS() : [{ id: 'e', name: 'Engel', price: 1150, variants: [], addons: [], tiers: [] }, { id: 's', name: 'Sterne', price: null, variants: [{ id: 'v0', name: 'klein', price: 1950 }, { id: 'v1', name: 'groß', price: 2450 }], addons: [], tiers: [] }, { id: 'm', name: 'Sterne Mini', price: 450, variants: [], addons: [], tiers: [{ qty: 5, price: 2000 }] }, { id: 'k', name: 'Knödeltüte', price: 1650, variants: [], addons: [], tiers: [] }];
+  const l = {}; const put = (n, vn, q) => { const p = prods.find(x => x.name === n); if (!p) return; const v = vn ? p.variants.find(x => x.name === vn) : null; l[p.id + ':' + (v ? v.id : '')] = q; };
+  put('Engel', null, 5); put('Stecklinge', null, 12); put('Sterne', 'klein', 3); put('Sterne', 'groß', 2); put('Sterne Mini', null, 10); put('Knödeltüte', null, 4); put('Herzstecker', null, 3); put('Knödelhäuschen', null, 4);
+  return { t: 'p', v: 1, at: nowTs(), c: closed ? 1 : 0, m: { id: 'uebungsmarkt', name: 'Übungsmarkt', from: dayStr() }, h: closed ? { [S.mh.dev]: S.mh.seq } : {}, k: 0, pp: 0, f: DEFAULT_FAQ, p: prods.map(p => [p.id, p.name, p.price, p.variants.map(x => [x.id, x.name, x.price]), p.addons.map(x => [x.id, x.name, x.price]), p.tiers.map(x => [x.qty, x.price])]), l };
+}
+const mhEnsure = () => { if (!S.markets.length) mhLoad(mhUebungPkg(false)); };
+const mhGo = tab => { closeAll(); S.ui.tab = tab; save(); render(); window.scrollTo(0, 0); };
+const mhP = (n, pred) => S.products.find(p => p.name === n) || S.products.find(pred || (() => false));
+const mhSimple = () => mhP('Engel', p => !p.variants.length && p.price !== null && !p.tiers.length);
+const mhVar = () => mhP('Sterne', p => p.variants.length >= 2);
+const mhCtx2 = () => mhCtx();
+const mhNewSale = (c, f) => S.sales.some(s => !c.before.includes(s.id) && (!f || f(s)));
+const MH_MISSIONS = [
+  { id: 'verbinden', no: 1, title: 'Verbinden', desc: 'Den Code vom Haupthandy scannen (simuliert)',
+    setup: () => { if (S.markets.length) { const keep = { dev: S.mh.dev, seq: S.mh.seq }; S = blank(); S.products = []; S.mh = { ...keep, ack: 0, pkgAt: null, faq: [], notes: [], marketId: null }; } S.ui.tab = 'verkauf'; save(); render(); },
+    steps: [
+      { type: 'action', t: 'Auf dem Markt lässt du dir auf dem Haupthandy „Markthilfe → QR zeigen“ antippen und scannst den Code. Hier tun wir so: Tipp auf den Knopf.', button: 'Übungs-Code scannen (simuliert)', action: () => { closeAll(); mhLoad(mhUebungPkg(false)); }, check: () => S.markets.length > 0 },
+      { type: 'info', t: 'Verbunden! Oben steht jetzt der Name des Markts. Du hast die Preisliste mit Bestand, die Kasse, die FAQ und die Notizen.', button: 'Weiter' },
+    ] },
+  { id: 'preise', no: 2, title: 'Preise nachschauen', desc: 'Preisliste, Bestand, Suche',
+    setup: () => { mhEnsure(); S.ui.mq = ''; mhGo('verkauf'); },
+    steps: [
+      { t: 'Eine Kundin fragt nach einem Preis. Öffne unten <b>„Preise & Bestand“</b>.', check: () => S.ui.tab === 'liste', hint: 'nav.bottom [data-tab=liste]' },
+      { t: 'Tipp ins Suchfeld und schreib <b>„Stern“</b>.', check: () => (S.ui.mq || '').toLowerCase().includes('stern'), hint: '[data-inp=mq]' },
+      { type: 'quiz', t: 'Was kostet ein <b>Stern in groß</b>?', options: () => { const p = mhVar(); const g = p.variants.find(v => v.name === 'groß') || p.variants[p.variants.length - 1]; const o = p.variants.find(v => v !== g) || p.variants[0]; return shuffled([{ label: eur(g.price), ok: true }, { label: eur(o.price) }, { label: eur(g.price + 500) }]); } },
+      { t: 'Richtig! Die Zahl rechts zeigt, wie viele am Stand sind. Leere jetzt das Suchfeld wieder.', check: () => !(S.ui.mq || '').trim(), hint: '[data-inp=mq]' },
+    ] },
+  { id: 'verkaufen', no: 3, title: 'Verkaufen und kassieren', desc: 'Verkauf, Gegeben, „Machen Sie …“, Rückgeld',
+    setup: m => { mhEnsure(); const c = mhCtx2(); S.ui.cart[c] = null; m.s = mhSimple().id; m.v = mhVar().id; mhGo('verkauf'); },
+    steps: [
+      { t: m => `Verkaufe einen <b>„${esc(P(m.s).name)}“</b>: Kachel antippen → unten „Kassieren“ → „Fertig“.`, start: () => ({ before: S.sales.map(s => s.id) }), check: (c, m) => mhNewSale(c, s => s.lines.some(l => l.pid === m.s)), hint: m => ['#sheet #done', '#cartbar', `#main .tile[data-id="${m.s}"]`] },
+      { t: m => `Nächste Kundin: „${esc(P(m.v).name)} ${esc(P(m.v).variants[0].name)}“ liegt im Warenkorb (${eur(m.T2)}). Öffne „Kassieren“, sie gibt dir <b>${eur(m.G)}</b>: Tipp bei „Gegeben“ auf ${eur(m.G)}.`,
+        start: m => { const c = mhCtx2(); S.ui.cart[c] = null; const p = P(m.v); addToCart(c, { pid: p.id, vid: p.variants[0].id }); const T2 = cartTotal(getCart(c)); const R = Math.ceil((T2 + 100) / 500) * 500; const G = [1000, 2000, 5000, 10000].find(x => x > R); Object.assign(m, { T2, R, G }); return {}; },
+        check: (c, m) => getCart(mhCtx2()).given === m.G, hint: m => [`#sheet [data-g="${m.G}"]`, '#cartbar'] },
+      { t: m => `Sie sagt: <b>„Machen Sie ${eur(m.R)}!“</b> Tipp auf „Aufrunden / Trinkgeld“ und gib <b>${eur(m.R).replace(' €', '')}</b> ein.`, check: (c, m) => getCart(mhCtx2()).tip === m.R - m.T2, hint: ['#sheet #tz', '#sheet #tip', '#cartbar'] },
+      { type: 'quiz', t: 'Lies ab: Wie viel Rückgeld bekommt sie?', options: m => shuffled([{ label: eur(m.G - m.R), ok: true }, { label: eur(m.G - m.T2) }, { label: eur(m.R - m.T2) }]) },
+      { t: 'Genau! Jetzt <b>„Fertig“</b> antippen. Das Trinkgeld wird mitgebucht.', start: () => ({ before: S.sales.map(s => s.id) }), check: (c, m) => mhNewSale(c, s => s.tip === m.R - m.T2), hint: ['#sheet #done', '#cartbar'] },
+    ] },
+  { id: 'notizen', no: 4, title: 'Notizen', desc: 'E-Mail-Adresse und Fehlbuchung notieren',
+    setup: m => { mhEnsure(); m.n0 = S.mh.notes.length; mhGo('verkauf'); },
+    steps: [
+      { t: 'Jemand möchte das Kursprogramm per Mail. Öffne <b>„Notizen“</b>, schreib „E-Mail für Kursprogramm: test@beispiel.de“ und tipp auf „Notiz speichern“.', check: (c, m) => S.mh.notes.slice(m.n0).some(n => n.text.includes('@')), hint: () => S.ui.tab === 'notizen' ? '#nt' : 'nav.bottom [data-tab=notizen]' },
+      { t: 'Vertippt? Ändern oder stornieren geht hier nicht, das macht das Haupthandy. Notier es einfach, z. B. „14:20 Engel doppelt gebucht, bitte korrigieren“.', start: () => ({ n: S.mh.notes.length }), check: c => S.mh.notes.length > c.n, hint: '#nt' },
+      { type: 'info', t: 'Notizen gehen beim nächsten „An Haupthandy senden“ mit und erscheinen dort als Hinweis. Noch nicht übertragene Notizen kannst du mit × löschen.', button: 'Weiter' },
+    ] },
+  { id: 'senden', no: 5, title: 'Senden und Abschluss', desc: 'Ans Haupthandy senden, Abschluss-QR',
+    setup: () => { mhEnsure(); if (!S.sales.length) { const p = mhSimple(); const c = mhCtx2(); S.ui.cart[c] = null; addToCart(c, { pid: p.id }); bookSaleSilent(c); } mhGo('verkauf'); },
+    steps: [
+      { t: 'Zwischendurch und am Ende schickst du deine Verkäufe ans Haupthandy. Tipp oben rechts auf das <b>QR-Symbol</b> → <b>„An Haupthandy senden“</b>.', check: () => sheetTitle() === 'An Haupthandy senden' && !!camp$('#sheet #qrc'), hint: ['#sheet #ms', '[data-act=mhMenu]'] },
+      { type: 'action', t: 'Das Haupthandy scannt deinen Code, macht später den Kassensturz und zeigt dir dann den Abschluss-QR. Den scannst du, auch hier simuliert:', button: 'Abschluss-QR scannen (simuliert)', action: () => { closeAll(); mhLoad(mhUebungPkg(true)); }, check: () => !S.markets.length },
+      { type: 'info', t: 'So endet jeder Markt: Wenn alles beim Haupthandy angekommen ist, löscht sich die Markthilfe komplett. Danke fürs Helfen!', button: 'Fertig' },
+    ] },
+];
+function bookSaleSilent(c) { const k = getCart(c); const lines = k.lines.map(l => ({ pid: l.pid, vid: l.vid, add: l.add, addP: l.addP, t: l.t, unit: l.unit, name: l.name, qty: l.qty, amount: lineAmount(l), free: !!l.free })); const list = lines.reduce((t, l) => t + l.amount, 0); S.sales.push({ id: uid(), ts: nowTs(), ctx: c, week: null, lines, list, total: list, tip: 0, pay: 'bar', given: null, seq: ++S.mh.seq, dev: S.mh.dev }); S.ui.cart[c] = null; save(); }
+Camp.init('mh-kampagne', MH_MISSIONS, { appName: 'Markthilfe', isPractice: () => !!window.MH_PRACTICE, startPractice: id => mhStartPractice(id) });
+try { const st = localStorage.getItem('mh-kampagne-start'); if (st && window.MH_PRACTICE) { localStorage.removeItem('mh-kampagne-start'); setTimeout(() => st === 'menu' ? Camp.menu() : Camp.start(st), 700); } } catch (e) { }
 
 /* ---------------- Start ---------------- */
 let swReg = null;

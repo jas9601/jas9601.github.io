@@ -670,7 +670,7 @@ function openProduct(p) {
 /* ================= EINSTELLUNGEN & SICHERUNG ================= */
 ACT.settings = () => openSheet(() => ({
   html: `<h2>Einstellungen</h2>
-    <div class="card"><h2>Hilfe</h2><button class="vbtn" data-act="guide">Anleitung <small>alle Funktionen erklärt ›</small></button><button class="vbtn" data-act="tour">Geführte Tour <small>zeigt dir die App ›</small></button>${PRACTICE ? '<button class="vbtn" data-act="practiceEnd">Übungsmodus beenden <small>Übungsdaten löschen ›</small></button>' : '<button class="vbtn" data-act="practiceStart">Übungsmodus <small>ausprobieren mit Beispieldaten ›</small></button>'}</div>
+    <div class="card"><h2>Hilfe</h2><button class="vbtn" data-act="guide">Anleitung <small>alle Funktionen erklärt ›</small></button><button class="vbtn" data-act="campaign">Tutorial-Kampagne 🎮 <small>selbst ausprobieren, Sterne sammeln ›</small></button><button class="vbtn" data-act="tour">Geführte Tour <small>zeigt dir alle Fenster ›</small></button>${PRACTICE ? '<button class="vbtn" data-act="practiceEnd">Übungsmodus beenden <small>Übungsdaten löschen ›</small></button>' : '<button class="vbtn" data-act="practiceStart">Übungsmodus <small>ausprobieren mit Beispieldaten ›</small></button>'}</div>
     <div class="card"><h2>Zahlungsarten</h2><label class="check" style="padding:6px 0"><input type="checkbox" checked disabled><span class="grow">Bar</span></label>
       <label class="check" style="padding:6px 0"><input type="checkbox" id="sk" ${S.settings.karte ? 'checked' : ''}><span class="grow">Karte</span></label>
       <label class="check" style="padding:6px 0"><input type="checkbox" id="sp" ${S.settings.paypal ? 'checked' : ''}><span class="grow">PayPal</span></label>

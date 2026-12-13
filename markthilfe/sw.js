@@ -1,9 +1,9 @@
 // Markthilfe – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const V = 9;
+const V = 10;
 const CACHE = 'markthilfe-v' + V;
 const S = '../saisonverkauf/';
-const FILES = ['./', './index.html', './manifest.json', './mh.js?v=' + V, S + 'app.css?v=' + V, S + 'core.js?v=' + V, S + 'kasse.js?v=' + V, S + 'qr.js?v=' + V, S + 'lib/qrcode.js?v=' + V, S + 'lib/jsQR.js?v=' + V, './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const FILES = ['./', './index.html', './manifest.json', './mh.js?v=' + V, S + 'app.css?v=' + V, S + 'core.js?v=' + V, S + 'kasse.js?v=' + V, S + 'qr.js?v=' + V, S + 'kampagne.js?v=' + V, S + 'data.js?v=' + V, S + 'lib/qrcode.js?v=' + V, S + 'lib/jsQR.js?v=' + V, './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
