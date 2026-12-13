@@ -1,0 +1,23 @@
+{
+  "name": "Krachkladde",
+  "short_name": "Krachkladde",
+  "description": "Songs schreiben für Rock, Punk und Nu Metal: Texte, Reime, Akkorde, Beats, Melodien",
+  "lang": "de",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1c1d1f",
+  "theme_color": "#1c1d1f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Schnelle Idee", "short_name": "Idee", "url": "./?go=idee", "icons": [{ "src": "icon-96.png", "sizes": "96x96" }] },
+    { "name": "Summen", "short_name": "Summen", "url": "./?go=summen", "icons": [{ "src": "icon-96.png", "sizes": "96x96" }] },
+    { "name": "Neuer Song", "short_name": "Neuer Song", "url": "./?go=neu", "icons": [{ "src": "icon-96.png", "sizes": "96x96" }] }
+  ]
+}

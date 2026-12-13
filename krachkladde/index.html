@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Krachkladde</title>
+<meta name="description" content="Songs schreiben für Rock, Punk und Nu Metal: Texte, Reime, Akkorde, Beats und Melodien">
+<meta name="theme-color" content="#1c1d1f">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1c1d1f;--bg2:#2b2d2f;--card:#35373a;--card2:#404246;--line:#4a4c50;--ink:#ece9e4;--mute:#a19e98;--tape:#d9342b;--chord:#f2c94c;--ok:#6fcf6a;--warn:#f2994a;--bad:#ff6b5e;--blue:#6aa9ff;--r:10px;--stencil:'Saira Stencil One',Impact,'Arial Black',sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overscroll-behavior-y:none}
+body{padding:env(safe-area-inset-top) 0 0;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);padding:0 14px;font-weight:600;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button.pri{background:var(--tape);border-color:var(--tape);color:#fff}
+button.gh{background:none;border-color:transparent}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button.ic{min-width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:20px}
+button:disabled{opacity:.45}
+input,select,textarea{background:#26282a;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:16px;width:100%}
+textarea{resize:vertical;line-height:1.7}
+input[type=range]{padding:0;accent-color:var(--tape)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--tape)}
+label.l{display:block;font-size:13px;color:var(--mute);font-weight:600;margin:10px 0 4px}
+:focus-visible{outline:2px solid var(--chord);outline-offset:2px}
+h1,h2,h3{margin:0;font-weight:400}
+.st{font-family:var(--stencil);letter-spacing:.03em}
+.tape{display:inline-block;background:var(--tape);color:#fff;font-family:var(--stencil);padding:2px 12px;transform:rotate(-1.2deg);font-size:16px;letter-spacing:.04em}
+.tape.y{background:var(--chord);color:#2b2205}.tape.g{background:#55595e}
+header.top{position:sticky;top:0;z-index:20;background:var(--bg);display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid #2f3134}
+header.top .ttl{flex:1;overflow:hidden}
+header.top .ttl b{font-family:var(--stencil);font-size:24px;letter-spacing:.04em;display:block;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .ttl small{color:var(--mute);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{padding:12px 12px 140px;max-width:760px;margin:0 auto}
+nav.bot{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#17181a;border-top:1px solid #333;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.bot button{border:0;border-radius:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:var(--mute);font-weight:600}
+nav.bot button i{font-style:normal;font-size:21px;line-height:1}
+nav.bot button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--tape)}
+.card{background:var(--bg2);border-radius:12px;padding:12px;margin:0 0 12px}
+.card.in{background:var(--card)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.nw{flex-wrap:nowrap}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sp{flex:1}
+.mute{color:var(--mute)}.small{font-size:13px}.tiny{font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;border-radius:999px;padding:0 12px;font-size:14px;font-weight:600;background:#26282a;border:1px solid var(--line)}
+.chip.on{background:var(--tape);border-color:var(--tape);color:#fff}
+.chip.y{color:var(--chord)}
+.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;background:#26282a;border:1px solid var(--line)}
+.pill.idee{color:var(--blue)}.pill.entwurf{color:var(--warn)}.pill.fertig{color:var(--ok)}
+.chord{font-weight:800;color:var(--chord)}
+.list>*{border-bottom:1px solid #3a3c3f}.list>*:last-child{border-bottom:0}
+.item{display:flex;gap:10px;align-items:center;padding:10px 2px;cursor:pointer}
+.empty{text-align:center;padding:30px 16px;color:var(--mute)}
+.empty b{display:block;font-family:var(--stencil);font-size:22px;color:var(--ink);margin-bottom:6px;letter-spacing:.03em}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;min-height:38px;border-radius:999px;font-size:14px}
+.tabs button.on{background:var(--ink);color:#1c1d1f;border-color:var(--ink)}
+.amp{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:0}
+.amp.ok{background:var(--ok)}.amp.warn{background:var(--warn)}.amp.bad{background:var(--bad)}
+.bars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.bar{background:#26282a;border:1px solid var(--line);border-radius:6px;min-height:46px;padding:4px 6px;font-weight:800;color:var(--chord);font-size:15px;text-align:left;display:flex;flex-direction:column;justify-content:center}
+.bar small{color:var(--mute);font-size:10px;font-weight:600}
+.bar.now{outline:2px solid var(--tape);background:#3b2624}
+.bar.sel{border-color:var(--chord)}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg2);width:100%;max-width:760px;max-height:88vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -6px 30px rgba(0,0,0,.5)}
+.sheet h2{font-family:var(--stencil);font-size:22px;margin:0 0 8px;letter-spacing:.03em}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--chord);color:#231d05;font-weight:800;padding:10px 16px;border-radius:12px;z-index:90;max-width:92vw;box-shadow:0 4px 18px rgba(0,0,0,.4);opacity:0;transition:opacity .2s;pointer-events:none;text-align:center}
+.toast.on{opacity:1}
+.load{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:14px;padding:8px 0}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--tape);animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.lyr{font-size:16px}
+.lines{margin-top:6px;font-size:13px}
+.lines .ln{display:flex;gap:6px;align-items:center;padding:2px 0;color:var(--mute)}
+.lines .ln .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.rh{display:inline-block;min-width:20px;text-align:center;border-radius:5px;font-weight:800;font-size:12px;color:#111}
+.part{background:var(--bg2);border-radius:12px;margin:0 0 12px;padding:10px 12px;border-left:5px solid var(--tape)}
+.part.c{border-left-color:var(--chord)}.part.b{border-left-color:var(--blue)}.part.o{border-left-color:#777}
+.mini{font-size:12px;color:var(--mute)}
+.grid16{display:grid;gap:3px}
+.cell{border-radius:4px;background:#26282a;border:1px solid #3a3c3f;min-height:30px;padding:0}
+.cell.b4{border-left:2px solid #666}
+.cell.v1{background:#6b3a35}.cell.v2{background:#b4362c}.cell.v3{background:#ff5a4a}
+.cell.play{outline:2px solid var(--chord)}
+.roll{position:relative;background:#232527;border-radius:8px;overflow:hidden;border:1px solid var(--line);touch-action:pan-y}
+.note{position:absolute;background:var(--tape);border-radius:4px;border:1px solid #ff8a7f}
+.note.sel{background:var(--chord);border-color:#fff}
+.tabtxt{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:pre;overflow-x:auto;background:#232527;border-radius:8px;padding:8px}
+.diag{display:inline-block;text-align:center;margin:4px}
+.diag b{display:block;color:var(--chord)}
+.hint{background:#2a2f26;border:1px solid #3d4a35;color:#cfe5c3;border-radius:10px;padding:8px 10px;font-size:14px;margin:8px 0}
+.hint.why{background:#2c2a22;border-color:#57502f;color:#efe2b0}
+.ai{border:1px dashed #8a7a3a;border-radius:10px;padding:8px 10px;margin:8px 0;background:#2a2820}
+.ai .lab{font-size:11px;color:var(--chord);font-weight:800;letter-spacing:.05em}
+.kbd{display:inline-block;background:#26282a;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-weight:700}
+.flow{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;margin:4px 0}
+.flow span{font-size:10px;text-align:center;background:#26282a;border-radius:3px;min-height:26px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}
+.flow span.b{background:#3a3c3f}
+.flow span.s{background:#6b3a35;color:#fff}
+.flow span.s.b{background:var(--tape)}
+.meter{height:8px;background:#26282a;border-radius:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ok);width:0}
+.recdot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--bad);animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.25}}
+details summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+.lesson p{margin:8px 0}
+a{color:var(--chord)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="ic gh" id="hSongs" aria-label="Songs">🎸</button>
+  <div class="ttl" id="hTitle"><b>Krachkladde</b><small>Lauter schreiben.</small></div>
+  <button class="ic" id="hPlay" aria-label="Abspielen">▶</button>
+  <button class="ic gh" id="hMic" aria-label="Sprachbefehl">🎙</button>
+  <button class="ic gh" id="hSet" aria-label="Einstellungen">⚙</button>
+</header>
+<main id="view"><div class="load"><span class="spin"></span>Krachkladde wird aufgeklappt …</div></main>
+<nav class="bot" id="nav">
+  <button data-v="songs"><i>📁</i>Songs</button>
+  <button data-v="texten"><i>✍️</i>Texten</button>
+  <button data-v="musik"><i>🎵</i>Musik</button>
+  <button data-v="ideen"><i>💡</i>Ideen</button>
+  <button data-v="lernen"><i>🎓</i>Lernen</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/util.js?v=1"></script>
+<script src="js/theory.js?v=1"></script>
+<script src="js/words.js?v=1"></script>
+<script src="js/audio.js?v=1"></script>
+<script src="js/mic.js?v=1"></script>
+<script src="js/ki.js?v=1"></script>
+<script src="js/export.js?v=1"></script>
+<script src="js/texten.js?v=1"></script>
+<script src="js/musik.js?v=1"></script>
+<script src="js/ideen.js?v=1"></script>
+<script src="js/lernen.js?v=1"></script>
+<script src="js/app.js?v=1"></script>
+</body>
+</html>
