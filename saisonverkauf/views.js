@@ -12,6 +12,7 @@ function render() {
   document.body.classList.toggle('practice', PRACTICE);
   $('#main').innerHTML = (PRACTICE ? `<div class="note row" style="background:#E7EEF6;border-color:#4B77A8"><span class="grow"><b>Übungsmodus</b><br><span class="small">Nichts hier ist echt. Deine richtigen Daten bleiben unberührt.</span></span><button class="btn sm" data-act="practiceEnd">Beenden</button></div>` : '') + (S.notes.length ? `<div class="note row" data-act="notes" style="cursor:pointer"><span class="grow"><b>📝 ${S.notes.length} ${S.notes.length === 1 ? 'Notiz' : 'Notizen'} von der Markthilfe</b><br><span class="small">${esc(S.notes[S.notes.length - 1].text.slice(0, 80))}${S.notes[S.notes.length - 1].text.length > 80 ? ' …' : ''}</span></span><span>›</span></div>` : '') + v.html;
   $('#back').hidden = !navStack.length;
+  document.querySelectorAll('#main textarea.autogrow').forEach(autogrow);
   renderCartBar(v.kasse);
 }
 
@@ -20,6 +21,10 @@ function backupNote() {
   const lb = S.settings.lastBackup; if (lb && daysBetween(lb, dayStr()) < 7) return '';
   return `<div class="note row"><span class="grow">${lb ? 'Letzte Sicherung am ' + dFull(lb) + '.' : 'Noch keine Datensicherung gemacht.'} Die Daten liegen nur auf diesem Handy.</span><button class="btn sm a" data-act="backup">Sichern</button></div>`;
 }
+
+/* Mehrzeilige Felder wachsen mit dem Text mit (z. B. lange Kategorienamen in der Bilanz) */
+function autogrow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; }
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches && e.target.matches('textarea.autogrow')) { e.preventDefault(); e.target.blur(); } });
 
 /* ================= MARKT ================= */
 function viewMarkt() {
@@ -413,7 +418,7 @@ function bilanzView(a) {
   const soll = cashNow(ctx); const diff = a.counted == null ? null : a.counted - soll;
   let h = `<div class="card"><h2>Einnahmen</h2><table class="t">${a.weeks.filter(w => w.closed || all.some(s => s.week === w.n)).map(w => `<tr><td>Woche ${w.n} <span class="mute small">${weekRange(a, w)}</span></td><td class="r">${eur(stats(all.filter(s => s.week === w.n)).gross)}</td></tr>`).join('')}
     <tr class="sum"><td>Einnahmen gesamt</td><td class="r">${eur(st.gross)}</td></tr></table>${st.tip ? `<p class="mute small" style="margin:6px 0 0">inkl. ${eur(st.tip)} Trinkgeld</p>` : ''}</div>`;
-  h += `<div class="card"><h2>Ausgaben</h2>${a.expenses.map(e => `<div class="edrow"><input data-inp="exname" data-id="${e.id}" value="${esc(e.name)}" aria-label="Kategorie"><input data-inp="examt" data-id="${e.id}" inputmode="decimal" placeholder="0,00" value="${eurIn(e.amount)}" aria-label="Betrag"><button class="x" data-act="exdel" data-id="${e.id}" aria-label="Kategorie löschen">×</button></div>`).join('')}
+  h += `<div class="card"><h2>Ausgaben</h2>${a.expenses.map(e => `<div class="exrow"><textarea class="autogrow" rows="1" data-inp="exname" data-id="${e.id}" aria-label="Kategorie">${esc(e.name)}</textarea><div class="row" style="gap:6px;margin-top:6px"><input data-inp="examt" data-id="${e.id}" inputmode="decimal" placeholder="0,00 €" value="${eurIn(e.amount)}" aria-label="Betrag für ${esc(e.name)}" style="flex:1;text-align:right"><button class="x" data-act="exdel" data-id="${e.id}" aria-label="Kategorie löschen">×</button></div></div>`).join('')}
     <button class="btn sm" data-act="exadd">＋ Kategorie</button><table class="t" style="margin-top:8px"><tr class="sum"><td>Ausgaben gesamt</td><td class="r">${eur(ex)}</td></tr></table></div>`;
   h += `<div class="card"><h2>Ergebnis</h2><table class="t"><tr><td>Einnahmen</td><td class="r">${eur(st.gross)}</td></tr><tr><td>Ausgaben</td><td class="r">${eur(-ex)}</td></tr><tr class="sum"><td>Gewinn</td><td class="r ${profit >= 0 ? 'pos' : 'neg'}">${eur(profit)}</td></tr></table></div>`;
   h += `<div class="card"><h2>Kasse zum Schluss</h2><table class="t">${floatRow('a:' + a.id)}<tr><td>Bar eingenommen</td><td class="r">${eur(st.pay.bar)}</td></tr><tr class="sum"><td>Kassenstand laut App</td><td class="r">${eur(soll)}</td></tr></table>
@@ -423,7 +428,7 @@ function bilanzView(a) {
   h += `<div class="btns"><button class="btn" data-act="pdfBilanz" data-id="${a.id}">Bilanz als PDF</button><button class="btn" data-act="weekLists">Wochenlisten</button></div><button class="btn a wide" style="margin-top:8px" data-act="adventFinish">Adventsverkauf abschließen …</button><button class="btn wide" style="margin-top:8px" data-act="adventInfo" data-id="${a.id}">Bearbeiten, löschen …</button>`;
   return h;
 }
-INP.exname = (el, t) => { const a = openAdvent(); const e = a.expenses.find(x => x.id === el.dataset.id); e.name = el.value; save(); };
+INP.exname = (el, t) => { const a = openAdvent(); const e = a.expenses.find(x => x.id === el.dataset.id); e.name = el.value.replace(/\n/g, ' '); save(); autogrow(el); };
 INP.examt = (el, t) => { if (t !== 'change') return; const a = openAdvent(); const e = a.expenses.find(x => x.id === el.dataset.id); e.amount = parseEur(el.value); save(); render(); };
 INP.acount = (el, t) => { if (t !== 'change') return; const a = openAdvent(); a.counted = parseEur(el.value); save(); render(); };
 ACT.exadd = () => { const a = openAdvent(); a.expenses.push({ id: uid(), name: 'Neue Kategorie', amount: null }); save(); render(); setTimeout(() => { const i = document.querySelectorAll('[data-inp=exname]'); const l = i[i.length - 1]; l && (l.focus(), l.select()); }, 50); };
