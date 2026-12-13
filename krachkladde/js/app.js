@@ -1,6 +1,6 @@
 // Krachkladde – Kern: Songs, Navigation, Einstellungen, Versionen, Assistent, Sprachbefehle
 'use strict';
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
 const S = { songs: LS.get('songs', []), cur: LS.get('cur', null), view: 'songs', part: null, detail: null };
 const song = () => S.songs.find(s => s.id === S.cur) || null;
 const saveSongs = deb(() => LS.set('songs', S.songs), 300);
@@ -133,7 +133,7 @@ function songDetail(id) {
    <label class="l">Worum geht's?</label><textarea id="sTheme" rows="2" placeholder="Thema, Stimmung, Botschaft …">${esc(s.theme || '')}</textarea>
    <label class="l">Sprache der Texte</label><select id="sLang"><option value="de">Deutsch</option><option value="en">Englisch</option><option value="mix">Gemischt</option></select>
   </div>
-  <div class="card"><div class="row"><span class="tape">Aufbau</span><span class="sp mini">${ord.length} Teile · ca. ${Math.floor(dur / 60)}:${String(Math.round(dur % 60)).padStart(2, '0')} Min</span><button class="sm" id="playAll">▶ Ganzer Song</button></div>
+  <div class="card"><div class="row"><span class="tape">Aufbau</span><span class="sp mini">${ord.length} Teile · ca. ${Math.floor(dur / 60)}:${String(Math.round(dur % 60)).padStart(2, '0')} Min</span><button class="sm" id="playAll">▶ Ganzer Song</button><button class="sm" id="tl">🎞 Zeitleiste</button></div>
    <div class="chips" id="arr" style="margin:10px 0">${ord.map((p, i) => `<button class="chip" data-i="${i}">${i + 1}. ${esc(p.name)}</button>`).join('')}</div>
    <div class="mini">Antippen = verschieben oder entfernen. Die Reihenfolge ist die Abspiel-Reihenfolge.</div>
    <div class="row" style="margin-top:8px"><button class="sm" id="arrAdd">+ Teil in den Ablauf</button><button class="sm" id="newPart">+ Neuer Teil</button></div>
@@ -163,6 +163,7 @@ function songDetail(id) {
     s.status = v; touch(s, false); songDetail(id);
   });
   $('#playAll').addEventListener('click', () => $('#hPlay').click());
+  $('#tl').addEventListener('click', () => ARR.songView(s));
   $$('#arr [data-i]').forEach(b => b.addEventListener('click', () => arrEdit(s, +b.dataset.i)));
   $('#arrAdd').addEventListener('click', () => sheet(`<h2>Welcher Teil?</h2><div class="list">${s.parts.map(p => `<div class="item" data-p="${p.id}"><b class="sp">${esc(p.name)}</b><span>+</span></div>`).join('')}</div>`, (el2, api) => $$('[data-p]', el2).forEach(i => i.addEventListener('click', () => { s.arr = s.arr && s.arr.length ? s.arr : s.parts.map(p => p.id); s.arr.push(i.dataset.p); touch(s); api.close(); songDetail(id); }))));
   $('#newPart').addEventListener('click', () => newPartDialog(s, () => songDetail(id)));

@@ -37,13 +37,14 @@ const MU = (() => {
       <div class="row" style="margin-top:8px"><button class="sm" id="prog">💡 Folgen</button><button class="sm" id="recCh">🎸 Einspielen</button><button class="sm" id="pwT">${p.chords.some(c => /5(\s|$)/.test(c)) ? 'Volle Akkorde' : 'Powerchords'}</button><button class="sm" id="dia">✋ Griffe</button></div>
       <div class="g2" style="margin-top:10px">
         <div><label class="l">Drums</label><select id="dPat">${drumSelect(s, p)}</select></div>
-        <div><label class="l">Fills</label><select id="dFill"><option value="aus">keine</option><option value="teil">am Ende</option><option value="oft">alle 4 Takte</option></select></div>
+        <div><label class="l">Fills</label><select id="dFill"><option value="aus">keine</option><option value="teil">am Ende</option><option value="oft">alle 4 Takte</option><option value="manuell">nur meine (Arranger)</option></select></div>
         <div><label class="l">Gitarre spielt</label><select id="gPat">${gtrSelect(s, p)}</select></div>
         <div><label class="l">Gitarren-Klang</label><select id="gTone">${Object.entries(AU.TONES).map(([k, v]) => `<option value="${k}" ${(p.gtr && p.gtr.tone) === k ? 'selected' : ''}>${v.n}</option>`).join('')}</select></div>
         <div><label class="l">Bass</label><select id="bPat">${Object.entries(AU.BP).map(([k, v]) => `<option value="${k}" ${p.bass === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
         <div><label class="l">&nbsp;</label><button style="width:100%" id="beatEd">🥁 Beat-Editor</button></div>
       </div>
     </div>
+    ${ARR.partCard(s, p)}
     <div class="card"><div class="row"><span class="tape g">Melodie</span><span class="sp mini">${(p.mel || []).length} Töne</span></div>
       <div id="roll" style="margin-top:8px"></div><div id="rollTools" class="row" style="margin-top:6px"></div>
       <div class="row" style="margin-top:8px"><button class="sm" id="mGen">✨ Skizzen</button><button class="sm" id="mHum">🎤 Einsummen</button><button class="sm" id="mPlay">▶ Mit Band</button><button class="sm" id="mSolo">▶ Solo</button><button class="sm" id="mAdd">✚ Zeichnen</button><button class="sm gh" id="mClr">Leeren</button></div>
@@ -73,13 +74,14 @@ const MU = (() => {
     $('#pwT').addEventListener('click', () => { const toP = !p.chords.some(c => /5(\s|$)/.test(c)); p.chords = p.chords.map(c => AU.barChords(c).map(x => toP ? toPower(x) : unPower(x, s.key)).join(' ')); touch(s); view(); });
     $('#dia').addEventListener('click', () => diagrams(s, p));
     $('#dPat').addEventListener('change', e => { p.drum = { ...(p.drum || {}), pat: e.target.value }; touch(s); restartIfPlaying(s, p); });
-    $('#dFill').addEventListener('change', e => { p.drum = { ...(p.drum || {}), fill: e.target.value }; touch(s); });
+    $('#dFill').addEventListener('change', e => { p.drum = { ...(p.drum || {}), fill: e.target.value }; touch(s); view(); });
     $('#gPat').addEventListener('change', e => { p.gtr = { ...(p.gtr || {}), pat: e.target.value }; touch(s); restartIfPlaying(s, p); });
     $('#gTone').addEventListener('change', e => { p.gtr = { ...(p.gtr || {}), tone: e.target.value }; touch(s); restartIfPlaying(s, p); });
     $('#bPat').addEventListener('change', e => { p.bass = e.target.value; touch(s); restartIfPlaying(s, p); });
     $('#beatEd').addEventListener('click', () => beatEditor(s, p));
     $('#riff').addEventListener('input', e => { p.riff = e.target.value; touch(s); });
     $$('[data-mute]').forEach(b => b.addEventListener('click', () => { s.mute = s.mute || {}; s.mute[b.dataset.mute] = !s.mute[b.dataset.mute]; b.classList.toggle('on'); touch(s, false); }));
+    ARR.bindPart(s, p, view);
     // Melodie
     Roll.draw(s, p);
     $('#mGen').addEventListener('click', () => melSketch(s, p));
@@ -92,7 +94,7 @@ const MU = (() => {
   async function playPart(s, p) {
     if (AU.playing()) { AU.stop(); const b = $('#pPlay'); if (b) b.textContent = '▶'; renderHeader(); return; }
     const b = $('#pPlay'); if (b) b.innerHTML = '<span class="spin" style="display:inline-block"></span>';
-    await AU.play(s, { mode: 'part', partId: p.id, loop: true, onBar: m => { barMark(m); Roll.mark(m); if (m.stop) { const x = $('#pPlay'); if (x) x.textContent = '▶'; } } });
+    await AU.play(s, { mode: 'part', partId: p.id, loop: true, onBar: m => { barMark(m); Roll.mark(m); ARR.mark(m); if (m.stop) { const x = $('#pPlay'); if (x) x.textContent = '▶'; } } });
     const x = $('#pPlay'); if (x) x.textContent = '■'; renderHeader();
   }
   function restartIfPlaying(s, p) { if (AU.playing()) { AU.stop(); playPart(s, p); } }

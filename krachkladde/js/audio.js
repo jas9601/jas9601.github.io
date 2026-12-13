@@ -190,25 +190,51 @@ const AU = (() => {
   const ROWN = { k: 'Kick', s: 'Snare', h: 'HiHat zu', o: 'HiHat auf', p: 'HiHat Pedal', c: 'Crash', r: 'Ride', t1: 'Tom hoch', t2: 'Tom mitte', t3: 'Stand-Tom' };
   function drumPattern(id) { if (id && id.startsWith('u:')) { const u = (LS.get('beats', []) || []).find(b => b.id === id.slice(2)); if (u) return u; } return DP[id] || DP.punk1; }
   // Fills (letzter Takt eines Abschnitts)
+  // Fills: immer als ganzer Takt notiert; „at“ bestimmt, ab welchem Schritt sie einsetzen (0 = ganzer Takt, 8 = ab Schlag 3, 12 = nur Schlag 4)
   const FILLS = {
-    punk: { s: '........XxXxXXXX' }, tom: { s: '........XX', t1: '..........XX', t2: '............XX', t3: '..............XX', k: '........x...x...' },
-    snare16: { s: '............XxXx' }, unison: { k: '............x.x.', s: '............X.X.', c: '............x.x.' },
-    nu: { k: '........x.xx..x.', s: '..........X..X.X' }, stop: { k: 'x...............', s: '................', c: 'x...............', mute: 1 },
-    ballade: { s: '............g.x.', t1: '............x...', t3: '..............x.' }
+    tom: { n: 'Tom-Abgang', s: 'XxXx............', t1: '....XxXx........', t2: '........XxXx....', t3: '............XxXX', k: 'x...x...x...x...' },
+    snare16: { n: 'Snare-Wirbel', s: 'xxxxxxxxXxXxXXXX' },
+    snare8: { n: 'Snare-Achtel (Punk)', s: 'x.x.x.x.X.X.XXXX' },
+    unison: { n: 'Unisono-Hits', k: 'x.x.x.x.x.x.x.x.', s: 'X.X.X.X.X.X.X.X.', c: '........x...x.x.' },
+    tomsnare: { n: 'Snare & Toms im Wechsel', s: 'X.X.X.X.X.X.X.X.', t1: '.x...x......x...', t3: '...x...x.x...xx.' },
+    nu: { n: 'Nu-Metal-Kick-Fill', k: 'x.xx..x.x.xx..x.', s: '..X..X..X..X.X.X' },
+    kickroll: { n: 'Doublebass-Wirbel', k: 'xxxxxxxxxxxxxxxx', s: '....X.......X.XX' },
+    crashes: { n: 'Crash-Akzente', k: 'x..x..x...x..x..', s: 'X..X..X...X..X..', c: 'x..x..x...x..x..' },
+    ballade: { n: 'Sanfter Fill', s: '........g.g.x.xX', t1: '..........x.x...', t3: '..............xx' },
+    stop: { n: 'Stopp-Fill', k: 'x...............', c: 'x...............', mute: 1, hide: 1 }
   };
-  const FILL_FOR = { punk: ['punk', 'snare16', 'unison', 'tom'], poppunk: ['punk', 'tom', 'snare16'], rock: ['tom', 'snare16', 'unison'], grunge: ['tom', 'unison'], numetal: ['nu', 'unison', 'tom'], ballade: ['ballade', 'tom'], '': ['tom'] };
+  const FILL_FOR = { punk: ['snare8', 'snare16', 'unison', 'tom'], poppunk: ['snare8', 'tom', 'snare16'], rock: ['tom', 'snare16', 'unison'], grunge: ['tom', 'unison'], numetal: ['nu', 'unison', 'tom'], ballade: ['ballade', 'tom'], '': ['tom'] };
   function velOf(ch, row) { if (ch === 'X') return 1; if (ch === 'g') return 0.18; if (ch === 'b') return 0.85; return row === 'h' || row === 'r' ? 0.55 : 0.75; }
   function playDrumStep(en, pat, step, t, fill, accentDown) {
-    const P = fill ? Object.assign({}, pat, fill.mute ? { h: '', r: '', o: '', t3: '' } : {}, ...Object.keys(fill).filter(k => k !== 'mute').map(k => ({ [k]: mergeRow(pat[k], fill[k], 8) }))) : pat;
     for (const r of ROWS) {
-      const row = P[r]; if (!row) continue; const ch = row[step % 16]; if (!ch || ch === '.') continue;
+      let row = pat[r];
+      if (fill) { if (fill[r]) row = fill[r]; else if (fill.mute || ['h', 'o', 'r', 'c', 't1', 't2', 't3'].includes(r)) row = ''; }
+      if (!row) continue; const ch = row[step % 16]; if (!ch || ch === '.') continue;
       let v = velOf(ch, r); if ((r === 'h' || r === 'r') && step % 4 === 0) v = Math.min(1, v + 0.15);
       const name = { k: 'kick', h: 'hhc', o: 'hho', p: 'hhp', c: 'crash', t1: 'htom', t2: 'mtom', t3: 'ftom' }[r] || (r === 's' ? (ch === 'X' ? 'rim' : 'snare') : r === 'r' ? (ch === 'b' ? 'bell' : 'ride') : r);
       drum(en, name, t, v);
     }
     if (accentDown) { drum(en, 'crash', t, 0.85); }
   }
-  function mergeRow(a, f, from) { a = (a || '').padEnd(16, '.'); f = (f || '').padEnd(16, '.'); let o = ''; for (let i = 0; i < 16; i++) o += i >= from ? f[i] : a[i]; return o; }
+  // Sticks (Einzähler) und Gitarren-Feedback
+  function sticks(en, t, acc) {
+    const c = en.c, len = Math.floor(c.sampleRate * 0.05), b = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 6);
+    const src = c.createBufferSource(); src.buffer = b; const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 3;
+    const o = c.createOscillator(); o.frequency.value = 1900; const og = c.createGain(); og.gain.setValueAtTime(0.25, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+    const g = c.createGain(); g.gain.value = acc ? 1.6 : 1.2; src.connect(bp); bp.connect(g); o.connect(og); og.connect(g); g.connect(en.g.drum);
+    src.start(t); o.start(t); o.stop(t + 0.05);
+  }
+  function feedback(en, m, t, dur) {
+    const c = en.c, f = 440 * Math.pow(2, (m - 69) / 12);
+    const o = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain();
+    o.type = 'sawtooth'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2;
+    lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.01, t + dur * 0.6); lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + dur * 0.7); g.gain.setValueAtTime(0.18, t + dur - 0.05); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g); o2.connect(g); g.connect(en.g.gtr.high[1].n); const g2 = c.createGain(); g2.gain.value = 0.7; g.connect(g2); g2.connect(en.g.gtr.high[-1].n);
+    [o, o2, lfo].forEach(x => { x.start(t); x.stop(t + dur + 0.05); });
+  }
+  const EXTRAS = { stop: 'Stopp (alle auf die 1)', pause: 'Pause (alles still)', drums: 'Break: nur Drums', gtr: 'Gitarre allein', sticks: 'Einzähler mit Sticks' };
 
   // ---------- Gitarren-Pattern ----------
   // Ereignisse: [step, länge, art] art: D/U Akkord, P Palm-Mute-Akkord, C Chug (Grundton gedämpft), A Arpeggio, X Akzent
@@ -253,20 +279,37 @@ const AU = (() => {
   // Einen 16tel-Schritt eines Songs planen
   function schedStep(en, song, seq, si, step, t, sp) {
     const S = seq[si]; if (!S) return; const p = S.p; const bar = S.b; const tuning = song.tuning || 'Standard (E)';
-    const pat = drumPattern(p.drum && p.drum.pat); const fillMode = (p.drum && p.drum.fill) || 'teil';
+    const ov = (p.ov && p.ov[bar]) || {};
+    const pat = drumPattern(ov.d || (p.drum && p.drum.pat)); const fillMode = (p.drum && p.drum.fill) || 'teil';
     const genre = pat.g || song.genre || 'rock';
     const isFillBar = fillMode !== 'aus' && (S.last || (fillMode === 'oft' && (bar + 1) % 4 === 0)) && (p.bars || 4) > 1;
-    const prevLast = si > 0 && seq[si - 1].last && fillMode !== 'aus';
-    let fill = null; if (isFillBar) { const L = FILL_FOR[genre] || FILL_FOR.rock; fill = FILLS[L[(bar * 7 + si) % L.length]]; if (fill === FILLS.stop && !S.last) fill = FILLS.tom; }
-    if (!(song.mute && song.mute.drums) && pat.n !== 'Keine Drums' && (p.drum ? p.drum.pat !== 'none' : true)) playDrumStep(en, pat, step, t, step >= 8 ? fill : null, step === 0 && S.first && (si > 0 || song._crashStart) && !(pat.c && pat.c[0] === 'x'));
+    let fill = null, at = 8;
+    if (ov.f === 'none') fill = null;
+    else if (ov.f && FILLS[ov.f.id]) { fill = FILLS[ov.f.id]; at = ov.f.at || 0; }
+    else if (isFillBar && fillMode !== 'manuell') { const L = FILL_FOR[genre] || FILL_FOR.rock; fill = FILLS[L[(bar * 7 + si) % L.length]]; }
+    const x = ov.x || '';
+    const M = song.mute || {};
+    const drumsOn = !M.drums && pat.n !== 'Keine Drums' && !['pause', 'gtr', 'sticks'].includes(x);
+    // Extras
+    if (x === 'sticks') { if (step % 4 === 0) sticks(en, t, step === 0); }
+    if (ov.fb && step === 0) { const c0 = chordAt(p, bar, 0); const pc = c0 ? parseChord(c0) : null; feedback(en, 76 + (pc ? md(pc.root - 4) : 0), t, 16 * sp); }
+    if (x === 'stop') {
+      if (step === 0) { if (!M.drums) { drum(en, 'kick', t, 1); drum(en, 'crash', t, 1); drum(en, 'rim', t, 0.9); } const c0 = chordAt(p, bar, 0); if (c0) { if (!M.gtr) strum(en, gtrNotes(c0, tuning), t, 6 * sp, { tone: ov.t || (p.gtr && p.gtr.tone) || 'dist', vel: 1 }); if (!M.bass) bassNote(en, bassRoot(c0, tuning), t, 6 * sp, 1); } }
+      if (!(M.mel) && p.mel) { const abs = bar * 16 + step; p.mel.forEach(n => { if (n.t === abs) melNote(en, song, n.m, t, n.d * sp * 0.95, 0.6); }); }
+      return;
+    }
+    if (drumsOn && (p.drum ? p.drum.pat !== 'none' || ov.d : true)) playDrumStep(en, pat, step, t, fill && step >= at ? fill : null, step === 0 && ((S.first && (si > 0 || song._crashStart) && !(pat.c && pat.c[0] === 'x')) || ov.c));
+    else if (ov.c && step === 0 && !M.drums && x !== 'pause') drum(en, 'crash', t, 0.9);
     // Melodie
-    if (!(song.mute && song.mute.mel) && p.mel && p.mel.length) {
+    if (!(M.mel) && p.mel && p.mel.length) {
       const abs = bar * 16 + step; p.mel.forEach(n => { if (n.t === abs) melNote(en, song, n.m, t, n.d * sp * 0.95, 0.6); });
     }
+    if (x === 'pause' || x === 'sticks') return;
     const ch = chordAt(p, bar, step); if (!ch) return;
-    const tone = (p.gtr && p.gtr.tone) || 'dist'; const gp = GP[(p.gtr && p.gtr.pat) || 'achtel'] || GP.achtel;
+    const tone = ov.t || (p.gtr && p.gtr.tone) || 'dist'; const gp = GP[ov.g || (p.gtr && p.gtr.pat) || 'achtel'] || GP.achtel;
     const changes = chordChangeSteps(p, bar);
-    const stopFill = fill === FILLS.stop && step >= 4;
+    const stopFill = (fill === FILLS.stop && step >= 4) || x === 'drums';
+    const song0 = song; song = Object.assign({}, song0, { mute: Object.assign({}, M, x === 'gtr' ? { bass: true } : {}) });
     // Gitarre
     if (!(song.mute && song.mute.gtr) && !stopFill) {
       let evs = gp.ev || [];
@@ -284,7 +327,7 @@ const AU = (() => {
       }
     }
     // Bass
-    const bp = p.bass || 'achtel';
+    const bp = ov.b || p.bass || 'achtel';
     if (!(song.mute && song.mute.bass) && bp !== 'pause' && !stopFill) {
       const root = bassRoot(ch, tuning); let hit = null;
       const nextBarCh = (() => { const n = seq[si + 1]; return n ? chordAt(n.p, n.b, 0) : null; })();
@@ -315,7 +358,7 @@ const AU = (() => {
   function tick() {
     if (!TR.on) return;
     while (TR.next < ctx.currentTime + 0.15) {
-      if (TR.count > 0) { const st = TR.step; if (st % 4 === 0) { drum(E, 'hhp', TR.next, 0.9); blip(E, TR.next, st === 0); TR.marks.push({ t: TR.next, count: 4 - st / 4 }); } TR.step++; TR.next += TR.sp; if (TR.step >= 16) { TR.step = 0; TR.count = 0; } continue; }
+      if (TR.count > 0) { const st = TR.step; if (st % 4 === 0) { sticks(E, TR.next, st === 0); TR.marks.push({ t: TR.next, count: 4 - st / 4 }); } TR.step++; TR.next += TR.sp; if (TR.step >= 16) { TR.step = 0; TR.count = 0; } continue; }
       if (TR.si >= TR.seq.length) { if (TR.loop) TR.si = 0; else { const end = TR.next; setTimeout(() => { stop(); TR.onEnd && TR.onEnd(); }, Math.max(0, (end - ctx.currentTime) * 1000 + 600)); clearInterval(TR.timer); TR.timer = null; return; } }
       if (TR.step === 0) TR.marks.push({ t: TR.next, si: TR.si, bar: TR.seq[TR.si].b, part: TR.seq[TR.si].p.id });
       schedStep(E, TR.song, TR.seq, TR.si, TR.step, TR.next, TR.sp);
@@ -376,5 +419,5 @@ const AU = (() => {
     return new Blob(out, { type: 'audio/mpeg' });
   }
 
-  return { ensure, get ctx() { return ctx; }, get E() { return E; }, TONES, DP, GP, BP, GP_FOR, ROWS, ROWN, FILLS, loadSet, loadDrums, loadFor, play, stop, playing, metro, chordPreview, notePreview, drumPreview, preview, quickSong, render, wav, mp3, setVol, VOL, barChords, chordAt, drumPattern, voice, drum, blip, TR };
+  return { ensure, get ctx() { return ctx; }, get E() { return E; }, TONES, DP, GP, BP, GP_FOR, ROWS, ROWN, FILLS, EXTRAS, loadSet, loadDrums, loadFor, play, stop, playing, metro, chordPreview, notePreview, drumPreview, preview, quickSong, render, wav, mp3, setVol, VOL, barChords, chordAt, drumPattern, voice, drum, blip, TR };
 })();
