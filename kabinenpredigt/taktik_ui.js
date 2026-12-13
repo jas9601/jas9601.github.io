@@ -114,6 +114,9 @@ const INS_SEG = {
   rest: ['Restverteidigung (bleiben bei Ballbesitz hinten)', [['2', '2 · volles Risiko'], ['3', '3 · Standard'], ['4', '4 · sicher']]],
   falle: ['Abseitsfalle', [['aus', 'Aus'], ['situativ', 'Situativ'], ['aggressiv', 'Aggressiv']]],
   deck: ['Deckung', [['raum', 'Raum'], ['gemischt', 'Gemischt'], ['mann', 'Mann']]],
+  ecke: ['Ecken', [['mix', 'Gemischt'], ['nah', 'Erster Pfosten'], ['fern', 'Zweiter Pfosten'], ['kurz', 'Kurz'], ['rueck', 'Rückraum']]],
+  fkv: ['Freistöße vor dem Tor', [['mix', 'Gemischt'], ['direkt', 'Direkt'], ['flanke', 'Flanke'], ['trick', 'Einstudiert']]],
+  einwurf: ['Einwürfe im letzten Drittel', [['kurz', 'Kurz'], ['lang', 'Lang in den Strafraum']]],
 };
 function insHtml(tc, edit) {
   const I = insFull(tc.ins); const dis = edit ? '' : 'disabled';
@@ -126,7 +129,8 @@ function insHtml(tc, edit) {
   <div class="card"><b class="small">🔄 Umschalten</b>${sg('gew')}${sg('verl')}${sg('rest')}<div class="tiny" style="margin-top:6px">Absichern: sofort ordnen. Kalkuliert: zwei jagen den Ball, der Rest sichert die Mitte. Alles rein: alle in der Nähe jagen – inklusive taktischer Fouls gegen Konter.</div></div>
   <div class="card"><b class="small">🛡️ Gegen den Ball</b>${INS_SL.gegen.map(sl).join('')}${sg('deck')}
 ${sg('falle')}<div class="tiny" style="margin-bottom:6px">Situativ: Kette rückt bei Rückpässen gemeinsam heraus. Aggressiv: schiebt dauernd hoch – viele Abseitsstellungen, aber ein Timingfehler und der Stürmer ist durch. Das Timing hängt an der Antizipation deiner Verteidiger.</div>
-  <div class="tiny">Hohe Rotation und Freiheit kosten Kraft und klappen nur mit taktisch klugen Spielern und viel Taktiktraining.</div></div>`;
+  <div class="tiny">Hohe Rotation und Freiheit kosten Kraft und klappen nur mit taktisch klugen Spielern und viel Taktiktraining.</div></div>
+  <div class="card"><b class="small">🚩 Standards</b>${sg('ecke')}${sg('fkv')}${sg('einwurf')}<div class="tiny" style="margin-top:6px">Einstudiert: Der Schütze legt kurz ab, ein Mitspieler zieht ab. Lange Einwürfe übernimmt automatisch der wurfstärkste Spieler.</div></div>`;
 }
 function bindIns(tc) {
   const I = tc.ins = insFull(tc.ins);

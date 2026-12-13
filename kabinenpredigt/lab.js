@@ -11,6 +11,8 @@ const LAB = {
   verteidigen: { n: 'Verteidigen gegen Ballbesitz', d: 'Der Gegner hat sich im Mittelfeld eingerichtet. Arbeitet deine Mannschaft als Block zurück? Hält die Kette ihre Linie?' },
   ruecklauf: { n: 'Durchbruch über außen', d: 'Der gegnerische Flügelspieler bricht auf deiner Seite durch. Sprintet deine Abwehr neben dem Ball zurück?' },
   eins: { n: 'Allein vor dem Torwart', d: 'Dein Stürmer läuft allein auf den Keeper zu. Kommt der Torwart heraus und verkürzt den Winkel? Lupfer, Flachschuss oder Parade?' },
+  rotation: { n: 'Rotation auf dem Flügel', d: 'Dein Flügelspieler hat den Ball an der Seite. Überlappt der Außenverteidiger, unterläuft der Achter, rückt jemand ein?' },
+  ecke: { n: 'Ecke', d: 'Eckstoß für dich – mit der Variante aus deinen Standard-Anweisungen (gemischt, erster oder zweiter Pfosten, kurz oder Rückraum).' },
   pressing: { n: 'Dein Pressing', d: 'Der gegnerische Torwart hat den Ball. Wann rückt deine Mannschaft heraus, wer läuft an, wer sichert ab?' },
 };
 function labOpp() { const my = myClub(); const L = G.leagues[my.league]; const pool = (L ? L.teams : Object.keys(G.clubs)).filter(id => id !== my.id); return UI.labOpp && G.clubs[UI.labOpp] ? UI.labOpp : pool.sort((a, b) => Math.abs(G.clubs[a].str - my.str) - Math.abs(G.clubs[b].str - my.str))[0]; }
@@ -51,6 +53,8 @@ function labSetup(M, kind) {
   else if (kind === 'flanke') { give(p(A, 'LA') || p(A, 'LV'), 6, 90); }
   else if (kind === 'verteidigen') { give(p(B, 'ZM') || p(B, 'ZDM'), 30, 48); }
   else if (kind === 'pressing') { give(p(B, 'TW'), 34, 6); }
+  else if (kind === 'rotation') { Object.assign(A.ins, { rot: Math.max(A.ins.rot, 75), frei: Math.max(A.ins.frei || 0, 75), width: Math.max(A.ins.width, 70) }); give(p(A, 'LA') || p(A, 'LM') || p(A, 'ST'), 12, 64); S.nextDec = M.clock + 3; const lv = p(A, 'LV'); if (lv) { const [X, Y] = frT(me, 14, 50); lv.x = X; lv.y = Y; } }
+  else if (kind === 'ecke') { const [X, Y] = frT(me, 0.3, 104.7); deadBall(M, me, X, Y, 'corner', 4); }
   else if (kind === 'ruecklauf') { give(p(B, 'RA') || p(B, 'RM') || p(B, 'ST'), 60, 50); S.counter = M.clock + 10; }
   else if (kind === 'eins') { give(p(A, 'ST') || p(A, 'ZOM'), 34, 66); S.counter = M.clock + 10; }
   for (let i = 0; i < 6; i++) { simTargets(M); simAgents(M); for (const T of M.T) for (const m of onS(T)) { if (m === S.car || m.tx == null) continue; m.x = m.tx; m.y = m.ty; m.vx = m.vy = 0; } }

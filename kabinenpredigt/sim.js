@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lng: 0.0075, hd: 1.45, prog: 0.12, cone: 0.7, boxT: 2.5, boxI: 0.6, ls: 2.6, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 1.6, pass: 1.6, shot: 1.0, drib: 0.85, tack: 1, int: 2, foul: 1.05, cross: 0.65, xg: 0.5, fin: 1.3, run: 1, risk: 1, tau: 1, rat: 0.55, offE: 0.18 };
+const SIM_T = { lng: 0.0075, hd: 1.45, prog: 0.12, cone: 0.7, boxT: 2.5, boxI: 0.6, ls: 2.6, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 1.85, pass: 1.6, shot: 1.25, drib: 0.85, tack: 1, int: 2, foul: 1.05, cross: 0.95, xg: 0.5, fin: 1.4, run: 1, risk: 1, tau: 1, rat: 0.55, offE: 0.18 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -76,9 +76,12 @@ function deadBall(M, side, X, Y, kind, delay, taker, call) {
   S.b.st = 'dead'; S.b.x = clamp(X, 0, PW); S.b.y = clamp(Y, 0, PLEN); S.b.z = 0; S.b.vx = S.b.vy = 0;
   S.car = null; S.pos = side; M.att = side; S.dead = M.clock + delay;
   if (S.dbg) { S.dbg.dead = S.dbg.dead || {}; S.dbg.dead[kind] = (S.dbg.dead[kind] || 0) + 1; S.dbg.deadT = (S.dbg.deadT || 0) + delay; }
-  const tk = taker || takerFor(M, side, kind === 'gk' ? 'gk' : kind === 'corner' || (kind === 'fk' && toT(side, S.b.x, S.b.y)[1] > 60) ? 'corner' : kind === 'fkd' ? 'fkd' : kind === 'pen' ? 'pen' : kind === 'ko' ? 'ko' : 'near', S.b.x, S.b.y);
-  S.rs = { kind, side, taker: tk, t0: M.clock }; S.wall = null;
+  const Iv = M.T[side].ins; const ltw = kind === 'ti' && Iv.einwurf === 'lang' && toT(side, S.b.x, S.b.y)[1] > 70 && !taker; // langer Einwurf in den Strafraum
+  const tk = ltw ? takerFor(M, side, 'lt') : taker || takerFor(M, side, kind === 'gk' ? 'gk' : kind === 'corner' || (kind === 'fk' && toT(side, S.b.x, S.b.y)[1] > 60) ? 'corner' : kind === 'fkd' ? 'fkd' : kind === 'pen' ? 'pen' : kind === 'ko' ? 'ko' : 'near', S.b.x, S.b.y);
+  S.rs = { kind, side, taker: tk, t0: M.clock }; S.wall = null; if (ltw) S.rs.lt = true;
   for (const T of M.T) for (const m of T.pl) m.cTgt = null;
+  if (kind === 'fkd' && (Iv.fkv === 'trick' || (Iv.fkv !== 'direkt' && rnd() < 0.14))) { // einstudiert: kurz ablegen, der Zweite schießt
+    let best = null, bd = 99; for (const m of onS(M.T[side])) { if (m === tk || m.pos === 'TW' || m.pos === 'IV') continue; const d = Math.hypot(m.x - X, m.y - Y) - attr(m, 'dis') / 20; if (d < bd) { bd = d; best = m; } } if (best) S.rs.trick = best; }
   for (const T of M.T) for (const m of T.pl) { m.recv = 0; m.run = null; }
 }
 // Schnell ausgeführte Standards: Ball beim Ausführenden, freie Anspielstation, Gegner unsortiert
@@ -121,6 +124,7 @@ function takerFor(M, side, kind, X, Y) {
   const std = T.tc.std || {};
   if (kind === 'gk') return L.find(m => m.pos === 'TW') || L[0];
   if (kind === 'corner') { const k = std.ek && L.find(m => m.id === std.ek); return k || bestFor(T, ['fla', 'ueb']); }
+  if (kind === 'lt') return L.filter(m => m.pos !== 'TW').sort((a, c) => (attr(c, 'kra') * 1.4 + attr(c, 'fla') * 0.6) - (attr(a, 'kra') * 1.4 + attr(a, 'fla') * 0.6))[0];
   if (kind === 'fkd') { const k = std.fk && L.find(m => m.id === std.fk); return k || bestFor(T, ['dis', 'abs']); }
   if (kind === 'pen') { const k = std.elf && L.find(m => m.id === std.elf); return k || bestFor(T, ['abs', 'ner']); }
   if (kind === 'ko') return L.filter(m => m.pos !== 'TW').sort((a, b) => Math.hypot(a.x - 34, a.y - 52.5) - Math.hypot(b.x - 34, b.y - 52.5))[0];
@@ -137,13 +141,28 @@ function doRestart(M) {
   tk.x = S.b.x; tk.y = S.b.y; tk.vx = tk.vy = 0;
   setPos(M, side, tk, 'restart'); S.forced = rs.kind; S.nextDec = M.clock + 0.2;
   if (rs.kind === 'pen') { simShot(M, tk, { pen: true, via: 'pen' }); return; }
+  if (rs.kind === 'fkd' && rs.trick && rs.trick.on && dist(rs.trick, tk) < 9) { const m2 = rs.trick; ev(M, 'svar', side, { p: tk.id, m: m2.id, k: 'trick' }); simPass(M, tk, m2, m2.x, m2.y, 'short', true); S.rebShot = m2; S.rebVia = 'fkv'; return; }
   if (rs.kind === 'fkd') { simShot(M, tk, { fk: true, via: 'fk' }); return; }
+  if (rs.kind === 'ti' && rs.lt) { const tgt = crossTarget(M, side, tk); if (tgt.m) { ev(M, 'svar', side, { p: tk.id, k: 'lang' }); simPass(M, tk, tgt.m, tgt.x, tgt.y, 'cross', true); S.cornerTk = null; return; } }
   if (rs.kind === 'fk' && S.fkP && S.fkP.t0 === rs.t0 && S.fkP.cross && rnd() < 0.8) { // Flanke aus dem Halbfeld: die Kopfballspieler starten mit der Ausführung
     const box = S.fkP.box.filter(m => m.on); if (box.length) {
       for (const m of box) { const [u, v] = toT(side, m.x, m.y); const [X, Y] = frT(side, clamp(u + (rnd() - 0.5) * 5, 24, 44), Math.min(101.5, v + 9 + rnd() * 4)); m.run = { x: X, y: Y, until: M.clock + 2.6, kind: 'tief', st: M.clock }; }
       const tm = pickW(box.map(m => [m, attr(m, 'kop') + attr(m, 'spr') * 0.4]), x => Math.pow(x[1] / 60, 3))[0];
       simPass(M, tk, tm, tm.run.x, tm.run.y, 'cross', true); return; } }
-  if (rs.kind === 'corner') { const tgt = crossTarget(M, side, tk); simPass(M, tk, tgt.m, tgt.x, tgt.y, 'cross', true); ev(M, 'corner', side, { p: tk.id }); S.cornerTk = tk; return; }
+  if (rs.kind === 'corner') { const vr = cornerVar(M, rs); ev(M, 'corner', side, { p: tk.id, k: vr.k });
+    if (vr.k === 'kurz' && vr.m && vr.m.on && dist(vr.m, tk) < 16) { simPass(M, tk, vr.m, vr.m.x, vr.m.y, 'short', true); S.cornerTk = null; return; }
+    if (vr.k === 'rueck' && vr.m && vr.m.on) { simPass(M, tk, vr.m, vr.m.x, vr.m.y, 'short', true); S.rebShot = vr.m; S.rebVia = 'corner'; S.cornerTk = tk; return; }
+    const tgt = crossTarget(M, side, tk, vr.k); simPass(M, tk, tgt.m, tgt.x, tgt.y, 'cross', true); S.cornerTk = tk; return; }
+}
+// Einstudierte Ecken: nah, fern, kurz oder flach in den Rückraum
+function cornerVar(M, rs) {
+  if (rs.cv) return rs.cv; const side = rs.side, T = M.T[side], I = T.ins, b = M.S.b; const [bu] = toT(side, b.x, b.y); const sg = bu < 34 ? -1 : 1;
+  const k = I.ecke && I.ecke !== 'mix' ? I.ecke : pickW([['nah', 3], ['fern', 4], ['kurz', 1.1], ['rueck', 0.9]], x => x[1])[0];
+  const pool = onS(T).filter(m => m !== rs.taker && m.pos !== 'TW' && m.pos !== 'IV' && (m.p.a[AI.kop] + m.p.a[AI.spr]) / 2 < 66);
+  let m = null;
+  if (k === 'kurz') { m = pool.sort((a, c) => dist(a, b) - dist(c, b))[0]; if (m) { m.cTgt = frT(side, 34 + sg * 26, 99); } }
+  if (k === 'rueck') { m = pool.sort((a, c) => attr(c, 'abs') + attr(c, 'dis') - attr(a, 'abs') - attr(a, 'dis'))[0]; if (m) { m.cTgt = frT(side, 34 + sg * 4, 86.5); } }
+  return rs.cv = { k, m };
 }
 
 // ---------- Strategische Ziele: Rollenmodell (teamCtx) mit echter Ballposition ----------
@@ -255,7 +274,42 @@ function attackShape(M, A) {
     vv = Math.min(vv, ivMin - 4);
     placeT(gk2, 34 + (bu - 34) * 0.15, Math.max(4, vv)); gk2.gkPlay = M.clock + 0.6;
   }
-  if (car) kiAttack(M, A, car);
+  if (car) { rotations(M, A, car); kiAttack(M, A, car); }
+  else if (S.b.st === 'air' && S.b.to && S.b.to._side === side && S.b.from && S.b.from._side === side && S.b.kind !== 'cross') { // vorausdenken: schon während des Passes für den Empfänger freilaufen
+    const r = S.b.to; const ox = r.x, oy = r.y; r.x = S.b.x1; r.y = S.b.y1; kiAttack(M, A, r); r.x = ox; r.y = oy; }
+}
+// ---------- Rotationen: Überlappen, Unterlaufen, einrückende AV, abkippender Sechser, Flügel nach innen ----------
+function rotations(M, A, car) {
+  const S = M.S, I = A.ins, side = A.side; if (S.rs || !car) return;
+  const [cu, cv] = toT(side, car.x, car.y); const L = onS(A).filter(m => m.pos !== 'TW'); const offV = offsideV(M, side);
+  const rotF = ((I.rot || 0) + (I.frei || 0)) / 200; const now = M.clock; const pa = S.posAt;
+  const live = m => m.rot && m.rot.until > now && m.rot.pa === pa;
+  const isFB = m => m.pos === 'LV' || m.pos === 'RV'; const isW = m => m.pos === 'LA' || m.pos === 'RA' || m.pos === 'LM' || m.pos === 'RM';
+  const lft = m => toT(side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y)[0] < 34;
+  const setR = (m, u, v, dur, k) => { m.rot = { u, v, until: now + dur, k, pa }; };
+  // 1. Aufbau: inverse Außenverteidiger rücken neben den Sechser, ein Sechser kippt gegen zwei Anläufer ab
+  if (cv < 55) {
+    for (const fb of L.filter(isFB)) { if (fb === car || live(fb)) continue; const R = PROLES[fb.role] || {}; if (fb.role === 'iav' || (I.frei > 70 && I.rot > 55 && (R.inv || 0) >= 0.85 && fb.id % 2 === 0)) setR(fb, lft(fb) ? 24 : 44, clamp(cv + 4, 28, 52), 3, 'rückt ein'); }
+    const ivs = L.filter(m => m.pos === 'IV');
+    if (ivs.length === 2 && cv < 42 && !(A.dropT > now)) { const pressN = onS(M.T[1 - side]).filter(o => o.pos !== 'TW' && toT(side, o.x, o.y)[1] < 32).length; const dm = L.find(m => m.pos === 'ZDM' && m !== car && !live(m));
+      if (dm && pressN >= 2 && rnd() < 0.04 * (0.6 + rotF)) { setR(dm, 34, Math.max(7, cv - 5), 5, 'kippt ab'); A.dropT = now + 8; for (const iv of ivs) if (iv !== car) setR(iv, lft(iv) ? 14 : 54, Math.max(6, cv - 2), 5, 'fächert auf'); } }
+  }
+  // 2. Ball auf dem Flügel: Außenverteidiger überlappt, Achter unterläuft
+  if (cv > 40 && cv < 88 && (cu < 19 || cu > 49) && now > (A.rotRunT || 0)) {
+    const left = cu < 34; const atLine = cu < 7 || cu > 61;
+    const fb = L.find(m => isFB(m) && m !== car && lft(m) === left && !(m.run && m.run.until > now));
+    if (fb && !atLine) { const [, fv] = toT(side, fb.x, fb.y); const R = PROLES[fb.role] || {};
+      if (fv < cv - 1 && fv > cv - 28 && fb.fit > 45 && rnd() < 0.05 * (0.5 + I.width / 100) * (0.6 + (R.wid || 1) * 0.4) * (fb.role === 'iav' ? 0.25 : 1) * (0.7 + rotF)) {
+        const [X, Y] = frT(side, left ? 3 : 65, Math.min(cv + 14, offV - 0.3, 99)); fb.run = { x: X, y: Y, until: now + 3.2, kind: 'ov', st: now }; fb.rot = null; A.rotRunT = now + 4; } }
+    if (now > (A.rotRunT || 0)) { const mz = L.filter(m => m !== car && (m.pos === 'ZM' || m.pos === 'ZOM' || (atLine && isFB(m) && lft(m) === left)) && !(m.run && m.run.until > now)).sort((a, c) => dist(a, car) - dist(c, car))[0];
+      if (mz && dist(mz, car) < 24 && rnd() < (atLine ? 0.05 : 0.025) * (0.7 + rotF)) { const [X, Y] = frT(side, left ? 21 : 47, Math.min(cv + 12, offV - 0.3, 99)); mz.run = { x: X, y: Y, until: now + 3, kind: 'ul', st: now }; mz.rot = null; A.rotRunT = now + 4; } }
+  }
+  // 3. Letztes Drittel: Flügelspieler ziehen in den Halbraum, der Außenverteidiger gibt die Breite
+  if (cv > 48) for (const w of L.filter(isW)) { if (w === car || live(w) || (w.run && w.run.until > now)) continue; const R = PROLES[w.role] || {};
+    if ((w.role === 'ifl' || I.frei > 60) && rnd() < 0.012 * (0.5 + rotF) * (w.role === 'fl' ? 0.3 : 1)) { const left = lft(w); setR(w, left ? 21 : 47, clamp(cv + 8, 55, 94), 4.5, 'nach innen');
+      const fb = L.find(m => isFB(m) && lft(m) === left && m !== car && !live(m) && m.role !== 'iav'); if (fb) setR(fb, left ? 4 : 64, clamp(cv - 3, 42, 84), 4.5, 'gibt Breite'); } }
+  // Positionen übernehmen (nie im Abseits)
+  for (const m of L) if (m !== car && live(m) && !(m.run && m.run.until > now)) { const [X, Y] = frT(side, clamp(m.rot.u, 2, 66), Math.min(m.rot.v, offV - 0.8)); m.bx = X; m.by = Y; }
 }
 function freeRoam(M, A, car) {
   const I = A.ins; const side = A.side; const fr = I.frei / 100;
@@ -377,7 +431,7 @@ function kiAttack(M, A, car) {
   const [cu, cv] = toT(side, car.x, car.y);
   const opp = onS(M.T[1 - side]); const offV = offsideV(M, side);
   const onLim = Math.max(offV, cv) - 0.8; // nicht im Abseits stehen
-  const mates = onS(A).filter(m => m !== car && m.pos !== 'TW');
+  const mates = onS(A).filter(m => m !== car && m.pos !== 'TW' && !(m.rot && m.rot.until > M.clock && m.rot.pa === S.posAt));
   const sgn = cu < 34 ? -1 : 1; // Ballseite
   const oT = opp.filter(o => o.pos !== 'TW').map(o => { const [u, v] = toT(side, o.x, o.y); return { o, u, v }; });
   const freeAt = (u, v) => { const [X, Y] = frT(side, u, v); let d = 99; for (const o of opp) d = Math.min(d, Math.hypot(o.x - X, o.y - Y)); return d; };
@@ -390,7 +444,7 @@ function kiAttack(M, A, car) {
   const restLine = low ? clamp(cv - 22, 40, 60) : clamp(cv - (20 + (100 - I.line) * 0.14), 6, 56);
   // Das Netz: Ring um den Strafraum für zweite Bälle und sofortiges Gegenpressing
   if (low && cv > 58) { const vR = clamp(cv - 7, 66, 80); J('ring', 34 - 15, vR, 87, 'ring'); J('ring', 34 + 15, vR, 87, 'ring'); J('ring', 34, vR - 5, 86, 'ring'); J('ring', 34 - sgn * 22, vR - 10, 79, 'ring'); }
-  const crowd = opp.filter(o => Math.hypot(o.x - car.x, o.y - car.y) < 20).length; if (crowd >= 5) A.verlU = M.clock + 2.5;
+  const crowd = opp.filter(o => Math.hypot(o.x - car.x, o.y - car.y) < 20).length; if (crowd >= 4 + (A.ins.geduld > 60 ? 0 : 1)) A.verlU = M.clock + 2.5;
   let nr = 0; let minRv = 99;
   for (const h of high) { if (nr >= nRest - 1) break; const v = Math.min(h.v - 2.2, restLine + 6); J('rest', h.u + (34 - h.u) * 0.18, Math.max(4, v), 100 - nr, 'rest', { mark: h.o }); minRv = Math.min(minRv, v); nr++; }
   const spareV = Math.max(4, Math.min(restLine, minRv - 5));
@@ -503,9 +557,9 @@ function offsideV(M, side) {
 // ---------- Bewegung ----------
 function steer(m, dt) {
   const spr = sprintOf(m);
-  const vmax = m.urg >= 1 ? spr : m.urg > 0 ? spr * (0.36 + m.urg * 0.46) : spr * 0.25; // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
+  const vmax = m.urg >= 1 ? spr : m.urg > 0 ? spr * (0.36 + m.urg * 0.46) : spr * 0.22; // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
   const ex = m.tx - m.x, ey = m.ty - m.y, d = Math.hypot(ex, ey);
-  const want = Math.min(vmax, d * (m.urg >= 0.8 ? 1.4 : 0.8));
+  const want = Math.min(vmax, d * (m.urg >= 0.8 ? 1.4 : 0.65));
   const dvx = d > 0.05 ? ex / d * want : 0, dvy = d > 0.05 ? ey / d * want : 0;
   let ax = dvx - m.vx, ay = dvy - m.vy; const al = Math.hypot(ax, ay);
   const amax = (3.2 + m.p.a[AI.ant] * 0.02) * dt * (want < Math.hypot(m.vx, m.vy) ? 1.6 : 1);
@@ -627,8 +681,8 @@ function simAgents(M) {
       else if (airT.has(m)) { const c = airT.get(m); tx = c[0]; ty = c[1]; urg = 1; tag = b.h ? 'Duell' : 'abfangen'; }
       else if (chase.has(m)) { tx = px; ty = py; urg = 1; tag = 'holen'; }
       else if (att) {
-        if (m.run && m.run.until > M.clock) { tx = m.run.x; ty = m.run.y; urg = 1; tag = { pm: 'weiter', dritter: '3. Mann', tief: 'Tiefe!', hinter: 'hinter', kurz: 'kommt', nach: 'nachsetzen' }[m.run.kind] || 'Lauf'; }
-        else { m.run = null; urg = S.counter > M.clock ? 0.8 : 0; if (m.job && (m.job.k === 'kurz' || m.job.k === 'zwischen' || m.job.k === 'sicher') && M.clock - (S.carSince || 0) < 1.6) urg = Math.max(urg, 0.35); } // im richtigen Moment anbieten
+        if (m.run && m.run.until > M.clock) { tx = m.run.x; ty = m.run.y; urg = 1; tag = { pm: 'weiter', dritter: '3. Mann', tief: 'Tiefe!', hinter: 'hinter', kurz: 'kommt', nach: 'nachsetzen', ov: 'überlappt', ul: 'unterläuft' }[m.run.kind] || 'Lauf'; }
+        else { m.run = null; urg = S.counter > M.clock ? 0.8 : 0; const jd = Math.hypot(tx - m.x, ty - m.y), tc = M.clock - (S.carSince || 0); if (m.job && ['kurz', 'zwischen', 'sicher'].includes(m.job.k) && tc < 1.6) urg = Math.max(urg, jd > 7 ? 0.45 : 0.35); else if (m.job && (m.job.k === 'breite' || m.job.k === 'tiefe2') && jd > 9 && tc < 2) urg = Math.max(urg, 0.35); if (m.rot && m.rot.until > M.clock && jd > 9) urg = Math.max(urg, 0.3); } // im richtigen Moment anbieten
         // Abseits vermeiden (außer im Lauf, der gerade startet)
         const bvA = toT(T.side, b.x, b.y)[1]; const lim = Math.max(offV, bvA); const [u, v] = toT(T.side, tx, ty); if (v > lim - 0.5 && v > 52 && !(m.run && m.run.until > M.clock)) { const [X, Y] = frT(T.side, u, Math.max(52, lim - 0.8)); tx = X; ty = Y; }
       } else {
@@ -659,6 +713,7 @@ function simAgents(M) {
           const gap = Math.hypot(tx - m.x, ty - m.y);
           if (bvD < 55 && (fwd > 3 || S.counter > M.clock) && (mv > bvD - 4 || (m.inLine && tvD < mv - 4)) && gap > 3) { urg = mv > bvD ? 1 : Math.max(urg, 0.85); if (tag === 'Kette' || tag === 'Block') tag = 'zurück!'; } }
       }
+      if (!tag && att && !dead && m.rot && m.rot.until > M.clock && m.rot.pa === S.posAt) tag = m.rot.k;
       if (!tag && att && !dead) tag = m.job ? ({ kurz: 'kurz', sicher: 'Sicher', zwischen: 'Zwischen', tiefe: 'Tiefe', tiefe2: 'Lauf 8', breite: 'Breite', ring: 'Ring', rueck: 'Rückraum', box: 'Box', rest: 'Rest', staff: 'Raum' }[m.job.k] || '') : 'Raum';
       m.tk = tag;
       if (!dead && urg < 0.3 && m.tx != null && m !== S.car && Math.hypot(tx - m.tx, ty - m.ty) < 3.5 && Math.hypot(m.x - m.tx, m.y - m.ty) < 5) { tx = m.tx; ty = m.ty; } // kleine Zielverschiebungen ignorieren: nicht ständig nachjustieren
@@ -784,9 +839,11 @@ function deadTarget(M, m, att) {
     if (dd < 9.6) { tx = b.x + (tx - b.x) / (dd || 1) * 9.6; ty = b.y + (ty - b.y) / (dd || 1) * 9.6; }
     return [tx, ty, 0];
   }
+  if (rs && rs.kind === 'fkd' && att && rs.trick === m) { const [bu, bv] = toT(m._side, b.x, b.y); const [X, Y] = frT(m._side, bu + (bu < 34 ? 3 : -3), bv - 1.5); return [X, Y, 0.4]; }
   if (rs && rs.kind === 'corner') {
     const [, bv] = toT(m._side, b.x, b.y); const inBox = att ? bv > 90 : bv < 15;
     if (att) {
+      cornerVar(M, rs);
       if (m.cTgt) return [m.cTgt[0], m.cTgt[1], 0.5];
       const tall = (m.p.a[AI.kop] + m.p.a[AI.spr]) / 2;
       if ((m.pos === 'IV' || m.pos === 'ST' || tall > 62) && m.pos !== 'TW') { const [X, Y] = frT(m._side, 26 + rnd() * 16, 94 + rnd() * 6); m.cTgt = [X, Y]; return [X, Y, 0.5]; }
@@ -942,10 +999,11 @@ function onward(M, side, car, m, X, Y) {
   }
   return best;
 }
-function crossTarget(M, side, car) {
+function crossTarget(M, side, car, vk) {
   const T = M.T[side]; let best = null, bw = 0;
   for (const m of onS(T)) { if (m === car || m.pos === 'TW') continue; const [u, v] = toT(side, m.tx, m.ty); if (v < 84 || Math.abs(u - 34) > 16) continue; const w = (m.p.a[AI.kop] + m.p.a[AI.spr]) * (0.5 + PROLES[m.role].sh) * (0.5 + rnd()); if (w > bw) { bw = w; best = m; } }
   const tgt = best ? toT(side, best.tx, best.ty) : [34 + (rnd() - 0.5) * 14, 95];
+  if (vk === 'nah' || vk === 'fern') { const [cu] = toT(side, car.x, car.y); const sg = cu < 34 ? -1 : 1; tgt[0] = vk === 'nah' ? 34 + sg * 3.5 : 34 - sg * 5; tgt[1] = vk === 'nah' ? 100 : 97; }
   const [X, Y] = frT(side, clamp(tgt[0], 22, 46), clamp(tgt[1], 91, 101));
   return { m: best, x: X, y: Y };
 }
@@ -1305,7 +1363,7 @@ function simFoul(M, victim, off, inBox, wrong) {
   if (inBox) { ev(M, 'pen', side, { p: takerFor(M, side, 'pen').id, v: victim.id }); const [X, Y] = frT(side, 34, 94); deadBall(M, side, X, Y, 'pen', ri(40, 80)); return; }
   const fk = tac ? 'tac' : (() => { const [, ov] = toT(side, off.x, off.y); return ov > v + 0.5 ? 'hinten' : D.ins.hart > 65 ? 'hart' : 'std'; })();
   if (!carded) ev(M, 'foul', off._side, { p: off.id, v: victim.id, y: v / 1.05, u: u / 0.68, tac, fk });
-  const direct = v > 77 && Math.abs(u - 34) < 18 && rnd() < 0.55;
+  const fkv = M.T[side].ins.fkv; const direct = v > 77 && Math.abs(u - 34) < 18 && rnd() < (fkv === 'direkt' ? 0.85 : fkv === 'flanke' ? 0.15 : 0.55);
   if (direct) { const tk = takerFor(M, side, 'fkd'); ev(M, 'fk', side, { p: tk.id }); deadBall(M, side, victim.x, victim.y, 'fkd', ri(30, 55), tk); return; }
   deadBall(M, side, victim.x, victim.y, 'fk', ri(8, 20));
   { const e = M.ev[M.ev.length - 1]; if (e && (e.t === 'foul' || e.t === 'yel') && S.rs && S.rs.taker) e.tk = S.rs.taker.id; }
@@ -1330,7 +1388,7 @@ function decide(M) {
   const S = M.S; const car = S.car; const side = car._side; const T = M.T[side];
   const [cu, cv] = toT(side, car.x, car.y);
   const forced = S.forced; S.forced = null;
-  if (S.rebShot === car) { S.rebShot = null; return simShot(M, car, { reb: true }); } S.rebShot = null;
+  if (S.rebShot === car) { S.rebShot = null; const rv = S.rebVia; S.rebVia = null; return simShot(M, car, rv ? { via: rv === 'fkv' ? 'fk' : rv, assist: S.lastPass } : { reb: true }); } S.rebShot = null; S.rebVia = null;
   if (S.inHand && car.pos === 'TW') { car.tx = car.x; car.ty = car.y; car.urg = 0; }
   const opts = [];
   const pr = nearestOpp(M, side, car.x, car.y);
@@ -1375,6 +1433,7 @@ function decide(M) {
     const [u, v] = toT(side, X, Y);
     if (v > offV + 0.3 && v > 52.5 && v > cv) continue; // steht im Abseits
     const long = d > 32; const spd = long ? passSpd(d, true) : passSpd(d, false);
+    const sw = long && Math.abs(u - cu) > 22 && v - cv < 14 && v > cv - 14; // Seitenverlagerung
     let p = long ? 0.85 : passRisk(M, side, car.x, car.y, X, Y, spd);
     if (long) { const r2 = nearestOpp(M, side, X, Y); p *= r2 < 2.5 ? 0.45 : r2 < 5 ? 0.7 : 0.88; }
     const sk = long ? attr(car, 'lpa') : attr(car, 'kpa');
@@ -1390,15 +1449,17 @@ function decide(M) {
     if (S.oneT && M.clock - (S.carSince || 0) < 0.3) { if (d < 16) val *= 1.18; else p *= 0.85; } // Direktspiel: kurz und klatschen
     let ut = p * val - (1 - p) * lossM(u, v) * 1.1 * SIM_T.risk * lossMul + (long ? (direct - 0.5) * 0.02 : (0.5 - direct) * 0.004);
     if (!long && d < 30) ut += p * onward(M, side, car, m, X, Y) * (0.14 + ueb / 450) * ((car.fam || 70) / 85); // zwei Pässe vorausdenken
-    if (T.verlU > M.clock && Math.abs(u - cu) > 24) ut += p * 0.012; // Verlagerung, wenn es auf der Ballseite eng wird
+    if (T.verlU > M.clock && Math.abs(u - cu) > 24) ut += p * (0.012 + Math.max(0, g - 0.6) * 0.01); // Verlagerung, wenn es auf der Ballseite eng wird
+    if (sw && rr > 9 && g > 0.6) ut += p * (g - 0.6) * 0.012 * Math.min(1.2, rr / 12); // drüben ist Platz: verlagern
+    if (long && !sw && v > cv + 15 && !(S.counter > M.clock) && g > 0.6) ut -= (g - 0.6) * 0.06 * (1.2 - direct); // Ballbesitzteams dreschen nicht nach vorn
     if (p > 0.88) ut += g * 0.013 * (1.2 - direct); // Geduld: sichere Pässe halten den Ball (gepflegter Ballbesitz)
     if (p < 0.78 && v > cv + 5) ut -= g * 0.08 * (0.78 - p) * (1.4 - I.risiko / 100); // keine Harakiri-Bälle nach vorn
     if (p < 0.82) ut -= g * g * 0.03 * (0.82 - p);
-    if (I.geduld > 60 && p < 0.6 + I.geduld / 400 && cv < 62) ut -= 0.05; // Ballbesitzteams spielen keine Harakiri-Pässe
+    if (I.geduld > 60 && p < 0.6 + I.geduld / 400 && cv < 62 && !(sw && rr > 9 && p > 0.55)) ut -= 0.05; // Ballbesitzteams spielen keine Harakiri-Pässe
     if (cv < 35) { if (I.aufbau === 'kurz') ut += long ? -0.03 : 0.004; else if (I.aufbau === 'lang' && long) ut += 0.015; }
     if (cv < 55 && v > cv + 6 && !long) ut += clamp((M.clock - S.posAt - (4 + I.geduld * 0.1)) / 10, 0, 1) * 0.012; // nicht ewig querspielen: Lücke suchen
     if (forced === 'gk' && long) ut += (direct - 0.4) * 0.02;
-    if (long && !(S.counter > M.clock) && I.aufbau !== 'lang' && forced !== 'gk') ut -= SIM_T.lng * (0.6 + (1 - direct) * 1.2 + g * 0.8); // lange Bälle nur, wenn sie sich lohnen
+    if (long && !(sw && rr > 8 && g > 0.6) && !(S.counter > M.clock) && I.aufbau !== 'lang' && forced !== 'gk') ut -= SIM_T.lng * (0.6 + (1 - direct) * 1.2 + g * 0.8); // lange Bälle nur, wenn sie sich lohnen
     opts.push({ a: 'pass', to: m, X, Y, kind: long ? 'long' : 'short', u: ut, p });
     // Steilpass in den Lauf
     if (m.run && m.run.until > M.clock && m.run.kind !== 'kurz') {
@@ -1409,7 +1470,7 @@ function decide(M) {
         const sp2 = passSpd(dd, dd > 30);
         let pt = (dd > 30 ? 0.7 : passRisk(M, side, car.x, car.y, tX, tY, sp2)) * clamp(0.82 + (ueb - 60) / 300 + (attr(car, dd > 30 ? 'lpa' : 'kpa') - 60) / 400, 0.4, 0.95);
         const gkD = M.T[1 - side].pl.find(q => q.on && q.pos === 'TW'); if (gkD && Math.hypot(gkD.x - tX, gkD.y - tY) < 8) pt *= 0.6;
-        opts.push({ a: 'pass', to: m, X: tX, Y: tY, kind: 'through', u: pt * zVm(ru, rv) * 1.1 - (1 - pt) * lossM(ru, rv) * SIM_T.risk * lossMul - g * (cv < 70 ? 0.03 : 0.012) });
+        opts.push({ a: 'pass', to: m, X: tX, Y: tY, kind: 'through', u: pt * zVm(ru, rv) * 1.1 - (1 - pt) * lossM(ru, rv) * SIM_T.risk * lossMul - g * (cv < 70 ? 0.03 : 0.012) - (dd > 30 && !(S.counter > M.clock) && I.aufbau !== 'lang' ? SIM_T.lng * 0.4 * (0.6 + (1 - direct) * 1.2 + g * 0.8) + Math.max(0, g - 0.6) * 0.07 * (1.2 - direct) + (cv < 75 ? Math.max(0, I.geduld / 100 - 0.62) * 0.12 * (1.2 - direct) * (nearestOpp(M, side, tX, tY) < 7 ? 1.6 : 0.7) : 0) : 0) });
       }
     }
   }

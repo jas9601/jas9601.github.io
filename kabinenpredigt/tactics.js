@@ -120,6 +120,9 @@ function insFull(ins) {
   if (i.risiko == null) i.risiko = 50;
   if (i.fokus == null) i.fokus = i.width > 70 ? 'fluegel' : 'gemischt';
   if (i.flanke == null) i.flanke = 'normal';
+  if (i.ecke == null) i.ecke = 'mix';
+  if (i.fkv == null) i.fkv = 'mix';
+  if (i.einwurf == null) i.einwurf = 'kurz';
   if (i.dist == null) i.dist = 50;
   if (i.frei == null) i.frei = clamp(i.rot + 15, 10, 95);
   if (i.pint == null) i.pint = i.press;
