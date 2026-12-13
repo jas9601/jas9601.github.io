@@ -4,10 +4,10 @@ const AU = (() => {
   const RANGE = { gc: [35, 76], go: [35, 76], gd: [35, 76], gm: [35, 69], bp: [23, 60] };
   const DRUMS = { kick: 6, rim: 5, snare: 6, hhc: 6, hho: 2, hhp: 1, crash: 3, ride: 3, bell: 1, htom: 3, ltom: 3 };
   const TONES = {
-    clean: { n: 'Clean', set: 'gc', pm: 'gm', drive: 0, pmDrive: 0, lp: 9500, scoop: 0, lvl: 0.95, rel: 0.25, pan: 0.45 },
-    crunch: { n: 'Crunch', set: 'go', pm: 'gm', drive: 2, pmDrive: 10, lp: 6800, scoop: -1.5, lvl: 1.0, rel: 0.12, pan: 0.7 },
-    dist: { n: 'Verzerrt', set: 'gd', pm: 'gm', drive: 2, pmDrive: 28, lp: 6200, scoop: -3, lvl: 1.05, rel: 0.08, pan: 0.75 },
-    high: { n: 'High Gain', set: 'go', pm: 'gm', drive: 45, pmDrive: 75, lp: 5400, scoop: -5, lvl: 0.5, rel: 0.06, pan: 0.8 }
+    clean: { n: 'Clean', set: 'gc', pm: 'gm', drive: 0, pmDrive: 0, lp: 9500, scoop: 0, lvl: 2.6, rel: 0.25, pan: 0.45 },
+    crunch: { n: 'Crunch', set: 'go', pm: 'gm', drive: 0, pmDrive: 6, lp: 6500, scoop: -1.5, lvl: 2.6, rel: 0.12, pan: 0.7 },
+    dist: { n: 'Verzerrt', set: 'gd', pm: 'gm', drive: 0, pmDrive: 18, lp: 5600, scoop: -3, lvl: 2.4, rel: 0.08, pan: 0.75 },
+    high: { n: 'High Gain', set: 'go', pm: 'gm', drive: 25, pmDrive: 40, lp: 5000, scoop: -5, lvl: 0.75, rel: 0.06, pan: 0.8 }
   };
   const BUF = {}; const LOADING = {};
   let ctx = null, E = null;
@@ -47,16 +47,16 @@ const AU = (() => {
   function irBuf(c, sec, decay) { const len = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, len, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); } return b; }
   function makeEngine(c) {
     const g = {};
-    const master = c.createGain(); master.gain.value = 0.62;
-    const comp = c.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.15;
-    const lim = c.createDynamicsCompressor(); lim.threshold.value = -2; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.08;
+    const master = c.createGain(); master.gain.value = 0.8;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 2; comp.knee.value = 10; comp.attack.value = 0.02; comp.release.value = 0.2;
+    const lim = c.createDynamicsCompressor(); lim.threshold.value = -1.5; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.08;
     const clip = c.createWaveShaper(); clip.curve = (() => { const n = 4096, k = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i * 2 / n - 1) * 1.5; k[i] = Math.tanh(x) / Math.tanh(1.5) * 0.98; } return k; })();
     master.connect(comp); comp.connect(lim); lim.connect(clip); clip.connect(c.destination);
     const rev = c.createConvolver(); rev.buffer = irBuf(c, 1.3, 3.2); const revG = c.createGain(); revG.gain.value = 0.22; rev.connect(revG); revG.connect(master);
     g.vol = {};
     const bus = (name, v) => { const x = c.createGain(); x.gain.value = v; x.connect(master); g.vol[name] = x; return x; };
     const gtrBus = bus('gtr', 0.85), bassBus = bus('bass', 0.6), drumBus0 = bus('drums', 0.95), melBus = bus('mel', 0.6), clickBus = bus('click', 0.5);
-    const dComp = c.createDynamicsCompressor(); dComp.threshold.value = -16; dComp.ratio.value = 2.5; dComp.attack.value = 0.005; dComp.release.value = 0.12;
+    const dComp = c.createDynamicsCompressor(); dComp.threshold.value = -14; dComp.ratio.value = 2; dComp.attack.value = 0.005; dComp.release.value = 0.12;
     dComp.connect(drumBus0); const dSend = c.createGain(); dSend.gain.value = 0.35; dComp.connect(dSend); dSend.connect(rev);
     g.drum = dComp;
     // Gitarren-Ketten: je Klang links + rechts (gedoppelt eingespielt)
@@ -65,16 +65,16 @@ const AU = (() => {
       g.gtr[tk] = {};
       for (const side of [-1, 1]) {
         const nIn = c.createGain(), pIn = c.createGain(), cab = c.createGain();
-        const sh = c.createWaveShaper(); sh.curve = curve(T.drive); sh.oversample = '2x'; const pre = c.createGain(); pre.gain.value = T.drive ? 1.6 : 1;
-        nIn.connect(pre); pre.connect(sh); sh.connect(cab);
-        const psh = c.createWaveShaper(); psh.curve = curve(T.pmDrive); psh.oversample = '2x'; const ppre = c.createGain(); ppre.gain.value = T.pmDrive ? 2.2 : 1.1;
-        pIn.connect(ppre); ppre.connect(psh); psh.connect(cab);
+        const pre = c.createGain(); pre.gain.value = 1; nIn.connect(pre);
+        if (T.drive) { const sh = c.createWaveShaper(); sh.curve = curve(T.drive); sh.oversample = '4x'; const post = c.createGain(); post.gain.value = 0.45; pre.connect(sh); sh.connect(post); post.connect(cab); } else pre.connect(cab);
+        const ppre = c.createGain(); ppre.gain.value = 1; pIn.connect(ppre);
+        if (T.pmDrive) { const psh = c.createWaveShaper(); psh.curve = curve(T.pmDrive); psh.oversample = '4x'; const pp = c.createGain(); pp.gain.value = 0.5; ppre.connect(psh); psh.connect(pp); pp.connect(cab); } else ppre.connect(cab);
         const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 85;
         const lowB = c.createBiquadFilter(); lowB.type = 'peaking'; lowB.frequency.value = 115; lowB.gain.value = 2.5; lowB.Q.value = 0.9;
         const sc = c.createBiquadFilter(); sc.type = 'peaking'; sc.frequency.value = 650; sc.gain.value = T.scoop; sc.Q.value = 0.8;
         const pr = c.createBiquadFilter(); pr.type = 'peaking'; pr.frequency.value = 2600; pr.gain.value = 2; pr.Q.value = 1;
         const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = T.lp; lp.Q.value = 0.7;
-        const out = c.createGain(); out.gain.value = T.lvl * (T.drive > 20 ? 0.55 : 1);
+        const out = c.createGain(); out.gain.value = T.lvl;
         const pan = c.createStereoPanner(); pan.pan.value = side * T.pan;
         cab.connect(hp); hp.connect(lowB); lowB.connect(sc); sc.connect(pr); pr.connect(lp); lp.connect(out); out.connect(pan); pan.connect(gtrBus);
         const s2 = c.createGain(); s2.gain.value = tk === 'clean' ? 0.25 : 0.08; out.connect(s2); s2.connect(rev);
@@ -87,7 +87,7 @@ const AU = (() => {
     const bmid = c.createBiquadFilter(); bmid.type = 'peaking'; bmid.frequency.value = 800; bmid.gain.value = 2; bmid.Q.value = 1;
     const blp = c.createBiquadFilter(); blp.type = 'lowpass'; blp.frequency.value = 4200;
     const bcomp = c.createDynamicsCompressor(); bcomp.threshold.value = -20; bcomp.ratio.value = 4; bcomp.attack.value = 0.005;
-    const bsh = c.createWaveShaper(); bsh.curve = curve(3);
+    const bsh = c.createWaveShaper(); bsh.curve = curve(0);
     g.bass = c.createGain(); g.bass.connect(bhp); bhp.connect(bsh); bsh.connect(bpk); bpk.connect(bmid); bmid.connect(blp); blp.connect(bcomp); bcomp.connect(bassBus);
     // Melodie
     const mlp = c.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 2400;
@@ -131,10 +131,10 @@ const AU = (() => {
     for (const side of [-1, 1]) {
       const ch = en.g.gtr[tone][side]; const dest = pm ? ch.p : ch.n;
       const jit = side === 1 ? 0.006 + Math.random() * 0.008 : Math.random() * 0.004;
-      list.forEach((m, i) => note(en, set, m, t + jit + i * spread, d - i * spread, vel * (1 - i * 0.04) * (pm ? 1.15 : 1) / Math.sqrt(Math.max(1, list.length / 2)), dest, rel, side * 5 + (Math.random() * 4 - 2)));
+      list.forEach((m, i) => note(en, set, m, t + jit + i * spread, d - i * spread, vel * 0.42 * (1 - i * 0.04) * (pm ? 1.1 : 1) / Math.sqrt(list.length), dest, rel, side * 5 + (Math.random() * 4 - 2)));
     }
   }
-  function bassNote(en, m, t, dur, vel = 0.9) { note(en, 'bp', m, t + 0.003, dur, vel, en.g.bass, 0.06); }
+  function bassNote(en, m, t, dur, vel = 0.9) { note(en, 'bp', m, t + 0.003, dur, vel * 1.1, en.g.bass, 0.06); }
   function drum(en, name, t, vel = 0.8) {
     let base = name, rate = 1;
     if (name === 'mtom') { base = 'htom'; rate = 0.86; } if (name === 'ftom') { base = 'ltom'; rate = 0.84; }
@@ -144,7 +144,7 @@ const AU = (() => {
     const x = BUF[base + (idx + 1)]; if (!x) return;
     if (base === 'hhc' || base === 'hhp') { en.openHH.forEach(o => { try { o.gain.cancelScheduledValues(t); o.gain.setTargetAtTime(0, t, 0.02); } catch (e) { } }); en.openHH = []; }
     const tt = t + (Math.random() - 0.5) * 0.004;
-    const gn = playBuf(en, x, rate, en.g.drum, tt, x.b.duration, 0.55 + vel * 0.55, 0.05);
+    const gn = playBuf(en, x, rate, en.g.drum, tt, x.b.duration, 0.3 + vel * 0.4, 0.05);
     if (base === 'hho') en.openHH.push(gn);
   }
   function blip(en, t, acc) { const c = en.c, o = c.createOscillator(), gn = c.createGain(); o.frequency.value = acc ? 1650 : 1100; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(acc ? 0.6 : 0.35, t + 0.002); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.connect(gn); gn.connect(en.g.click); o.start(t); o.stop(t + 0.08); }
