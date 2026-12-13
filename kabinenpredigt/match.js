@@ -99,7 +99,8 @@ function createMatch(hId, aId, opt) {
   ev(M, 'ko', M.att, {});
   return M;
 }
-function ev(M, t, side, d) { const e = Object.assign({ c: M.clock, h: M.half, t, side }, d); M.ev.push(e); return e; }
+const MOM_W = { goal: 2, save: 1.2, miss: 0.9, post: 1.4, block: 0.7, corner: 0.6, cross: 0.25, fk: 0.5, pen: 1.5, counter: 0.5, off: 0.15 };
+function ev(M, t, side, d) { const e = Object.assign({ c: M.clock, h: M.half, t, side }, d); M.ev.push(e); if (M.mom && MOM_W[t] && side != null) M.mom[side] += MOM_W[t] + (d && d.xg ? d.xg * 4 : 0); return e; }
 const minuteOf = (h, c) => h === 1 ? (c < HALF ? Math.floor(c / 60) + 1 : 45) : (c < 2 * HALF ? Math.floor(c / 60) + 1 : 90);
 const minuteTxt = (h, c) => { const lim = h === 1 ? HALF : 2 * HALF; return c < lim ? `${Math.floor(c / 60) + 1}'` : `${lim / 60}+${Math.floor((c - lim) / 60) + 1}'`; };
 const halfEnd = M => M.half === 1 ? HALF + M.st1 : 2 * HALF + M.st2;
@@ -115,6 +116,8 @@ function frame(M, x, y, car) {
 function tick(M, s) {
   const lim = halfEnd(M); if (!M.sim) s = Math.min(s, lim - M.clock + 1);
   M.clock += s; M.st.poss[M.att] += s;
+  if (M.sim) { if (!M.mom) { M.mom = [0, 0]; M.momH = []; } const f = Math.exp(-s / 150); M.mom[0] *= f; M.mom[1] *= f; if (M.S && M.S.b.st === 'car' && M.S.car) { const [, cv] = toT(M.S.pos, M.S.car.x, M.S.car.y); if (cv > 70) M.mom[M.S.pos] += 0.004 * s * (cv - 70) / 10; } // Druckphasen
+    const mn = Math.min(120, minuteOf(M.half, M.clock)); if (mn >= 1) M.momH[mn - 1] = Math.round((M.mom[0] - M.mom[1]) * 10) / 10; }
   for (const T of M.T) {
     const k = (0.16 + T.ins.press * 0.0012 + T.ins.tempo * 0.0006 + T.ins.rot * 0.0012) / 60 * s;
     for (const m of T.pl) if (m.on) {
@@ -429,6 +432,7 @@ function foul(M, A, D, victim, offender, x, y, sure) {
 function card(M, T, m, kind, info) {
   if (kind === 'yel') { m.yel++; m.sc -= 0.2; if (m.yel >= 2) { ev(M, 'gelbrot', T.side, Object.assign({ p: m.id }, info || {})); m.red = true; m.on = false; m.to = M.clock; m.p.sus = 1; return; } ev(M, 'yel', T.side, Object.assign({ p: m.id }, info || {})); }
   else { m.red = true; m.on = false; m.to = M.clock; m.sc -= 1.4; m.p.sus = ri(1, 3); ev(M, 'red', T.side, Object.assign({ p: m.id }, info || {})); }
+  if (M.S && M.sim && (kind !== 'yel' || m.red || rnd() < 0.3)) { M.S.rudel = { until: M.clock + 6 + rnd() * (kind === 'yel' && !m.red ? 6 : 14), side: T.side, x: m.x, y: m.y }; ev(M, 'rudel', T.side, { p: m.id, red: kind !== 'yel' || m.red }); } // Diskussionen mit dem Schiedsrichter
 }
 function bestFor(T, keys, pref) { if (pref) { const m = onP(T).find(x => x.id === pref); if (m) return m; } return onP(T).filter(m => m.pos !== 'TW').sort((a, b) => keys.reduce((s, k) => s + b.p.a[AI[k]], 0) - keys.reduce((s, k) => s + a.p.a[AI[k]], 0))[0]; }
 function keeper(T) { return onP(T).find(m => m.pos === 'TW') || onP(T)[0]; }
