@@ -5,7 +5,9 @@
 // Koordinaten: Meter im Bezugssystem der Heimmannschaft, X 0–68 (Breite), Y 0–105 (Heimtor bei Y = 0).
 'use strict';
 const PW = 68, PLEN = 105, SDT = 0.2;
-const SIM_T = { hd: 1.45, prog: 0.12, cone: 0.7, boxT: 2.5, boxI: 0.6, ls: 2.6, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 1.6, pass: 1.6, shot: 1.0, drib: 0.85, tack: 1, int: 2, foul: 0.75, cross: 0.65, xg: 0.5, fin: 1.5, run: 1, risk: 1, tau: 1, rat: 0.55, offE: 0.18 };
+// Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
+const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
+const SIM_T = { hd: 1.45, prog: 0.12, cone: 0.7, boxT: 2.5, boxI: 0.6, ls: 2.6, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 1.6, pass: 1.6, shot: 1.0, drib: 0.85, tack: 1, int: 2, foul: 0.75, cross: 0.65, xg: 0.5, fin: 1.3, run: 1, risk: 1, tau: 1, rat: 0.55, offE: 0.18 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -501,9 +503,9 @@ function offsideV(M, side) {
 // ---------- Bewegung ----------
 function steer(m, dt) {
   const spr = sprintOf(m);
-  const vmax = m.urg >= 1 ? spr : m.urg > 0 ? spr * (0.46 + m.urg * 0.4) : spr * 0.4; // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
+  const vmax = m.urg >= 1 ? spr : m.urg > 0 ? spr * (0.36 + m.urg * 0.46) : spr * 0.25; // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
   const ex = m.tx - m.x, ey = m.ty - m.y, d = Math.hypot(ex, ey);
-  const want = Math.min(vmax, d * 1.4);
+  const want = Math.min(vmax, d * (m.urg >= 0.8 ? 1.4 : 0.8));
   const dvx = d > 0.05 ? ex / d * want : 0, dvy = d > 0.05 ? ey / d * want : 0;
   let ax = dvx - m.vx, ay = dvy - m.vy; const al = Math.hypot(ax, ay);
   const amax = (3.2 + m.p.a[AI.ant] * 0.02) * dt * (want < Math.hypot(m.vx, m.vy) ? 1.6 : 1);
@@ -622,7 +624,7 @@ function simAgents(M) {
       else if (chase.has(m)) { tx = px; ty = py; urg = 1; tag = 'holen'; }
       else if (att) {
         if (m.run && m.run.until > M.clock) { tx = m.run.x; ty = m.run.y; urg = 1; tag = { pm: 'weiter', dritter: '3. Mann', tief: 'Tiefe!', hinter: 'hinter', kurz: 'kommt' }[m.run.kind] || 'Lauf'; }
-        else { m.run = null; urg = S.counter > M.clock ? 0.8 : 0; if (m.job && (m.job.k === 'kurz' || m.job.k === 'zwischen' || m.job.k === 'sicher') && M.clock - (S.carSince || 0) < 1.6) urg = Math.max(urg, 0.55); } // im richtigen Moment anbieten
+        else { m.run = null; urg = S.counter > M.clock ? 0.8 : 0; if (m.job && (m.job.k === 'kurz' || m.job.k === 'zwischen' || m.job.k === 'sicher') && M.clock - (S.carSince || 0) < 1.6) urg = Math.max(urg, 0.35); } // im richtigen Moment anbieten
         // Abseits vermeiden (außer im Lauf, der gerade startet)
         const bvA = toT(T.side, b.x, b.y)[1]; const lim = Math.max(offV, bvA); const [u, v] = toT(T.side, tx, ty); if (v > lim - 0.5 && v > 52 && !(m.run && m.run.until > M.clock)) { const [X, Y] = frT(T.side, u, Math.max(52, lim - 0.8)); tx = X; ty = Y; }
       } else {
@@ -641,12 +643,13 @@ function simAgents(M) {
           // Läufe in die Tiefe verfolgen
           const run = trackRunner(M, m, T);
           if (run) { tx = run[0]; ty = run[1]; urg = 1; tag = 'Läufer'; }
-          else if (M.clock - S.posAt < 4 && S.lossSide === T.side) urg = T.ins.verl === 'gegenpress' ? 0.85 : 1; // Umschalten nach Ballverlust
+          else if (M.clock - S.posAt < 4 && S.lossSide === T.side) { const ahead = toT(T.side, m.x, m.y)[1] > toT(T.side, b.x, b.y)[1] - 3; urg = ahead ? (T.ins.verl === 'gegenpress' ? 0.75 : 0.9) : 0.25; } // Umschalten nach Ballverlust: wer vor dem Ball ist, sprintet zurück
         }
       }
       if (!tag && att && !dead) tag = m.job ? ({ kurz: 'kurz', sicher: 'Sicher', zwischen: 'Zwischen', tiefe: 'Tiefe', tiefe2: 'Lauf 8', breite: 'Breite', ring: 'Ring', rueck: 'Rückraum', box: 'Box', rest: 'Rest', staff: 'Raum' }[m.job.k] || '') : 'Raum';
       m.tk = tag;
-      m.tx = tx; m.ty = ty; m.urg = (!dead && m._side !== As) ? Math.max(urg, 0.45) : urg;
+      if (!dead && urg < 0.3 && m.tx != null && m !== S.car && Math.hypot(tx - m.tx, ty - m.ty) < 3.5 && Math.hypot(m.x - m.tx, m.y - m.ty) < 5) { tx = m.tx; ty = m.ty; } // kleine Zielverschiebungen ignorieren: nicht ständig nachjustieren
+      m.tx = tx; m.ty = ty; m.urg = (!dead && m._side !== As && Math.hypot(m.x - b.x, m.y - b.y) < 13) ? Math.max(urg, 0.15) : urg; // nur in Ballnähe immer auf Spannung
     }
   }
   // Abstände: Mitspieler stehen sich nicht auf den Füßen (außer direkt am Ball)
@@ -857,7 +860,7 @@ function simPass(M, car, to, X, Y, kind, setpiece) {
   const ex = gauss(0, sig), ey = gauss(0, sig);
   let X1 = X + ex, Y1 = Y + ey;
   if (!lofted && pr > 4) { X1 = clamp(X1, 0.8, 67.2); Y1 = clamp(Y1, 0.8, 104.2); } // unbedrängt spielt keiner ins Aus
-  const v = lofted ? 17 + d * 0.12 : clamp(9 + d * 0.42, 10, 24);
+  const v = lofted ? passSpd(d, true) : passSpd(d, false);
   const D = Math.hypot(X1 - car.x, Y1 - car.y);
   S.b = { st: 'air', x: car.x, y: car.y, z: 0, x0: car.x, y0: car.y, x1: X1, y1: Y1, t0: M.clock, T: Math.max(0.25, D / v), h: lofted ? clamp(D * 0.12, 2.2, 9) : 0, to: to, from: car, kind, vx: 0, vy: 0, err: Math.hypot(ex, ey) };
   car.s.pa++; M.st.pa[side]++; if (kind === 'cross' && S.tw) S.tw.cr[side]++;
@@ -907,7 +910,7 @@ function onward(M, side, car, m, X, Y) {
     const qx = q.run && q.run.until > M.clock ? q.run.x : q.x + q.vx * 0.8, qy = q.run && q.run.until > M.clock ? q.run.y : q.y + q.vy * 0.8;
     const d = Math.hypot(qx - X, qy - Y); if (d < 6 || d > 28) continue;
     const [qu, qv] = toT(side, qx, qy); if (qv > offV + 0.3 && qv > 52.5 && !(q.run && q.run.until > M.clock)) continue;
-    const v = passRisk(M, side, X, Y, qx, qy, clamp(9 + d * 0.42, 10, 24)) * zVm(qu, qv); if (v > best) best = v;
+    const v = passRisk(M, side, X, Y, qx, qy, passSpd(d, false)) * zVm(qu, qv); if (v > best) best = v;
   }
   return best;
 }
@@ -1305,7 +1308,7 @@ function decide(M) {
     if (d > vis && rnd() > 0.2) continue;
     const [u, v] = toT(side, X, Y);
     if (v > offV + 0.3 && v > 52.5 && v > cv) continue; // steht im Abseits
-    const long = d > 32; const spd = long ? 17 + d * 0.12 : clamp(9 + d * 0.42, 10, 24);
+    const long = d > 32; const spd = long ? passSpd(d, true) : passSpd(d, false);
     let p = long ? 0.85 : passRisk(M, side, car.x, car.y, X, Y, spd);
     if (long) { const r2 = nearestOpp(M, side, X, Y); p *= r2 < 2.5 ? 0.45 : r2 < 5 ? 0.7 : 0.88; }
     const sk = long ? attr(car, 'lpa') : attr(car, 'kpa');
@@ -1335,7 +1338,7 @@ function decide(M) {
       const tX = m.run.x, tY = m.run.y; const dd = Math.hypot(tX - car.x, tY - car.y);
       const onside = v <= offV + 0.3 || v <= cv;
       if (onside && dd > 8) {
-        const sp2 = dd > 30 ? 17 + dd * 0.12 : clamp(9 + dd * 0.42, 12, 24);
+        const sp2 = passSpd(dd, dd > 30);
         let pt = (dd > 30 ? 0.7 : passRisk(M, side, car.x, car.y, tX, tY, sp2)) * clamp(0.82 + (ueb - 60) / 300 + (attr(car, dd > 30 ? 'lpa' : 'kpa') - 60) / 400, 0.4, 0.95);
         const gkD = M.T[1 - side].pl.find(q => q.on && q.pos === 'TW'); if (gkD && Math.hypot(gkD.x - tX, gkD.y - tY) < 8) pt *= 0.6;
         opts.push({ a: 'pass', to: m, X: tX, Y: tY, kind: 'through', u: pt * zVm(ru, rv) * 1.1 - (1 - pt) * lossM(ru, rv) * SIM_T.risk * lossMul - g * (cv < 70 ? 0.03 : 0.012) });
