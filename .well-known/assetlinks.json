@@ -82,5 +82,17 @@
         "51:EF:73:FE:AA:B5:96:F6:5D:B8:CB:E9:01:B3:01:B6:47:D7:47:A6:00:86:C5:E5:5C:8A:10:28:27:71:C6:98"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jas9601.krachkladde",
+      "sha256_cert_fingerprints": [
+        "6D:93:4D:4A:FC:B7:74:38:7F:C8:22:77:FF:66:66:D8:C5:DF:C0:27:FE:FE:AE:ED:26:81:6A:42:D6:95:D2:1B"
+      ]
+    }
   }
 ]
