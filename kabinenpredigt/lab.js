@@ -9,6 +9,8 @@ const LAB = {
   konter: { n: 'Konter gegen hohe Linie', d: 'Ballgewinn in deiner Hälfte, der Gegner steht hoch mit Abseitsfalle. Wie läuft der Konter, wie reagiert die Kette?' },
   flanke: { n: 'Flanke von außen', d: 'Dein Flügelspieler ist an der Grundlinie. Wer besetzt den Strafraum, wie verteidigt der Gegner?' },
   verteidigen: { n: 'Verteidigen gegen Ballbesitz', d: 'Der Gegner hat sich im Mittelfeld eingerichtet. Arbeitet deine Mannschaft als Block zurück? Hält die Kette ihre Linie?' },
+  ruecklauf: { n: 'Durchbruch über außen', d: 'Der gegnerische Flügelspieler bricht auf deiner Seite durch. Sprintet deine Abwehr neben dem Ball zurück?' },
+  eins: { n: 'Allein vor dem Torwart', d: 'Dein Stürmer läuft allein auf den Keeper zu. Kommt der Torwart heraus und verkürzt den Winkel? Lupfer, Flachschuss oder Parade?' },
   pressing: { n: 'Dein Pressing', d: 'Der gegnerische Torwart hat den Ball. Wann rückt deine Mannschaft heraus, wer läuft an, wer sichert ab?' },
 };
 function labOpp() { const my = myClub(); const L = G.leagues[my.league]; const pool = (L ? L.teams : Object.keys(G.clubs)).filter(id => id !== my.id); return UI.labOpp && G.clubs[UI.labOpp] ? UI.labOpp : pool.sort((a, b) => Math.abs(G.clubs[a].str - my.str) - Math.abs(G.clubs[b].str - my.str))[0]; }
@@ -49,6 +51,10 @@ function labSetup(M, kind) {
   else if (kind === 'flanke') { give(p(A, 'LA') || p(A, 'LV'), 6, 90); }
   else if (kind === 'verteidigen') { give(p(B, 'ZM') || p(B, 'ZDM'), 30, 48); }
   else if (kind === 'pressing') { give(p(B, 'TW'), 34, 6); }
+  else if (kind === 'ruecklauf') { give(p(B, 'RA') || p(B, 'RM') || p(B, 'ST'), 60, 50); S.counter = M.clock + 10; }
+  else if (kind === 'eins') { give(p(A, 'ST') || p(A, 'ZOM'), 34, 66); S.counter = M.clock + 10; }
   for (let i = 0; i < 6; i++) { simTargets(M); simAgents(M); for (const T of M.T) for (const m of onS(T)) { if (m === S.car || m.tx == null) continue; m.x = m.tx; m.y = m.ty; m.vx = m.vy = 0; } }
+  if (kind === 'eins') { const c = S.car; for (const m of onS(B)) { if (m.pos === 'TW') continue; const [u, v] = toT(me, m.x, m.y); if (v > 50) { const [X, Y] = frT(me, u, 40 + (m.id % 8)); m.x = X; m.y = Y; } } const [X, Y] = frT(me, 34, 75); c.x = X; c.tx = X; const [, tY2] = frT(me, 34, 90); c.ty = tY2; c.urg = 1; S.dribUntil = M.clock + 1.5; S.nextDec = M.clock + 1.5; c.y = Y; S.b.x = X; S.b.y = Y; }
+  if (kind === 'ruecklauf') { const c = S.car; const [, vy] = frT(op, 0, 1); c.vy = (vy - frT(op, 0, 0)[1]) * 6.5; const [tX, tY] = frT(op, 62, 74); c.tx = tX; c.ty = tY; c.urg = 1; S.dribUntil = M.clock + 2.6; S.nextDec = M.clock + 2.6; for (const m of onS(A)) { if (m.pos === 'TW') continue; const [, v] = toT(me, m.x, m.y); if (v < 40) { const [u2] = toT(me, m.x, m.y); const [X, Y] = frT(me, u2, Math.min(60, v + 22)); m.x = X; m.y = Y; } } }
   M.sf = []; simFrame(M);
 }

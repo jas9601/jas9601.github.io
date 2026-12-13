@@ -87,13 +87,20 @@ const TB = {
     oo: ['{S} läuft allein auf {K} zu und schiebt eiskalt ein.', '{S} umkurvt {K} und schiebt ins leere Tor.', '{S} bleibt im Eins-gegen-eins ruhig und lupft den Ball über {K}.'],
     pen: ['{S} läuft an und verwandelt sicher ins {ECKA} Eck, {K} springt in die falsche Ecke.', '{S} tritt an und hämmert den Elfmeter unter die Latte.', '{S} verlädt {K} und schiebt locker ein.'],
     fk: ['Freistoß {S} aus {D} Metern, über die Mauer und ins {ECKA} Eck!', '{S} zirkelt den Freistoß aus {D} Metern um die Mauer in den Winkel.'],
-    rebound: ['{S} staubt ab.', '{S} reagiert am schnellsten und drückt den Ball über die Linie.'],
+    rebound: ['{S} staubt ab.', '{S} reagiert am schnellsten und drückt den Ball über die Linie.', 'Der Abpraller landet vor den Füßen von {S}, der Nachschuss sitzt.'],
+    lupfer: ['{K} kommt heraus, doch {S} lupft den Ball ganz gefühlvoll über ihn hinweg ins Tor.', 'Was für eine Frechheit: {S} sieht {K} vor dem Kasten und chippt den Ball über ihn.'],
+    volley: ['{S} nimmt den Ball direkt aus der Luft, Volleyschuss, und der sitzt!', 'Ohne den Ball aufkommen zu lassen, jagt {S} ihn volley ins {ECKA} Eck.'],
+    schlenzer: ['{S} legt sich den Ball zurecht und schlenzt ihn mit der Innenseite ins lange Eck!', 'Ein Schlenzer wie gemalt: {S} dreht den Ball um {K} herum in den {ECKD} Winkel.'],
+    spitz: ['{S} spitzelt den Ball mit der Pike an {K} vorbei, eng bedrängt, aber drin!', 'Mit der Fußspitze! {S} kommt gerade noch vor dem Verteidiger an den Ball und stochert ihn ins Netz.'],
   },
   finSave: {
     std: ['{S} zieht aus {D} Metern ab, aber {K} ist zur Stelle.', '{S} kommt zum Abschluss, {K} hält sicher.', 'Der Schuss von {S} ist zu zentral, {K} fängt den Ball.'],
     big: ['{S} scheint schon zu jubeln, doch {K} reißt die Arme hoch und pariert glänzend!', 'Riesenchance für {S}, aber {K} kratzt den Ball mit einer Wahnsinnsparade aus dem {ECKD} Eck!', '{K} wirft sich in den Schuss von {S} und verhindert den sicher geglaubten Treffer.'],
     head: ['{S} kommt per Kopf zum Abschluss, {K} taucht ab und hält.', 'Kopfball {S}, doch {K} ist auf dem Posten.'],
-    oo: ['{S} läuft allein auf {K} zu, doch der Keeper bleibt lange stehen und gewinnt das Duell.', 'Eins gegen eins: {K} macht sich breit und lenkt den Schuss von {S} zur Ecke.'],
+    oo: ['{S} läuft allein auf {K} zu, doch der Keeper bleibt lange stehen und gewinnt das Duell.', 'Eins gegen eins: {K} macht sich breit und lenkt den Schuss von {S} zur Ecke.', '{K} kommt heraus, verkürzt den Winkel, und {S} schießt ihn an.'],
+    volley: ['{S} nimmt den Ball volley, {K} ist aber unten und hält.', 'Direktabnahme {S}, wuchtig, doch genau auf {K}.'],
+    schlenzer: ['{S} versucht es mit dem Schlenzer ins lange Eck, {K} streckt sich und ist dran.', 'Schöner Schlenzer von {S}, aber {K} fliegt und lenkt ihn um den Pfosten.'],
+    lupfer: ['{S} probiert den Lupfer, doch {K} reagiert und fängt den Ball unter der Latte.'],
   },
   finPost: ['{S} zieht ab, und der Ball klatscht an den Pfosten!', '{S} trifft nur die Latte!', 'Aluminium! {S} hat {K} schon überwunden, doch der Pfosten rettet.', '{S} köpft an die Latte, Riesenpech!'],
   finMiss: {
@@ -101,6 +108,10 @@ const TB = {
     big: ['{S} muss den machen, setzt den Ball aber aus wenigen Metern neben das Tor!', 'Unfassbar! {S} vergibt frei vor {K}.', 'Die Riesenchance! {S} trifft den Ball nicht richtig, das hätte das Tor sein müssen.'],
     head: ['{S} kommt mit dem Kopf an den Ball, verfehlt das Tor aber knapp.', 'Kopfball {S}, knapp drüber.'],
     far: ['{S} versucht es aus {D} Metern, weit drüber.', 'Fernschuss {S}, ohne Gefahr am Tor vorbei.'],
+    volley: ['{S} will es volley, trifft den Ball aber nicht sauber, weit drüber.', 'Direktabnahme {S}, der Ball segelt in den Oberrang.'],
+    schlenzer: ['{S} zirkelt den Ball Richtung langes Eck, knapp vorbei.', 'Der Schlenzer von {S} dreht sich nicht genug, vorbei.'],
+    lupfer: ['{S} versucht den Lupfer über {K}, zu hoch angesetzt, über das Tor.'],
+    spitz: ['{S} stochert mit der Fußspitze, der Ball kullert am Tor vorbei.'],
   },
   react: {
     first: ['Die Führung für {T}!', '{T} geht in Führung!'],
@@ -146,10 +157,11 @@ function chanceText(M, e, kind) {
   let pre = '';
   if (via !== 'pen' && via !== 'fk') { const arr = TB.via[via === 'long' && !e.as ? 'pass' : via] || TB.via.pass; if (e.as || via === 'dribble' || via === 'counter' || via === 'rebound') pre = tsub(tpick(arr, e, 11), M, e); }
   let fin;
-  if (kind === 'goal') { const k = via === 'pen' ? 'pen' : via === 'fk' ? 'fk' : via === 'rebound' ? 'rebound' : e.head ? 'head' : e.oo ? 'oo' : e.d > 18 ? 'far' : 'foot'; fin = tsub(tpick(TB.finGoal[k], e, 13), M, e); }
-  else if (kind === 'save') { const k = e.oo ? 'oo' : e.head ? 'head' : e.xg > 0.22 ? 'big' : 'std'; fin = tsub(tpick(TB.finSave[k], e, 13), M, e); }
+  const sk = e.sk && !e.head ? e.sk : '';
+  if (kind === 'goal') { const k = via === 'pen' ? 'pen' : via === 'fk' ? 'fk' : via === 'rebound' ? 'rebound' : e.head ? 'head' : TB.finGoal[sk] ? sk : e.oo ? 'oo' : e.d > 18 ? 'far' : 'foot'; fin = tsub(tpick(TB.finGoal[k], e, 13), M, e); }
+  else if (kind === 'save') { const k = e.head ? 'head' : TB.finSave[sk] && hsh(e) % 3 ? sk : e.oo ? 'oo' : e.xg > 0.22 ? 'big' : 'std'; fin = tsub(tpick(TB.finSave[k], e, 13), M, e); }
   else if (kind === 'post') fin = tsub(tpick(TB.finPost, e, 13), M, e);
-  else { const k = e.xg > 0.28 ? 'big' : e.head ? 'head' : e.d > 19 ? 'far' : 'std'; fin = tsub(tpick(TB.finMiss[k], e, 13), M, e); }
+  else { const k = e.xg > 0.28 ? 'big' : e.head ? 'head' : TB.finMiss[sk] && hsh(e) % 2 ? sk : e.d > 19 ? 'far' : 'std'; fin = tsub(tpick(TB.finMiss[k], e, 13), M, e); }
   return (pre ? pre + ' ' : '') + fin;
 }
 // ---------- Ticker 2.0: das Spielgeschehen in Worten (sachlich, abwechslungsreich, ohne Wiederholungen) ----------
@@ -274,7 +286,10 @@ function tickerLine(M, e) {
     case 'post': return out('🥅', chanceText(M, e, 'post'), true);
     case 'block': if (hsh(e) % 2) return null; return out('🛡️', tsub(tpick(['{S} zieht aus der Drehung ab, doch {B} wirft sich mit allem, was er hat, in den Schuss.', 'Abschluss {S}, {B} blockt mutig ab.', '{S} versucht es, aber {B} ist mit dem Fuß dazwischen.'], e), M, e));
     case 'corner': if (hsh(e) % 3) return null; return out('🚩', tsub(tpick(['Ecke für {T}. {S} legt sich den Ball zurecht.', 'Eckstoß {T}, die Großen gehen mit nach vorne.', '{T} erarbeitet sich eine Ecke.'], e), M, e));
-    case 'cross': if (hsh(e) % 7) return null; return out('↗️', tsub(tpick(['Flanke {S}, doch {C} ist mit dem Kopf zuerst am Ball und klärt.', '{S} bringt den Ball in die Mitte, zu ungenau, {C} klärt.', 'Hereingabe von {S}, im Zentrum ist niemand mitgelaufen.'], e), M, e));
+    case 'cross': if (e.mx) return out('😱', tsub(tpick(['Missverständnis in der Abwehr von {O}! {C} kommt heraus, aber auch {MX} geht zum Ball. Keiner hat ihn, der Ball trudelt gefährlich durch den Strafraum.', 'Abstimmungsproblem! {C} und {MX} behindern sich gegenseitig bei der Flanke von {S}, der Ball ist frei.'], e).replace(/\{MX\}/g, LN(e.mx)), M, e), true);
+      if (e.fa) { if (hsh(e) % 3) return null; return out('👊', tsub(tpick(['Flanke {S}, {C} kommt heraus und faustet den Ball aus der Gefahrenzone.', '{C} geht mit der Faust dazwischen, im Gewühl kein Risiko.', 'Hereingabe von {S}, {C} boxt den Ball weg.'], e), M, e)); }
+      if (e.ca) { if (hsh(e) % 4) return null; return out('🧤', tsub(tpick(['Flanke {S}, {C} kommt heraus und pflückt den Ball sicher aus der Luft.', '{C} ist bei der Hereingabe von {S} zur Stelle und fängt den Ball.'], e), M, e)); }
+      if (hsh(e) % 7) return null; return out('↗️', tsub(tpick(['Flanke {S}, doch {C} ist mit dem Kopf zuerst am Ball und klärt.', '{S} bringt den Ball in die Mitte, zu ungenau, {C} klärt.', 'Hereingabe von {S}, im Zentrum ist niemand mitgelaufen.'], e), M, e));
     case 'foul': { if (e.fk) { const dang = (e.y || 50) > 72; if (!dang && (hsh(e) % 10 > 6 || e.c - (M._lf || -999) < 50)) return null; M._lf = e.c; return out('⚠️', tsub(foulText(M, e), M, e), dang); } if (hsh(e) % 4) return null; return out('⚠️', tsub(tpick(['Foul von {S} an {V}, Freistoß {O}.', '{S} kommt gegen {V} einen Schritt zu spät.', 'Der Schiedsrichter unterbindet das Spiel, {S} hatte {V} am Trikot gezogen.'], e), M, e)); }
     case 'pulse': { if (e.c - (M._big || -999) < 35 || e.c - (M._ll || -999) < 40) return null; return out('🎙️', pulseText(M, e)); }
     case 'scene': { if (e.c - (M._ll || -999) < 20) return null; const t = sceneText(M, e); return t ? out(e.k === 'lp' || e.k === 'drib' ? '👀' : e.k === 'combo' ? '🔁' : e.k === 'switch' ? '↔️' : e.k === 'hd' ? '🤕' : '🛑', t) : null; }
