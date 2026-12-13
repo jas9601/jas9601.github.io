@@ -419,7 +419,7 @@ function start2D() {
     const M = L.Ms[L.focus];
     let now = L.clock;
     if (L.rp) { now = L.rp.from + (performance.now() - L.rp.t0) / 1000 * L.rp.sp; if (now > L.rp.to) { L.rp = null; now = L.clock; L.tickT = performance.now(); } }
-    else if (L.playing && L.mode === 'full' && L.tickT) now = L.clock + Math.min(0.1, (performance.now() - L.tickT) / 1000) * L.speed; // flüssig zwischen den Takten
+    else if (L.playing && L.tickT && (L.mode === 'full' || L.inScene)) now = L.clock + Math.min(0.1, (performance.now() - L.tickT) / 1000) * (L.mode === 'full' ? L.speed : L.hlSpeed); // flüssig zwischen den Takten – auch in Highlight-Szenen
     if (M.sim && M.sf && M.sf.length) { drawSim(M, now); requestAnimationFrame(draw); return; }
     const dG = L.lastDraw == null ? 0 : Math.max(0, now - L.lastDraw); L.lastDraw = now;
     // Aktionen rund um die aktuelle Spielzeit

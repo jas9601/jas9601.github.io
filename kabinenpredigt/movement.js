@@ -14,7 +14,8 @@ function baseB(T, m) {
   return [x, y];
 }
 // Abwehrlinie des verteidigenden Teams (eigenes Bezugssystem), abhängig von Einstellung und Ballposition
-function defLine(T, by) { return clamp(17 + (T.ins.line - 50) * 0.3 + clamp((by - 35) * 0.32, -9, 16), 6, 46); }
+// Vermessen an echten Positionsdaten: die Kette steht etwa auf halbem Weg zwischen eigenem Tor und Ball (Ball an der Mittellinie → Kette gut 30 m vor dem Tor)
+function defLine(T, by) { const k = (T.ins.line - 50) * (by > 30 ? 0.26 : 0.14); return clamp(3 + by * 0.6 + k, 6, 51); }
 
 // Position eines Spielers im Ballbesitz
 function attPos(T, m, bx, by, offY, counter) {
@@ -60,6 +61,7 @@ function attPos(T, m, bx, by, offY, counter) {
     case 'zsp': if (ph === 2) { y = Math.max(y, 86); x = 50; } break;
     case 'pst': case 'kst': y = Math.max(y, offY - 5); x = 50 + (bx - 50) * 0.3; break;
   }
+  if (isDefP(m) && !counter) y = Math.max(y, Math.min(50, 14 + by * 0.46 + (T.ins.line - 50) * 0.08)); /* die eigene Kette schiebt mit dem Ball nach – echte Teams sind im Ballbesitz nur gut 35 m lang */
   // Abseits: niemand steht hinter der letzten Abwehrlinie
   y = Math.min(y, offY - 0.5);
   return [clamp(x, 3, 97), clamp(y, 3, 97)];
@@ -68,14 +70,14 @@ function attPos(T, m, bx, by, offY, counter) {
 // Position eines Spielers gegen den Ball (ohne Pressing und Deckung, die kommen danach)
 function defPos(T, m, bx, by, lineY) {
   if (m.pos === 'TW') {
-    let y = 4 + (T.ins.line - 50) * 0.06; if (m.role === 'mtw' || m.role === 'atw') y += clamp((by - 30) * 0.12, 0, 9);
+    let y = 3.5 + Math.max(0, lineY - 14) * 0.27; /* der Torwart rückt mit der Kette auf und sichert den Raum dahinter */ if (m.role === 'mtw' || m.role === 'atw') y += clamp((by - 30) * 0.1, 0, 7);
     return [50 + (bx - 50) * 0.12, clamp(y, 2, 22)];
   }
   let [x, y] = m.g;
   const def = isDefP(m);
   x = 50 + (x - 50) * 0.82 + (bx - 50) * 0.32;
   if (def) y = lineY + (m.pos === 'IV' ? 0 : 2);
-  else y += (T.ins.press - 50) * 0.3 + clamp((by - 40) * 0.3, -14, 12);
+  else y += (T.ins.press - 50) * 0.3 + clamp((by - 40) * 0.44, -14, 20);
   if (m.role === 'dfl' || m.role === 'abr' || m.role === 'ksh') y -= 3;
   if (m.role === 'kn' || m.role === 'ms' || m.role === 'tre') y += 4; // vorne bleiben
   if (!def) y = Math.max(y, lineY + 6);
