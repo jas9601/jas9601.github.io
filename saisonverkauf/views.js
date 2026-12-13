@@ -9,13 +9,14 @@ function render() {
   $('#title').textContent = v.title; $('#hsub').textContent = v.sub || '';
   $('#subnav').innerHTML = (v.subnav || []).map(([k, l]) => `<button class="${v.subOn === k ? 'on' : ''}" data-act="sub" data-k="${k}">${l}</button>`).join('');
   $('#subnav').style.display = v.subnav && v.subnav.length ? '' : 'none';
-  $('#main').innerHTML = (S.notes.length ? `<div class="note row" data-act="notes" style="cursor:pointer"><span class="grow"><b>📝 ${S.notes.length} ${S.notes.length === 1 ? 'Notiz' : 'Notizen'} von der Markthilfe</b><br><span class="small">${esc(S.notes[S.notes.length - 1].text.slice(0, 80))}${S.notes[S.notes.length - 1].text.length > 80 ? ' …' : ''}</span></span><span>›</span></div>` : '') + v.html;
+  document.body.classList.toggle('practice', PRACTICE);
+  $('#main').innerHTML = (PRACTICE ? `<div class="note row" style="background:#E7EEF6;border-color:#4B77A8"><span class="grow"><b>Übungsmodus</b><br><span class="small">Nichts hier ist echt. Deine richtigen Daten bleiben unberührt.</span></span><button class="btn sm" data-act="practiceEnd">Beenden</button></div>` : '') + (S.notes.length ? `<div class="note row" data-act="notes" style="cursor:pointer"><span class="grow"><b>📝 ${S.notes.length} ${S.notes.length === 1 ? 'Notiz' : 'Notizen'} von der Markthilfe</b><br><span class="small">${esc(S.notes[S.notes.length - 1].text.slice(0, 80))}${S.notes[S.notes.length - 1].text.length > 80 ? ' …' : ''}</span></span><span>›</span></div>` : '') + v.html;
   $('#back').hidden = !navStack.length;
   renderCartBar(v.kasse);
 }
 
 function backupNote() {
-  if (!S.sales.length && !S.moves.length) return '';
+  if (PRACTICE || (!S.sales.length && !S.moves.length)) return '';
   const lb = S.settings.lastBackup; if (lb && daysBetween(lb, dayStr()) < 7) return '';
   return `<div class="note row"><span class="grow">${lb ? 'Letzte Sicherung am ' + dFull(lb) + '.' : 'Noch keine Datensicherung gemacht.'} Die Daten liegen nur auf diesem Handy.</span><button class="btn sm a" data-act="backup">Sichern</button></div>`;
 }
@@ -90,7 +91,7 @@ function viewKassensturz(m) {
     ${st.disc ? `<tr><td>Rabatte</td><td class="r neg">${eur(-st.disc)}</td></tr>` : ''}${st.tip ? `<tr><td>Trinkgeld</td><td class="r">${eur(st.tip)}</td></tr>` : ''}
     <tr class="sum"><td>Gesamteinnahmen</td><td class="r">${eur(st.gross)}</td></tr></table>` : '<p class="mute">Keine Verkäufe.</p>'}
     ${anyNonCash(salesOf(ctx)) ? `<p class="mute small">davon ${payMethods().map(k => PAYNAME[k] + ' ' + eur(st.pay[k])).join(' · ')}</p>` : ''}</div>`;
-  h += `<div class="card"><h2>Kasse</h2><table class="t"><tr><td>Wechselgeld zu Beginn</td><td class="r">${eur(m.float)}</td></tr><tr><td>Bar eingenommen</td><td class="r">${eur(st.pay.bar)}</td></tr><tr class="sum"><td>Kassenstand laut App</td><td class="r">${eur(soll)}</td></tr></table>
+  h += `<div class="card"><h2>Kasse</h2><table class="t">${floatRow('m:' + m.id)}<tr><td>Bar eingenommen</td><td class="r">${eur(st.pay.bar)}</td></tr><tr class="sum"><td>Kassenstand laut App</td><td class="r">${eur(soll)}</td></tr></table>
     <div class="fld" style="margin-top:10px"><span>Gezählt (optional)</span><input data-inp="kcount" inputmode="decimal" placeholder="Bargeld in der Kasse" value="${eurIn(m.counted)}"></div>
     ${diff !== null ? `<p style="margin:0" class="${diff === 0 ? 'pos' : 'neg'}"><b>${diff === 0 ? 'Stimmt auf den Cent.' : 'Differenz: ' + eur(diff)}</b></p>` : ''}
     <p class="mute small" style="margin:6px 0 0">Wechselgeld wieder raus: ${eur(m.float)} → bleiben ${eur((m.counted ?? soll) - m.float)} Einnahmen in bar.</p></div>`;
@@ -143,6 +144,36 @@ ACT.marketInfo = el => {
       }, true);
     },
   }));
+};
+
+/* ================= WECHSELGELD ändern (mit Zeitstempel) ================= */
+function setFloat(o, val) {
+  if (val === o.float) return;
+  o.floatLog = o.floatLog || []; o.floatLog.push({ ts: nowTs(), from: o.float || 0, to: val }); o.float = val;
+}
+function floatRow(ctx) {
+  const o = ctxObj(ctx); const last = (o.floatLog || [])[(o.floatLog || []).length - 1];
+  return `<tr data-act="floatEdit" data-ctx="${ctx}" style="cursor:pointer"><td>Wechselgeld ›${last ? `<br><span class="mute small">zuletzt geändert: ${dShort(last.ts)} ${tTime(last.ts)}</span>` : ''}</td><td class="r">${eur(o.float)}</td></tr>`;
+}
+ACT.floatEdit = el => {
+  const ctx = el.dataset.ctx; const o = ctxObj(ctx); if (!o) return;
+  openSheet(() => {
+    const log = o.floatLog || []; const last = log[log.length - 1];
+    return {
+      html: `<h2>Wechselgeld ändern</h2><p class="mute">${esc(ctxName(ctx))}</p>
+        <div class="totalbox" style="cursor:default"><span class="mute small">Aktuelles Wechselgeld</span><div class="big">${eur(o.float)}</div><div class="small mute">${last ? 'Zuletzt geändert: ' + dLong(last.ts) + ', ' + tTime(last.ts) + ' Uhr' : 'Seit dem Start nicht geändert'}</div></div>
+        <div class="fld"><span>Neuer Betrag</span><input id="fv" inputmode="decimal" placeholder="0,00" value="${eurIn(o.float)}"></div>
+        <p class="mute small">Zum Korrigieren, falls am Anfang ein falscher Betrag eingetragen wurde. Kassenstand, Kassensturz und Bilanz rechnen sofort mit dem neuen Betrag.</p>
+        ${log.length ? `<div class="fld"><span>Verlauf</span><div class="list" style="margin:0">${[...log].reverse().map(x => `<div class="li" style="cursor:default"><div class="t"><b>${eur(x.from)} → ${eur(x.to)}</b><small>${dLong(x.ts)}, ${tTime(x.ts)} Uhr</small></div></div>`).join('')}</div></div>` : ''}
+        <p class="small neg" id="ferr"></p>
+        <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="ok">Speichern</button></div>`,
+      mount: p => {
+        const i = p.querySelector('#fv'); setTimeout(() => { i.focus(); i.select(); }, 80);
+        const go = () => { const v = parseEur(i.value); if (v === null || v < 0) { p.querySelector('#ferr').textContent = 'Bitte einen gültigen Betrag eingeben.'; return; } if (v === o.float) { closeSheet(); return; } setFloat(o, v); save(); closeSheet(); toast('Wechselgeld: ' + eur(v)); };
+        p.querySelector('#ok').onclick = go; i.onkeydown = e => { if (e.key === 'Enter') go(); };
+      },
+    };
+  });
 };
 
 /* ================= MARKTHILFE (QR-Abgleich) ================= */
@@ -283,7 +314,7 @@ ACT.weekLists = el => {
     const ws = [...a.weeks].reverse().filter(w => w.closed || salesOf('a:' + a.id).some(s => s.week === w.n) || a.status === 'open');
     return {
       html: `<h2>Wochenlisten</h2>${ws.map(w => { const st = stats(salesOf('a:' + a.id).filter(s => s.week === w.n)); return `<div class="card"><div class="row"><div class="grow"><b>Woche ${w.n}</b> ${w.closed ? '' : '<span class="badge">läuft</span>'}<div class="mute small">${weekRange(a, w)} · ${st.count} Verkäufe</div></div><span class="amt">${eur(st.gross)}</span></div>
-        <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="pdfWeekDetail" data-id="${a.id}" data-n="${w.n}">Mit Produkten</button><button class="btn sm" data-act="pdfWeekSum" data-id="${a.id}" data-n="${w.n}">Tagessummen</button>${w.closed && w.n === a.weeks.length - 1 && a.status === 'open' ? `<button class="btn sm g" data-act="weekReopen" data-n="${w.n}">Wieder öffnen</button>` : ''}<button class="btn sm g" data-act="weekEdit" data-id="${a.id}" data-n="${w.n}">Daten ändern</button><button class="btn sm r" data-act="weekDelete" data-id="${a.id}" data-n="${w.n}">Löschen</button></div></div>`; }).join('')}
+        <div class="btns" style="margin-top:8px"><button class="btn sm" data-act="pdfWeekDetail" data-id="${a.id}" data-n="${w.n}">Mit Produkten</button><button class="btn sm" data-act="pdfWeekSum" data-id="${a.id}" data-n="${w.n}">Tagessummen</button>${w.closed && w.n === a.weeks.length - 1 && a.status === 'open' ? `<button class="btn sm g" data-act="weekReopen" data-n="${w.n}">Wieder öffnen</button>` : ''}<button class="btn sm g" data-act="weekEdit" data-id="${a.id}" data-n="${w.n}">Daten ändern</button><button class="btn sm r" data-act="weekDelete" data-id="${a.id}" data-n="${w.n}">${w.closed ? 'Löschen' : 'Verkäufe dieser Woche löschen'}</button></div></div>`; }).join('')}
         <button class="btn g wide" data-act="close">Schließen</button>`,
     };
   });
@@ -297,6 +328,14 @@ ACT.weekReopen = el => {
 ACT.weekDelete = el => {
   const a = S.advents.find(x => x.id === el.dataset.id); const n = +el.dataset.n; const ctx = 'a:' + a.id;
   const ss = salesOf(ctx).filter(s => s.week === n); const st = stats(ss);
+  const w0 = a.weeks.find(x => x.n === n);
+  if (!w0.closed) {
+    if (!st.count) { toast(`Woche ${n} hat noch keine Verkäufe, da gibt es nichts zu löschen.`); return; }
+    confirmSheet(`Verkäufe aus Woche ${n} löschen?`, `Alle ${st.count} Verkäufe der laufenden Woche ${n} (${eur(st.gross)}) werden gelöscht, die Ware zählt wieder zum Bestand. Die Woche bleibt offen, ist danach aber leer. Das lässt sich nicht rückgängig machen.`, 'Verkäufe löschen', () => {
+      S.sales = S.sales.filter(s => !(s.ctx === ctx && s.week === n)); save(); refreshSheet(); render(); toast(`${st.count} ${st.count === 1 ? 'Verkauf' : 'Verkäufe'} aus Woche ${n} gelöscht`);
+    }, true);
+    return;
+  }
   confirmSheet(`Woche ${n} löschen?`, `Alle ${st.count} Verkäufe aus Woche ${n} (${eur(st.gross)}) werden gelöscht, die Ware zählt wieder zum Bestand. Spätere Wochen rücken eine Nummer nach vorne. Das lässt sich nicht rückgängig machen.`, 'Woche löschen', () => {
     S.sales = S.sales.filter(s => !(s.ctx === ctx && s.week === n));
     for (const s of S.sales) if (s.ctx === ctx && s.week > n) s.week--;
@@ -304,7 +343,7 @@ ACT.weekDelete = el => {
     if (idx === 0 && a.weeks[0]) a.weeks[0].from = w.from; // erste Woche beginnt wieder am Starttag
     for (const x of a.weeks) if (x.n > n) x.n--;
     if (a.status === 'open' && !a.weeks.some(x => !x.closed)) { const last = a.weeks[a.weeks.length - 1]; a.weeks.push({ n: last ? last.n + 1 : 1, from: last ? addDays(last.to, 1) : a.start, to: null, closed: false }); }
-    save(); refreshSheet(); render(); toast(`Woche ${n} gelöscht`);
+    save(); refreshSheet(); render(); toast(`Woche ${n} gelöscht${st.count ? ' (' + st.count + ' Verkäufe)' : ''}`);
   }, true);
 };
 ACT.adventDelete = el => {
@@ -360,7 +399,7 @@ function openAdventEdit(a) {
       <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="ok">Speichern</button></div>`,
     mount: p => p.querySelector('#ok').onclick = () => {
       const t = p.querySelector('#et').value.trim(), s = p.querySelector('#es').value; if (!t || !s) return toast('Bitte Bezeichnung und Datum ausfüllen.');
-      a.title = t; a.start = s; if (a.weeks[0]) a.weeks[0].from = s; a.float = parseEur(p.querySelector('#ew').value) || 0;
+      a.title = t; a.start = s; if (a.weeks[0]) a.weeks[0].from = s; setFloat(a, parseEur(p.querySelector('#ew').value) || 0);
       const e = p.querySelector('#ee'); if (e && e.value) a.end = e.value;
       save(); closeSheet(); toast('Gespeichert');
     },
@@ -377,7 +416,7 @@ function bilanzView(a) {
   h += `<div class="card"><h2>Ausgaben</h2>${a.expenses.map(e => `<div class="edrow"><input data-inp="exname" data-id="${e.id}" value="${esc(e.name)}" aria-label="Kategorie"><input data-inp="examt" data-id="${e.id}" inputmode="decimal" placeholder="0,00" value="${eurIn(e.amount)}" aria-label="Betrag"><button class="x" data-act="exdel" data-id="${e.id}" aria-label="Kategorie löschen">×</button></div>`).join('')}
     <button class="btn sm" data-act="exadd">＋ Kategorie</button><table class="t" style="margin-top:8px"><tr class="sum"><td>Ausgaben gesamt</td><td class="r">${eur(ex)}</td></tr></table></div>`;
   h += `<div class="card"><h2>Ergebnis</h2><table class="t"><tr><td>Einnahmen</td><td class="r">${eur(st.gross)}</td></tr><tr><td>Ausgaben</td><td class="r">${eur(-ex)}</td></tr><tr class="sum"><td>Gewinn</td><td class="r ${profit >= 0 ? 'pos' : 'neg'}">${eur(profit)}</td></tr></table></div>`;
-  h += `<div class="card"><h2>Kasse zum Schluss</h2><table class="t"><tr><td>Wechselgeld zu Beginn</td><td class="r">${eur(a.float)}</td></tr><tr><td>Bar eingenommen</td><td class="r">${eur(st.pay.bar)}</td></tr><tr class="sum"><td>Kassenstand laut App</td><td class="r">${eur(soll)}</td></tr></table>
+  h += `<div class="card"><h2>Kasse zum Schluss</h2><table class="t">${floatRow('a:' + a.id)}<tr><td>Bar eingenommen</td><td class="r">${eur(st.pay.bar)}</td></tr><tr class="sum"><td>Kassenstand laut App</td><td class="r">${eur(soll)}</td></tr></table>
     <div class="fld" style="margin-top:10px"><span>Gezählt (optional)</span><input data-inp="acount" inputmode="decimal" placeholder="Bargeld in der Kasse" value="${eurIn(a.counted)}"></div>
     ${diff !== null ? `<p style="margin:0" class="${diff === 0 ? 'pos' : 'neg'}"><b>${diff === 0 ? 'Stimmt auf den Cent.' : 'Differenz: ' + eur(diff)}</b></p>` : ''}
     <p class="mute small" style="margin:6px 0 0">Ohne Wechselgeld bleiben ${eur((a.counted ?? soll) - a.float)} in bar.</p></div>`;
@@ -626,6 +665,7 @@ function openProduct(p) {
 /* ================= EINSTELLUNGEN & SICHERUNG ================= */
 ACT.settings = () => openSheet(() => ({
   html: `<h2>Einstellungen</h2>
+    <div class="card"><h2>Hilfe</h2><button class="vbtn" data-act="guide">Anleitung <small>alle Funktionen erklärt ›</small></button><button class="vbtn" data-act="tour">Geführte Tour <small>zeigt dir die App ›</small></button>${PRACTICE ? '<button class="vbtn" data-act="practiceEnd">Übungsmodus beenden <small>Übungsdaten löschen ›</small></button>' : '<button class="vbtn" data-act="practiceStart">Übungsmodus <small>ausprobieren mit Beispieldaten ›</small></button>'}</div>
     <div class="card"><h2>Zahlungsarten</h2><label class="check" style="padding:6px 0"><input type="checkbox" checked disabled><span class="grow">Bar</span></label>
       <label class="check" style="padding:6px 0"><input type="checkbox" id="sk" ${S.settings.karte ? 'checked' : ''}><span class="grow">Karte</span></label>
       <label class="check" style="padding:6px 0"><input type="checkbox" id="sp" ${S.settings.paypal ? 'checked' : ''}><span class="grow">PayPal</span></label>
@@ -640,13 +680,14 @@ ACT.settings = () => openSheet(() => ({
     p.querySelector('#sk').onchange = e => { S.settings.karte = e.target.checked; save(); };
     p.querySelector('#sp').onchange = e => { S.settings.paypal = e.target.checked; save(); };
     p.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => { S.settings.marketNames = S.settings.marketNames.filter(n => n !== b.dataset.mn); save(); refreshSheet(); });
-    p.querySelector('#rf').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => {
+    p.querySelector('#rf').onchange = e => { const f = e.target.files[0]; if (!f) return; if (PRACTICE) { toast('Erst den Übungsmodus beenden.'); return; } const r = new FileReader(); r.onload = () => {
       try { const d = JSON.parse(r.result); if (!d || !d.v || !Array.isArray(d.products)) throw 0;
         confirmSheet('Sicherung laden?', `Sicherung mit ${d.products.length} Produkten und ${d.sales.length} Verkäufen. Die aktuellen Daten auf diesem Handy werden ersetzt.`, 'Laden', () => { S = migrate(d); save(); closeAll(); render(); toast('Sicherung geladen ✓'); }, true);
       } catch (x) { toast('Das ist keine gültige Sicherung.'); } }; r.readAsText(f); };
   },
 }));
 ACT.backup = () => {
+  if (PRACTICE) { toast('Im Übungsmodus gibt es keine Sicherung, hier ist ja nichts echt.'); return; }
   const txt = JSON.stringify(S); S.settings.lastBackup = dayStr(); save(); render();
   saveFile(new TextEncoder().encode(txt), `Saisonverkauf-Sicherung-${dayStr()}.json`, 'application/json');
 };

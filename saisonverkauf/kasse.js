@@ -12,7 +12,7 @@ function kasseView(ctx) {
   let h = '';
   if (ctx[0] === 'a') { const w = curWeek(o); h += `<div class="card row" style="padding:10px 12px"><div class="grow"><b>Woche ${w.n}</b> <span class="mute small">seit ${dShort(w.from)}</span></div><button class="btn sm" data-act="weekLists">Listen</button><button class="btn sm a" data-act="weekClose">Woche ${w.n} abschließen</button></div>`; }
   if (HELPER) { const n = S.sales.length; h += `<div class="card row" style="padding:10px 12px"><div class="grow"><b>${n ? n + (n === 1 ? ' Verkauf' : ' Verkäufe') + ' noch nicht übertragen' : 'Alles übertragen ✓'}</b><div class="mute small">Stand vom Haupthandy: ${S.mh.pkgAt ? dShort(S.mh.pkgAt) + ' ' + tTime(S.mh.pkgAt) : '–'}</div></div><button class="btn sm a" data-act="mhSend">An Haupthandy senden</button></div>`; }
-  else h += `<div class="kpi"><div><span>Kassenstand (bar)</span><b>${eur(cashNow(ctx))}</b></div><div data-act="bons" data-ctx="${ctx}" style="cursor:pointer"><span>Heute · ${st.count} Verkäufe ›</span><b>${eur(st.gross)}</b></div></div>`;
+  else h += `<div class="kpi"><div data-act="floatEdit" data-ctx="${ctx}" style="cursor:pointer"><span>Kassenstand (bar) ›</span><b>${eur(cashNow(ctx))}</b></div><div data-act="bons" data-ctx="${ctx}" style="cursor:pointer"><span>Heute · ${st.count} Verkäufe ›</span><b>${eur(st.gross)}</b></div></div>`;
   h += `<div class="chips"><button class="chip ${!showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="0">Nur vorrätige</button><button class="chip ${showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="1">Alle Produkte</button>${HELPER ? '' : `<button class="chip" data-act="bons" data-ctx="${ctx}">Bons</button>`}</div>`;
   let tiles = '';
   for (const p of activeProducts()) {

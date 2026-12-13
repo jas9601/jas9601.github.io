@@ -1,7 +1,8 @@
 'use strict';
 /* ===== Markt- & Saisonverkauf · Kern: Daten, Rechnen, Hilfsfunktionen ===== */
-const VERSION = '1.2.0';
-const KEY = window.APP_KEY || 'msv-daten-v1';
+const VERSION = '1.3.0';
+let PRACTICE = false; try { PRACTICE = !window.MARKTHILFE && localStorage.getItem('msv-modus') === 'uebung'; } catch (e) { }
+const KEY = window.APP_KEY || (PRACTICE ? 'msv-uebung-v1' : 'msv-daten-v1'); // Übungsmodus hat einen eigenen Speicher
 const HELPER = !!window.MARKTHILFE; // true in der App „Markthilfe“
 const ACT = {}, INP = {};
 const framed = window.self !== window.top;

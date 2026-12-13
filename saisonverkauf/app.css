@@ -98,3 +98,6 @@ table.t tr.sum td{font-weight:700;border-top:2px solid var(--txt)}
 .x{all:unset;cursor:pointer;width:40px;height:40px;display:grid;place-items:center;color:var(--red);font-size:22px}
 .badge{font-size:12px;font-weight:700;border-radius:20px;padding:1px 8px;background:var(--accb);color:#6b4f27;white-space:nowrap}
 .strike{text-decoration:line-through;color:var(--sub)}
+.guide ul,.guide ol{padding-left:20px;margin:6px 0}.guide li{margin:5px 0}.guide p{margin:6px 0}
+details>summary{list-style:none}details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:'›';float:right;color:var(--sub);transition:transform .15s}details[open]>summary::after{transform:rotate(90deg)}
