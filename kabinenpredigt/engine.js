@@ -453,7 +453,7 @@ function advanceDay() {
   G.rs = RS;
   return out;
 }
-function slimRes(r) { return { h: r.h, a: r.a, hg: r.hg, ag: r.ag, ev: r.ev, ratings: r.ratings, mh: r.RH.mins, ma: r.RA.mins, ph: r.RH.posOf, pa: r.RA.posOf, lid: r.lid, round: r.round, d: G.day, stats: r.stats || null, tk: r.tk || null, ko: r.ko || null }; }
+function slimRes(r) { return { h: r.h, a: r.a, hg: r.hg, ag: r.ag, ev: r.ev, ratings: r.ratings, mh: r.RH.mins, ma: r.RA.mins, ph: r.RH.posOf, pa: r.RA.posOf, lid: r.lid, round: r.round, d: G.day, stats: r.stats || null, tk: r.tk || null, ko: r.ko || null, an: r.an || null }; }
 function afterMyMatch(res) {
   if (typeof umAfterMatch === 'function' && G.v3 && !res.test) umAfterMatch(res);
   if (G.v3 && !res.test && typeof rivAfterMatch === 'function') { try { rivAfterMatch(res); chronAfterMatch(res); } catch (e) { console.error(e); } }

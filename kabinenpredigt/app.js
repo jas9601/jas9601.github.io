@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.11.0';
+const VERSION = '1.12.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -435,6 +435,9 @@ function renderMehr() {
   <h2>Einstellungen</h2><div class="card">
   <div class="day"><div class="sp col"><span>Rauswurf abschalten</span><span class="tiny">Du kannst nicht entlassen werden</span></div><button class="sw ${S.noFire ? 'on' : ''}" data-sw="noFire"><i></i></button></div>
   <div class="day"><div class="sp col"><span>Ingame-Editor</span><span class="tiny">Zeigt versteckte Werte und erlaubt das Bearbeiten von Spielern, Vereinen und dir selbst</span></div><button class="sw ${S.editor ? 'on' : ''}" data-sw="editor"><i></i></button></div>
+  <div class="day"><div class="sp col"><span>Wiederholung: Tore</span><span class="tiny">Zeitlupe nach jedem Tor in der 2D-Ansicht (antippen überspringt)</span></div><button class="sw ${S.rpGoal !== false ? 'on' : ''}" data-sw="rpGoal"><i></i></button></div>
+  <div class="day"><div class="sp col"><span>Wiederholung: Großchancen</span><span class="tiny">Paraden, Pfostentreffer, große Möglichkeiten</span></div><button class="sw ${S.rpChance !== false ? 'on' : ''}" data-sw="rpChance"><i></i></button></div>
+  <div class="day"><div class="sp col"><span>Wiederholung: Strittige Szenen</span><span class="tiny">Elfmeter, Platzverweise</span></div><button class="sw ${S.rpDisp !== false ? 'on' : ''}" data-sw="rpDisp"><i></i></button></div>
   <div class="day"><div class="sp col"><span>Entwickler-Werkzeuge</span><span class="tiny">Denkblasen in der 2D-Ansicht und Szenen-Labor (solange die Engine entwickelt wird)</span></div><button class="sw ${S.dev ? 'on' : ''}" data-sw="dev"><i></i></button></div>
   ${S.dev && typeof viewLab === 'function' && my ? `<button class="btn" id="labb" style="width:100%;margin:8px 0">🧪 Szenen-Labor öffnen</button>` : ''}
   <div class="day"><div class="sp col"><span>Regionalliga-Reform</span><span class="tiny">${G.kompass ? 'Seit 2028/29 aktiv: vier Staffeln nach dem Kompassmodell, alle Meister steigen auf.' : 'Kompassmodell: 2027/28 ist Qualifikationssaison, ab 2028/29 vier Staffeln à 20 Teams.'}</span></div>${G.kompass ? '<span class="pill acc">aktiv</span>' : `<button class="sw ${S.kompass !== false ? 'on' : ''}" data-sw="kompass"><i></i></button>`}</div>
@@ -449,7 +452,7 @@ function renderMehr() {
   <h2>Historie</h2><div class="card list">${hist.length ? hist.map(h => `<div class="it"><b style="width:56px">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</b><div class="sp col"><span class="small">Meister: ${esc(h.leagues.BL1.t[0][0])}</span>${h.leagues.BL1.top && h.leagues.BL1.top[0] ? `<span class="tiny">Torschützenkönig: ${esc(h.leagues.BL1.top[0][0])} (${h.leagues.BL1.top[0][2]})</span>` : ''}</div><span class="pill">${myPlace(h)}</span></div>`).join('') : '<div class="empty">Die erste Saison läuft noch</div>'}</div>
   <h2>Spielstand</h2><div class="card"><div class="grid2"><button class="btn" id="sv">💾 Speichern</button><button class="btn" id="menu">🏠 Hauptmenü</button></div></div>
   <div class="tiny" style="text-align:center;margin-top:16px">Kabinenpredigt ${VERSION}</div>`;
-  app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw; S[k] = k === 'kompass' ? S[k] === false : !S[k]; save(); render(); });
+  app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => { const k = b.dataset.sw; S[k] = ['kompass', 'rpGoal', 'rpChance', 'rpDisp'].includes(k) ? S[k] === false : !S[k]; save(); render(); });
   if (typeof bindEditorMehr === 'function') bindEditorMehr();
   if (typeof bindMenu === 'function') bindMenu();
   if ($('#labb')) $('#labb').onclick = () => go(() => { UI.view = viewLab; });

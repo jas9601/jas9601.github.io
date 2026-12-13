@@ -612,7 +612,7 @@ function finishMatch(M) {
     else if (e.t === 'sub') old.push({ m, t: 'sub', side: e.side, inn: e.inn, out: e.out });
   }
   const st = M.st; const tot = st.poss[0] + st.poss[1] || 1;
-  return { refE: M.refE || [], kit: M.kit, tk: M.ev, h: M.h, a: M.a, hg: M.sc[0], ag: M.sc[1], ev: old, RH: R[0], RA: R[1], ratings, fitEnd, stats: { poss: [Math.round(st.poss[0] / tot * 100), Math.round(st.poss[1] / tot * 100)], sh: st.sh, sot: st.sot, xg: st.xg.map(v => Math.round(v * 100) / 100), ec: st.ec, fo: st.fo, off: st.off, pa: st.pa, po: st.po } };
+  return { an: M.user || M.T.some(T => T.user) ? anSummary(M) : null, refE: M.refE || [], kit: M.kit, tk: M.ev, h: M.h, a: M.a, hg: M.sc[0], ag: M.sc[1], ev: old, RH: R[0], RA: R[1], ratings, fitEnd, stats: { poss: [Math.round(st.poss[0] / tot * 100), Math.round(st.poss[1] / tot * 100)], sh: st.sh, sot: st.sot, xg: st.xg.map(v => Math.round(v * 100) / 100), ec: st.ec, fo: st.fo, off: st.off, pa: st.pa, po: st.po } };
 }
 function playMatch(hId, aId, neutral, lid, ri) { const M = createMatch(hId, aId, { neutral, lid, ri }); runToEnd(M); return finishMatch(M); }
 

@@ -497,6 +497,7 @@ function kiAttack(M, A, car) {
       let c = Math.hypot(mu - j.u, mv - j.v) / 7 + ((KI_FIT[j.fit] || {})[m.pos] != null ? KI_FIT[j.fit][m.pos] : 3);
       if (j.k === 'breite' || j.k === 'rest') c += Math.abs(gu - j.u) / 14; // Seite der Grundposition
       if (j.k === 'box' && j.slot !== 'em') c -= (attr(m, 'kop') - 60) / 40 * (I.flanke === 'flach' ? 0 : 1);
+      if ((j.k === 'kurz' || j.k === 'sicher') && m.duty === 'off' && (m.pos === 'ZM' || m.pos === 'ZOM') && cv > 50) c += 1.2; // Halbraum-Achter bleiben vorn
       if (j.k === 'rest' || j.k === 'sicher') c += m.duty === 'off' ? 1.2 : m.duty === 'def' ? -0.8 : 0; else if (j.k === 'box' || j.k === 'tiefe') c += m.duty === 'def' ? 1.5 : m.duty === 'off' ? -0.5 : 0;
       if (m.job && m.job.k === j.k && m.job.t > M.clock - 6) c -= 1.4; // bei der Aufgabe bleiben
       if (j.mark && m.job && m.job.mark === j.mark) c -= 1;
@@ -538,6 +539,7 @@ function kiAttack(M, A, car) {
       const [X, Y] = frT(side, u, v); sc += passRisk(M, side, car.x, car.y, X, Y, 14) * 1.6 + zVm(u, v) * 9 + Math.min(freeAt(u, v), 8) * 0.18;
       if (cv > 55 && v > vHi - 4 && !lastL) sc += 1.1; // letzte Linie: alle fünf Korridore besetzen und die Kette auseinanderziehen
       if (low && v > vHi - 4 && laneOf(u) !== 2) sc += 0.4;
+      if (m.duty === 'off' && (m.pos === 'ZM' || m.pos === 'ZOM') && cv > 45 && v > vHi - 6 && (laneOf(u) === 1 || laneOf(u) === 3)) sc += 1.4; // Halbraum-Achter: besetzen die letzte Linie im Halbraum (2-3-5)
       const dg = Math.hypot(u - gu, v - gv), dm = Math.hypot(u - mu, v - mv); sc -= dg / 12 * (1.1 - fr) + dm / 30; // ohne Freiheit nahe der Grundposition
       if (deep && fr < 0.8 && v > cv + 5) sc -= (v - cv) * 0.04 * (1 - fr); // Verteidiger bleiben eher hinter dem Ball (außer bei voller Freiheit)
       return sc + (rnd() - 0.5) * (100 - iq) / 60; };
@@ -568,6 +570,19 @@ function kiSpot(M, side, car, m, j, chosen, onLim, freeAt) {
     if (sc > bs) { bs = sc; best = [u, v]; }
   }
   return best;
+}
+// Analyse für nach dem Spiel: Laufleistung, Sprints, Heatmap, Durchschnittspositionen
+function anStep(M) {
+  const A = M.an, S = M.S, dt = SDT * 2;
+  for (const T of M.T) for (const m of T.pl) { if (!m.on) continue; let r = A.p[m.id]; if (!r) r = A.p[m.id] = { s: T.side, d: 0, sp: 0, sq: 0, h: new Array(54).fill(0), ax: 0, ay: 0, an: 0, lx: m.x, ly: m.y };
+    const dd = Math.hypot(m.x - r.lx, m.y - r.ly); if (dd < 25) r.d += dd; r.lx = m.x; r.ly = m.y;
+    const fast = dd / dt > 7; r.fc = fast ? (r.fc || 0) + 1 : 0; if (r.fc === 3) r.sp++; // Sprint: mindestens gut eine Sekunde über 25 km/h
+    const [u, v] = toT(T.side, m.x, m.y); const ci = clamp(Math.floor(u / 68 * 6), 0, 5) * 9 + clamp(Math.floor(v / 105 * 9), 0, 8); r.h[ci]++;
+    if (S.pos === T.side && S.b.st !== 'dead') { r.ax += u; r.ay += v; r.an++; } }
+}
+function anSummary(M) {
+  if (!M.an) return null; const P = {}; for (const id in M.an.p) { const r = M.an.p[id]; P[id] = { s: r.s, km: Math.round(r.d / 100) / 10 * (M.sim ? 1 : 1), sp: r.sp, h: r.h, u: r.an ? Math.round(r.ax / r.an) : null, v: r.an ? Math.round(r.ay / r.an) : null }; }
+  return { p: P, pass: M.an.pass };
 }
 // Korridore: Flügel links, Halbraum links, Zentrum, Halbraum rechts, Flügel rechts
 const LANES = [0, 11, 24, 44, 57, 68]; const LANE_U = [5, 17.5, 34, 50.5, 63];
@@ -1058,7 +1073,7 @@ function controlBall(M, m, viaAir) {
   b.st = 'car'; b.vx = b.vy = 0; b.z = 0; m.recv = 0;
   for (const T of M.T) for (const q of T.pl) q.recv = 0;
   if (from && from._side === side && from !== m) {
-    from.s.po++; M.st.po[side]++; if (S.dbg) S.dbg.cur = (S.dbg.cur || 0) + 1;
+    from.s.po++; M.st.po[side]++; if (M.an) { const k = from.id + '-' + m.id; M.an.pass[k] = (M.an.pass[k] || 0) + 1; } if (S.dbg) S.dbg.cur = (S.dbg.cur || 0) + 1;
     if (S.tw) { S.tw.ps[side]++; S.cmb = (S.cmb || 0) + 1; const [u0, vv0] = toT(side, b.x0, b.y0), [u1, vv1] = toT(side, b.x, b.y);
       if (S.cmb >= 9 && vv1 > 64 && !S.cmbDone) { S.cmbDone = true; scene(M, side, 'combo', { n: S.cmb, ids: S.chain.slice(-3), p: m.id }); }
       else if (Math.abs(u1 - u0) > 30 && b.h) scene(M, side, 'switch', { p: from.id, r: m.id }); }
@@ -1733,6 +1748,8 @@ function simStep(M) {
   if (S.k % 2 === 1 || b.st === 'dead') simTargets(M);
   if (b.st === 'car' && S.k % 2 === 0) startRuns(M);
   simAgents(M);
+  if (M.an === undefined) M.an = M.T.some(T => T.user) ? { p: {}, pass: {} } : null;
+  if (M.an && S.k % 2 === 0) anStep(M);
   // Ballführender
   const car = S.car;
   if (b.st === 'car' && car) {

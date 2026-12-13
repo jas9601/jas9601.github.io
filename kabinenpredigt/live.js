@@ -92,6 +92,8 @@ function visible(L, e) { return e.h < L.half || (e.h === L.half && e.c <= L.cloc
 function liveTick() {
   const L = UI.live; if (!L || UI.view !== viewLive) { clearInterval(UI.liveTimer); return; }
   if (!L.playing) return;
+  if (L.rp) return; // Wiederholung läuft
+  L.tickT = performance.now();
   if (L.mode === 'hl') {
     // Nur Highlights: zwischen den Szenen vorspulen, Szenen im gewählten Tempo zeigen
     const F = L.Ms[L.focus]; stepTo(F, L.half, L.clock + 150);
@@ -104,12 +106,24 @@ function liveTick() {
   const allStopped = L.Ms.every(M => M.phase !== 'live' || M.half > L.half);
   if (allStopped) { L.clock = Math.max(L.clock, ...L.Ms.map(M => M.clock)); }
   collect(L);
+  rpCheck(L);
   if (allStopped && L.Ms.every(M => M.ev.every(e => visible(L, e)))) {
     L.playing = false;
     if (L.half === 1) { L.ht = true; } else { L.done = true; }
     renderLive(true); return;
   }
   renderLive(false);
+}
+// Wiederholungen: Tore, Großchancen, strittige Szenen – einzeln in den Einstellungen abschaltbar
+function rpCheck(L) {
+  const M = L.Ms[L.focus]; if (!M || !M.sim || !M.sf || L.mode !== 'full' || L.tab !== '2d' || L.lab) return; const S = G.settings;
+  L.rpSeen = L.rpSeen || {}; let k = L.rpSeen[L.focus] || 0;
+  while (k < M.ev.length && (M.ev[k].h < L.half || (M.ev[k].h === L.half && M.ev[k].c <= L.clock - 3))) { const e = M.ev[k]; k++;
+    if (e.h !== L.half || L.clock - e.c > 12) continue;
+    const big = (e.t === 'save' || e.t === 'miss' || e.t === 'post') && (e.xg || 0) >= 0.25;
+    const want = (e.t === 'goal' && S.rpGoal !== false) || (big && S.rpChance !== false) || ((e.t === 'pen' || e.t === 'red' || e.t === 'gelbrot') && S.rpDisp !== false);
+    if (want) { L.rp = { h: e.h, from: e.c - 7, to: e.c + 1.2, t0: performance.now(), sp: 0.55, lab: e.t === 'goal' ? 'Tor' : big ? 'Großchance' : 'Strittige Szene' }; break; } }
+  L.rpSeen[L.focus] = k;
 }
 function collect(L) {
   const lvl = CS().confLevel;
@@ -191,7 +205,7 @@ function renderLiveBody(full) {
     const tbtn = myLiveSide(M) >= 0 ? `<button class="btn" data-lteam="1" style="width:100%;margin-bottom:8px">${liveCoach(M) ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}</button>` : '';
     body.innerHTML = tbtn + talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
   } else if (L.tab === '2d') {
-    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div id="momb" style="height:34px;margin-top:6px"></div><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button>${G.settings.dev ? `<button class="chip ${L.ana ? 'on' : ''}" id="anat" style="padding:5px 10px">🧠 Denkblasen</button><button class="chip ${L.lanes ? 'on' : ''}" id="lant" style="padding:5px 10px">▦ Räume</button>` : ''}</div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; const ab = $('#anat'); if (ab) ab.onclick = () => { L.ana = !L.ana; for (const m of L.Ms) m.ana = L.ana; ab.classList.toggle('on', L.ana); }; const lb = $('#lant'); if (lb) lb.onclick = () => { L.lanes = !L.lanes; lb.classList.toggle('on', L.lanes); }; }
+    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div id="momb" style="height:34px;margin-top:6px"></div><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button><button class="chip" id="camt" style="padding:5px 10px">🎥 ${({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam || 'tot']}</button>${G.settings.dev ? `<button class="chip ${L.ana ? 'on' : ''}" id="anat" style="padding:5px 10px">🧠 Denkblasen</button><button class="chip ${L.lanes ? 'on' : ''}" id="lant" style="padding:5px 10px">▦ Räume</button>` : ''}</div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; const cb = $('#camt'); if (cb) cb.onclick = () => { const o = ['tot', 'tv', 'nah', 'regie']; G.settings.cam = o[(o.indexOf(G.settings.cam || 'tot') + 1) % 4]; save(); cb.textContent = '🎥 ' + ({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam]; }; const cvx = $('#cv'); if (cvx) cvx.addEventListener('click', () => { if (L.rp) { L.rp = null; L.tickT = performance.now(); } }); const ab = $('#anat'); if (ab) ab.onclick = () => { L.ana = !L.ana; for (const m of L.Ms) m.ana = L.ana; ab.classList.toggle('on', L.ana); }; const lb = $('#lant'); if (lb) lb.onclick = () => { L.lanes = !L.lanes; lb.classList.toggle('on', L.lanes); }; }
   } else if (L.tab === 'conf') {
     body.innerHTML = `<div class="card list">${L.Ms.map((m, i) => { const s = liveScoreTxt(m, L); return `<button class="it tap ${i === L.focus ? 'me' : ''}" style="width:100%" data-fo="${i}">${badge(club(m.h), 'sm')}<span class="sp small" style="text-align:left">${esc(club(m.h).name)}</span><b>${s[0]}:${s[1]}</b><span class="sp small" style="text-align:right">${esc(club(m.a).name)}</span>${badge(club(m.a), 'sm')}</button>`; }).join('')}</div>
     <h2>Meldungen von den anderen Plätzen</h2><div class="card" style="padding:4px 12px">${L.feed.length ? L.feed.slice(0, 60).map(c => `<div class="tk ${c.goal ? 'goal' : ''}"><span class="m">${c.min}</span><span class="sp">${esc(c.txt)}</span></div>`).join('') : '<div class="empty">Noch ruhig auf den anderen Plätzen</div>'}</div>`;
@@ -337,6 +351,12 @@ function start2D() {
     const f0 = F[i1], f1 = F[Math.min(F.length - 1, i1 + 1)];
     const k = f1 !== f0 && f1.h === f0.h ? clamp((now - f0.c) / Math.max(0.01, f1.c - f0.c), 0, 1) : 0;
     const ip = (a, b) => a + (b - a) * k;
+    { // Kamera: Totale, TV (mitziehen), Nah, Regie (wechselt je nach Szene)
+      const bx0 = ip(f0.b[0], f1.b[0]) / 68 * 100, by0 = ip(f0.b[1], f1.b[1]) / 105 * 100; const mode = L.rp ? 'nah' : (G.settings.cam || 'tot');
+      let z = { tot: 1, tv: 1.55, nah: 2.2 }[mode] || 1; if (mode === 'regie') { const dz = Math.min(by0, 100 - by0); z = f0.call ? 1.9 : dz < 30 ? 1.7 : dz < 42 ? 1.4 : 1.15; }
+      const [px0, py0] = P(bx0, by0); const C = L.cam || (L.cam = { x: px0, y: py0, z }); const a = L.rp ? 0.2 : 0.07; C.x += (px0 - C.x) * a; C.y += (py0 - C.y) * a; C.z += (z - C.z) * 0.05;
+      const hw = w / 2 / C.z, hh = h / 2 / C.z; const cx = clamp(C.x, hw, w - hw), cy = clamp(C.y, hh, h - hh);
+      g2.save(); if (C.z > 1.01) { g2.fillStyle = '#1d6b3a'; g2.fillRect(0, 0, w, h); g2.translate(w / 2, h / 2); g2.scale(C.z, C.z); g2.translate(-cx, -cy); } }
     g2.drawImage(bg, 0, 0, w, h);
     if (L.lanes) drawLanes(M, f0);
     { const mn = minuteOf(f0.h, f0.c); if (L.momK !== M.h + M.a + ':' + mn) { L.momK = M.h + M.a + ':' + mn; drawMom(M, mn); } }
@@ -371,14 +391,18 @@ function start2D() {
     const [qx, qy] = P(clamp(bx, -6, 106), clamp(by, -5, 105)); const hgt = Math.max(0, bz) * 2.2;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + bz * 0.25, 2.2 + bz * 0.12, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
     g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + Math.min(3, bz * 0.3), 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke(); }
-    if (f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText(f0.call, w / 2, 28); }
+    g2.restore();
+    if (L.rp) { g2.fillStyle = 'rgba(10,14,20,.8)'; g2.fillRect(8, 8, 172, 24); g2.fillStyle = '#ffd34d'; g2.font = '800 12px system-ui'; g2.textAlign = 'left'; g2.fillText('🔁 WIEDERHOLUNG · ' + L.rp.lab, 14, 24); }
+    if (!L.rp && f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText(f0.call, w / 2, 28); }
     if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
   };
   const draw = () => {
     if (!UI.live || UI.live.tab !== '2d' || !document.body.contains(cv)) return;
     const M = L.Ms[L.focus];
-    const now = L.clock;
+    let now = L.clock;
+    if (L.rp) { now = L.rp.from + (performance.now() - L.rp.t0) / 1000 * L.rp.sp; if (now > L.rp.to) { L.rp = null; now = L.clock; L.tickT = performance.now(); } }
+    else if (L.playing && L.mode === 'full' && L.tickT) now = L.clock + Math.min(0.1, (performance.now() - L.tickT) / 1000) * L.speed; // flüssig zwischen den Takten
     if (M.sim && M.sf && M.sf.length) { drawSim(M, now); requestAnimationFrame(draw); return; }
     const dG = L.lastDraw == null ? 0 : Math.max(0, now - L.lastDraw); L.lastDraw = now;
     // Aktionen rund um die aktuelle Spielzeit
@@ -463,6 +487,35 @@ function start2D() {
   requestAnimationFrame(draw);
 }
 
+// ---------- Spielanalyse nach dem Spiel: Laufleistung, Heatmap, Passnetzwerk ----------
+function anHtml(Ls, my) {
+  const A = Ls.an; const side = my && Ls.a === my.id ? 1 : 0; const tab = UI.anT || 'lauf';
+  const nm = id => { const p = G.players[id]; return p ? p.ln : '?'; };
+  const all = Object.entries(A.p).map(([id, r]) => Object.assign({ id }, r));
+  const mine = all.filter(r => r.s === side).sort((a, b) => b.km - a.km);
+  const tot = s2 => all.filter(r => r.s === s2).reduce((a, r) => a + r.km, 0).toFixed(1).replace('.', ',');
+  const chips = [['lauf', '🏃 Laufleistung'], ['heat', '🔥 Heatmap'], ['netz', '🕸️ Passnetzwerk']].map(([k, t]) => `<button class="chip ${tab === k ? 'on' : ''}" data-ant="${k}">${t}</button>`).join('');
+  const S = 3, PW2 = 68 * S, PH2 = 105 * S; const X = u => u * S, Y = v => PH2 - v * S;
+  const pitch = inner => `<svg viewBox="-4 -4 ${PW2 + 8} ${PH2 + 8}" style="width:100%;max-width:300px;display:block;margin:6px auto"><rect x="0" y="0" width="${PW2}" height="${PH2}" rx="4" fill="#1d6b3a"/>${inner}<g fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.2"><rect x="0" y="0" width="${PW2}" height="${PH2}"/><line x1="0" y1="${PH2 / 2}" x2="${PW2}" y2="${PH2 / 2}"/><circle cx="${PW2 / 2}" cy="${PH2 / 2}" r="${9.15 * S}"/><rect x="${13.85 * S}" y="0" width="${40.3 * S}" height="${16.5 * S}"/><rect x="${13.85 * S}" y="${PH2 - 16.5 * S}" width="${40.3 * S}" height="${16.5 * S}"/></g><text x="${PW2 / 2}" y="-6" fill="rgba(255,255,255,.5)" font-size="10" text-anchor="middle">Angriffsrichtung ↑</text></svg>`;
+  let body = '';
+  if (tab === 'lauf') {
+    body = `<div class="row tiny" style="justify-content:space-between;margin:4px 2px 8px"><span>Gesamt ${esc(club(Ls.h).short)}: <b>${tot(0)} km</b></span><span>${esc(club(Ls.a).short)}: <b>${tot(1)} km</b></span></div><table>${mine.map(r => `<tr><td class="l">${esc(nm(r.id))}</td><td><b>${String(r.km).replace('.', ',')} km</b></td><td class="muted">${r.sp} Sprints</td></tr>`).join('')}</table>`;
+  } else if (tab === 'heat') {
+    const sel = UI.anP && A.p[UI.anP] && A.p[UI.anP].s === side ? UI.anP : 'team'; const h = new Array(54).fill(0);
+    for (const r of mine) if (sel === 'team' || r.id === sel) r.h.forEach((x, i) => h[i] += x);
+    const mx = Math.max(1, ...h); let cells = ''; for (let i = 0; i < 54; i++) { const cu = Math.floor(i / 9), cvv = i % 9; const a = h[i] / mx; if (a < 0.02) continue; cells += `<rect x="${X(cu * 68 / 6)}" y="${Y((cvv + 1) * 105 / 9)}" width="${68 / 6 * S}" height="${105 / 9 * S}" fill="rgb(${Math.round(255)},${Math.round(220 - a * 180)},40)" opacity="${(0.15 + a * 0.7).toFixed(2)}"/>`; }
+    body = `<div class="chips" style="flex-wrap:wrap"><button class="chip ${sel === 'team' ? 'on' : ''}" data-anp="team">Team</button>${mine.map(r => `<button class="chip ${sel === r.id ? 'on' : ''}" data-anp="${r.id}">${esc(nm(r.id))}</button>`).join('')}</div>${pitch(cells)}`;
+  } else {
+    const ids = new Set(mine.filter(r => r.u != null).map(r => r.id)); const pos = id => A.p[id];
+    const links = {}; for (const k in A.pass) { const [a, b] = k.split('-'); if (!ids.has(a) || !ids.has(b)) continue; const key = a < b ? a + '-' + b : b + '-' + a; links[key] = (links[key] || 0) + A.pass[k]; }
+    const L2 = Object.entries(links).sort((a, b) => b[1] - a[1]).slice(0, 22); const mx = Math.max(1, ...L2.map(x => x[1]));
+    const cnt = {}; for (const k in A.pass) { const [a] = k.split('-'); if (ids.has(a)) cnt[a] = (cnt[a] || 0) + A.pass[k]; }
+    const lines = L2.map(([k, n]) => { const [a, b] = k.split('-'); const p = pos(a), q = pos(b); return `<line x1="${X(p.u)}" y1="${Y(p.v)}" x2="${X(q.u)}" y2="${Y(q.v)}" stroke="rgba(255,255,255,${(0.15 + n / mx * 0.7).toFixed(2)})" stroke-width="${(1 + n / mx * 6).toFixed(1)}" stroke-linecap="round"/>`; }).join('');
+    const dots = [...ids].map(id => { const p = pos(id); const r = 4 + 6 * (cnt[id] || 0) / Math.max(1, ...Object.values(cnt)); const pl = G.players[id]; return `<circle cx="${X(p.u)}" cy="${Y(p.v)}" r="${r.toFixed(1)}" fill="#fff" stroke="#111" stroke-width="1"/><text x="${X(p.u)}" y="${Y(p.v) + r + 10}" fill="#fff" font-size="8" text-anchor="middle">${esc(nm(id))}</text>`; }).join('');
+    body = `<div class="tiny" style="margin:2px 2px 0">Durchschnittspositionen im eigenen Ballbesitz. Je dicker die Linie, desto mehr Pässe zwischen den beiden; je größer der Punkt, desto mehr Pässe hat der Spieler gespielt.</div>${pitch(lines + dots)}`;
+  }
+  return `<h2>Spielanalyse</h2><div class="card"><div class="chips">${chips}</div>${body}</div>`;
+}
 // ---------- Spielbericht ----------
 function viewMatch() {
   const Ls = G.last; if (!Ls) { UI.view = null; return render(); }
@@ -486,10 +539,13 @@ function viewMatch() {
   <div class="row" style="justify-content:center;margin-top:10px;gap:14px"><div class="col" style="align-items:center;width:34%">${badge(H, 'lg')}<b class="small" style="margin-top:6px">${esc(H ? H.name : '')}</b></div><div class="score">${Ls.hg}:${Ls.ag}</div><div class="col" style="align-items:center;width:34%">${badge(A, 'lg')}<b class="small" style="margin-top:6px">${esc(A ? A.name : '')}</b></div></div></div>
   <h2>Spielverlauf</h2><div class="card">${evHtml || '<div class="empty">Keine besonderen Vorkommnisse</div>'}</div>
   ${stRows ? `<h2>Statistik</h2><div class="card"><table>${stRows.map(r => `<tr><td class="l" style="width:30%"><b>${r[1]}</b></td><td style="text-align:center" class="muted">${r[0]}</td><td><b>${r[2]}</b></td></tr>`).join('')}</table></div>` : ''}
+  ${Ls.an ? anHtml(Ls, my) : ''}
   ${Ls.tk ? `<button class="btn" id="tkt" style="margin-bottom:10px">${UI.showTk ? 'Ticker ausblenden' : '📰 Ticker nachlesen'}</button>${tkHtml}` : ''}
   ${my ? `<h2>Bewertungen deiner Spieler (1–10)</h2><div class="card list">${rated.map(id => { const p = G.players[id]; const n = Ls.ratings[id]; return `<div class="it"><span class="pos ${posCls(mine[1][id])}">${mine[1][id]}</span><span class="sp">${esc(pname(p))} <span class="tiny">${mine[0][id]}'</span></span><b style="color:${n >= 8 ? 'var(--acc)' : n >= 6 ? 'var(--tx)' : 'var(--red)'}">${n.toFixed(1).replace('.', ',')}</b></div>`; }).join('')}</div>` : ''}
   ${confMode !== 'aus' && conf.length ? `<h2>Konferenz · andere Plätze</h2><div class="card list">${conf.map(m => `<div class="it" style="flex-direction:column;align-items:stretch"><div class="row">${badge(club(m.h), 'sm')}<span class="sp small">${esc(club(m.h) ? club(m.h).name : '')}</span><b>${m.hg}:${m.ag}</b><span class="sp small" style="text-align:right">${esc(club(m.a) ? club(m.a).name : '')}</span>${badge(club(m.a), 'sm')}</div>${confMode === 'tore' && (m.g.length || m.r.length) ? `<div class="tiny" style="margin-top:4px">${esc(m.g.concat(m.r).join(' · '))}</div>` : ''}</div>`).join('')}</div>` : ''}`;
   if ($('#tkt')) $('#tkt').onclick = () => { UI.showTk = !UI.showTk; render(); };
+  app.querySelectorAll('[data-ant]').forEach(b => b.onclick = () => { UI.anT = b.dataset.ant; render(); });
+  app.querySelectorAll('[data-anp]').forEach(b => b.onclick = () => { UI.anP = b.dataset.anp; render(); });
 }
 
 // Formation während des Spiels umstellen: Spieler auf dem Platz werden den neuen Positionen zugeordnet
