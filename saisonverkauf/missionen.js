@@ -173,13 +173,13 @@ const MISSIONS = [
           const mk = (p2, vid, q) => { const u = unitOf(p2, vid); return [p2.id, vid, [], q, u, 0, tierPrice(q, u, p2.tiers), p2.name + (vid ? ' ' + p2.variants.find(x => x.id === vid).name : ''), 0]; };
           const ids = [uid(), uid()]; m.wrong = ids[1]; const n1 = uid(), n2 = uid(); m.notes = [n1, n2];
           const l1 = mk(p, '', 1), l2 = mk(v, m.vid, 2);
-          mhImport({ t: 'u', v: 1, m: m.mid, d: 'uebung-' + m.mid, s: [[ids[0], 1, t1, l1[6], l1[6], 0, 'bar', null, [l1]], [ids[1], 2, t2, l2[6], l2[6], 0, 'bar', null, [l2]]],
+          mhImport({ t: 'u', v: 1, m: m.mid, d: 'uebung-' + m.mid, nm: 'Anna', s: [[ids[0], 1, t1, l1[6], l1[6], 0, 'bar', null, [l1]], [ids[1], 2, t2, l2[6], l2[6], 0, 'bar', null, [l2]]],
             n: [[n1, 3, minsAgo(20), 'E-Mail für das Kursprogramm: erika.muster@beispiel.de'], [n2, 4, minsAgo(18), `Fehlbuchung um ${tTime(t2)} Uhr: Ich habe aus Versehen 2× ${vlabel} eingetragen und abgebucht, verkauft war aber nur 1. Bitte auf 1 korrigieren.`]] });
           S.notes.forEach(n => { if (m.notes.includes(n.id)) n.uebung = true; }); save(); Camp.save();
         },
         check: (c, m) => S.sales.some(s => s.id === m.wrong) },
       { t: 'Übernommen! Schließ das Fenster (z. B. „Später“) und tipp oben auf den gelben Hinweis <b>„📝 2 Notizen von der Markthilfe“</b>.', check: () => sheetTitle() === 'Notizen von der Markthilfe', hint: ['#main [data-act=notes]', '#sheet [data-act=close]'] },
-      { t: m => { const v = P(m.v); return `Eine Notiz meldet eine <b>Fehlbuchung</b>. So korrigierst du sie: Notizen schließen → im Verkauf auf <b>„Bons“</b> → den Bon <b>„2× ${esc(v.name + (m.vid ? ' ' + v.variants[0].name : ''))}“</b> antippen → mit <b>−</b> auf 1 → <b>„Speichern“</b>. Die Ware zählt dann automatisch wieder zum Bestand.`; },
+      { t: m => { const v = P(m.v); return `Eine Notiz meldet eine <b>Fehlbuchung</b>. So korrigierst du sie: Notizen schließen → im Verkauf auf <b>„Bons“</b> → den Bon <b>„2× ${esc(v.name + (m.vid ? ' ' + v.variants[0].name : ''))}“</b> antippen (er ist mit „📱 Anna“ markiert, also von der Markthilfe) → mit <b>−</b> auf 1 → <b>„Speichern“</b>. Die Ware zählt dann automatisch wieder zum Bestand.`; },
         check: (c, m) => { const s = S.sales.find(x => x.id === m.wrong); return s && s.lines.reduce((a, l) => a + l.qty, 0) === 1; }, hint: m => [sheetTitle().startsWith('Bon vom') && '#sheet [data-d="-1"]', `#sheet [data-id="${m.wrong}"]`, '#main .chips [data-act=bons]'] },
       { t: 'Beides erledigt: Die E-Mail-Adresse hast du gesehen, die Buchung ist korrigiert. Lösch jetzt <b>beide Notizen</b> (gelber Hinweis → ×).', check: (c, m) => !S.notes.some(n => (m.notes || []).includes(n.id)), hint: ['#sheet [data-del]', '#main [data-act=notes]'] },
       { type: 'info', t: 'Am Ende eines echten Markts holst du dir erst den letzten Code der Markthilfe, machst dann den Kassensturz und zeigst ihr den <b>„Abschluss-QR für die Markthilfe“</b>. Danach löscht sich die Markthilfe von selbst.', button: 'Alles klar' },
@@ -196,11 +196,12 @@ const MISSIONS = [
     ] },
   /* 10 ----------------------------------------------------------- */
   { id: 'einstellungen', no: 10, title: 'Einstellungen', desc: 'Kartenzahlung, FAQ, Datensicherung',
-    setup: mem => { ensureAdvent(); S.settings.karte = false; const A = A_CTX(); const s = PX.simple(); ensureStock(A, s, '', 2); clearCart(A); mem.s = s.id; mem.faq = S.settings.faq.length; campGo('advent', 'kasse'); },
+    setup: mem => { ensureAdvent(); S.settings.karte = false; S.settings.syncEvery = 5; const A = A_CTX(); const s = PX.simple(); ensureStock(A, s, '', 2); clearCart(A); mem.s = s.id; mem.faq = S.settings.faq.length; campGo('advent', 'kasse'); },
     steps: [
       { t: 'Ihr nehmt jetzt auch Karte? Öffne das <b>Zahnrad</b> und schalte bei „Zahlungsarten“ <b>„Karte“</b> ein.', check: () => S.settings.karte, hint: ['#sheet #sk', '[data-act=settings]'] },
       { t: m => `Schließ das Zahnrad und verkaufe einen ${nm(P(m.s))}. Beim Kassieren wählst du jetzt <b>„Karte“</b>.`, start: () => ({ before: salesIds() }), check: c => newSales(A_CTX(), c).some(s => s.pay === 'karte'), hint: m => [checkoutOpen() && getCart(A_CTX()).pay !== 'karte' && '#sheet [data-pay=karte]', '#sheet #done', '#cartbar', tileSel(P(m.s))] },
       { t: 'Neue Frage für die Markthilfe: Zahnrad → <b>„FAQ für die Markthilfe“</b> → „＋ Frage hinzufügen“, z. B. „Kann man auch bestellen?“ mit einer Antwort. Speichern.', check: (c, m) => S.settings.faq.length > m.faq, hint: ['#sheet #add', '#sheet [data-act=faqEdit]', '[data-act=settings]'] },
+      { t: 'Arbeitet eine Markthilfe mit, erinnern beide Handys regelmäßig an den Abgleich. Stell im Zahnrad bei <b>„Markthilfe: Erinnerung zum Abgleich“</b> auf <b>„alle 10 Stück“</b>.', check: () => S.settings.syncEvery === 10, hint: ['#sheet [data-se="10"]', '[data-act=settings]'] },
       { type: 'info', t: '<b>Datensicherung:</b> Im echten Betrieb tippst du im Zahnrad auf „Sicherung speichern“, am besten nach jedem Markt. Die Datei kannst du teilen oder speichern und mit „Sicherung laden“ zurückholen, z. B. auf einem neuen Handy. (Im Übungsmodus gibt es keine Sicherung.)', button: 'Verstanden' },
       { t: 'Nehmt ihr doch nur bar? Dann schalte <b>„Karte“</b> im Zahnrad wieder aus.', check: () => !S.settings.karte, hint: ['#sheet #sk', '[data-act=settings]'] },
     ] },

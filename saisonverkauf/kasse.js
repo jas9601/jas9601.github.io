@@ -11,6 +11,7 @@ function kasseView(ctx) {
   const today = dayStr(); const st = stats(salesOf(ctx).filter(s => s.ts.startsWith(today)));
   let h = '';
   if (ctx[0] === 'a') { const w = curWeek(o); h += `<div class="card row" style="padding:10px 12px"><div class="grow"><b>Woche ${w.n}</b> <span class="mute small">seit ${dShort(w.from)}</span></div><button class="btn sm" data-act="weekLists">Listen</button><button class="btn sm a" data-act="weekClose">Woche ${w.n} abschließen</button></div>`; }
+  if (HELPER && typeof mhNotes === 'function') h += mhNotes();
   if (HELPER) { const n = S.sales.length; h += `<div class="card row" style="padding:10px 12px"><div class="grow"><b>${n ? n + (n === 1 ? ' Verkauf' : ' Verkäufe') + ' noch nicht übertragen' : 'Alles übertragen ✓'}</b><div class="mute small">Stand vom Haupthandy: ${S.mh.pkgAt ? dShort(S.mh.pkgAt) + ' ' + tTime(S.mh.pkgAt) : '–'}</div></div><button class="btn sm a" data-act="mhSend">An Haupthandy senden</button></div>`; }
   else h += `<div class="kpi"><div data-act="floatEdit" data-ctx="${ctx}" style="cursor:pointer"><span>Kassenstand (bar) ›</span><b>${eur(cashNow(ctx))}</b></div><div data-act="bons" data-ctx="${ctx}" style="cursor:pointer"><span>Heute · ${st.count} Verkäufe ›</span><b>${eur(st.gross)}</b></div></div>`;
   h += `<div class="chips"><button class="chip ${!showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="0">Nur vorrätige</button><button class="chip ${showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="1">Alle Produkte</button>${HELPER ? '' : `<button class="chip" data-act="bons" data-ctx="${ctx}">Bons</button>`}</div>`;
@@ -161,10 +162,13 @@ function bookSale(ctx) {
   const lines = c.lines.map(l => ({ pid: l.pid, vid: l.vid, add: l.add, addP: l.addP, t: l.t, unit: l.unit, name: l.name, qty: l.qty, amount: lineAmount(l), free: !!l.free }));
   const list = lines.reduce((t, l) => t + l.amount, 0);
   const s = { id: uid(), ts: nowTs(), ctx, week: ctx[0] === 'a' ? curWeek(o).n : null, lines, list, total: cartTotal(c), tip: c.tip || 0, pay: c.pay || 'bar', given: c.given };
-  if (HELPER) { s.seq = ++S.mh.seq; s.dev = S.mh.dev; S.sales.push(s); S.ui.cart[ctx] = null; save(); closeSheet(); toast('Gebucht · ' + eur(s.total + s.tip)); return; }
+  if (HELPER) { s.seq = ++S.mh.seq; s.dev = S.mh.dev; S.sales.push(s); S.ui.cart[ctx] = null; save(); closeSheet(); toast('Gebucht · ' + eur(s.total + s.tip)); if (typeof mhAfterSale === 'function') mhAfterSale(s); return; }
   S.sales.push(s); const old = JSON.stringify(c); S.ui.cart[ctx] = null; save(); closeSheet();
   toast('Gebucht · ' + eur(s.total + s.tip), 'Rückgängig', () => { S.sales = S.sales.filter(x => x !== s); S.ui.cart[ctx] = JSON.parse(old); save(); render(); }, 5000);
 }
+
+/* 📱-Markierung für Verkäufe der Markthilfe */
+function helperBadge(s) { return s.helper ? `<span class="badge" style="background:#E3ECF5;color:#2D5279;margin-right:4px">📱 ${esc(s.helperName || 'Markthilfe')}</span>` : ''; }
 
 /* ---- Bons ---- */
 ACT.bons = el => openBons(el.dataset.ctx);
@@ -173,7 +177,7 @@ function openBons(ctx) {
     const ss = salesOf(ctx).sort((a, b) => a.ts < b.ts ? 1 : -1); let h = '', last = '';
     for (const s of ss) {
       const d = s.ts.slice(0, 10); if (d !== last) { last = d; const st = stats(ss.filter(x => x.ts.startsWith(d))); h += `<div class="li head"><span style="flex:1">${dLong(d)}</span><span>${eur(st.gross)}</span></div>`; }
-      h += `<div class="li" data-act="openSale" data-id="${s.id}"><div class="t"><b>${tTime(s.ts)} · ${esc(s.lines.map(l => (l.qty > 1 ? l.qty + '× ' : '') + l.name).join(', '))}</b><small>${s.week ? 'Woche ' + s.week + ' · ' : ''}${PAYNAME[s.pay || 'bar']}${s.tip ? ' · Trinkgeld ' + eur(s.tip) : ''}${s.list !== s.total ? ' · Rabatt ' + eur(s.list - s.total) : ''}</small></div><span class="amt">${eur(s.total + s.tip)}</span></div>`;
+      h += `<div class="li" data-act="openSale" data-id="${s.id}"><div class="t"><b>${tTime(s.ts)} · ${esc(s.lines.map(l => (l.qty > 1 ? l.qty + '× ' : '') + l.name).join(', '))}</b><small>${helperBadge(s)}${s.week ? 'Woche ' + s.week + ' · ' : ''}${PAYNAME[s.pay || 'bar']}${s.tip ? ' · Trinkgeld ' + eur(s.tip) : ''}${s.list !== s.total ? ' · Rabatt ' + eur(s.list - s.total) : ''}</small></div><span class="amt">${eur(s.total + s.tip)}</span></div>`;
     }
     return { html: `<h2>Bons · ${esc(ctxName(ctx))}</h2>${h ? `<div class="list">${h}</div>` : '<p class="empty">Noch keine Verkäufe.</p>'}<p class="mute small">Bon antippen, um ihn zu ändern oder zu löschen. Der Bestand rechnet sich automatisch mit.</p><button class="btn g wide" data-act="close">Schließen</button>` };
   }, { full: true });
@@ -186,7 +190,7 @@ ACT.openSale = el => {
     d.lines.forEach(l => l.amount = l.free ? l.unit * l.qty : lineAmount(l)); d.list = d.lines.reduce((t, l) => t + l.amount, 0);
     if (!touched) d.total = Math.max(0, d.list - disc0);
     return {
-      html: `<h2>Bon vom ${dShort(d.ts)} ${tTime(d.ts)}</h2>
+      html: `<h2>Bon vom ${dShort(d.ts)} ${tTime(d.ts)}</h2>${s.helper ? `<p class="note" style="margin-top:-4px">📱 Verkauft auf der Markthilfe${s.helperName ? ' von <b>' + esc(s.helperName) + '</b>' : ''}, um ${tTime(s.ts)} Uhr.</p>` : ''}
         <div class="list">${d.lines.map((l, i) => `<div class="li" style="cursor:default"><div class="t"><b>${esc(l.name)}</b><small>${eur(l.unit + (l.addP || 0))} pro Stück</small></div><div class="step"><button data-i="${i}" data-d="-1">${l.qty === 1 ? '×' : '−'}</button><b>${l.qty}</b><button data-i="${i}" data-d="1">+</button></div><span class="amt" style="min-width:70px;text-align:right">${eur(l.amount)}</span></div>`).join('')}</div>
         <div class="g2"><button class="totalbox" id="tot" style="font:inherit;color:inherit;text-align:left;margin:0"><span class="mute small">Summe${d.list !== d.total ? ' (Rabatt ' + eur(d.list - d.total) + ')' : ''}</span><div style="font-size:22px;font-weight:800">${eur(d.total)}</div></button><button class="totalbox" id="tip" style="font:inherit;color:inherit;text-align:left;margin:0"><span class="mute small">Trinkgeld</span><div style="font-size:22px;font-weight:800">${eur(d.tip)}</div></button></div>
         <div class="g2" style="margin-top:10px"><div class="fld"><span>Datum und Uhrzeit</span><input type="datetime-local" id="bt" value="${d.ts.slice(0, 16)}"></div>

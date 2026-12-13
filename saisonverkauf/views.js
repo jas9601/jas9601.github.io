@@ -182,22 +182,32 @@ ACT.floatEdit = el => {
 };
 
 /* ================= MARKTHILFE (QR-Abgleich) ================= */
+function syncEvery() { return S.settings.syncEvery === undefined ? 5 : S.settings.syncEvery; }
+function mainSinceSync(m) { const since = [m.helperLast, m.qrShownAt].filter(Boolean).sort().pop() || ''; return salesOf('m:' + m.id).filter(s => !s.helper && s.ts > since).reduce((a, s) => a + s.lines.reduce((b, l) => b + l.qty, 0), 0); }
+function mhReminder(m) {
+  const every = syncEvery(); if (!every || !Object.keys(m.helpers || {}).length) return '';
+  const n = mainSinceSync(m); if (n < (m.remindAt || every)) return '';
+  const last = [m.helperLast, m.qrShownAt].filter(Boolean).sort().pop();
+  return `<div class="note" style="background:#E3ECF5;border-color:#2D5279"><b>📱 Markthilfe abgleichen?</b><br><span class="small">Du hast ${n} ${n === 1 ? 'Stück' : 'Stück'} verkauft${last ? ' seit dem letzten Abgleich (' + tTime(last) + ' Uhr)' : ''}. Damit der Bestand der Markthilfe stimmt: erst ihren Code scannen, dann deinen neuen zeigen.</span>
+    <div class="btns" style="margin-top:8px"><button class="btn sm p" data-act="mhScan">Scannen</button><button class="btn sm" data-act="mhShow" data-id="${m.id}">QR zeigen</button><button class="btn sm g" data-act="mhLater" data-id="${m.id}">Später</button></div></div>`;
+}
+ACT.mhLater = el => { const m = S.markets.find(x => x.id === el.dataset.id); m.remindAt = mainSinceSync(m) + syncEvery(); save(); render(); };
 function mhRow(m) {
   const n = Object.keys(m.helpers || {}).length;
-  return `<div class="card row" style="padding:10px 12px"><div class="grow"><b>Markthilfe</b><div class="mute small">${n ? 'Letzter Abgleich ' + (m.helperLast ? dShort(m.helperLast) + ' ' + tTime(m.helperLast) : '–') + ' · ' + salesOf('m:' + m.id).filter(s => s.helper).length + ' Verkäufe von dort' : 'Zweites Handy zum Verkaufen'}</div></div><button class="btn sm" data-act="mhShow" data-id="${m.id}">QR zeigen</button><button class="btn sm p" data-act="mhScan">Scannen</button></div>`;
+  return `<div class="card row" style="padding:10px 12px"><div class="grow"><b>Markthilfe</b><div class="mute small">${n && m.helperNames ? '📱 ' + esc(Object.values(m.helperNames).join(', ')) + ' · ' : ''}${n ? 'Letzter Abgleich ' + (m.helperLast ? dShort(m.helperLast) + ' ' + tTime(m.helperLast) : '–') + ' · ' + salesOf('m:' + m.id).filter(s => s.helper).length + ' Verkäufe von dort' : 'Zweites Handy zum Verkaufen'}</div></div><button class="btn sm" data-act="mhShow" data-id="${m.id}">QR zeigen</button><button class="btn sm p" data-act="mhScan">Scannen</button></div>` + mhReminder(m);
 }
 function mhPackage(m) {
   const lv = levels('m:' + m.id); const l = {}; for (const [k, q] of lv) if (q) l[k] = q;
   const prods = S.products.filter(p => !p.archived || keysOf(p).some(k => l[k])).sort(byName);
   return {
     t: 'p', v: 1, at: nowTs(), c: m.status === 'closed' ? 1 : 0, m: { id: m.id, name: m.name, from: m.from }, h: m.helpers || {},
-    k: S.settings.karte ? 1 : 0, pp: S.settings.paypal ? 1 : 0, f: S.settings.faq.map(x => [x.q, x.a]),
+    k: S.settings.karte ? 1 : 0, pp: S.settings.paypal ? 1 : 0, se: syncEvery(), f: S.settings.faq.map(x => [x.q, x.a]),
     p: prods.map(p => [p.id, p.name, p.price, p.variants.map(x => [x.id, x.name, x.price]), p.addons.map(x => [x.id, x.name, x.price]), p.tiers.map(x => [x.qty, x.price])]), l,
   };
 }
 ACT.mhShow = el => {
   const m = S.markets.find(x => x.id === el.dataset.id) || openMarket(); if (!m) return;
-  const closed = m.status === 'closed';
+  const closed = m.status === 'closed'; if (!closed) { m.qrShownAt = nowTs(); m.remindAt = null; save(); }
   showQrSheet(closed ? 'Abschluss-QR für die Markthilfe' : 'QR für die Markthilfe', closed ? 'Die Markthilfe scannt diesen Code über „Stand vom Haupthandy scannen“. Wenn dort alles übertragen ist, löscht sie sich danach komplett.' : 'In der App „Markthilfe“ scannen. Darin stecken Preisliste, Bestand dieses Markts und die FAQ. Nach jedem Abgleich am besten neu zeigen, dann stimmt der Bestand dort wieder.', mhPackage(m));
 };
 ACT.mhScan = () => scanQr('Markthilfe scannen', 'Auf der Markthilfe „An Haupthandy senden“ tippen und den Code hier ins Bild halten.', mhImport);
@@ -211,13 +221,13 @@ function mhImport(o) {
   for (const r of o.s || []) {
     const [id, seq, ts, list, total, tip, pay, given, lines] = r; max = Math.max(max, seq);
     if (seq <= ack || known.has(id)) continue;
-    S.sales.push({ id, ts, ctx, week: null, list, total, tip, pay, given, helper: true, lines: lines.map(([pid, vid, add, qty, unit, addP, amount, name, free]) => { const p = P(pid); return { pid, vid, add, addP, unit, name, qty, amount, free: !!free, t: !free && p && unit === unitOf(p, vid) ? p.tiers.map(t => ({ ...t })) : [] }; }) });
+    S.sales.push({ id, ts, ctx, week: null, list, total, tip, pay, given, helper: true, helperName: o.nm || '', lines: lines.map(([pid, vid, add, qty, unit, addP, amount, name, free]) => { const p = P(pid); return { pid, vid, add, addP, unit, name, qty, amount, free: !!free, t: !free && p && unit === unitOf(p, vid) ? p.tiers.map(t => ({ ...t })) : [] }; }) });
     ns++; sum += total + tip;
   }
   for (const [id, seq, ts, text] of o.n || []) { max = Math.max(max, seq); if (seq <= ack || S.notes.some(n => n.id === id)) continue; S.notes.push({ id, ts, text, market: m.name }); nn++; }
-  m.helpers[o.d] = max; m.helperLast = nowTs(); save(); render();
+  m.helpers[o.d] = max; m.helperLast = nowTs(); m.remindAt = null; m.helperNames = m.helperNames || {}; if (o.nm) m.helperNames[o.d] = o.nm; save(); render();
   openSheet(() => ({
-    html: `<h2>Übernommen ✓</h2><p>${ns ? `<b>${ns} ${ns === 1 ? 'Verkauf' : 'Verkäufe'}</b> (${eur(sum)})` : 'Keine neuen Verkäufe'}${nn ? ` und <b>${nn} ${nn === 1 ? 'Notiz' : 'Notizen'}</b>` : ''} von der Markthilfe, jeweils mit der Uhrzeit des Verkaufs.</p>
+    html: `<h2>Übernommen ✓</h2>${o.nm ? `<p class="mute" style="margin-top:-6px">📱 von ${esc(o.nm)}</p>` : ''}<p>${ns ? `<b>${ns} ${ns === 1 ? 'Verkauf' : 'Verkäufe'}</b> (${eur(sum)})` : 'Keine neuen Verkäufe'}${nn ? ` und <b>${nn} ${nn === 1 ? 'Notiz' : 'Notizen'}</b>` : ''} von der Markthilfe, jeweils mit der Uhrzeit des Verkaufs.</p>
       <p class="mute small">Zeig der Markthilfe jetzt den neuen QR-Code, dann ist ihr Bestand wieder aktuell und sie schickt diese Verkäufe nicht nochmal.</p>
       <button class="btn p wide" id="nq">Neuen QR für die Markthilfe zeigen</button><button class="btn g wide" data-act="close" style="margin-top:6px">Später</button>`,
     mount: p => p.querySelector('#nq').onclick = () => { closeSheet(); ACT.mhShow({ dataset: { id: m.id } }); },
@@ -592,7 +602,7 @@ function openHistory(sid) {
       const d = e.ts.slice(0, 10);
       if (d !== lastD) { lastD = d; h += `<div class="li head">${dLong(d)}${sid[0] === 'm' ? ' · Tag ' + Math.max(1, daysBetween(o.from, d) + 1) : ''}</div>`; }
       if (e.mv) { const q = moveSign(e.mv, sid); h += `<div class="li" data-act="editMove" data-id="${e.mv.id}" data-sid="${sid}"><div class="t"><b>${esc(keyLabel(e.mv.pid + ':' + (e.mv.vid || '')))}</b><small>${tTime(e.ts)} · ${esc(moveLabel(e.mv, sid))}${e.mv.note ? ' · ' + esc(e.mv.note) : ''}</small></div><span class="n ${q < 0 ? 'neg' : 'pos'}">${q > 0 ? '+' : ''}${q}</span></div>`; }
-      else { const s = e.s; const n = s.lines.reduce((a, l) => a + l.qty, 0); h += `<div class="li" data-act="openSale" data-id="${s.id}"><div class="t"><b>Verkauf · ${eur(s.total + s.tip)}</b><small>${tTime(e.ts)} · ${esc(s.lines.map(l => l.qty + '× ' + l.name).join(', '))}</small></div><span class="n neg">−${n}</span></div>`; }
+      else { const s = e.s; const n = s.lines.reduce((a, l) => a + l.qty, 0); h += `<div class="li" data-act="openSale" data-id="${s.id}"><div class="t"><b>Verkauf · ${eur(s.total + s.tip)}</b><small>${helperBadge(s)}${tTime(e.ts)} · ${esc(s.lines.map(l => l.qty + '× ' + l.name).join(', '))}</small></div><span class="n neg">−${n}</span></div>`; }
     }
     return {
       html: `<h2>Verlauf · ${esc(ctxName(sid))}</h2><div class="chips">${[['all', 'Alles'], ['in', 'Zugänge'], ['out', 'Abgänge'], ['sale', 'Verkäufe']].map(([k, l]) => `<button class="chip ${st.f === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('')}</div>
@@ -675,6 +685,8 @@ ACT.settings = () => openSheet(() => ({
       <label class="check" style="padding:6px 0"><input type="checkbox" id="sk" ${S.settings.karte ? 'checked' : ''}><span class="grow">Karte</span></label>
       <label class="check" style="padding:6px 0"><input type="checkbox" id="sp" ${S.settings.paypal ? 'checked' : ''}><span class="grow">PayPal</span></label>
       <p class="mute small" style="margin:6px 0 0">Ist nur Bar aktiv, fragt die Kasse nicht nach.</p></div>
+    <div class="card"><h2>Markthilfe: Erinnerung zum Abgleich</h2><p class="mute small" style="margin-top:-4px">Erinnert beide Handys nach so vielen verkauften Stück an den QR-Abgleich, solange eine Markthilfe verbunden ist. Die Markthilfe übernimmt die Einstellung beim nächsten Abgleich.</p>
+      <div class="chips" style="margin:0">${[3, 5, 10, 20, 0].map(x => `<button class="chip ${syncEvery() === x ? 'on' : ''}" data-se="${x}">${x ? 'alle ' + x + ' Stück' : 'aus'}</button>`).join('')}</div></div>
     <button class="vbtn" data-act="faqEdit">FAQ für die Markthilfe <small>${S.settings.faq.length} Fragen ›</small></button>
     <div class="card"><h2>Gespeicherte Marktnamen</h2>${S.settings.marketNames.length ? [...S.settings.marketNames].sort(sortDe).map(n => `<div class="row"><span class="grow">${esc(n)}</span><button class="x" data-mn="${esc(n)}" aria-label="Entfernen">×</button></div>`).join('') : '<p class="mute small">Noch keine. Sie entstehen beim Starten eines Markts.</p>'}</div>
     <div class="card"><h2>Datensicherung</h2><p class="mute small">Alles liegt nur auf diesem Handy. Sichere regelmäßig, z. B. nach jedem Markt.${S.settings.lastBackup ? ' Letzte Sicherung: ' + dFull(S.settings.lastBackup) + '.' : ''}</p>
@@ -683,6 +695,7 @@ ACT.settings = () => openSheet(() => ({
   mount: p => {
     p.querySelector('#upd').onclick = checkUpdate;
     p.querySelector('#sk').onchange = e => { S.settings.karte = e.target.checked; save(); };
+    p.querySelectorAll('[data-se]').forEach(b => b.onclick = () => { S.settings.syncEvery = +b.dataset.se; save(); refreshSheet(); render(); });
     p.querySelector('#sp').onchange = e => { S.settings.paypal = e.target.checked; save(); };
     p.querySelectorAll('[data-mn]').forEach(b => b.onclick = () => { S.settings.marketNames = S.settings.marketNames.filter(n => n !== b.dataset.mn); save(); refreshSheet(); });
     p.querySelector('#rf').onchange = e => { const f = e.target.files[0]; if (!f) return; if (PRACTICE) { toast('Erst den Übungsmodus beenden.'); return; } const r = new FileReader(); r.onload = () => {

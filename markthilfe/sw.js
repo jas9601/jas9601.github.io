@@ -1,6 +1,6 @@
 // Markthilfe – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const V = 12;
+const V = 13;
 const CACHE = 'markthilfe-v' + V;
 const S = '../saisonverkauf/';
 const FILES = ['./', './index.html', './manifest.json', './mh.js?v=' + V, S + 'app.css?v=' + V, S + 'core.js?v=' + V, S + 'kasse.js?v=' + V, S + 'qr.js?v=' + V, S + 'kampagne.js?v=' + V, S + 'data.js?v=' + V, S + 'lib/qrcode.js?v=' + V, S + 'lib/jsQR.js?v=' + V, './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
