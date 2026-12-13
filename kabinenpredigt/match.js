@@ -436,6 +436,7 @@ function foul(M, A, D, victim, offender, x, y, sure) {
   return true;
 }
 function card(M, T, m, kind, info) {
+  if (M.S && M.sim) M.S.cardTo = { x: m.x, y: m.y, until: M.clock + 7 }; // der Schiedsrichter geht zum Spieler und zeigt die Karte
   if (kind === 'yel') { m.yel++; m.sc -= 0.2; if (m.yel >= 2) { ev(M, 'gelbrot', T.side, Object.assign({ p: m.id }, info || {})); m.red = true; m.on = false; m.to = M.clock; m.p.sus = 1; return; } ev(M, 'yel', T.side, Object.assign({ p: m.id }, info || {})); }
   else { m.red = true; m.on = false; m.to = M.clock; m.sc -= 1.4; m.p.sus = ri(1, 3); ev(M, 'red', T.side, Object.assign({ p: m.id }, info || {})); }
   if (M.S && M.sim && (kind !== 'yel' || m.red || rnd() < 0.3)) { M.S.rudel = { until: M.clock + 6 + rnd() * (kind === 'yel' && !m.red ? 6 : 14), side: T.side, x: m.x, y: m.y }; ev(M, 'rudel', T.side, { p: m.id, red: kind !== 'yel' || m.red }); } // Diskussionen mit dem Schiedsrichter

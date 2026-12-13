@@ -11,9 +11,12 @@ function fill(t, M, e) {
   const team = e.side === 0 ? M.h : M.a, opp = e.side === 0 ? M.a : M.h;
   // Vereinsname mitliefern, wenn der Satz sonst nur Spielernamen nennt
   const hasT = /\{T\}/.test(t), hasO = /\{O\}/.test(t); let fT = !hasT, fO = !hasO;
-  const wT = n => { if (fT && n) { fT = false; return `${n} (${SHORTN(team)})`; } return n; };
-  const wO = n => { if (fO && n) { fO = false; return `${n} (${SHORTN(opp)})`; } return n; };
-  return t.replace(/\{S\}/g, () => wT(LN(e.p))).replace(/\{SF\}/g, () => wT(FN(e.p))).replace(/\{A\}/g, LN(e.as)).replace(/\{K\}/g, () => wO(LN(e.k))).replace(/\{B\}/g, () => wO(LN(e.b))).replace(/\{V\}/g, () => wO(LN(e.v)))
+  M._nm = M._nm || {}; // wer wurde schon vorgestellt?
+  const tag = (id, n, club, first) => { if (!n || !id) return n; const last = M._nm[id]; M._nm[id] = e.c; if (!first || (last != null && e.c - last < 1500)) return n; const sn = SHORTN(club); const k = hsh(e, id % 7) % 3;
+    if (k === 1 && /[a-zäöü]$/.test(sn) && !/[sxzß]$/.test(sn)) return `${sn}s ${n}`; return `${n} (${sn})`; };
+  const wT = (id, n) => { const r = tag(id, n, team, fT); if (fT && n) fT = false; return r; };
+  const wO = (id, n) => { const r = tag(id, n, opp, fO); if (fO && n) fO = false; return r; };
+  return t.replace(/\{S\}/g, () => wT(e.p, LN(e.p))).replace(/\{SF\}/g, () => wT(e.p, FN(e.p))).replace(/\{A\}/g, LN(e.as)).replace(/\{K\}/g, () => wO(e.k, LN(e.k))).replace(/\{B\}/g, () => wO(e.b, LN(e.b))).replace(/\{V\}/g, () => wO(e.v, LN(e.v)))
     .replace(/\{IN\}/g, LN(e.inn)).replace(/\{OUT\}/g, LN(e.out)).replace(/\{C\}/g, LN(e.cl)).replace(/\{T\}/g, SHORTN(team)).replace(/\{O\}/g, SHORTN(opp))
     .replace(/\{SC\}/g, e.sc ? `${e.sc[0]}:${e.sc[1]}` : `${M.sc[0]}:${M.sc[1]}`);
 }
@@ -223,7 +226,8 @@ function pulseText(M, e) {
   if (mn >= 76 && mn <= 90 && (r % 2 === 0 || mn >= 85)) { const lead = d === 0 ? null : d > 0 ? 0 : 1; parts.push(tkFill(tkUse(M, lead == null ? TK2.late.draw : TK2.late.lead, e, 7), M, e, { a: lead == null ? 0 : lead, m: Math.max(1, 90 - mn) === 1 ? 'eine Minute' : Math.max(1, 90 - mn) + ' Minuten' })); }
   else if (mn >= 41 && mn <= 45 && r < 2) parts.push(tkUse(M, TK2.half, e, 8));
   if (parts.length > 1) return parts.join(' ');
-  if (r === 0 || r === 3) { // Statistik
+  const quiet = e.c - (M._ll || -999) > 110;
+  if (r === 0 || r === 3 || quiet) { // Statistik (gerade in ruhigen Phasen)
     const k = hsh(e, 9) % 8; const pp = st.poss[0] + st.poss[1] || 1; let t = TK2.stats[k], y = {};
     if (k === 0) y = { p: Math.round(st.poss[0] / pp * 100), q: 100 - Math.round(st.poss[0] / pp * 100) };
     else if (k === 3) y = { p: Math.round(st.po[0] / Math.max(1, st.pa[0]) * 100), q: Math.round(st.po[1] / Math.max(1, st.pa[1]) * 100) };
@@ -297,12 +301,12 @@ function tickerLine(M, e) {
     case 'svar': { const t = { trick: ['Einstudierte Variante! {S} legt den Freistoß nur kurz quer auf {M2}.', 'Trickfreistoß: {S} täuscht an und tippt den Ball zu {M2}.'], lang: ['Langer Einwurf von {S}, der Ball fliegt wie eine Flanke in den Strafraum.', '{S} holt weit aus, Einwurf direkt vor das Tor.'] }[e.k]; if (!t) return null; return out(e.k === 'lang' ? '🙌' : '🎯', tsub(tpick(t, e).replace(/\{M2\}/g, e.m ? LN(e.m) : ''), M, e)); }
     case 'corner': if (e.k === 'kurz' && hsh(e) % 2 === 0) return out('🚩', tsub(tpick(['Ecke {T}, aber kurz ausgeführt.', '{S} spielt die Ecke kurz, die Kopfballspieler müssen sich neu sortieren.'], e), M, e));
       if (e.k === 'rueck' && hsh(e) % 2 === 0) return out('🚩', tsub(tpick(['Einstudierte Ecke: {S} spielt flach an die Strafraumgrenze.', 'Ecke {T}, flach zurück in den Rückraum.'], e), M, e));
-      if (hsh(e) % 3) return null; return out('🚩', tsub(tpick(['Ecke für {T}. {S} legt sich den Ball zurecht.', 'Eckstoß {T}, die Großen gehen mit nach vorne.', '{T} erarbeitet sich eine Ecke.'], e), M, e));
+      if (hsh(e) % 3) return null; return out('🚩', tsub(tpick(['Ecke für {T}. {S} legt sich den Ball zurecht.', 'Eckstoß {T}, die Großen gehen mit nach vorne.', '{T} erarbeitet sich eine Ecke.', 'Ecke {T}.', 'Wieder Ecke für {T}.'], e), M, e));
     case 'cross': if (e.mx) return out('😱', tsub(tpick(['Missverständnis in der Abwehr von {O}! {C} kommt heraus, aber auch {MX} geht zum Ball. Keiner hat ihn, der Ball trudelt gefährlich durch den Strafraum.', 'Abstimmungsproblem! {C} und {MX} behindern sich gegenseitig bei der Flanke von {S}, der Ball ist frei.'], e).replace(/\{MX\}/g, LN(e.mx)), M, e), true);
       if (e.fa) { if (hsh(e) % 3) return null; return out('👊', tsub(tpick(['Flanke {S}, {C} kommt heraus und faustet den Ball aus der Gefahrenzone.', '{C} geht mit der Faust dazwischen, im Gewühl kein Risiko.', 'Hereingabe von {S}, {C} boxt den Ball weg.'], e), M, e)); }
       if (e.ca) { if (hsh(e) % 4) return null; return out('🧤', tsub(tpick(['Flanke {S}, {C} kommt heraus und pflückt den Ball sicher aus der Luft.', '{C} ist bei der Hereingabe von {S} zur Stelle und fängt den Ball.'], e), M, e)); }
       if (hsh(e) % 7) return null; return out('↗️', tsub(tpick(['Flanke {S}, doch {C} ist mit dem Kopf zuerst am Ball und klärt.', '{S} bringt den Ball in die Mitte, zu ungenau, {C} klärt.', 'Hereingabe von {S}, im Zentrum ist niemand mitgelaufen.'], e), M, e));
-    case 'foul': { if (e.fk) { const dang = (e.y || 50) > 72; if (!dang && (hsh(e) % 10 > 6 || e.c - (M._lf || -999) < 50)) return null; M._lf = e.c; return out('⚠️', tsub(foulText(M, e), M, e), dang); } if (hsh(e) % 4) return null; return out('⚠️', tsub(tpick(['Foul von {S} an {V}, Freistoß {O}.', '{S} kommt gegen {V} einen Schritt zu spät.', 'Der Schiedsrichter unterbindet das Spiel, {S} hatte {V} am Trikot gezogen.'], e), M, e)); }
+    case 'foul': { if (e.fk) { const dang = (e.y || 50) > 72; if (!dang && (hsh(e) % 10 > 6 || e.c - (M._lf || -999) < 50)) return null; M._lf = e.c; const vp = hsh(e, 4) % 3 === 0 && !dang; return out('⚠️', tsub(vp ? tpick(['{V} holt einen Freistoß für {O} heraus.', 'Clever von {V}, der den Kontakt sucht. Freistoß {O}.', '{V} wird von {S} gelegt, Freistoß {O} {ZONE}.', 'Mittelfeldfoul an {V}, es gibt Freistoß.'], e) : foulText(M, e), M, e), dang); } if (hsh(e) % 4) return null; return out('⚠️', tsub(tpick(['Foul von {S} an {V}, Freistoß {O}.', '{S} kommt gegen {V} einen Schritt zu spät.', 'Der Schiedsrichter unterbindet das Spiel, {S} hatte {V} am Trikot gezogen.', '{V} holt einen Freistoß für {O} heraus.', 'Freistoß {O}, {V} war gegen {S} schneller am Ball.'], e), M, e)); }
     case 'pulse': { if (e.c - (M._big || -999) < 35 || e.c - (M._ll || -999) < 40) return null; return out('🎙️', pulseText(M, e)); }
     case 'scene': { if (e.c - (M._ll || -999) < 20) return null; const t = sceneText(M, e); return t ? out(e.k === 'lp' || e.k === 'drib' ? '👀' : e.k === 'combo' ? '🔁' : e.k === 'switch' ? '↔️' : e.k === 'hd' ? '🤕' : '🛑', t) : null; }
     case 'fk': return out('🎯', tsub(tpick(['Freistoß in aussichtsreicher Position, die Mauer stellt sich. {S} steht bereit.', 'Gefährlicher Freistoß für {T}, rund 20 Meter vor dem Tor. {S} legt sich den Ball zurecht.'], e), M, e));
@@ -310,7 +314,12 @@ function tickerLine(M, e) {
     case 'pensave': return out('🧤', tsub(tpick(['GEHALTEN! {S} tritt an, doch {K} ahnt die Ecke und pariert den Elfmeter!', '{K} wird zum Helden, er hält den Strafstoß von {S}!'], e), M, e), true);
     case 'penmiss': return out('❌', tsub(tpick(['VERSCHOSSEN! {S} setzt den Elfmeter neben das Tor!', '{S} scheitert vom Punkt, der Ball geht über die Latte!'], e), M, e), true);
     case 'off': if (e.wrong) return out('🚩', tsub(tpick(['Abseits? Die Fahne geht hoch – doch die Zeitlupe zeigt: {S} stand klar auf gleicher Höhe! Eine Fehlentscheidung des Assistenten.', 'Fahne oben bei {S}. Die Wiederholung lässt Zweifel aufkommen, das war wohl kein Abseits. Riesenaufregung bei {T}.'], e, 7), M, e)); if (hsh(e) % 2) return null; return out('🚩', tsub(tpick(['Abseits! {S} startet einen Tick zu früh, die Fahne geht hoch.', 'Der Ball in die Tiefe kommt an, doch {S} stand knapp im Abseits.', 'Die Abseitsfalle schnappt zu, {S} war zu früh losgelaufen.'], e), M, e));
-    case 'yel': return out('🟨', tsub(tpick(e.tac ? TB.card.tac : TB.card.foul, e, 19), M, e));
+    case 'yel': { let t = tsub(tpick(e.tac ? TB.card.tac : TB.card.foul, e, 19), M, e); const n = M.ev.filter(x => x.t === 'yel' && x.c <= e.c).length, nt = M.ev.filter(x => x.t === 'yel' && x.side === e.side && x.c <= e.c).length; const p = G.players[e.p];
+      const lg = G.leagues && G.leagues[M.fx ? M.fx.lid : M.lid]; const sy = p && lg ? (p.yel || 0) + 1 : 0;
+      if (sy && sy % 5 === 0) t += ` Das ist seine ${sy === 5 ? 'fünfte' : sy === 10 ? 'zehnte' : sy + '.'} Gelbe der Saison, er fehlt im nächsten Ligaspiel.`;
+      else if (sy && sy % 5 === 4 && hsh(e) % 2) t += ' Vorsicht: Bei der nächsten Gelben ist er gesperrt.';
+      else if (n === 1 && hsh(e) % 2) t += ' Die erste Verwarnung des Spiels.'; else if (nt >= 3 && hsh(e) % 2) t += ` Schon die ${nt === 3 ? 'dritte' : nt === 4 ? 'vierte' : nt + '.'} Gelbe für ${SHORTN(e.side === 0 ? M.h : M.a)}.`;
+      return out('🟨', t); }
     case 'gelbrot': return out('🟨🟥', tsub(tpick(['Gelb-Rot für {S}! Erneut zu spät gegen {V}, das ist die zweite Verwarnung. {T} muss die restliche Zeit in Unterzahl spielen.', 'Platzverweis! {S} war schon verwarnt und foult {V} {ZONE} erneut. Gelb-Rot.'], e), M, e), true);
     case 'red': return out('🟥', tsub(tpick(['ROT! {S} grätscht {V} mit gestrecktem Bein um, der Schiedsrichter zögert keine Sekunde.', 'Glatt Rot für {S} nach einer Notbremse gegen {V}! {T} nur noch zu zehnt.'], e), M, e), true);
     case 'form': return out('📋', tpick([`${T} stellt um: Ab sofort im ${e.f}.`, `Taktische Umstellung bei ${T} – jetzt ${e.f}.`, `${T} reagiert und wechselt das System auf ${e.f}.`], e));

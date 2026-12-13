@@ -1680,6 +1680,7 @@ function refMove(M) {
   let tx = clamp(34 + (b.x - 34) * 0.5 + 9, 4, 64), ty = clamp(b.y - dir * 11, 4, PLEN - 4);
   for (const T of M.T) for (const m of onS(T)) { const d = Math.hypot(m.x - tx, m.y - ty); if (d < 3) { tx += (tx - m.x) / (d || 1) * (3 - d); ty += (ty - m.y) / (d || 1) * (3 - d); } }
   if (b.st === 'dead' && S.rs && S.rs.kind === 'pen') { const [X, Y] = frT(S.rs.side, 50, 92); tx = X; ty = Y; }
+  if (S.cardTo && M.clock < S.cardTo.until) { tx = S.cardTo.x + 1.4; ty = S.cardTo.y + 0.8; }
   const ex = tx - R.x, ey = ty - R.y, d = Math.hypot(ex, ey); const vmax = d > 15 ? 7 : d > 5 ? 4.5 : 2;
   const want = Math.min(vmax, d * 1.2); const dvx = d > 0.05 ? ex / d * want : 0, dvy = d > 0.05 ? ey / d * want : 0;
   let ax = dvx - R.vx, ay = dvy - R.vy; const al = Math.hypot(ax, ay), am = 3.5 * SDT; if (al > am) { ax *= am / al; ay *= am / al; }
