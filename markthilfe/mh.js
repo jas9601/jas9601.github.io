@@ -2,7 +2,7 @@
 /* ===== Markthilfe · Helfer-App fürs zweite Handy =====
    Bekommt Preisliste, Bestand und FAQ per QR-Code vom Haupthandy, verkauft offline
    und schickt Verkäufe und Notizen per QR-Code zurück. Ändern kann sie nichts. */
-const MH_VERSION = '1.2.1';
+const MH_VERSION = '1.2.2';
 const TABS = ['liste', 'verkauf', 'faq', 'notizen'];
 function mhInit() {
   if (!S.mh) S.mh = { dev: uid(), seq: 0, ack: 0, pkgAt: null, faq: [], notes: [], marketId: null };
@@ -133,7 +133,7 @@ const MH_GUIDE = [
   ['Ans Haupthandy senden', `<ol><li>Oben rechts auf das <b>QR-Symbol</b> tippen → <b>„An Haupthandy senden“</b>.</li><li>Das Haupthandy tippt im Markt auf <b>„Scannen“</b> und hält die Kamera auf deinen Code.</li><li>Danach zeigt dir das Haupthandy seinen <b>neuen Code</b>. Den scannst du über „Stand vom Haupthandy scannen“. Dann stimmt dein Bestand wieder, und die übertragenen Verkäufe verschwinden hier.</li></ol><p>Das geht jederzeit und so oft ihr wollt. Doppelt senden schadet nicht. Jeder Verkauf behält die Uhrzeit, zu der er verkauft wurde.</p>`],
   ['Notizen', `<ul><li>Für alles, was das Haupthandy wissen soll: E-Mail-Adressen für das Kursprogramm, Fehlbuchungen, Wünsche von Kunden, Bestellungen.</li><li>Notizen gehen beim nächsten „An Haupthandy senden“ mit. Danach steht dort „beim Haupthandy angekommen ✓“.</li><li>Noch nicht übertragene Notizen kannst du löschen.</li></ul>`],
   ['FAQ', `<p>Antworten auf häufige Fragen von Kunden, z. B. ob die Weiden gefärbt sind oder wann Kurse stattfinden. Die Antworten kannst du so vorlesen oder sinngemäß weitergeben.</p>`],
-  ['Üben und Tutorial-Kampagne', `<p>Über das QR-Symbol oben rechts (oder auf dem Startbildschirm „Spielerisch üben“) startest du die <b>Tutorial-Kampagne</b>. Sie läuft im <b>Übungsmodus</b> mit einem simulierten Markt, du brauchst dafür kein zweites Handy.</p><ul><li>Oben steht die <b>Missionskarte</b> mit der Aufgabe. Die App merkt selbst, wann du sie erledigt hast.</li><li><b>„💡 Tipp“</b> markiert die richtige Stelle. Nach 15 Sekunden kommt die Markierung auch von allein. Die App scrollt nur einmal dorthin, danach kannst du frei scrollen. Liegt die Stelle außerhalb des Bildschirms, zeigt ein goldener Wegweiser „💡 Tipp ist weiter unten ↓“. Antippen springt hin.</li><li>Pro Mission gibt es bis zu <b>3 Sterne</b>, am Ende eine Urkunde. 🏆</li><li>„Beenden“ im blauen Hinweis beendet die Übung. Danach ist alles wieder leer.</li></ul>`],
+  ['Üben und Tutorial-Kampagne', `<p>Über das QR-Symbol oben rechts (oder auf dem Startbildschirm „Spielerisch üben“) startest du die <b>Tutorial-Kampagne</b>. Sie läuft im <b>Übungsmodus</b> mit einem simulierten Markt, du brauchst dafür kein zweites Handy.</p><ul><li>Oben steht die <b>Missionskarte</b> mit der Aufgabe. Die App merkt selbst, wann du sie erledigt hast.</li><li><b>„💡 Tipp“</b> markiert die richtige Stelle. Tipps kommen nur, wenn du den Knopf drückst. Die App scrollt nur einmal dorthin, danach kannst du frei scrollen. Liegt die Stelle außerhalb des Bildschirms, zeigt ein goldener Wegweiser „💡 Tipp ist weiter unten ↓“. Antippen springt hin.</li><li>Pro Mission gibt es bis zu <b>3 Sterne</b>, am Ende eine Urkunde. 🏆</li><li>„Beenden“ im blauen Hinweis beendet die Übung. Danach ist alles wieder leer.</li></ul>`],
   ['Am Ende des Markts', `<ol><li>Einmal <b>„An Haupthandy senden“</b>, damit alles drüben ist.</li><li>Das Haupthandy macht den Kassensturz und zeigt dir den <b>Abschluss-QR</b>.</li><li>Den scannst du über „Stand vom Haupthandy scannen“. Ist alles angekommen, <b>löscht sich die Markthilfe komplett</b>. Fehlt noch etwas, sagt sie dir, was zu tun ist.</li></ol><p>Danke fürs Helfen! 🧺</p>`],
 ];
 ACT.mhGuide = () => openSheet(() => ({
@@ -150,7 +150,7 @@ ACT.mhPracticeEnd = () => confirmSheet('Übung beenden?', 'Alles aus der Übung 
   location.replace(location.pathname);
 });
 ACT.mhCampaign = () => { closeAll(); if (!window.MH_PRACTICE) confirmSheet('Spielerisch üben?', 'Die Kampagne läuft im <b>Übungsmodus</b> mit einem simulierten Markt. Echte Daten auf diesem Handy bleiben unberührt.', 'Los geht’s', () => mhStartPractice('menu')); else Camp.menu(); };
-if (window.MH_PRACTICE) loadScript('../saisonverkauf/data.js?v=11').catch(() => { });
+if (window.MH_PRACTICE) loadScript('../saisonverkauf/data.js?v=12').catch(() => { });
 function mhUebungPkg(closed) {
   const prods = typeof SEED !== 'undefined' ? SEED_PRODUCTS() : [{ id: 'e', name: 'Engel', price: 1150, variants: [], addons: [], tiers: [] }, { id: 's', name: 'Sterne', price: null, variants: [{ id: 'v0', name: 'klein', price: 1950 }, { id: 'v1', name: 'groß', price: 2450 }], addons: [], tiers: [] }, { id: 'm', name: 'Sterne Mini', price: 450, variants: [], addons: [], tiers: [{ qty: 5, price: 2000 }] }, { id: 'k', name: 'Knödeltüte', price: 1650, variants: [], addons: [], tiers: [] }];
   const l = {}; const put = (n, vn, q) => { const p = prods.find(x => x.name === n); if (!p) return; const v = vn ? p.variants.find(x => x.name === vn) : null; l[p.id + ':' + (v ? v.id : '')] = q; };

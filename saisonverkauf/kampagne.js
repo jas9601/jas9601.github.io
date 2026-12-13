@@ -1,7 +1,7 @@
 'use strict';
 /* ===== Tutorial-Kampagne · gemeinsamer Motor (Haupt-App und Markthilfe) =====
    Missionen bestehen aus Aufgaben. Die App prüft laufend, ob die Aufgabe erledigt ist,
-   zeigt auf Knopfdruck oder nach 15 Sekunden eine Markierung und vergibt am Ende Sterne. */
+   zeigt auf Knopfdruck eine Markierung und vergibt am Ende Sterne. */
 const Camp = {
   key: null, missions: [], hooks: {}, st: null, mem: {}, ctx: {}, timer: null, since: 0, hintOn: false, busy: false,
   init(key, missions, hooks) {
@@ -45,7 +45,6 @@ const Camp = {
       let ok = false; try { ok = !!s.check(this.ctx, this.mem); } catch (e) { }
       if (ok) { this.done(); return; }
     }
-    if (!this.hintOn && Date.now() - this.since > 15000 && s.hint) this.hintOn = true;
     if (this.hintOn) this.placeRing(); else this.hideRing();
   },
   done(skipped) {
@@ -105,29 +104,38 @@ const Camp = {
     }));
   },
   /* ---------- Markierung ---------- */
-  target() {
-    const s = this.cur(); if (!s || !s.hint) return null;
+  targets() {
+    const s = this.cur(); if (!s || !s.hint) return [];
     let sels = typeof s.hint === 'function' ? s.hint(this.mem, this.ctx) : s.hint; if (!Array.isArray(sels)) sels = [sels];
-    for (const sel of sels) { if (!sel) continue; const els = typeof sel === 'string' ? [...document.querySelectorAll(sel)] : [sel]; const e = els.find(x => { const r = x.getBoundingClientRect(); return r.width && r.height && !x.closest('[hidden]') && getComputedStyle(x).visibility !== 'hidden'; }); if (e) return e; }
-    return null;
+    const vis = x => { const r = x.getBoundingClientRect(); return r.width && r.height && !x.closest('[hidden]') && getComputedStyle(x).visibility !== 'hidden'; };
+    const out = [];
+    for (const sel of sels) {
+      if (!sel) continue; const e = (typeof sel === 'string' ? [...document.querySelectorAll(sel)] : [sel]).find(vis);
+      if (e) { out.push(e); if (!s.multi) break; } // bei mehrteiligen Aufgaben alle offenen Stellen markieren
+    }
+    return out;
   },
   placeRing() {
-    const t = this.target(); let r = document.getElementById('campring');
-    if (!t) { this.hideRing(); return; }
-    if (!r) { r = document.createElement('div'); r.id = 'campring'; document.body.appendChild(r); }
+    const ts = this.targets(); let box = document.getElementById('camprings');
+    if (!ts.length) { this.hideRing(); return; }
+    if (!box) { box = document.createElement('div'); box.id = 'camprings'; document.body.appendChild(box); }
     const top = parseFloat(getComputedStyle(document.body).getPropertyValue('--camph')) || 0;
+    const t = ts[0];
     // Nur EINMAL pro neuem Ziel hinscrollen – danach darf man frei scrollen
     if (t !== this._ringTarget) { this._ringTarget = t; const b0 = t.getBoundingClientRect(); if (b0.bottom < top + 10 || b0.top > window.innerHeight - 70) t.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-    const b = t.getBoundingClientRect();
-    Object.assign(r.style, { left: b.left - 5 + 'px', top: b.top - 5 + 'px', width: b.width + 10 + 'px', height: b.height + 10 + 'px' });
-    // Liegt das Ziel außerhalb des Bildschirms: kleiner Wegweiser statt Zwangs-Scrollen
-    let pill = document.getElementById('camppill'); const off = b.bottom < top + 10 ? 'up' : b.top > window.innerHeight - 70 ? 'down' : null;
+    while (box.children.length < ts.length) { const r = document.createElement('div'); r.className = 'campring'; box.appendChild(r); }
+    while (box.children.length > ts.length) box.lastChild.remove();
+    let up = false, down = false;
+    ts.forEach((el, i) => { const b = el.getBoundingClientRect(); Object.assign(box.children[i].style, { left: b.left - 5 + 'px', top: b.top - 5 + 'px', width: b.width + 10 + 'px', height: b.height + 10 + 'px' }); if (b.bottom < top + 10) up = true; else if (b.top > window.innerHeight - 70) down = true; });
+    // Liegt ein Ziel außerhalb des Bildschirms: kleiner Wegweiser statt Zwangs-Scrollen
+    let pill = document.getElementById('camppill'); const off = down ? 'down' : up ? 'up' : null;
     if (off) {
-      if (!pill) { pill = document.createElement('button'); pill.id = 'camppill'; document.body.appendChild(pill); pill.onclick = () => this._ringTarget && this._ringTarget.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      if (!pill) { pill = document.createElement('button'); pill.id = 'camppill'; document.body.appendChild(pill); }
+      pill.onclick = () => { const b = this.targets().find(x => { const r = x.getBoundingClientRect(); return r.bottom < top + 10 || r.top > window.innerHeight - 70; }); b && b.scrollIntoView({ block: 'center', behavior: 'smooth' }); };
       pill.textContent = off === 'up' ? '💡 Tipp ist weiter oben ↑' : '💡 Tipp ist weiter unten ↓'; pill.className = off;
     } else pill?.remove();
   },
-  hideRing() { document.getElementById('campring')?.remove(); document.getElementById('camppill')?.remove(); this._ringTarget = null; },
+  hideRing() { document.getElementById('camprings')?.remove(); document.getElementById('camppill')?.remove(); this._ringTarget = null; },
   /* ---------- Übersicht und Urkunde ---------- */
   menu() {
     const rec = this.recommended();

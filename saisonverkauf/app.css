@@ -110,7 +110,7 @@ textarea.autogrow{resize:none;overflow:hidden;line-height:1.35;min-height:44px;f
 .ctext{font-size:15px;line-height:1.4}.cfoot{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.qopts{display:flex;flex-wrap:wrap;gap:6px;width:100%}
 #camp.min .cbody,#camp.min .cprog{display:none}
 .cdone{font-size:20px;font-weight:800;color:var(--ok);text-align:center;padding:10px 0}
-#campring{position:fixed;z-index:66;border:3px solid #E2A72E;border-radius:14px;pointer-events:none;box-shadow:0 0 0 4px #E2A72E55;animation:campulse 1s ease-in-out infinite}
+#camprings .campring{position:fixed;z-index:66;border:3px solid #E2A72E;border-radius:14px;pointer-events:none;box-shadow:0 0 0 4px #E2A72E55;animation:campulse 1s ease-in-out infinite}
 @keyframes campulse{50%{box-shadow:0 0 0 12px #E2A72E22}}
 body.campaign{padding-top:var(--camph,0px)}body.campaign header{top:var(--camph,0px)}
 body.campaign #sheet .panel{max-height:calc(100vh - var(--camph,0px) - 16px)}body.campaign #sheet .panel.full{height:calc(100vh - var(--camph,0px) - 16px)}
