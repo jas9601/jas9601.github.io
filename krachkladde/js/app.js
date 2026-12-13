@@ -1,6 +1,6 @@
 // Krachkladde – Kern: Songs, Navigation, Einstellungen, Versionen, Assistent, Sprachbefehle
 'use strict';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const S = { songs: LS.get('songs', []), cur: LS.get('cur', null), view: 'songs', part: null, detail: null };
 const song = () => S.songs.find(s => s.id === S.cur) || null;
 const saveSongs = deb(() => LS.set('songs', S.songs), 300);
@@ -69,7 +69,7 @@ function renderHeader() {
   h.innerHTML = `<b>${esc(s.title)}</b><small>${esc([keyName(s.key), s.bpm + ' BPM', GENRES[s.genre] || ''].join(' · '))}</small>`;
   $('#hPlay').textContent = AU.playing() ? '■' : '▶';
 }
-$('#hSongs').addEventListener('click', () => go('songs'));
+$('#hSongs').addEventListener('click', () => { if (canBack()) back(true); else { S.detail = null; go('songs'); } });
 $('#hTitle').addEventListener('click', () => { if (song()) { S.detail = song().id; go('songs'); } });
 $('#hPlay').addEventListener('click', async () => {
   if (AU.playing()) { AU.stop(); renderHeader(); return; }
@@ -88,10 +88,13 @@ function barMark(m) {
 
 // ---------- Navigation ----------
 const VIEWS = { songs: () => viewSongs(), texten: () => TX.view(), musik: () => MU.view(), ideen: () => ID.view(), lernen: () => LE.view() };
-function go(v, opts) {
-  if (!VIEWS[v]) v = 'songs'; S.view = v; $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
-  if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
-  window.scrollTo(0, 0); VIEWS[v](opts);
+const NAV = [];
+function go(v, opts, fromBack) {
+  if (!VIEWS[v]) v = 'songs';
+  if (!fromBack && S.view && (S.view !== v || S.detail)) { NAV.push({ v: S.view, d: S.detail, p: S.part }); if (NAV.length > 30) NAV.shift(); }
+  S.view = v; if (v !== 'songs') S.detail = null; $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (location.hash.slice(1) !== v) history.replaceState(history.state, '', '#' + v);
+  window.scrollTo(0, 0); VIEWS[v](opts); backBtn();
 }
 $$('#nav button').forEach(b => b.addEventListener('click', () => { if (b.dataset.v === 'songs') S.detail = null; go(b.dataset.v); }));
 function needSong(el) {
@@ -115,7 +118,7 @@ function viewSongs() {
   <div class="card in" style="margin-top:14px"><div class="row"><span>💡</span><div class="sp small">Idee im Kopf, aber keine Zeit? Lang aufs App-Icon drücken → <b>Schnelle Idee</b> oder <b>Summen</b>.</div></div></div>`;
   $('#nsong').addEventListener('click', newSongDialog);
   $$('[data-f]', el).forEach(b => b.addEventListener('click', () => { songFilter = b.dataset.f; viewSongs(); }));
-  $$('.item[data-id]', el).forEach(i => i.addEventListener('click', () => { S.cur = i.dataset.id; LS.set('cur', S.cur); S.detail = S.cur; renderHeader(); songDetail(S.cur); }));
+  $$('.item[data-id]', el).forEach(i => i.addEventListener('click', () => { S.cur = i.dataset.id; LS.set('cur', S.cur); S.detail = S.cur; renderHeader(); songDetail(S.cur); backBtn(); window.scrollTo(0, 0); }));
 }
 function songDetail(id) {
   const s = S.songs.find(x => x.id === id); if (!s) return viewSongs(); S.cur = id; LS.set('cur', id); renderHeader();
@@ -144,7 +147,7 @@ function songDetail(id) {
   <div class="card"><div class="row"><span class="tape g">Sprachmemos</span><span class="sp"></span><button class="sm" id="memoRec">● Aufnehmen</button></div><div id="memos">${memos.length ? memos.map(m => `<div class="item" data-m="${m.id}"><span>▶</span><div class="sp small">${esc(m.name)} <span class="mini">${fmtDate(m.ts)} · ${Math.round(m.dur)} s</span></div></div>`).join('') : `<p class="mini">${esc(leer('memos'))}</p>`}</div></div>
   <button class="gh" id="sDel" style="color:var(--bad)">Song löschen</button>`;
   $('#sLang').value = s.lang || 'de';
-  $('#back').addEventListener('click', () => { S.detail = null; viewSongs(); });
+  $('#back').addEventListener('click', () => { S.detail = null; viewSongs(); backBtn(); });
   $('#sTitle').addEventListener('input', e => { s.title = e.target.value || 'Ohne Titel'; touch(s, false); });
   $('#sFold').addEventListener('change', e => { s.folder = e.target.value.trim(); touch(s, false); });
   $('#sTags').addEventListener('change', e => { s.tags = e.target.value.split(',').map(x => x.trim()).filter(Boolean); touch(s, false); });
@@ -344,6 +347,24 @@ function command(alts) {
   toast('„' + alts[0] + '“ – das kenn ich nicht. Versuch z. B. „Spiel den Refrain“, „Tempo 160“ oder „Idee: …“', 4000);
 }
 
+// ---------- Zurück (App-Knopf und Android-Zurücktaste) ----------
+let backT = 0;
+const canBack = () => sheets.length > 0 || !!S.detail || NAV.length > 0;
+function backBtn() { const b = $('#hSongs'); if (!b) return; const c = !!S.detail || NAV.length > 0; b.textContent = c ? '←' : '🎸'; b.setAttribute('aria-label', c ? 'Zurück' : 'Songs'); }
+function guard() { history.pushState({ kk: 1 }, '', location.hash || '#' + S.view); }
+function back(fromButton) {
+  if (sheets.length) { sheets[sheets.length - 1].close(); return true; }
+  if (S.detail) { S.detail = null; if (S.view === 'songs') { viewSongs(); backBtn(); return true; } }
+  if (NAV.length) { const n = NAV.pop(); S.detail = n.d; if (n.p) S.part = n.p; go(n.v, null, true); return true; }
+  return false;
+}
+addEventListener('popstate', () => {
+  if (back()) { guard(); backT = 0; return; }
+  if (Date.now() - backT < 2500) { AU.stop(); history.back(); return; }
+  backT = Date.now(); toast('Nochmal zurück zum Beenden 👋', 2200); guard();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && AU.playing()) { AU.stop(); renderHeader(); } });
+
 // ---------- Start ----------
 (function start() {
   const q = new URLSearchParams(location.search).get('go');
@@ -353,7 +374,19 @@ function command(alts) {
   if (q === 'idee') { go('ideen'); setTimeout(() => ID.quick('text'), 200); }
   if (q === 'summen') { go('ideen'); setTimeout(() => ID.quick('summen'), 200); }
   if (q === 'neu') newSongDialog();
-  if (q) history.replaceState(null, '', location.pathname + location.hash);
+  if (q) history.replaceState(history.state, '', location.pathname + location.hash);
+  guard(); backBtn();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
   W.loadDE();
+  // Alle Klänge einmal im Hintergrund holen, damit die App auch im Funkloch komplett spielt
+  setTimeout(async () => {
+    if (LS.get('sndCached', 0) >= 1 || !navigator.onLine || !('serviceWorker' in navigator)) return;
+    const urls = []; const R = { gc: [35, 76], go: [35, 76], gd: [35, 76], gm: [35, 69], bp: [23, 60] };
+    for (const [k, [a, b]] of Object.entries(R)) for (let m = a; m <= b; m++) urls.push(`snd/${k}/${m}.mp3`);
+    for (const [k, n] of Object.entries({ kick: 6, rim: 5, snare: 6, hhc: 6, hho: 2, hhp: 1, crash: 3, ride: 3, bell: 1, htom: 3, ltom: 3 })) for (let i = 1; i <= n; i++) urls.push(`snd/drums/${k}${i}.mp3`);
+    urls.push('lib/lame.min.js');
+    let i = 0, ok = 0; const run = async () => { while (i < urls.length) { const u = urls[i++]; try { const r = await fetch(u); if (r.ok) ok++; } catch (e) { } } };
+    await Promise.all([run(), run(), run()]);
+    if (ok === urls.length) LS.set('sndCached', 1);
+  }, 6000);
 })();
