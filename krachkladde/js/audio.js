@@ -3,11 +3,12 @@
 const AU = (() => {
   const RANGE = { gc: [35, 76], go: [35, 76], gd: [35, 76], gm: [35, 69], bp: [23, 60] };
   const DRUMS = { kick: 6, rim: 5, snare: 6, hhc: 6, hho: 2, hhp: 1, crash: 3, ride: 3, bell: 1, htom: 3, ltom: 3 };
+  // Alle Klänge kommen aus dem unverzerrten Gitarrensignal (wie ein DI-Kabel) und laufen durch einen eigenen Verstärker
   const TONES = {
-    clean: { n: 'Clean', set: 'gc', pm: 'gm', drive: 0, pmDrive: 0, lp: 9500, scoop: 0, lvl: 2.6, rel: 0.25, pan: 0.45 },
-    crunch: { n: 'Crunch', set: 'go', pm: 'gm', drive: 0, pmDrive: 6, lp: 6500, scoop: -1.5, lvl: 2.6, rel: 0.12, pan: 0.7 },
-    dist: { n: 'Verzerrt', set: 'gd', pm: 'gm', drive: 0, pmDrive: 18, lp: 5600, scoop: -3, lvl: 2.4, rel: 0.08, pan: 0.75 },
-    high: { n: 'High Gain', set: 'go', pm: 'gm', drive: 25, pmDrive: 40, lp: 5000, scoop: -5, lvl: 0.75, rel: 0.06, pan: 0.8 }
+    clean: { n: 'Clean', set: 'gc', pm: 'gm', hp: 70, pre: 1, low: 1, scoop: 0, pres: 1.5, lp: 9000, lvl: 3.0, rel: 0.25, pan: 0.45 },
+    crunch: { n: 'Crunch', set: 'gc', pm: 'gm', hp: 110, pre: 5, low: 3, scoop: -2, pres: 3, lp: 5800, lvl: 0.42, rel: 0.12, pan: 0.7 },
+    dist: { n: 'Verzerrt', set: 'gc', pm: 'gm', hp: 160, pre: 14, low: 5, scoop: -4, pres: 3.5, lp: 5000, lvl: 0.33, rel: 0.09, pan: 0.78 },
+    high: { n: 'High Gain', set: 'gc', pm: 'gm', hp: 200, pre: 30, low: 6, scoop: -6, pres: 4, lp: 4600, lvl: 0.31, rel: 0.07, pan: 0.82 }
   };
   const BUF = {}; const LOADING = {};
   let ctx = null, E = null;
@@ -44,6 +45,7 @@ const AU = (() => {
 
   // ---------- Graph ----------
   function curve(k) { const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = k ? (1 + k) * x / (1 + k * Math.abs(x)) : x; } return c; }
+  function ampCurve() { const n = 2048, k = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; k[i] = (Math.tanh(x * 2.2 + 0.15) - Math.tanh(0.15)) / Math.tanh(2.2); } return k; }
   function irBuf(c, sec, decay) { const len = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, len, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); } return b; }
   function makeEngine(c) {
     const g = {};
@@ -52,35 +54,38 @@ const AU = (() => {
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -1.5; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.08;
     const clip = c.createWaveShaper(); clip.curve = (() => { const n = 4096, k = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i * 2 / n - 1) * 1.5; k[i] = Math.tanh(x) / Math.tanh(1.5) * 0.98; } return k; })();
     master.connect(comp); comp.connect(lim); lim.connect(clip); clip.connect(c.destination);
-    const rev = c.createConvolver(); rev.buffer = irBuf(c, 1.3, 3.2); const revG = c.createGain(); revG.gain.value = 0.22; rev.connect(revG); revG.connect(master);
+    const rev = c.createConvolver(); rev.buffer = irBuf(c, 0.8, 3); const revG = c.createGain(); revG.gain.value = 0.22; rev.connect(revG); revG.connect(master);
     g.vol = {};
     const bus = (name, v) => { const x = c.createGain(); x.gain.value = v; x.connect(master); g.vol[name] = x; return x; };
-    const gtrBus = bus('gtr', 0.85), bassBus = bus('bass', 0.6), drumBus0 = bus('drums', 0.95), melBus = bus('mel', 0.6), clickBus = bus('click', 0.5);
+    const gtrBus = bus('gtr', 0.85), bassBus = bus('bass', 0.6), drumBus0 = bus('drums', 0.62), melBus = bus('mel', 0.6), clickBus = bus('click', 0.5);
     const dComp = c.createDynamicsCompressor(); dComp.threshold.value = -14; dComp.ratio.value = 2; dComp.attack.value = 0.005; dComp.release.value = 0.12;
     dComp.connect(drumBus0); const dSend = c.createGain(); dSend.gain.value = 0.35; dComp.connect(dSend); dSend.connect(rev);
     g.drum = dComp;
-    // Gitarren-Ketten: je Klang links + rechts (gedoppelt eingespielt)
-    g.gtr = {};
-    for (const [tk, T] of Object.entries(TONES)) {
-      g.gtr[tk] = {};
+    // Gitarren-Verstärker: werden erst gebaut, wenn ein Klang gebraucht wird (spart Rechenleistung am Handy)
+    const amps = {};
+    g.amp = tk => {
+      if (amps[tk]) return amps[tk]; const T = TONES[tk] || TONES.dist; const A = {};
       for (const side of [-1, 1]) {
-        const nIn = c.createGain(), pIn = c.createGain(), cab = c.createGain();
-        const pre = c.createGain(); pre.gain.value = 1; nIn.connect(pre);
-        if (T.drive) { const sh = c.createWaveShaper(); sh.curve = curve(T.drive); sh.oversample = '4x'; const post = c.createGain(); post.gain.value = 0.45; pre.connect(sh); sh.connect(post); post.connect(cab); } else pre.connect(cab);
-        const ppre = c.createGain(); ppre.gain.value = 1; pIn.connect(ppre);
-        if (T.pmDrive) { const psh = c.createWaveShaper(); psh.curve = curve(T.pmDrive); psh.oversample = '4x'; const pp = c.createGain(); pp.gain.value = 0.5; ppre.connect(psh); psh.connect(pp); pp.connect(cab); } else ppre.connect(cab);
-        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 85;
-        const lowB = c.createBiquadFilter(); lowB.type = 'peaking'; lowB.frequency.value = 115; lowB.gain.value = 2.5; lowB.Q.value = 0.9;
-        const sc = c.createBiquadFilter(); sc.type = 'peaking'; sc.frequency.value = 650; sc.gain.value = T.scoop; sc.Q.value = 0.8;
-        const pr = c.createBiquadFilter(); pr.type = 'peaking'; pr.frequency.value = 2600; pr.gain.value = 2; pr.Q.value = 1;
-        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = T.lp; lp.Q.value = 0.7;
-        const out = c.createGain(); out.gain.value = T.lvl;
-        const pan = c.createStereoPanner(); pan.pan.value = side * T.pan;
-        cab.connect(hp); hp.connect(lowB); lowB.connect(sc); sc.connect(pr); pr.connect(lp); lp.connect(out); out.connect(pan); pan.connect(gtrBus);
-        const s2 = c.createGain(); s2.gain.value = tk === 'clean' ? 0.25 : 0.08; out.connect(s2); s2.connect(rev);
-        g.gtr[tk][side] = { n: nIn, p: pIn };
+        const inp = c.createGain(); let node = inp;
+        const chain = (n) => { node.connect(n); node = n; return n; };
+        const hp = chain(c.createBiquadFilter()); hp.type = 'highpass'; hp.frequency.value = T.hp; hp.Q.value = 0.7;
+        if (T.pre > 1.5) {
+          const pre = chain(c.createGain()); pre.gain.value = T.pre;
+          const sh = chain(c.createWaveShaper()); sh.curve = ampCurve(); sh.oversample = '2x';
+          const post = chain(c.createGain()); post.gain.value = 0.9;
+          const tame = chain(c.createBiquadFilter()); tame.type = 'lowpass'; tame.frequency.value = 7500; tame.Q.value = 0.5;
+        }
+        const lo = chain(c.createBiquadFilter()); lo.type = 'lowshelf'; lo.frequency.value = 120; lo.gain.value = T.low;
+        const sc = chain(c.createBiquadFilter()); sc.type = 'peaking'; sc.frequency.value = 700; sc.gain.value = T.scoop; sc.Q.value = 0.9;
+        const pr = chain(c.createBiquadFilter()); pr.type = 'peaking'; pr.frequency.value = 2800; pr.gain.value = T.pres; pr.Q.value = 1.1;
+        const lp = chain(c.createBiquadFilter()); lp.type = 'lowpass'; lp.frequency.value = T.lp; lp.Q.value = 1.0;
+        const out = chain(c.createGain()); out.gain.value = T.lvl;
+        const pan = chain(c.createStereoPanner()); pan.pan.value = side * T.pan; pan.connect(gtrBus);
+        const s2 = c.createGain(); s2.gain.value = tk === 'clean' ? 0.25 : 0.06; out.connect(s2); s2.connect(rev);
+        A[side] = { n: inp, p: inp, ring: [] };
       }
-    }
+      return amps[tk] = A;
+    };
     // Bass
     const bhp = c.createBiquadFilter(); bhp.type = 'highpass'; bhp.frequency.value = 32;
     const bpk = c.createBiquadFilter(); bpk.type = 'peaking'; bpk.frequency.value = 90; bpk.gain.value = 3;
@@ -93,14 +98,14 @@ const AU = (() => {
     const mlp = c.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 2400;
     g.mel = c.createGain(); g.mel.connect(mlp); mlp.connect(melBus); const ms = c.createGain(); ms.gain.value = 0.3; mlp.connect(ms); ms.connect(rev);
     g.click = clickBus;
-    return { c, g, openHH: [], rr: {} };
+    return { c, g, openHH: [], rr: {}, live: c instanceof AudioContext ? [] : null };
   }
   function ensure() {
-    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); E = makeEngine(ctx); applyVol(); }
+    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'playback' }); E = makeEngine(ctx); applyVol(); }
     if (ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
-  const VOL = Object.assign({ gtr: 0.85, bass: 0.6, drums: 0.95, mel: 0.6, click: 0.5 }, (typeof LS !== 'undefined' && LS.get('vol', {})) || {});
+  const VOL = Object.assign({ gtr: 0.85, bass: 0.6, drums: 0.62, mel: 0.6, click: 0.5 }, (typeof LS !== 'undefined' && LS.get('vol', {})) || {});
   function applyVol(en = E) { if (!en) return; for (const k in VOL) if (en.g.vol[k]) en.g.vol[k].gain.value = VOL[k]; }
   function setVol(k, v) { VOL[k] = v; applyVol(); LS.set('vol', VOL); }
 
@@ -115,6 +120,7 @@ const AU = (() => {
     const gn = c.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(vel, t + 0.004);
     const end = t + Math.max(0.03, dur); gn.gain.setValueAtTime(vel, end); gn.gain.setTargetAtTime(0, end, rel / 3);
     src.connect(gn); gn.connect(dest); src.start(t, x.off); src.stop(end + rel + 0.1);
+    if (en.live) { en.live.push({ src, gn, end: end + rel + 0.1 }); if (en.live.length > 300) { const now = c.currentTime; en.live = en.live.filter(v => v.end > now); } }
     return gn;
   }
   function note(en, set, m, t, dur, vel, dest, rel = 0.1, detune = 0) {
@@ -126,12 +132,14 @@ const AU = (() => {
     const T = TONES[tone] || TONES.dist; const ns = notes.filter(n => n != null).sort((a, b) => a - b);
     let list = dir === 'U' ? ns.slice().reverse() : ns; if (dir === 'U' && list.length > 4) list = list.slice(0, 4);
     if (top) list = list.slice(0, top);
-    const set = pm ? T.pm : T.set; const spread = pm ? 0.004 : dir === 'U' ? 0.009 : (T.set === 'gc' ? 0.016 : 0.011);
-    const rel = pm ? 0.05 : T.rel; const d = pm ? Math.min(dur, 0.22) : dur;
+    const set = pm ? T.pm : T.set; const spread = pm ? 0.003 : dir === 'U' ? 0.008 : (tone === 'clean' ? 0.015 : 0.009);
+    const rel = pm ? 0.05 : T.rel; const d = pm ? Math.min(dur, 0.2) : dur;
+    const A = en.g.amp(tone); const choke = list.length > 1 || pm;
     for (const side of [-1, 1]) {
-      const ch = en.g.gtr[tone][side]; const dest = pm ? ch.p : ch.n;
-      const jit = side === 1 ? 0.006 + Math.random() * 0.008 : Math.random() * 0.004;
-      list.forEach((m, i) => note(en, set, m, t + jit + i * spread, d - i * spread, vel * 0.42 * (1 - i * 0.04) * (pm ? 1.1 : 1) / Math.sqrt(list.length), dest, rel, side * 5 + (Math.random() * 4 - 2)));
+      const ch = A[side];
+      const tt = t + (side === 1 ? 0.011 : 0) + (Math.random() - 0.5) * 0.003;
+      if (choke) { ch.ring.forEach(gn => { try { gn.gain.cancelScheduledValues(tt); gn.gain.setTargetAtTime(0, tt, 0.006); } catch (e) { } }); ch.ring = []; }
+      list.forEach((m, i) => { const gn = note(en, set, m, tt + i * spread, d - i * spread, vel * (1 - i * 0.05) * (pm ? 1.2 : 1) / Math.sqrt(list.length), ch.n, rel); if (gn && choke) ch.ring.push(gn); });
     }
   }
   function bassNote(en, m, t, dur, vel = 0.9) { note(en, 'bp', m, t + 0.003, dur, vel * 1.1, en.g.bass, 0.06); }
@@ -144,7 +152,8 @@ const AU = (() => {
     const x = BUF[base + (idx + 1)]; if (!x) return;
     if (base === 'hhc' || base === 'hhp') { en.openHH.forEach(o => { try { o.gain.cancelScheduledValues(t); o.gain.setTargetAtTime(0, t, 0.02); } catch (e) { } }); en.openHH = []; }
     const tt = t + (Math.random() - 0.5) * 0.004;
-    const gn = playBuf(en, x, rate, en.g.drum, tt, x.b.duration, 0.3 + vel * 0.4, 0.05);
+    const DL = { kick: 1.9, rim: 1.25, snare: 1.4, hhc: 0.75, hho: 0.7, hhp: 0.8, crash: 0.75, ride: 0.8, bell: 0.7, htom: 1.1, ltom: 1.1 };
+    const gn = playBuf(en, x, rate, en.g.drum, tt, x.b.duration, (0.3 + vel * 0.4) * (DL[base] || 1), 0.05);
     if (base === 'hho') en.openHH.push(gn);
   }
   function blip(en, t, acc) { const c = en.c, o = c.createOscillator(), gn = c.createGain(); o.frequency.value = acc ? 1650 : 1100; gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(acc ? 0.6 : 0.35, t + 0.002); gn.gain.exponentialRampToValueAtTime(0.0001, t + 0.06); o.connect(gn); gn.connect(en.g.click); o.start(t); o.stop(t + 0.08); }
@@ -231,7 +240,7 @@ const AU = (() => {
     o.type = 'sawtooth'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2;
     lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.01, t + dur * 0.6); lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + dur * 0.7); g.gain.setValueAtTime(0.18, t + dur - 0.05); g.gain.linearRampToValueAtTime(0, t + dur);
-    o.connect(g); o2.connect(g); g.connect(en.g.gtr.high[1].n); const g2 = c.createGain(); g2.gain.value = 0.7; g.connect(g2); g2.connect(en.g.gtr.high[-1].n);
+    o.connect(g); o2.connect(g); const A = en.g.amp('high'); g.connect(A[1].n); const g2 = c.createGain(); g2.gain.value = 0.7; g.connect(g2); g2.connect(A[-1].n);
     [o, o2, lfo].forEach(x => { x.start(t); x.stop(t + dur + 0.05); });
   }
   const EXTRAS = { stop: 'Stopp (alle auf die 1)', pause: 'Pause (alles still)', drums: 'Break: nur Drums', gtr: 'Gitarre allein', sticks: 'Einzähler mit Sticks' };
@@ -350,14 +359,14 @@ const AU = (() => {
     Object.assign(TR, { on: true, seq, si: Math.min(from, seq.length - 1), step: 0, song, loop, cb: onBar, onEnd, marks: [], clickOn: click, count: countIn ? 4 : 0 });
     TR.sp = 60 / (song.bpm || 120) / 4; TR.next = ctx.currentTime + 0.12; onStart && onStart(TR.next + (countIn ? 16 * TR.sp : 0));
     song._crashStart = false;
-    TR.timer = setInterval(tick, 25); tick();
+    TR.timer = setInterval(tick, 40); tick();
     const ui = () => { if (!TR.on) return; const now = ctx.currentTime; while (TR.marks.length && TR.marks[0].t <= now) { const m = TR.marks.shift(); TR.cb && TR.cb(m); } TR.raf = requestAnimationFrame(ui); };
     TR.raf = requestAnimationFrame(ui);
     return true;
   }
   function tick() {
     if (!TR.on) return;
-    while (TR.next < ctx.currentTime + 0.15) {
+    while (TR.next < ctx.currentTime + 0.3) {
       if (TR.count > 0) { const st = TR.step; if (st % 4 === 0) { sticks(E, TR.next, st === 0); TR.marks.push({ t: TR.next, count: 4 - st / 4 }); } TR.step++; TR.next += TR.sp; if (TR.step >= 16) { TR.step = 0; TR.count = 0; } continue; }
       if (TR.si >= TR.seq.length) { if (TR.loop) TR.si = 0; else { const end = TR.next; setTimeout(() => { stop(); TR.onEnd && TR.onEnd(); }, Math.max(0, (end - ctx.currentTime) * 1000 + 600)); clearInterval(TR.timer); TR.timer = null; return; } }
       if (TR.step === 0) TR.marks.push({ t: TR.next, si: TR.si, bar: TR.seq[TR.si].b, part: TR.seq[TR.si].p.id });
@@ -368,7 +377,11 @@ const AU = (() => {
     }
   }
   function stop() { TR.on = false; clearInterval(TR.timer); TR.timer = null; cancelAnimationFrame(TR.raf); if (E) { try { E.g.vol.gtr.gain.cancelScheduledValues(0); } catch (e) { } } hush(); TR.cb && TR.cb({ stop: true }); }
-  function hush() { if (!E) return; const now = ctx.currentTime; for (const k of ['gtr', 'bass', 'drums', 'mel']) { const g = E.g.vol[k]; g.gain.cancelScheduledValues(now); g.gain.setValueAtTime(g.gain.value, now); g.gain.linearRampToValueAtTime(0, now + 0.06); g.gain.setValueAtTime(VOL[k], now + 0.35); } E.openHH = []; }
+  function hush() {
+    if (!E) return; const now = ctx.currentTime;
+    (E.live || []).forEach(v => { if (v.end > now) { try { v.gn.gain.cancelScheduledValues(now); v.gn.gain.setTargetAtTime(0, now, 0.02); v.src.stop(now + 0.12); } catch (e) { } } });
+    E.live = []; E.openHH = []; for (const k in E.g.amp && {}) { }
+  }
   const playing = () => TR.on;
 
   // Metronom (für Aufnahmen)

@@ -1,6 +1,6 @@
 // Krachkladde – Kern: Songs, Navigation, Einstellungen, Versionen, Assistent, Sprachbefehle
 'use strict';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const S = { songs: LS.get('songs', []), cur: LS.get('cur', null), view: 'songs', part: null, detail: null };
 const song = () => S.songs.find(s => s.id === S.cur) || null;
 const saveSongs = deb(() => LS.set('songs', S.songs), 300);
@@ -382,7 +382,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && AU.
   // Alle Klänge einmal im Hintergrund holen, damit die App auch im Funkloch komplett spielt
   setTimeout(async () => {
     if (LS.get('sndCached', 0) >= 1 || !navigator.onLine || !('serviceWorker' in navigator)) return;
-    const urls = []; const R = { gc: [35, 76], go: [35, 76], gd: [35, 76], gm: [35, 69], bp: [23, 60] };
+    const urls = []; const R = { gc: [35, 76], gm: [35, 69], bp: [23, 60] };
     for (const [k, [a, b]] of Object.entries(R)) for (let m = a; m <= b; m++) urls.push(`snd/${k}/${m}.mp3`);
     for (const [k, n] of Object.entries({ kick: 6, rim: 5, snare: 6, hhc: 6, hho: 2, hhp: 1, crash: 3, ride: 3, bell: 1, htom: 3, ltom: 3 })) for (let i = 1; i <= n; i++) urls.push(`snd/drums/${k}${i}.mp3`);
     urls.push('lib/lame.min.js');
