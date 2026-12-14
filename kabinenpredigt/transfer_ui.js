@@ -29,14 +29,15 @@ function renderMarkt() {
   else if (m === 'verh') body = negHtml();
   else if (m === 'angeb') body = offersHtml();
   else if (m === 'scout') body = scoutHtml();
+  else if (m === 'welt' && typeof twHtml === 'function') body = twHtml();
   else body = tickerHtml();
   app.innerHTML = `<div class="top">${badge(my)}<h1 class="sp">Transfers</h1>${!canDeal() ? `<span class="pill">${myRole() === 'trainer' ? 'Sportdirektor: KI' : 'Ansicht'}</span>` : ''}</div>
   ${budgetCard()}
-  <div class="chips">${[['suche', '🔎 Suche'], ['beob', '⭐ Beobachtet'], ['verh', '🤝 Verhandlungen'], ['angeb', `📨 Angebote${offN ? ' (' + offN + ')' : ''}`], ['scout', '🔭 Scouting'], ['ticker', '📰 Ticker']].map(([k, n]) => `<button class="chip ${m === k ? 'on' : ''}" data-mk="${k}">${n}</button>`).join('')}</div>${body}`;
+  <div class="chips">${[['suche', '🔎 Suche'], ['beob', '⭐ Beobachtet'], ['verh', '🤝 Verhandlungen'], ['angeb', `📨 Angebote${offN ? ' (' + offN + ')' : ''}`], ['scout', '🔭 Scouting'], ['welt', '🌍 Transferwelt'], ['ticker', '📰 Ticker']].map(([k, n]) => `<button class="chip ${m === k ? 'on' : ''}" data-mk="${k}">${n}</button>`).join('')}</div>${body}`;
   app.querySelectorAll('[data-mk]').forEach(b => b.onclick = () => { UI.mkt = b.dataset.mk; render(); });
   app.querySelectorAll('[data-p]').forEach(b => b.onclick = () => playerSheet(+b.dataset.p));
   if ($('#tofin')) $('#tofin').onclick = () => go(() => { UI.view = viewFinanzen; });
-  bindSearch(); bindOffers(); bindNegList();
+  bindSearch(); bindOffers(); bindNegList(); if (typeof bindTw === 'function') bindTw();
 }
 const TS0 = { pos: '', lg: '', age: 40, omin: 0, mv: 0, will: false };
 function searchHtml() {

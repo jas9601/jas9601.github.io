@@ -287,6 +287,7 @@ function doTransfer(p, to, fee, wage, yrs, role, opts) {
   G.offers = (G.offers || []).filter(o => o.pid !== p.id); if (G.negs) delete G.negs[p.id];
   const e = addLog(p, fromC, to, fee, opts.kind);
   transferNews(e, to, fromC);
+  if (typeof twOnTransfer === 'function') { try { twOnTransfer(p, fromC, to, fee); } catch (err) { console.error(err); } }
   if (fromC && fromC.players.length < 18 && !fromC.par) fillSquad(fromC, false);
   return e;
 }
@@ -378,6 +379,7 @@ function aiOfferForMine(my, keys) {
     const fee = roundMoney(Math.min(b.tb, mv * (p.tl ? 0.75 + rnd() * 0.25 : 0.85 + rnd() * 0.3)));
     const max = roundMoney(Math.min(b.tb, Math.max(fee, ask * (0.95 + rnd() * 0.3))));
     G.offers.push({ id: G.day * 1000 + ri(0, 999), pid: p.id, from: b.id, fee, max, d: G.day, exp: G.day + 6 });
+    if (typeof twLeak === 'function') { try { twLeak(p, b, 2); } catch (e) { console.error(e); } }
     news('angebot', `${b.name} bietet ${money(fee)} für ${p.fn} ${p.ln}. Du hast eine Woche Zeit für eine Antwort (Transfers › Angebote).`);
     return;
   }
@@ -399,6 +401,7 @@ function econDay() {
   const my = myClub(); const role = myRole(); const userSD = role === 'sd' || role === 'both';
   scoutDay();
   if (typeof vhDay === 'function') { try { vhDay(); } catch (e) { console.error(e); } }
+  if (typeof twDay === 'function') { try { twDay(); } catch (e) { console.error(e); } }
   // abgelaufene Angebote
   if (G.offers.length) G.offers = G.offers.filter(o => { if (o.exp < G.day) { const p = G.players[o.pid]; if (p) news('angebot', `Das Angebot von ${G.clubs[o.from] ? G.clubs[o.from].name : '?'} für ${p.fn} ${p.ln} ist verfallen.`); return false; } return true; });
   if (!userSD && my && G.wish && G.wish.length && rnd() < 0.3) trainerWish(my);

@@ -261,6 +261,7 @@ function vhSdBuy(T, P) {
   if (!o.fee) { vhSay(T, 'sd', vhPick(T, VH.sdChat, 'ch')); return; }
   if (o.fee / (o.inst || 1) > my.tb) { vhSay(T, 'sd', vhPick(T, VH.sdBudget, 'b')); return; }
   T.o = o; T.n = (T.n || 0) + 1;
+  if (T.n === 2 && typeof twLeak === 'function' && vhH('lk' + T.id) % 2 === 0) twLeak(p, my, 1);
   if (o.sw) { const q = G.players[o.sw]; const s = G.clubs[T.cid]; const need = starterOvr(s.players.map(id => G.players[id]).filter(Boolean), q.pos); if (ovr(q) < need - 6 || interest(q, s) < -4) { vhSay(T, 'sd', vhF(vhPick(T, VH.sdSwapNo, 'sw'), { S: q.ln })); delete T.o.sw; return; } }
   const v = vhValSell(T, o); const F = T.fl; const r = v / F;
   const okTxt = () => vhF(vhPick(T, VH.sdYes, 'y'), { A: vhPkgTxt(o) });
@@ -291,7 +292,7 @@ function vhSdBuy(T, P) {
   vhSay(T, 'sd', say);
 }
 function vhClubOk(T) {
-  const p = G.players[T.pid]; T.cp = null; T.fin = 0; vhStartPers(T); T.k = 'buy'; T.ph = 'pers';
+  const p = G.players[T.pid]; if (typeof twLeak === 'function') twLeak(p, myClub(), 3); T.cp = null; T.fin = 0; vhStartPers(T); T.k = 'buy'; T.ph = 'pers';
   news('transfer', `Einigung mit ${G.clubs[T.cid].name} über ${p.fn} ${p.ln}: ${vhPkgTxt(T.o)}. Jetzt geht es um den Vertrag.`);
 }
 function vhFail(T, k, dr) {
@@ -299,6 +300,7 @@ function vhFail(T, k, dr) {
   const L = vhInit().lock; for (const id in L) if (L[id] < G.day) delete L[id];
   if (p) news('transfer', `Die Verhandlungen über ${p.fn} ${p.ln} sind gescheitert.`);
   if (T.k === 'sell') { G.offers = (G.offers || []).filter(o => o.id !== T.oid); }
+  if (p && typeof twKill === 'function') twKill(p, T.k === 'sell' ? G.clubs[T.cid] : myClub());
 }
 // Verkauf: Gegenforderung an den Käufer
 function vhSdSell(T, P) {
