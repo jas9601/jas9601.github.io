@@ -1,6 +1,6 @@
 // Vorratskammer – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'vorratskammer-v114';
+const CACHE = 'vorratskammer-v115';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 // Die gespeicherte App finden – zur Not in einem älteren Zwischenspeicher
