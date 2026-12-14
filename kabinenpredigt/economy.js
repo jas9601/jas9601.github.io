@@ -268,6 +268,7 @@ function transferNews(e, to, from) {
 }
 function doTransfer(p, to, fee, wage, yrs, role, opts) {
   opts = opts || {}; const from = p.club ? G.clubs[p.club] : null;
+  if (typeof vhOnTransfer === 'function') { try { vhOnTransfer(p, from, to, fee); } catch (e) { console.error(e); } }
   if (p.loan) endLoan(p, true);
   const fromC = p.club ? G.clubs[p.club] : null;
   const fo = orgOf(fromC), toO = orgOf(to);
@@ -395,6 +396,7 @@ function econDay() {
   if (!G.v3) return;
   const my = myClub(); const role = myRole(); const userSD = role === 'sd' || role === 'both';
   scoutDay();
+  if (typeof vhDay === 'function') { try { vhDay(); } catch (e) { console.error(e); } }
   // abgelaufene Angebote
   if (G.offers.length) G.offers = G.offers.filter(o => { if (o.exp < G.day) { const p = G.players[o.pid]; if (p) news('angebot', `Das Angebot von ${G.clubs[o.from] ? G.clubs[o.from].name : '?'} für ${p.fn} ${p.ln} ist verfallen.`); return false; } return true; });
   if (!userSD && my && G.wish && G.wish.length && rnd() < 0.3) trainerWish(my);

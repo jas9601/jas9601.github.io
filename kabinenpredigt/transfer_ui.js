@@ -81,25 +81,27 @@ function negHtml() {
   for (const pid in (G.negs || {})) { const n = G.negs[pid]; const p = G.players[pid]; if (!p || p.club === my.id && n.kind !== 'renew') continue; const st = n.lock > G.day ? `abgebrochen (gesperrt bis ${fmtDate(n.lock)})` : n.clubOk ? `Ablöse ${money(n.fee)} vereinbart – Vertrag offen` : `${n.pat} Versuche übrig`; rows.push(plRow(p, st)); }
   const pend = (G.pend || []).filter(x => x.to === my.id).map(x => G.players[x.pid]).filter(Boolean);
   const wish = (G.wish || []).map(id => G.players[id]).filter(Boolean);
-  return `${rows.length ? `<h2>Laufende Verhandlungen</h2><div class="card list">${rows.join('')}</div>` : ''}
+  const vhl = typeof vhListHtml === 'function' ? vhListHtml() : '';
+  return `${vhl}${rows.length ? `<h2>Laufende Verhandlungen</h2><div class="card list">${rows.join('')}</div>` : ''}
   ${pend.length ? `<h2>Vorverträge (kommen am 1. Juli)</h2><div class="card list">${pend.map(p => plRow(p, 'ablösefrei')).join('')}</div>` : ''}
   ${wish.length ? `<h2>Wünsche an den Sportdirektor</h2><div class="card list">${wish.map(p => plRow(p, 'wird geprüft')).join('')}</div>` : ''}
-  ${!rows.length && !pend.length && !wish.length ? `<div class="empty">Keine laufenden Verhandlungen.<br>${canDeal() ? 'Öffne ein Spielerprofil und tippe auf „Verhandeln“.' : 'Als Trainer kannst du dem Sportdirektor Spieler vorschlagen.'}</div>` : ''}`;
+  ${!vhl && !rows.length && !pend.length && !wish.length ? `<div class="empty">Keine laufenden Verhandlungen.<br>${canDeal() ? 'Öffne ein Spielerprofil und tippe auf „Verhandeln“.' : 'Als Trainer kannst du dem Sportdirektor Spieler vorschlagen.'}</div>` : ''}`;
 }
-function bindNegList() { }
+function bindNegList() { if (typeof bindVhList === 'function') bindVhList(); }
 function offersHtml() {
   const os = G.offers || [];
   if (!os.length) return `<div class="empty">Keine Angebote für deine Spieler.<br>${canDeal() ? 'Setz Spieler auf die Transferliste, dann melden sich eher Interessenten.' : ''}</div>`;
   return os.map(o => { const p = G.players[o.pid], b = club(o.from); if (!p || !b) return ''; return `<div class="card"><div class="row">${badge(b)}<div class="sp col"><b>${esc(b.name)}</b><span class="tiny">bietet für <b>${esc(fullname(p))}</b> (${p.pos}, ${age(p, G.season)}, Marktwert ${money(marketValue(p))})</span></div></div>
    ${o.loan ? `<div class="small" style="margin:10px 0">Leihe bis Saisonende · ${Math.round(o.loan.ws * 100)} % Gehaltsübernahme${o.fee ? ' · Leihgebühr ' + money(o.fee) : ''}${o.loan.opt ? ' · Kaufoption ' + money(o.loan.opt) : ''}</div><div class="tiny">gültig bis ${fmtDate(o.exp)}</div>` : `<div class="row" style="margin:10px 0"><span class="sp tiny">Angebot · gültig bis ${fmtDate(o.exp)}</span><b style="font-size:18px">${money(o.fee)}</b></div>`}
    ${canDeal() && o.loan ? `<div class="grid2" style="margin-top:8px"><button class="btn acc" data-ol="${o.id}">Verleihen</button><button class="btn" data-or="${o.id}">Ablehnen</button></div>` : ''}
-   ${canDeal() && !o.loan ? `<div class="grid2"><button class="btn acc" data-oa="${o.id}">Annehmen</button><button class="btn" data-or="${o.id}">Ablehnen</button></div><div class="tiny" style="margin:10px 0 6px">Mehr fordern:</div><div class="chips">${[1.1, 1.25, 1.5].map(f => `<button class="chip" data-oc="${o.id}" data-f="${f}">${money(roundMoney(o.fee * f))}</button>`).join('')}</div>` : ''}</div>`; }).join('');
+   ${canDeal() && !o.loan ? `<div class="grid2"><button class="btn acc" data-oa="${o.id}">Annehmen</button><button class="btn" data-or="${o.id}">Ablehnen</button></div>${typeof vhOpenSell === 'function' ? `<button class="btn" data-ov="${o.id}" style="margin-top:8px;width:100%">💬 Verhandeln</button>` : ''}<div class="tiny" style="margin:10px 0 6px">Mehr fordern:</div><div class="chips">${[1.1, 1.25, 1.5].map(f => `<button class="chip" data-oc="${o.id}" data-f="${f}">${money(roundMoney(o.fee * f))}</button>`).join('')}</div>` : ''}</div>`; }).join('');
 }
 function bindOffers() {
   const find = id => G.offers.find(o => o.id === +id);
   const sell = (o, fee) => { const p = G.players[o.pid], b = club(o.from); doTransfer(p, b, fee, wageDemand(p, b), contractYearsAI(p), expRole(p, b)); news('transfer', `${p.fn} ${p.ln} wechselt für ${money(fee)} zu ${b.name}.`); toast(`Verkauft: ${money(fee)} 💰`); save(); render(); };
   app.querySelectorAll('[data-oa]').forEach(b => b.onclick = () => { const o = find(b.dataset.oa); if (o) sell(o, o.fee); });
   app.querySelectorAll('[data-ol]').forEach(b => b.onclick = () => { const o = find(b.dataset.ol); if (!o) return; const p = G.players[o.pid], bc = club(o.from); startLoan(p, bc, { ws: o.loan.ws, fee: o.fee, opt: o.loan.opt }); news('transfer', `${p.fn} ${p.ln} wird bis Saisonende an ${bc.name} verliehen.`); toast('Verliehen 🔁'); save(); render(); });
+  app.querySelectorAll('[data-ov]').forEach(b => b.onclick = () => { const o = find(b.dataset.ov); if (!o) return; const T = vhOpenSell(o); save(); vhOpenView(T, 'sd'); });
   app.querySelectorAll('[data-or]').forEach(b => b.onclick = () => { G.offers = G.offers.filter(o => o.id !== +b.dataset.or); toast('Angebot abgelehnt'); save(); render(); });
   app.querySelectorAll('[data-oc]').forEach(b => b.onclick = () => {
     const o = find(b.dataset.oc); if (!o) return; const want = roundMoney(o.fee * +b.dataset.f); const bc = club(o.from);
@@ -145,7 +147,7 @@ function trBlock(p) {
   if (mine) {
     const left = p.ctr - G.season; const ii = iiOf(my); const inII = club(p.club) && club(p.club).par === my.id;
     const promise = p.prom != null ? `<div class="tiny" style="margin-top:6px">Zugesagte Rolle: <b>${ROLE_NAMES[p.prom]}</b></div>` : '';
-    const clause = p.cl ? `<div class="tiny">Ausstiegsklausel: <b>${money(p.cl)}</b></div>` : '';
+    const clause = (p.cl ? `<div class="tiny">Ausstiegsklausel: <b>${money(p.cl)}</b></div>` : '') + (p.rs && G.clubs[p.rs.c] ? `<div class="tiny">Weiterverkaufsbeteiligung: ${p.rs.pct} % an ${esc(G.clubs[p.rs.c].name)}</div>` : '') + (p.bb && G.clubs[p.bb.c] ? `<div class="tiny">Rückkaufoption für ${esc(G.clubs[p.bb.c].name)}: ${money(p.bb.amt)}</div>` : '');
     const iiBtn = ii && role !== 'board' ? `<button class="btn" id="tr-ii">${inII ? '⬆ Zu den Profis' : '⬇ In die Zweite'}</button>` : '';
     if (!canDeal()) return `<h2>Vertrag</h2><div class="card"><div class="tiny">Läuft bis ${endTxt(p.ctr)}${left === 0 ? ' – <b style="color:var(--amb)">läuft aus</b>' : ''}. Verträge regelt der Sportdirektor.</div>${promise}${clause}${iiBtn ? `<div style="margin-top:10px">${iiBtn}</div>` : ''}</div>`;
     return `<h2>Vertrag</h2><div class="card"><div class="tiny">Läuft bis ${endTxt(p.ctr)}${left === 0 ? ' – <b style="color:var(--amb)">läuft aus</b>' : ''} · Verlängerungsbereitschaft: ${INT_TXT(Math.min(20, 10 - (plvl(p) - my.rep) / 2))[0]}</div>${promise}${clause}
@@ -163,7 +165,7 @@ function trBlock(p) {
   <div class="grid2" style="margin-top:10px"><button class="btn" id="tr-watch">${w ? '⭐ Beobachtet' : '☆ Beobachten'}</button>
   ${canDeal() ? `<button class="btn acc" id="tr-neg">${lbl}</button>` : (role === 'trainer' || role === 'board') ? `<button class="btn acc" id="tr-wish">${(G.wish || []).includes(p.id) ? '✅ Vorgeschlagen' : '📝 Dem SD vorschlagen'}</button>` : '<span></span>'}
   ${canDeal() ? `<button class="btn" id="tr-scout" ${sc || knOf(p) >= 100 ? 'disabled' : ''}>${sc ? '🔭 Scout unterwegs' : knOf(p) >= 100 ? '🔭 Bekannt' : '🔭 Scout schicken'}</button>` : ''}
-  ${canDeal() && c && !p.loan ? `<button class="btn" id="tr-loan">🔁 Leihe anfragen</button>` : ''}</div></div>`;
+  ${canDeal() && c && !p.loan ? `<button class="btn" id="tr-loan">🔁 Leihe anfragen</button>` : ''}</div>${p.bb && p.bb.c === my.id ? `<div class="tiny" style="margin-top:8px">Rückkaufoption bis Sommer ${p.bb.s + 1}: <b>${money(p.bb.amt)}</b></div>${canDeal() ? `<button class="btn acc" id="tr-bb" style="margin-top:6px;width:100%">↩️ Rückkaufoption ziehen</button>` : ''}` : ''}${p.rs && p.rs.c === my.id ? `<div class="tiny" style="margin-top:6px">Weiterverkaufsbeteiligung: <b>${p.rs.pct} %</b> für uns</div>` : ''}</div>`;
 }
 function bindTr(box, p) {
   const re = () => { box.remove(); playerSheet(p.id); render(); };
@@ -179,6 +181,7 @@ function bindTr(box, p) {
   if (q('#tr-up')) q('#tr-up').onclick = () => { const c = club(p.club); c.u17 = c.u17.filter(i => i !== p.id); c.u19.push(p.id); p.yt = 'u19'; toast('In die U19 hochgezogen'); save(); re(); };
   if (q('#tr-opt')) q('#tr-opt').onclick = () => { const L = p.loan; if (!L.ex && L.opt > myClub().tb + (myClub().money > 0 ? 0 : 0)) { toast('Dafür reicht das Transferbudget nicht'); return; } L.ex = !L.ex; toast(L.ex ? 'Kaufoption gezogen – er bleibt zum Saisonende' : 'Kaufoption zurückgenommen'); save(); re(); };
   if (q('#tr-scout')) q('#tr-scout').onclick = () => { const err = sendScout(p.id); toast(err || 'Scout ist unterwegs 🔭'); save(); re(); };
+  if (q('#tr-bb')) q('#tr-bb').onclick = () => { const err = vhBuyBack(p); toast(err || 'Er kommt zurück! ↩️'); save(); re(); };
   if (q('#tr-loan')) q('#tr-loan').onclick = () => { box.remove(); openLoan(p.id); };
   if (q('#tr-rel')) q('#tr-rel').onclick = () => {
     const cost = severance(p);
@@ -199,6 +202,7 @@ function scoutHtml() {
 function negKind(p) { const my = myClub(); if (isMineOrg(p) && p.yt) return 'youth'; if (isMineOrg(p)) return 'renew'; if (!p.club) return 'free'; if (p.ctr === G.season && inSecondHalf() && !inWindow()) return 'pre'; return 'buy'; }
 function openNeg(pid) {
   const p = G.players[pid]; const my = myClub(); if (!p || !my) return;
+  if (typeof vhStart === 'function' && negKind(p) !== 'youth') { vhStart(pid); return; }
   G.negs = G.negs || {};
   const kind = negKind(p);
   const n = G.negs[pid] = G.negs[pid] || { pat: 3, clubOk: false, fee: 0, lock: 0, kind };
