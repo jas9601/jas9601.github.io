@@ -217,7 +217,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=117;
+const APP_V=118;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1544,7 +1544,7 @@ async function fromLink(url){
   if(!meta.helper){toast('Für Links trag erst den Link-Helfer in den Einstellungen ein.');importRecipe(url);return}
   toast('Lade Rezept …');
   try{
-    const r=await fetch(meta.helper.replace(/\/+$/,'')+'/?url='+encodeURIComponent(url));const j=await r.json();
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000);const r=await fetch(meta.helper.replace(/\/+$/,'')+'/?url='+encodeURIComponent(url),{signal:ac.signal});clearTimeout(tm);const j=await r.json();
     if((!j.ingredients||!j.ingredients.length)&&j.text&&j.text.length>200){
       document.querySelector('.toast')?.remove();const busy=aiBusy('Rezept wird von der Seite gelesen');
       try{const R=(await askRaw({modus:'seite',text:j.text})).rezepte||[];busy();if(!R.length)throw 0;const rr=fromAI(R[0]);rr.quelle=url;editRecipe(rr,true);return}catch(x){busy();throw 0}}
@@ -2427,7 +2427,7 @@ async function askRaw(body){
 }
 function kiDetails(){sheet(`<h2>KI-Antwort (für Claude)</h2><p class="hint" style="margin:0 0 8px">Mach einen Screenshot davon und schick ihn mir, dann sehe ich, was schiefläuft.</p><p class="hint">Modell: ${esc(kiLast.modell||'unbekannt')} · Länge: ${kiLast.text.length} Zeichen</p><div class="card" style="white-space:pre-wrap;font-family:monospace;font-size:12px;max-height:55vh;overflow:auto">${esc(kiLast.text.slice(0,1500))}${kiLast.text.length>3000?'\n\n[…]\n\n'+esc(kiLast.text.slice(-1200)):kiLast.text.length>1500?esc(kiLast.text.slice(1500)):''}</div>`)}
 const kiToast=e=>e instanceof KiErr?toast(e.message,'Details',kiDetails):toast(e.message);
-async function helperPing(){if(!meta.helper)return null;try{const r=await fetch(meta.helper.replace(/\/+$/,'')+'/ping');const j=await r.json();return j&&j.ok?j:{version:1}}catch(e){return{offline:true}}}
+async function helperPing(){if(!meta.helper)return null;try{const ac=new AbortController();setTimeout(()=>ac.abort(),6000);const r=await fetch(meta.helper.replace(/\/+$/,'')+'/ping',{signal:ac.signal});const j=await r.json();return j&&j.ok?j:{version:1}}catch(e){return{offline:true}}}
 const fromAI=x=>({id:uid(),name:String(x.name).slice(0,120),portionen:+x.portionen||'',ing:x.zutaten.flatMap(z=>{const m=String(z).match(/^([A-ZÄÖÜ][^:\d]{1,28}):\s+(.+)$/),L=splitIngs(m?m[2]:String(z));return m?L.map(g=>({...g,grp:grpClean(m[1])})):L}).filter(g=>g.name),steps:(x.schritte||[]).map(String).join('\n'),tipp:x.tipp?String(x.tipp).slice(0,300):'',quelle:'KI-Rezept'});
 let aiT0=0,aiIv=null;
 function aiBusy(title){aiT0=Date.now();clearInterval(aiIv);
@@ -3822,7 +3822,7 @@ try{if(!framed&&navigator.storage&&navigator.storage.persist)navigator.storage.p
 function freshLoad(){try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{})}catch(e){}save();location.replace(location.pathname+'?u='+Date.now())}
 async function checkUpdate(manual){
   if(framed){if(manual)toast('In der Vorschau gibt es keine Updates.');return}
-  try{const t=await(await fetch('sw.js?u='+Date.now(),{cache:'no-store'})).text();const v=+((t.match(/vorratskammer-v(\d+)/)||[])[1]||0);
+  try{const ac=new AbortController();setTimeout(()=>ac.abort(),8000);const t=await(await fetch('sw.js?u='+Date.now(),{cache:'no-store',signal:ac.signal})).text();const v=+((t.match(/vorratskammer-v(\d+)/)||[])[1]||0);
     if(v>APP_V)toast(`Neue Version ${v} ist da.`,'Aktualisieren',freshLoad);else if(manual)toast(`Du hast die neueste Version (${APP_V}).`)}
   catch(e){if(manual)toast('Keine Verbindung. Versuch es später nochmal.')}
 }
