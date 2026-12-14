@@ -1,7 +1,7 @@
 // Hirnfutter – Offline-Zwischenspeicher (räumt nur eigene alte Speicher auf, die anderen Apps auf derselben Seite bleiben unberührt)
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const CACHE = 'hirnfutter-v12';
-const FILES = ['./', './index.html', './manifest.json', './core.js?v=12', './wissen.js?v=12', './games.js?v=12', './games2.js?v=12', './games3.js?v=12', './zen.js?v=12', './zen2.js?v=12', './kreuz.js?v=12', './durak.js?v=12', './app.js?v=12', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+const CACHE = 'hirnfutter-v13';
+const FILES = ['./', './index.html', './manifest.json', './core.js?v=13', './wissen.js?v=13', './games.js?v=13', './games2.js?v=13', './games3.js?v=13', './zen.js?v=13', './zen2.js?v=13', './kreuz.js?v=13', './schweden.js?v=13', './durak.js?v=13', './app.js?v=13', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -26,6 +26,7 @@ function genCross(target=12,N=13){
   return{h:H,w:Wd,sol,words};
 }
 function zCross(z){
+  zCross.fin=false;
   let st=zst('kreuz');if(!st||!st.p||st.p.words.length<6)st={p:genCross(),u:null,hints:0};
   const P=()=>st.p;if(!st.u)st.u=P().sol.map(x=>x?'':null);let sel=null,dir='A',wrong=new Set();
   const wordsAt=(r,c)=>P().words.filter(w=>{const dr=w.dir==='A'?0:1,dc=w.dir==='A'?1:0;for(let i=0;i<w.a.length;i++)if(w.r+dr*i===r&&w.c+dc*i===c)return true;return false});
@@ -50,7 +51,7 @@ function zCross(z){
   const type=ch=>{if(!sel){toast('Erst ein Feld antippen',1000);return}const i=sel[0]*P().w+sel[1];
     if(ch==='⌫'){if(!st.u[i])step(-1);st.u[sel[0]*P().w+sel[1]]='';wrong.delete(sel[0]*P().w+sel[1])}else{st.u[i]=ch;wrong.delete(i);step(1)}
     beep(500,.02);zst('kreuz',st);draw();
-    if(done()){const n=solved('kreuz');toast(`Rätsel gelöst! ✏️🎉 Nr. ${n} · +1 💧`,2400);z.wait(2200).then(()=>{st={p:genCross(),u:null,hints:0};st.u=st.p.sol.map(x=>x?'':null);sel=null;wrong.clear();Object.keys(nums).forEach(k=>delete nums[k]);st.p.words.forEach(w=>nums[w.r*st.p.w+w.c]=w.n);zst('kreuz',st);draw()})}};
+    if(!zCross.fin&&done()){zCross.fin=true;const n=solved('kreuz');toast(`Rätsel gelöst! ✏️🎉 Nr. ${n} · +1 💧`,2400);z.wait(2200).then(()=>{zCross.fin=false;st={p:genCross(),u:null,hints:0};st.u=st.p.sol.map(x=>x?'':null);sel=null;wrong.clear();Object.keys(nums).forEach(k=>delete nums[k]);st.p.words.forEach(w=>nums[w.r*st.p.w+w.c]=w.n);zst('kreuz',st);draw()})}};
   z.el.querySelector('#kb').innerHTML=['QWERTZUIOP','ASDFGHJKL','YXCVBNM⌫'].map(r=>`<div>${[...r].map(k=>`<button>${k}</button>`).join('')}</div>`).join('');
   z.el.querySelectorAll('#kb button').forEach(b=>b.onpointerdown=e=>{e.preventDefault();type(b.textContent)});
   z.el.querySelector('#hint').onclick=()=>{if(!sel){toast('Erst ein Feld antippen',1000);return}const i=sel[0]*P().w+sel[1];if(st.u[i]===P().sol[i]){step(1);draw();return}type(P().sol[i]);st.hints++};

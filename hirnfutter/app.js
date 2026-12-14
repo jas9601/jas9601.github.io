@@ -84,6 +84,7 @@ const BADGES=[
  ['ziel','🎯','Scharfschütze','Ziel-Klicker unter 500 ms',p=>(bestHard(p,'ziel')??9e9)<500],
  ['batak','🔆','F1-Reflexe','40 Treffer an der Licht-Wand',p=>(bestHard(p,'batak')??0)>=40],
  ['snake','🐍','Schlangenbeschwörer','30 Äpfel bei Snake',p=>(bestHard(p,'snake')??0)>=30],
+ ['schweden','🇸🇪','Schwedenfan','5 Schwedenrätsel gelöst',p=>zget('schweden')>=5],
  ['eule','🦉','Nachteule','Zwischen 0 und 4 Uhr gespielt',p=>S.res.some(r=>r.p===p&&hour(r.t)<4),1],
  ['hahn','🐓','Frühaufsteher','Vor 6 Uhr morgens gespielt',p=>S.res.some(r=>r.p===p&&hour(r.t)>=4&&hour(r.t)<6),1],
  ['pech','🐦','Pechvogel','Ein Spiel mit 0 Punkten beendet',p=>S.res.some(r=>r.p===p&&r.s===0&&G(r.g)&&G(r.g).better==='high'),1],
