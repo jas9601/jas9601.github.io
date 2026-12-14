@@ -15,7 +15,7 @@ function baseB(T, m) {
 }
 // Abwehrlinie des verteidigenden Teams (eigenes Bezugssystem), abhängig von Einstellung und Ballposition
 // Vermessen an echten Positionsdaten: die Kette steht etwa auf halbem Weg zwischen eigenem Tor und Ball (Ball an der Mittellinie → Kette gut 30 m vor dem Tor)
-function defLine(T, by) { const k = (T.ins.line - 50) * (by > 30 ? 0.46 : 0.2); /* die Taktik bestimmt die Blockhöhe deutlich: tief stehen heißt wirklich tief */ return clamp(3 + by * 0.6 + k, 6, Math.min(51, 27 + T.ins.line * 0.4)); /* wie hoch die Kette höchstens steht, bestimmt die Taktik: ein tiefer Block rückt auch dann nicht bis zur Mittellinie, wenn der Gegner hinten herumspielt */ }
+function defLine(T, by) { const k = (T.ins.line - 50) * (by > 30 ? 0.46 : 0.2); /* die Taktik bestimmt die Blockhöhe deutlich: tief stehen heißt wirklich tief */ return clamp(3 + by * 0.6 + k, clamp(by * 0.75 - 1, 6, 15.5), Math.min(51, 27 + T.ins.line * 0.4)); /* auch der tiefste Block hält die Strafraumgrenze, solange der Ball noch gut 23 m vom Tor weg ist */ /* wie hoch die Kette höchstens steht, bestimmt die Taktik: ein tiefer Block rückt auch dann nicht bis zur Mittellinie, wenn der Gegner hinten herumspielt */ }
 
 // Position eines Spielers im Ballbesitz
 function attPos(T, m, bx, by, offY, counter) {
