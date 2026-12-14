@@ -158,6 +158,7 @@ nav .dot{position:absolute;top:8px;left:calc(50% + 6px);background:var(--r);colo
 .invb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
 .invb .btn{min-height:68px;font-size:17px;white-space:normal}
 .invb .da[aria-pressed=true]{background:var(--g);color:var(--on)}.invb .wenig[aria-pressed=true]{background:var(--y);color:var(--on)}.invb .leer[aria-pressed=true]{background:var(--r);color:var(--on)}
+.rv .esh{display:none}.rv.ess .esh{display:inline}.rv.ess .exh,.rv.ess .rvT{display:none}
 .kth{display:flex;gap:6px;margin:4px 0}.kth img{width:56px;height:72px;object-fit:cover;border-radius:8px;border:2px solid var(--g)}
 #kLicht.on{background:var(--y);color:#222}
 .cam video{width:100%;border-radius:14px;background:#000;max-height:42vh;object-fit:cover;display:block}
@@ -216,7 +217,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=116;
+const APP_V=117;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -2504,7 +2505,7 @@ function aiIdeen(){
 }
 
 /* Kassenbon und Schnell-Eingabe: KI liest, du prüfst, dann wird übernommen */
-const AKT={gekauft:'gekauft',leer:'leer',wenig:'fast leer',verbraucht:'−1 verbraucht',geoeffnet:'geöffnet',weggeworfen:'weggeworfen',zettel:'auf den Zettel'};
+const AKT={gekauft:'gekauft',gegessen:'🍽️ gleich gegessen',leer:'leer',wenig:'fast leer',verbraucht:'−1 verbraucht',geoeffnet:'geöffnet',weggeworfen:'weggeworfen',zettel:'auf den Zettel'};
 const knownNames=()=>D.items.map(i=>i.name).slice(0,150);
 /* Fotos klein rechnen, ohne das Riesenbild ganz in den Speicher zu laden */
 async function shrink(file){let img;try{img=await createImageBitmap(file,{resizeWidth:1600,resizeQuality:'high'})}catch(e){img=await createImageBitmap(file)}
@@ -2823,9 +2824,9 @@ function geldCsv(){const L=[['Datum','Betrag','Art','Kategorie','Text','Laden','
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='Ausgaben-'+((meta.hh.find(h=>h.id===meta.cur)||{}).name||'Haushalt').replace(/[^\wäöüÄÖÜß -]/g,'')+'-'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('CSV gespeichert. Öffnet sich auch in Excel.')}
 /* Kassenbon → Ausgaben + Preisgedächtnis */
 function geldBon(info,rows){const g=G(),d=info.datum&&/^\d{4}-\d\d-\d\d$/.test(info.datum)&&info.datum<=today()&&ago(info.datum)<60?info.datum:today(),shop=String(info.laden||'').slice(0,30);
-  const per={};let priced=0,ang=0;for(const r of rows){if(!(r.preis>0))continue;priced+=r.preis;const it=r.it,k=it&&/Drogerie/.test(it.ort||'')?'drogerie':it&&/Putzen|Haushalt/.test(it.ort||'')?'haushalt':'lebensmittel';per[k]=(per[k]||0)+r.preis;
+  const per={};let priced=0,ang=0;for(const r of rows){if(!(r.preis>0))continue;priced+=r.preis;const it=r.it,k=r.ess?'essen':it&&/Drogerie/.test(it.ort||'')?'drogerie':it&&/Putzen|Haushalt/.test(it.ort||'')?'haushalt':'lebensmittel';per[k]=(per[k]||0)+r.preis;
     if(it&&r.a==='gekauft'&&r.q>0){if(preisPut(it,d,shop,r.preis/r.q)||r.rab>0){ang++;const bu=it.buys&&it.buys[it.buys.length-1];if(bu&&bu[0]===today())bu[2]=1}}}
-  let sum=+info.summe>0?+info.summe:priced;if(!(sum>0))return null;const rest=Math.round((sum-priced)*100)/100;if(rest>0.05){const top=Object.entries(per).sort((a,c)=>c[1]-a[1])[0];const k=top?top[0]:'lebensmittel';per[k]=(per[k]||0)+rest}
+  let sum=+info.summe>0?+info.summe:priced;if(!(sum>0))return null;const rest=Math.round((sum-priced)*100)/100;if(rest>0.05){const top=Object.entries(per).filter(([k])=>k!=='essen').sort((a,c)=>c[1]-a[1])[0];const k=top?top[0]:'lebensmittel';per[k]=(per[k]||0)+rest}
   if(!Object.keys(per).length)per.lebensmittel=sum;const bid=uid();
   for(const[k,v]of Object.entries(per))g.tx.push({id:uid(),d,b:Math.round(v*100)/100,k,t:'Einkauf'+(shop?' '+shop:''),shop,src:'bon',bon:bid});
   return{sum,ang,shop}}
@@ -3009,21 +3010,31 @@ async function quickText(t){
     if(!L.length)throw new Error('Das habe ich nicht verstanden. Z. B.: „Milch leer, 2 Joghurt gekauft“.');review(L,'Verstanden')}
   catch(x){busy();kiToast(x)}
 }
+/* Sachen vom Bon, die direkt gegessen wurden (Salatbar, Gebäck in der Pause): nicht in den Vorrat, sondern als Mahlzeit */
+const SOFORT=/salat ?bar|salat ?theke|heiße theke|hot ?dog|to ?go|coffee|kaffee ?becher|snack ?bar|sushi ?(box|to)|belegte?s? (brötchen|baguette)|frischetheke ?snack|bowl to/i;
+const bonEss=()=>{const g=G();g.bonEss=g.bonEss||{};return g.bonEss};
+const essKey=x=>canon(x.roh||x.name||'');
 function review(L,title,bonInfo,tid){
+  if(bonInfo)for(const x of L){if(x.aktion!=='gekauft'||x.ausTuete||x.tue)continue;if(bonEss()[essKey(x)]){x.aktion='gegessen';x.essL=1}else if(SOFORT.test((x.roh||'')+' '+x.name)){x.aktion='gegessen';x.essR=1}}
   const shop0=bonInfo&&bonInfo.laden||'',TL=tid?L.filter(x=>x.tue||x.ausTuete):[];
   const pcmp=(it,x)=>{if(!it||!(x.preis>0))return '';const u=x.preis/Math.max(1,x.menge),p=preisOf(it);if(!p)return '';const out=[];if(p.n>=2&&u<p.med-.05)out.push(`📉 ${eur(p.med-u)} günstiger als sonst`);else if(p.n>=1&&u>p.med+.05)out.push(`📈 ${eur(u-p.med)} teurer als sonst`);if(p.best[1]&&canon(p.best[1])!==canon(shop0)&&p.best[2]<u-.05)out.push(`bei ${esc(p.best[1])} ${eur(p.best[2])}`);return out.length?' · '+out.join(', '):''};
-  const row=x=>{const it=x.iid&&D.items.find(i=>i.id===x.iid)||findItem(x.name)||matchItem(x.name),ex=x.extra&&tid;return `<div class="row rv" style="flex-wrap:wrap" data-gr="${esc(x.groesse||'')}" data-pr="${x.preis||''}" data-mhd="${esc(x.mhd||'')}" data-iid="${it?it.id:''}" data-roh="${esc(x.roh||'')}" data-rab="${x.rabatt||''}"><input type="checkbox" class="chk" ${ex?'':'checked'} aria-label="übernehmen"><input class="rvN" value="${esc(it?it.name:x.name)}" style="flex:1 1 9em" aria-label="Name"><input class="rvQ" type="number" min="1" inputmode="numeric" value="${x.menge}" style="width:4.2em;flex:none" aria-label="Menge"><select class="rvA" style="flex:1 1 9em" aria-label="Was ist passiert">${Object.entries(AKT).map(([k,l])=>`<option value="${k}" ${k===x.aktion?'selected':''}>${l}</option>`).join('')}</select><small style="flex-basis:100%;color:var(--mute);padding-left:38px">${x.roh&&canon(x.roh)!==canon(it?it.name:x.name)?`🧾 „${esc(x.roh)}“ · `:''}${x.tue?(x.how==='aehnlich'||x.how==='rest'?`↔ vermutlich aus der Tüte: ${esc(x.tue)} ❓ · `:`↔ aus der Tüte: ${esc(x.tue)} · `):x.ausTuete?'📝 aus der Tüte, nicht auf dem Bon · ':ex?'<span style="color:var(--y)">➕ nur auf dem Bon, nicht in der Tüte. Haken setzen, wenn du es wirklich gekauft hast</span> · ':x.extra?'➕ nur auf dem Bon · ':''}${x.gelernt?'🧠 · ':''}${it?'im Vorrat':'neu im Vorrat'}${x.preis?' · '+eur(x.preis):''}${x.rabatt?` · 🏷️ −${eur(x.rabatt)}`:''}${pcmp(it,x)}${x.mhd?' · MHD '+fmt(x.mhd):''}</small>${ex&&TL.length?`<select class="rvT" style="flex-basis:100%;margin-left:38px" aria-label="Gehört zu"><option value="">Gehört zu … (falls es eins aus der Tüte ist)</option>${TL.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')}</select>`:''}</div>`};
+  const row=x=>{const it=x.iid&&D.items.find(i=>i.id===x.iid)||findItem(x.name)||matchItem(x.name),ex=x.extra&&tid;return `<div class="row rv${x.aktion==='gegessen'?' ess':''}" style="flex-wrap:wrap" data-gr="${esc(x.groesse||'')}" data-pr="${x.preis||''}" data-mhd="${esc(x.mhd||'')}" data-iid="${it?it.id:''}" data-roh="${esc(x.roh||'')}" data-rab="${x.rabatt||''}"><input type="checkbox" class="chk" ${ex&&x.aktion!=='gegessen'?'':'checked'} aria-label="übernehmen"><input class="rvN" value="${esc(it?it.name:x.name)}" style="flex:1 1 9em" aria-label="Name"><input class="rvQ" type="number" min="1" inputmode="numeric" value="${x.menge}" style="width:4.2em;flex:none" aria-label="Menge"><select class="rvA" style="flex:1 1 9em" aria-label="Was ist passiert">${Object.entries(AKT).map(([k,l])=>`<option value="${k}" ${k===x.aktion?'selected':''}>${l}</option>`).join('')}</select><small style="flex-basis:100%;color:var(--mute);padding-left:38px">${x.essL?'🍽️ isst du sonst gleich (gelernt) · ':x.essR?'🍽️ sieht nach gleich gegessen aus · ':''}${x.roh&&canon(x.roh)!==canon(it?it.name:x.name)?`🧾 „${esc(x.roh)}“ · `:''}${x.tue?(x.how==='aehnlich'||x.how==='rest'?`↔ vermutlich aus der Tüte: ${esc(x.tue)} ❓ · `:`↔ aus der Tüte: ${esc(x.tue)} · `):x.ausTuete?'📝 aus der Tüte, nicht auf dem Bon · ':ex?'<span class="exh" style="color:var(--y)">➕ nur auf dem Bon, nicht in der Tüte. Haken setzen, wenn du es wirklich gekauft hast · </span>':x.extra?'➕ nur auf dem Bon · ':''}${x.gelernt?'🧠 · ':''}<span class="exh">${it?'im Vorrat':'neu im Vorrat'}</span><span class="esh">🍽️ kommt nicht in den Vorrat</span>${x.preis?' · '+eur(x.preis):''}${x.rabatt?` · 🏷️ −${eur(x.rabatt)}`:''}${pcmp(it,x)}${x.mhd?' · MHD '+fmt(x.mhd):''}</small>${ex&&TL.length?`<select class="rvT" style="flex-basis:100%;margin-left:38px" aria-label="Gehört zu"><option value="">Gehört zu … (falls es eins aus der Tüte ist)</option>${TL.map(t=>`<option value="${esc(t.name)}">${esc(t.name)}</option>`).join('')}</select>`:''}</div>`};
   sheet(`<h2>${esc(title)}</h2><p class="hint" style="margin:0 0 8px">Kurz prüfen: Namen, Menge und was passiert ist. Häkchen weg = ignorieren.</p>${bonInfo&&(bonInfo.summe||L.some(x=>x.preis))?`<p class="sub" style="margin:0 0 8px">💶 ${bonInfo.laden?esc(bonInfo.laden)+' · ':''}${bonInfo.summe?'Summe '+eur(bonInfo.summe):'Summe aus den Preisen'}${bonInfo.datum&&bonInfo.datum!==today()?' · '+fmt(bonInfo.datum):''}${bonInfo.pfand?` · inkl. ${eur(bonInfo.pfand)} Pfand`:''}${bonInfo.gespart?` · 🎉 ${eur(bonInfo.gespart)} gespart`:''}. Wird im Geld-Tab als Ausgabe gebucht.</p>${(()=>{const sa=L.filter(x=>!x.ausTuete).reduce((a,x)=>a+(+x.preis||0),0)+(+bonInfo.pfand||0);return bonInfo.summe&&sa>0&&Math.abs(sa-bonInfo.summe)>.3?`<p class="hint" style="color:var(--y);margin:0 0 8px">⚠️ Die erkannten Zeilen ergeben ${eur(sa)}, der Bon sagt ${eur(bonInfo.summe)}. Vielleicht ist eine Zeile unleserlich. Gebucht wird die Summe vom Bon.</p>`:''})()}<label class="row lrow" style="margin-bottom:6px"><input type="checkbox" class="chk" id="rvG" checked><span class="t">Als Ausgabe buchen</span></label>`:''}<div class="card" id="rvL">${L.map(row).join('')}</div>
-  <button type="button" class="btn sm" id="rvAdd">+ Zeile</button><button class="btn p w" id="rvOk" style="margin-top:12px">Übernehmen</button>`,(b,close)=>{
+  <button type="button" class="btn sm" id="rvAdd">+ Zeile</button>
+  <div id="rvMeal" class="card" style="margin-top:10px;padding:10px 14px" ${L.some(x=>x.aktion==='gegessen')?'':'hidden'}><b>🍽️ Gleich Gegessenes zählt als</b>${seg('rvM',[['mittag','🥡 Mittag'],['abend','🌙 Abend'],['snack','🍪 Snack']],'mittag')}<p class="hint" style="margin:6px 0 0">Kommt nicht in den Vorrat, sondern zu deinen Mahlzeiten. Im Geld-Tab steht es unter „Essen gehen“.</p></div>
+  <button class="btn p w" id="rvOk" style="margin-top:12px">Übernehmen</button>`,(b,close)=>{
+    segBind(b);const mealSync=()=>{b.querySelector('#rvMeal').hidden=![...b.querySelectorAll('.rvA')].some(x=>x.value==='gegessen')};
+    b.querySelector('#rvL').addEventListener('change',e=>{if(!e.target.classList.contains('rvA'))return;const rw=e.target.closest('.rv');rw.classList.toggle('ess',e.target.value==='gegessen');if(e.target.value==='gegessen')rw.querySelector('.chk').checked=true;mealSync()});
     b.querySelectorAll('.rvT').forEach(sel=>sel.onchange=()=>{const r=sel.closest('.rv'),nm=sel.value;if(!nm)return;const t=[...b.querySelectorAll('.rv')].find(o=>o!==r&&o.querySelector('.rvN').value===nm);if(!t)return;t.dataset.pr=Math.round(((+t.dataset.pr||0)+(+r.dataset.pr||0))*100)/100;if(r.dataset.roh)t.dataset.rohx=(t.dataset.rohx?t.dataset.rohx+'|':'')+r.dataset.roh;if(r.dataset.rab)t.dataset.rab=r.dataset.rab;const sm=t.querySelector('small');sm.textContent=sm.textContent.replace('📝 aus der Tüte, nicht auf dem Bon','↔ zugeordnet: „'+(r.dataset.roh||r.querySelector('.rvN').value)+'“')+(+t.dataset.pr?'':'');t.querySelector('.chk').checked=true;r.remove();toast('Zugeordnet ✓ Merk ich mir für den nächsten Bon.')});
     b.querySelector('#rvAdd').onclick=()=>{b.querySelector('#rvL').insertAdjacentHTML('beforeend',row({name:'',aktion:'gekauft',menge:1}));b.querySelector('#rvL').lastElementChild.querySelector('.rvN').focus()};
     b.querySelector('#rvOk').onclick=()=>{
-      const touched=new Set(),GR=[];let n=0;
+      const touched=new Set(),GR=[];let n=0,nE=0;
       for(const r of b.querySelectorAll('.rv')){
         if(!r.querySelector('.chk').checked)continue;const name=r.querySelector('.rvN').value.trim();if(!name)continue;
         const q=Math.max(1,+r.querySelector('.rvQ').value||1),a=r.querySelector('.rvA').value;n++;const pr=+r.dataset.pr||0;
         let it=r.dataset.iid&&D.items.find(i=>i.id===r.dataset.iid&&i.name===name)||findItem(name)||matchItem(name);
         if(a==='zettel'){addList(it?it.name:name,q,it?it.id:'','Schnell-Eingabe');continue}
+        {const ks=[r.dataset.roh?canon(r.dataset.roh):canon(name)].filter(Boolean);if(a==='gegessen'){const dd=bonInfo&&bonInfo.datum&&/^\d{4}-\d\d-\d\d$/.test(bonInfo.datum)&&bonInfo.datum<=today()?bonInfo.datum:today();D.cooked.push({d:dd,m:segVal(b,'rvM')||'mittag',name:(q>1?q+'× ':'')+name,ing:[name],frei:1,unterwegs:1});D.cooked=D.cooked.slice(-1000);if(pr>0)GR.push({it:null,q,a,preis:pr,ess:1});if(bonInfo)for(const k of ks)bonEss()[k]=1;nE=(nE||0)+1;continue}else if(bonInfo)for(const k of ks)delete bonEss()[k]}
         if(!it){it=newItem(name,{stand:'leer',anz:0});D.items.push(it)}touched.add(it);if(pr>0)GR.push({it,q,a,preis:pr,rab:+r.dataset.rab||0});if(bonInfo)for(const rh of [r.dataset.roh,...(r.dataset.rohx||'').split('|')])if(rh)bonL()[canon(rh)]=it.id;
         {const sz=parseSize(r.dataset.gr);if(sz&&!it.pgOk){it.pg=sz.pg;it.pu=sz.pu;it.pgOk=1}}
         if(a==='gekauft'){const alt=it.stand!=='leer'?it.mhd:'';stockUp(it,q);mhdNeu(it,r.dataset.mhd,alt);D.list=D.list.filter(e=>e.item!==it.id&&stem(norm(e.name))!==stem(norm(it.name)))}
@@ -3036,7 +3047,7 @@ function review(L,title,bonInfo,tid){
       let z=0;for(const it of touched)if(it.stand!=='da'&&sollOf(it)>0&&!onList(it)){addList(it.name,Math.max(1,sollOf(it)-have(it)),it.id,'Soll '+sollOf(it));z++}
       let gb=null;if(bonInfo&&b.querySelector('#rvG')&&b.querySelector('#rvG').checked)gb=geldBon(bonInfo,GR);
       if(tid)tueteFertig(tid,touched,!!gb);
-      close();commit();toast(`${tid?'🛍️ Eingeräumt: ':''}${n} ${tid?(n===1?'Sache':'Sachen'):'Änderung'+(n===1?'':'en')+' übernommen'}.${gb?` 💶 ${eur(gb.sum)} gebucht${gb.ang?`, ${gb.ang} Angebot${gb.ang>1?'e':''} erkannt`:''}.`:''}${z?` ${z} davon wegen Sollbestand auf den Zettel.`:''}`);
+      close();commit();toast(`${tid?'🛍️ Eingeräumt: ':''}${n-nE} ${tid?(n-nE===1?'Sache':'Sachen'):'Änderung'+(n-nE===1?'':'en')+' übernommen'}.${nE?` 🍽️ ${nE} als gegessen notiert.`:''}${gb?` 💶 ${eur(gb.sum)} gebucht${gb.ang?`, ${gb.ang} Angebot${gb.ang>1?'e':''} erkannt`:''}.`:''}${z?` ${z} davon wegen Sollbestand auf den Zettel.`:''}`);
     };
   });
 }
