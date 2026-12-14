@@ -385,6 +385,7 @@ function matchesOn(day, maxTime) {
 function recordResult(lid, rIdx, m, res, out) {
   m[2] = res.hg; m[3] = res.ag;
   if (typeof txRec === 'function') txRec(lid, rIdx, m, res);
+  if (typeof brRec === 'function') { try { brRec(lid, rIdx, m, res); } catch (e) { console.error(e); } }
   for (const cid of [m[0], m[1]]) for (const pid of G.clubs[cid].players) { const p = G.players[pid]; if (p.sus > 0 && !(pid in res.RH.mins) && !(pid in res.RA.mins)) p.sus--; }
   const cup = G.cups && G.cups[lid];
   applyMatch(res, !cup);

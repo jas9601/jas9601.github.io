@@ -26,7 +26,7 @@ function viewMedien() {
   if (tab === 'feed') { G.md.feedSeen = G.md.feed.length ? G.md.feed[0].id : 0; app.querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { UI.mdFilter = b.dataset.ff; render(); }); mdBindFeed(); }
   if (tab === 'post') mdBindCompose();
 }
-const MD_KIND = { bericht: 'Spielbericht', lokal: 'Lokales', boul: 'Boulevard', liga: 'Liga', geruecht: 'Gerücht' };
+const MD_KIND = { analyse: 'Analyse', bericht: 'Spielbericht', lokal: 'Lokales', boul: 'Boulevard', liga: 'Liga', geruecht: 'Gerücht' };
 function mdZeitungHtml() {
   const A = G.md.arts;
   if (!A.length) return '<div class="card empty">Noch keine Artikel. Nach dem nächsten Spiel schreibt die Presse über euch.</div>';
@@ -42,13 +42,31 @@ function viewArticle() {
   let notes = '';
   if (a.notes && a.notes.length) notes = `<h2>Die Noten</h2><div class="card list">${a.notes.map(([id, r]) => { const p = G.players[id]; if (!p) return ''; const n = mdNote(r); return `<div class="it"><span class="pos ${typeof posCls === 'function' ? posCls(p.pos) : ''}">${p.pos}</span><span class="sp small">${esc(mdName(p))}</span><b style="color:${n <= 2 ? 'var(--acc)' : n >= 4.5 ? '#e57373' : 'inherit'}">${mdNoteTxt(r)}</b></div>`; }).join('')}<div class="tiny" style="padding:6px 2px 0">Schulnoten: 1 = überragend, 6 = ungenügend.</div></div>`;
   let res = a.res ? `<h2>Ergebnisse</h2><div class="card small">${a.res.map(esc).join('<br>')}</div>` : '';
+  if (a.box) { notes = brBoxHtml(a); }
+  if (a.ov) res = `<h2>Alle Spiele</h2><div class="card list">${a.ov.map(([dz, t, sc]) => `<div class="it" style="display:block"><div class="tiny muted">${esc(dz)}</div><b class="small">${esc(t)}</b><div class="tiny">${esc(sc)}</div></div>`).join('')}</div>` + (a.eot ? `<h2>Elf des Tages</h2><div class="card small" style="line-height:1.6">${a.eot.map(esc).join('<br>')}</div>` : '');
   app.innerHTML = `<div class="top"><h1 class="sp" style="font-size:15px">${o.ic} ${esc(a.o)}</h1></div>
   <div class="card" style="${boul ? 'border-top:6px solid #e53935' : ''}">
-    <div class="tiny">${MD_KIND[a.kd] || ''} · ${fmtDate(a.d, true)}</div>
+    <div class="tiny">${MD_KIND[a.kd] || ''} · ${fmtDate(a.d, true)}</div>${a.dz ? `<div class="small" style="margin-top:6px;color:var(--acc);font-weight:600">${esc(a.dz)}</div>` : ''}
     <h1 style="margin:6px 0 4px;${boul ? 'text-transform:uppercase;font-size:24px;line-height:1.1' : 'font-size:21px;line-height:1.2'}">${esc(a.h)}</h1>
     ${a.s ? `<div class="small muted" style="margin-bottom:10px">${esc(a.s)}</div>` : ''}
-    ${a.b.map(t => `<p class="small" style="line-height:1.55;margin:0 0 10px">${typeof linkify === 'function' ? linkify(t) : esc(t)}</p>`).join('')}
+    ${a.au ? `<div class="tiny muted" style="margin-bottom:10px">Von ${esc(a.au)}</div>` : ''}
+    ${a.b.map(t => t.startsWith('## ') ? `<h3 style="margin:14px 0 6px;font-size:15px">${esc(t.slice(3))}</h3>` : `<p class="small" style="line-height:1.55;margin:0 0 10px">${typeof linkify === 'function' ? linkify(t) : esc(t)}</p>`).join('')}
   </div>${notes}${res}`;
+}
+function brBoxHtml(a) {
+  const B = a.box; const st = B.st || {}; const f2 = x => x == null ? '–' : (+x).toFixed(2).replace('.', ',');
+  const row = (k, x, y) => `<div class="it"><span style="width:44px;text-align:right">${x}</span><span class="sp small" style="text-align:center">${k}</span><span style="width:44px">${y}</span></div>`;
+  const mvp = B.mvp && G.players[B.mvp[0]];
+  const nt = (arr, cid) => `<div class="tiny muted" style="margin:8px 0 2px">${esc(G.clubs[cid] ? G.clubs[cid].name : '')}</div>` + arr.map(([id, r]) => { const p = G.players[id]; if (!p) return ''; const n = mdNote(r); return `<div class="it"><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp small">${esc(mdName(p))}</span><b style="color:${n <= 2 ? 'var(--acc)' : n >= 4.5 ? '#e57373' : 'inherit'}">${mdNoteTxt(r)}</b></div>`; }).join('');
+  const hId = a.hId, aId = a.aId;
+  return `<h2>Spieldaten</h2><div class="card list">
+    ${mvp ? `<div class="it"><span class="sp small">⭐ Spieler des Spiels</span><b>${esc(mdName(mvp))}</b></div>` : ''}
+    <div class="it"><span class="sp small">🎬 Spielnote</span><b>${brNoteT(B.sn)}</b></div>
+    ${a.sn ? `<div class="tiny muted" style="padding:0 12px 8px">${esc(a.sn)}</div>` : ''}
+    ${B.ref ? `<div class="it"><span class="sp small">🟨 Schiedsrichter: ${esc(B.ref[0])}</span><b>${B.ref[1] != null ? brNoteT(B.ref[1]) : '–'}</b></div>` : ''}
+    ${B.att ? `<div class="it"><span class="sp small">🏟️ Zuschauer</span><b>${(+B.att).toLocaleString('de-DE')}${B.sold ? ' (ausverkauft)' : ''}</b></div>` : ''}
+    ${st.xg ? row('xG', f2(st.xg[0]), f2(st.xg[1])) : ''}${st.sh ? row('Schüsse', st.sh[0], st.sh[1]) : ''}${st.sot ? row('aufs Tor', st.sot[0], st.sot[1]) : ''}${st.poss ? row('Ballbesitz', st.poss[0] + '%', st.poss[1] + '%') : ''}${st.ec ? row('Ecken', st.ec[0], st.ec[1]) : ''}
+  </div><h2>Die Noten</h2><div class="card list">${nt(B.nh || [], hId)}${nt(B.na || [], aId)}</div>`;
 }
 // ---------- Feed ----------
 function mdFeedHtml(F, filt) {

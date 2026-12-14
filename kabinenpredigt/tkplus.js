@@ -86,7 +86,8 @@ function txRec(lid, rIdx, m, res) {
     [[m[0], res.RH, res.hg, res.ag, 1, m[1]], [m[1], res.RA, res.ag, res.hg, 0, m[0]]].forEach(([cid, R, f, a, h, o]) => {
       const c = G.clubs[cid]; if (!c || !R || !R.mins) return;
       const xi = Object.keys(R.mins).filter(id => !subIn.has(+id) && !subIn.has(id)).map(Number).slice(0, 11);
-      c.lm = { o, f, a, h, l: lid, d: G.day, xi };
+      const old = c.lm; const ch = old && old.xi && old.xi.length >= 10 ? { i: xi.filter(x => !old.xi.includes(x)), o: old.xi.filter(x => !xi.includes(x)) } : null;
+      c.lm = { o, f, a, h, l: lid, d: G.day, xi, ch, lp: old ? { o: old.o, f: old.f, a: old.a, h: old.h, l: old.l } : null };
     });
   } catch (e) { console.error(e); }
 }

@@ -84,6 +84,7 @@ function mdAfterMatch(res) {
     sc: myGoals.map(e => [e.p, e.m, e.pen ? 1 : 0]), osc: goals.filter(e => (e.side === 0) !== home).map(e => [e.p, e.m]),
     best: mine.slice(0, 3).map(([p, r]) => [p.id, r]), worst: mine.length ? [mine[mine.length - 1][0].id, mine[mine.length - 1][1]] : null, obest: theirs[0] ? [theirs[0][0].id, theirs[0][1]] : null,
     notes: mine.slice(0, 14).map(([p, r]) => [p.id, r]), red: reds.map(e => e.p), streakW, streakL, walter: I.geduld >= 75 && I.pass <= 25, press: I.press >= 70, lid: res.lid, round: res.round };
+  if (typeof brPrep === 'function') { try { P.D = brPrep(res); } catch (e) { console.error(e); } }
   G.md.pend = P;
   // Kampfansage eingelöst?
   const K = G.md.kampf; if (K && K.opp === opp.id) { G.md.kampf = null; if (pts === 0) { my.fan = clamp(my.fan - 3, 3, 99); P.kampfFail = 1; } else if (pts === 3) { my.fan = clamp(my.fan + 1.5, 3, 99); P.kampfOk = 1; } }
@@ -197,6 +198,7 @@ function mdMatchArticles(P) {
   const scTxt = P.sc.length ? P.sc.map(([id, m, pen]) => `${mdName(G.players[id])} (${m}.${pen ? ', Foulelfmeter' : ''})`).join(', ') : '';
   const oscTxt = P.osc.length ? P.osc.map(([id, m]) => `${mdName(G.players[id])} (${m}.)`).join(', ') : '';
   const city = mdCity(my); const quote = mdQuote(P);
+  if (!(typeof brArticles === 'function' && P.D && (() => { try { return brArticles(P); } catch (e) { console.error(e); return false; } })())) {
   // 1. Spielbericht (seriös)
   const outlet = pick(['Tribünen-Kurier', 'FußballWoche digital', 'Sport am Abend']);
   const heads = {
@@ -213,6 +215,7 @@ function mdMatchArticles(P) {
   const body = [p1, p2, p3, p4]; if (quote) body.push(`${G.manager.name} nach dem Spiel: „${quote}“`);
   const A1 = mdArticle(outlet, 'bericht', pick(heads[r]), `${hC.name} – ${aC.name} ${res}`, body.filter(Boolean), { notes: P.notes });
   mdPost('o:' + outlet, `${A1.h} – der Spielbericht inklusive Noten. 👉 Jetzt lesen ${mdTag(my)}`, { club: my, f: 0.35, art: A1.id });
+  }
   // 2. Lokalzeitung
   const lok = `Rundschau ${city}`;
   const lH = r === 'win' ? pick([`Ganz ${city} feiert`, `Daumen hoch für ${my.short || my.name}`, `So geht das!`]) : r === 'draw' ? pick(['Ein Punkt, viele Fragen', 'Licht und Schatten', 'Geteiltes Echo']) : pick(['Enttäuschung im Umfeld', 'Was ist da los?', 'Die Zeit drängt']);
@@ -264,7 +267,8 @@ function mdRoundup(my) {
     top.length ? `In der Torjägerliste führt ${mdName(top[0])} (${G.clubs[top[0].club] ? G.clubs[top[0].club].name : ''}) mit ${top[0].st.g} Treffern.` : '',
   ].filter(Boolean);
   const res = ms.map(m => `${G.clubs[m[0]].short} ${m[2]}:${m[3]} ${G.clubs[m[1]].short}`);
-  const A3 = mdArticle('Rasenreport', 'liga', `${ri_ + 1}. Spieltag: Die Analyse`, lname, body, { res });
+  const ov = typeof brMatchday === 'function' ? (() => { try { return brMatchday(lid, ri_); } catch (e) { console.error(e); return null; } })() : null;
+  const A3 = mdArticle('Rasenreport', 'liga', `${ri_ + 1}. Spieltag: Die Analyse`, lname, body, ov ? { ov: ov.rows, eot: ov.eleven } : { res });
   mdPost('liga', `${lname}, ${ri_ + 1}. Spieltag: ${tg} Tore. Spitzenreiter: ${lead.name}. ${big ? `Ergebnis des Tages: ${G.clubs[big[0]].short} ${big[2]}:${big[3]} ${G.clubs[big[1]].short}.` : ''}`, { club: my, f: 0.4, art: A3.id });
 }
 // Gerüchteküche
