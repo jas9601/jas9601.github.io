@@ -22,9 +22,8 @@ const DUTY_NAME = { def: 'Defensiv', bal: 'Ausgewogen', off: 'Offensiv' };
 // Rollen: Name, Gruppe, Aufträge, Schlüsselwerte, Position im Ballbesitz [nach innen, nach vorne je Auftrag], Verhalten
 // Verhalten: inv = Einbindung ins Spiel, sh = Abschlussfreude, dr = Dribbling, cr = kreative Pässe, dw = Defensivarbeit, wid = Breite
 const PROLES = {
-  tw:  { n:'Torwart', g:'TW', d:['def'], k:['ref','sbh'], b:{def:[0,0]}, inv:.3, sh:0, dr:0, cr:.1, dw:1, txt:'Klassischer Keeper, bleibt auf der Linie und hält.' },
-  mtw: { n:'Mitspielender Torwart', g:'TW', d:['def','bal','off'], k:['spa','her','kpa'], b:{def:[0,6],bal:[0,10],off:[0,15]}, inv:.6, sh:0, dr:.05, cr:.25, dw:1, txt:'Verteidigt den Raum hinter der Kette und spielt mit.' },
-  atw: { n:'Aufbau-Torwart', g:'TW', d:['bal','off'], k:['spa','kpa','ueb','ner'], b:{bal:[0,19],off:[0,28]}, inv:1, sh:0, dr:.1, cr:.4, dw:.9, txt:'Rückt im Spielaufbau zwischen die Innenverteidiger oder noch höher, wie bei Tim Walter oder Christian Titz.' },
+  tw:  { n:'Torwart', g:'TW', d:['def'], k:['ref','sbh'], b:{def:[0,0]}, inv:.3, sh:0, dr:0, cr:.1, dw:1, txt:'Hält, sichert den Raum hinter der Kette und rückt bei eigenem Ballbesitz mit auf. Im Aufbau anspielbar, aber ohne Risiko.' },
+  atw: { n:'Spielmachender Torwart', g:'TW', d:['bal','off'], k:['spa','kpa','ueb','ner'], b:{bal:[0,19],off:[0,28]}, inv:1, sh:0, dr:.1, cr:.4, dw:.9, txt:'Elfter Feldspieler im Aufbau: steht fast auf einer Linie mit den Innenverteidigern, läuft sich seitlich frei und spielt mit – wie bei Tim Walter. Verliert er den Ball, ist das Tor leer.' },
   iv:  { n:'Innenverteidiger', g:'IV', d:['def','bal'], k:['zwk','ste','kop'], b:{def:[0,2],bal:[0,6]}, inv:.5, sh:.1, dr:.05, cr:.1, dw:1, txt:'Solider Verteidiger, klärt und spielt sicher.' },
   biv: { n:'Ballspielender Verteidiger', g:'IV', d:['def','bal'], k:['kpa','lpa','ueb'], b:{def:[0,4],bal:[0,8]}, inv:.8, sh:.1, dr:.1, cr:.35, dw:.95, txt:'Eröffnet das Spiel mit flachen und langen Pässen.' },
   hiv: { n:'Halbverteidiger', g:'IV', d:['def','bal','off'], k:['kpa','spd','dri'], b:{def:[-6,8],bal:[-10,14],off:[-14,24]}, inv:.8, sh:.15, dr:.25, cr:.3, dw:.9, txt:'Breiter Innenverteidiger der Dreierkette, schiebt mit nach vorne.' },
@@ -67,6 +66,7 @@ const PROLES = {
   pst: { n:'Pressingstürmer', g:'ST', d:['def','bal','off'], k:['aus','zwk','aty'], b:{def:[0,0],bal:[0,4],off:[0,8]}, inv:.75, sh:.7, dr:.25, cr:.25, dw:.9, txt:'Erste Verteidigungslinie, läuft jeden Ball an.' },
   kst: { n:'Kompletter Stürmer', g:'ST', d:['bal','off'], k:['abs','dri','kop','kpa'], b:{bal:[0,4],off:[0,8]}, inv:1, sh:.9, dr:.45, cr:.4, dw:.5, txt:'Kann alles: Abschluss, Kopfball, Ablagen.' },
 };
+Object.defineProperty(PROLES, 'mtw', { value: PROLES.tw, enumerable: false }); /* alte Spielstände: der mitspielende Torwart ist jetzt der normale Torwart */
 const DEFAULT_ROLE = { TW: ['tw', 'def'], IV: ['iv', 'def'], LV: ['av', 'bal'], RV: ['av', 'bal'], ZDM: ['dm', 'def'], ZM: ['zm', 'bal'], ZOM: ['zeh', 'off'], LA: ['fl', 'off'], RA: ['fl', 'off'], ST: ['ms', 'off'] };
 const rolesFor = pos => Object.keys(PROLES).filter(k => PROLES[k].g === GROUP[pos]);
 
@@ -91,7 +91,7 @@ function autoPosB(pos, gx, gy, role, duty) {
 // ---------- KI-Trainer ----------
 const STYLES = {
   gegenpress: { n: 'Gegenpressing', f: ['4-2-3-1', '4-3-3', '4-2-2-2'], ins: { press: 82, line: 68, tempo: 76, width: 50, pass: 45, rot: 20, hart: 65, gew: 'konter', verl: 'gegenpress' }, roles: { ST: 'pst', ZDM: 'bgw', ZM: 'b2b' } },
-  ballbesitz: { n: 'Ballbesitzfußball', f: ['4-3-3', '3-4-2-1', '4-1-4-1'], ins: { press: 66, line: 66, tempo: 34, width: 66, pass: 18, rot: 35, hart: 45, gew: 'aufbau', verl: 'gegenpress' }, roles: { TW: 'mtw', IV: 'biv', ZDM: 'tsp', ZM: 'mez', LV: 'iav', RV: 'iav', ST: 'f9', LA: 'ifl', RA: 'ifl' } },
+  ballbesitz: { n: 'Ballbesitzfußball', f: ['4-3-3', '3-4-2-1', '4-1-4-1'], ins: { press: 66, line: 66, tempo: 34, width: 66, pass: 18, rot: 35, hart: 45, gew: 'aufbau', verl: 'gegenpress' }, roles: { TW: 'tw', IV: 'biv', ZDM: 'tsp', ZM: 'mez', LV: 'iav', RV: 'iav', ST: 'f9', LA: 'ifl', RA: 'ifl' } },
   konter: { n: 'Konterfußball', f: ['4-4-2', '4-4-1-1', '4-2-3-1'], ins: { press: 36, line: 30, tempo: 74, width: 45, pass: 62, rot: 8, hart: 60, gew: 'konter', verl: 'ordnen' }, roles: { ST: 'ms', LA: 'fl', RA: 'fl' } },
   mauern: { n: 'Defensive Stabilität', f: ['5-4-1', '5-3-2', '4-1-4-1'], ins: { press: 25, line: 25, tempo: 44, width: 40, pass: 66, rot: 4, hart: 62, gew: 'konter', verl: 'ordnen' }, roles: { IV: 'kiv', ZDM: 'abr', LA: 'dfl', RA: 'dfl', ST: 'zsp', LV: 'fv', RV: 'fv' } },
   fluegel: { n: 'Flügelspiel', f: ['4-4-2', '3-4-3', '4-3-3'], ins: { press: 52, line: 50, tempo: 60, width: 86, pass: 55, rot: 12, hart: 55, gew: 'konter', verl: 'ordnen' }, roles: { LA: 'fl', RA: 'fl', LV: 'fv', RV: 'fv', ST: 'zsp' } },

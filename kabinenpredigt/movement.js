@@ -22,7 +22,6 @@ function attPos(T, m, bx, by, offY, counter) {
   if (m.pos === 'TW') {
     const r = m.role; let y = m.b[1];
     if (r === 'atw') y = by < 45 ? m.b[1] : Math.min(m.b[1] + 4, 30);
-    else if (r === 'mtw') y = by < 50 ? m.b[1] : m.b[1] + 3;
     return [50 + (bx - 50) * 0.08, y];
   }
   let [x, y] = baseB(T, m);
@@ -70,7 +69,7 @@ function attPos(T, m, bx, by, offY, counter) {
 // Position eines Spielers gegen den Ball (ohne Pressing und Deckung, die kommen danach)
 function defPos(T, m, bx, by, lineY) {
   if (m.pos === 'TW') {
-    let y = 3.5 + Math.max(0, lineY - 14) * 0.27; /* der Torwart rückt mit der Kette auf und sichert den Raum dahinter */ if (m.role === 'mtw' || m.role === 'atw') y += clamp((by - 30) * 0.1, 0, 7);
+    let y = 3.5 + Math.max(0, lineY - 14) * 0.27; /* der Torwart rückt mit der Kette auf und sichert den Raum dahinter */ y += clamp((by - 30) * 0.08, 0, 5.5);
     return [50 + (bx - 50) * 0.12, clamp(y, 2, 22)];
   }
   let [x, y] = m.g;

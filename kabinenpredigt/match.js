@@ -327,7 +327,7 @@ function runChain(M) {
     if (car.pos !== 'TW' && y > 68 && cx < 32) pShot = (inBox ? 0.115 : y > 76 ? 0.034 : 0.015) * (0.6 + r.sh * 0.45) * (1 + (car.p.a[AI.abs] - 60) / 200) * (prC.n < 0.6 ? 1.08 : 1);
     const wideOk = (x < 20 || x > 80) && y > 62 && car.pos !== 'TW'; const pCr = wideOk ? 0.26 * (0.55 + A.ins.width / 110) * (0.7 + (r.wid || 0.8) * 0.3) : 0;
     const pDr0 = car.pos === 'TW' ? 0.01 : 0.1 + r.dr * 0.32 + (car.p.a[AI.dri] - 60) / 320;
-    const longP0 = clamp(A.ins.pass / 100 * 0.42 + (car.pos === 'TW' ? 0.2 + A.ins.pass / 200 - (r === PROLES.atw || r === PROLES.mtw ? 0.25 : 0) : 0) + (counter ? 0.12 : 0) + (D.ins.line > 65 && y > 35 ? 0.06 : 0), 0.02, 0.85);
+    const longP0 = clamp(A.ins.pass / 100 * 0.42 + (car.pos === 'TW' ? 0.2 + A.ins.pass / 200 - (car.role === 'atw' ? 0.25 : 0) : 0) + (counter ? 0.12 : 0) + (D.ins.line > 65 && y > 35 ? 0.06 : 0), 0.02, 0.85);
     const act = A.brain ? brainDecide(M, A, D, car, x, y, ctx, prC, counter, { sh: pShot, cr: pCr, dr: pDr0, longP: longP0 }) : null;
     if (act ? act.a === 'shot' : rnd() < pShot) return shot(M, A, D, car, x, y, { assist: lastPass, counter, kp: keyPasser, ctx, via: counter ? 'counter' : drib >= 1 ? 'dribble' : longLast ? 'long' : path.length >= 3 ? 'combo' : 'pass', prev: path.slice(-4, -1) });
     if (act ? act.a === 'cross' : (x < 20 || x > 80) && y > 62 && car.pos !== 'TW' && rnd() < 0.26 * (0.55 + A.ins.width / 110) * (0.7 + (r.wid || 0.8) * 0.3)) return cross(M, A, D, car, x, y, ctx, { counter, prev: path.slice(-3) });
@@ -346,7 +346,7 @@ function runChain(M) {
       return turnover(M, A, D, car, x, y, tk);
     }
     // Pass
-    const longP = clamp(A.ins.pass / 100 * 0.42 + (car.pos === 'TW' ? 0.2 + A.ins.pass / 200 - (r === PROLES.atw || r === PROLES.mtw ? 0.25 : 0) : 0) + (counter ? 0.12 : 0) + (D.ins.line > 65 && y > 35 ? 0.06 : 0), 0.02, 0.85);
+    const longP = clamp(A.ins.pass / 100 * 0.42 + (car.pos === 'TW' ? 0.2 + A.ins.pass / 200 - (car.role === 'atw' ? 0.25 : 0) : 0) + (counter ? 0.12 : 0) + (D.ins.line > 65 && y > 35 ? 0.06 : 0), 0.02, 0.85);
     const long = act ? !!act.long : rnd() < longP;
     const res = pass(M, A, D, car, x, y, long, counter, ctx, act);
     M.st.pa[A.side]++;
