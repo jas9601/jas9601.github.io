@@ -33,8 +33,9 @@ const MU = (() => {
     </details>
     <div class="part ${cls}">
       <div class="row nw"><span class="tape ${cls === 'c' ? 'y' : cls === 'o' || cls === 'b' ? 'g' : ''}">${esc(p.name)}</span><span class="sp mini">${p.bars} Takte</span><button class="sm gh" id="toText">✍️ Text</button><button class="ic" id="pPlay">${AU.playing() ? '■' : '▶'}</button><button class="ic gh" id="pMenu">⋯</button></div>
-      <div class="bars" id="bars" style="margin-top:10px">${p.chords.map((c, b) => `<button class="bar" data-part="${p.id}" data-bar="${b}"><small>${b + 1}${c && c.trim() ? ' · ' + esc(AU.barChords(c).map(x => romanOf(x, s.key)).join(' ')) : ''}</small>${esc(c || '·')}</button>`).join('')}</div>
-      <div class="row" style="margin-top:8px"><button class="sm" id="prog">💡 Folgen</button><button class="sm" id="recCh">🎸 Einspielen</button><button class="sm" id="pwT">${p.chords.some(c => /5(\s|$)/.test(c)) ? 'Volle Akkorde' : 'Powerchords'}</button><button class="sm" id="dia">✋ Griffe</button></div>
+      ${p.key ? `<div class="hint why small" style="margin-top:8px">Dieser Teil steht in <b>${esc(keyName(p.key))}</b> (Tonart-Sprung). Vorschläge und Erklärungen richten sich danach.</div>` : ''}
+      <div class="bars" id="bars" style="margin-top:10px">${p.chords.map((c, b) => `<button class="bar" data-part="${p.id}" data-bar="${b}"><small>${b + 1}${c && c.trim() ? ' · ' + esc(AU.barChords(c).map(x => romanOf(x, keyOf(s, p))).join(' ')) : ''}</small>${esc(c || '·')}</button>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><button class="sm" id="prog">💡 Folgen</button><button class="sm" id="recCh">🎸 Einspielen</button><button class="sm" id="pwT">${p.chords.some(c => /5(\s|$)/.test(c)) ? 'Volle Akkorde' : 'Powerchords'}</button><button class="sm" id="dia">✋ Griffe</button><button class="sm" id="tcheck">🔎 Theorie-Check</button></div>
       <div class="g2" id="soundSet" style="margin-top:10px">
         <div><label class="l">Drums</label><select id="dPat">${drumSelect(s, p)}</select></div>
         <div><label class="l">Fills</label><select id="dFill"><option value="aus">keine</option><option value="teil">am Ende</option><option value="oft">alle 4 Takte</option><option value="manuell">nur meine (Arranger)</option></select></div>
@@ -74,6 +75,7 @@ const MU = (() => {
     $('#recRiff').addEventListener('click', () => recordSheet(s, p, 'riff'));
     $('#pwT').addEventListener('click', () => { const toP = !p.chords.some(c => /5(\s|$)/.test(c)); p.chords = p.chords.map(c => AU.barChords(c).map(x => toP ? toPower(x) : unPower(x, s.key)).join(' ')); touch(s); view(); });
     $('#dia').addEventListener('click', () => diagrams(s, p));
+    $('#tcheck').addEventListener('click', () => checkSheet(s));
     $('#dPat').addEventListener('change', e => { p.drum = { ...(p.drum || {}), pat: e.target.value }; touch(s); restartIfPlaying(s, p); });
     $('#dFill').addEventListener('change', e => { p.drum = { ...(p.drum || {}), fill: e.target.value }; touch(s); view(); });
     $('#gPat').addEventListener('change', e => { p.gtr = { ...(p.gtr || {}), pat: e.target.value }; touch(s); restartIfPlaying(s, p); });
@@ -102,20 +104,21 @@ const MU = (() => {
 
   // ---------- Akkord-Auswahl für einen Takt ----------
   function chordPicker(s, p, b) {
-    const fl = flatsOf(s); let slot = 0; let parts = AU.barChords(p.chords[b]); let split = parts.length > 1;
+    const K = keyOf(s, p); let slot = 0; let parts = AU.barChords(p.chords[b]); let split = parts.length > 1;
     const prevChord = () => { const L = slot === 1 ? [parts[0]] : b > 0 ? AU.barChords(p.chords[b - 1]) : []; return L[L.length - 1] || null; };
     const sh = sheet('<div id="cpB"></div>'); const box = $('#cpB', sh.el);
     const draw = () => {
       const power = s.power; const cur = parts[slot] || '';
-      const nxt = suggestNext(prevChord(), s.key, power).slice(0, 6);
-      const dia = diatonic(s.key).map(d => ({ r: d.r, c: power && !d.r.includes('°') ? toPower(d.c) : d.c }));
-      const ext = ROCK_EXTRA[s.key.minor ? 'minor' : 'major'].map(r => ({ r, c: romanToChord(r, s.key, power) })).filter(x => !dia.some(d => d.c === x.c));
+      const nxt = suggestNext(prevChord(), K, power).slice(0, 6);
+      const dia = diatonic(K).map(d => ({ r: d.r, c: power && !d.r.includes('°') ? toPower(d.c) : d.c }));
+      const ext = ROCK_EXTRA[K.minor ? 'minor' : 'major'].map(r => ({ r, c: romanToChord(r, K, power) })).filter(x => !dia.some(d => d.c === x.c));
       box.innerHTML = `<div class="row nw"><button class="ic" id="cpP" ${b === 0 ? 'disabled' : ''}>‹</button><h2 class="sp" style="text-align:center;margin:0">Takt ${b + 1}</h2><button class="ic" id="cpN" ${b >= p.bars - 1 ? 'disabled' : ''}>›</button></div>
        <div class="row" style="margin:8px 0"><button class="chip ${!split ? 'on' : ''}" id="cpW">Ganzer Takt</button><button class="chip ${split && slot === 0 ? 'on' : ''}" id="cpH1">1. Hälfte</button><button class="chip ${split && slot === 1 ? 'on' : ''}" id="cpH2">2. Hälfte</button><span class="sp"></span><b class="chord" style="font-size:22px">${esc(parts.filter(Boolean).join(' ') || '·')}</b></div>
-       ${cur ? `<div class="hint why small">${explainChord(cur, s.key)}</div>` : ''}
+       ${cur ? `<div class="hint why small">${explainChord(cur, K)}</div>` : ''}
        <h3 class="st">Passt als Nächstes${prevChord() ? ' nach ' + esc(prevChord()) : ''}</h3>
        <div class="list">${nxt.map(x => `<div class="item" data-c="${esc(x.c)}"><b class="chord" style="min-width:54px">${esc(x.c)}</b><span class="mini" style="min-width:42px">${esc(x.r)}</span><span class="small sp">${esc(x.w)}</span></div>`).join('')}</div>
-       <h3 class="st" style="margin-top:10px">Akkorde der Tonart (${esc(keyName(s.key))})</h3><div class="chips">${dia.map(x => `<button class="chip y" data-c="${esc(x.c)}">${esc(x.c)} <span class="mini">${esc(x.r)}</span></button>`).join('')}</div>
+       ${cur ? `<h3 class="st" style="margin-top:10px">🌶 Würze für ${esc(cur)}</h3><div class="list">${spiceFor(cur, K).map(x => `<div class="item" data-c="${esc(x.c)}"><b class="chord" style="min-width:66px">${esc(x.c)}</b><span class="small sp">${esc(x.w)}</span></div>`).join('')}</div>` : ''}
+       <h3 class="st" style="margin-top:10px">Akkorde der Tonart (${esc(keyName(K))})</h3><div class="chips">${dia.map(x => `<button class="chip y" data-c="${esc(x.c)}">${esc(x.c)} <span class="mini">${esc(x.r)}</span></button>`).join('')}</div>
        <h3 class="st" style="margin-top:10px">Rock-Extras (geliehen)</h3><div class="chips">${ext.map(x => `<button class="chip y" data-c="${esc(x.c)}">${esc(x.c)} <span class="mini">${esc(x.r)}</span></button>`).join('')}</div>
        <div class="row nw" style="margin-top:10px"><input id="cpI" placeholder="Eigener Akkord, z. B. F#5, Bbm, Asus4" value="${esc(cur)}"><button class="ic" id="cpOk">✓</button></div>
        <div class="row" style="margin-top:8px"><button class="sm" id="cpE">Leer lassen (Akkord klingt weiter)</button><button class="sm" id="cpCopy">Wie Takt davor</button><span class="sp"></span><button class="pri" data-close>Fertig</button></div>`;
@@ -255,8 +258,21 @@ const MU = (() => {
       api.onclose = () => { AU.metro(0, false); if (MIC.recording()) MIC.stopRec(); AU.stop(); view(); };
     });
   }
-  return { view };
+  function checkSheet(s) {
+    const H = theoryCheck(s); const ic = { warn: '⚠️', idee: '💡', ok: '👍' };
+    const hasRefr = s.parts.some(p => p.type === 'refrain'); const hasKC = s.parts.some(p => p.key);
+    sheet(`<h2>🔎 Theorie-Check</h2><p class="small mute">Die App schaut sich deinen ganzen Song an. Das sind Hinweise, keine Regeln. Wenn etwas Absicht ist: Rock'n'Roll!</p>
+      ${H.map((h, i) => `<div class="hint ${h.lvl === 'ok' ? '' : 'why'}" style="${h.lvl === 'warn' ? 'border-color:#8a4a42;background:#2f2220;color:#ffd0c8' : ''}">${ic[h.lvl]} ${esc(h.t)}${h.part ? `<div style="margin-top:6px"><button class="sm" data-go="${h.part.id}">Zu ${esc(h.part.name)} ›</button></div>` : ''}</div>`).join('') || '<p>Nichts zu meckern. 🤘</p>'}
+      ${hasRefr ? `<h3 class="st" style="margin-top:14px">🚀 Tonart-Sprung für den letzten Refrain</h3>
+      <p class="small">Der letzte Refrain wird eine Stufe höher gespielt, der Klassiker für ein großes Finale. Mit „Anlauf“ kommt davor ein Takt mit der Dominante der neuen Tonart und ein Snare-Wirbel. Der bereitet das Ohr vor, sodass der Sprung nicht holpert.</p>
+      ${hasKC ? '<p class="mini">Der Song hat schon einen Tonart-Sprung. Rückgängig: in der Song-Übersicht unter „Aufbau“ den hohen Refrain antippen und wieder durch den normalen ersetzen.</p>' : `<div class="g2"><button data-kc="1">+1 Halbton</button><button data-kc="2">+1 Ganzton</button><button data-kc="1p">+1 Halbton mit Anlauf</button><button class="pri" data-kc="2p">+1 Ganzton mit Anlauf</button></div>`}` : ''}`, (el, api) => {
+      $$('[data-go]', el).forEach(b => b.addEventListener('click', () => { api.close(); S.part = b.dataset.go; go('musik'); }));
+      $$('[data-kc]', el).forEach(b => b.addEventListener('click', () => { const v = b.dataset.kc; const np = keyChange(s, parseInt(v), v.endsWith('p')); if (!np) { toast('Kein Refrain im Ablauf gefunden.'); return; } touch(s); api.close(); S.part = np.id; toast('Letzter Refrain jetzt in ' + keyName(np.key) + ' 🚀'); go('musik'); }));
+    });
+  }
+  return { view, checkSheet };
 })();
+function chordAtStep(p, t) { const b = Math.floor(t / 16), st = t % 16; return AU.chordAt(p, Math.min(b, p.bars - 1), st) || ''; }
 
 // ---------- Klavierrolle (Balken) ----------
 const Roll = (() => {
@@ -266,14 +282,16 @@ const Roll = (() => {
     const mel = p.mel || []; const steps = p.bars * 16;
     const ms = mel.map(n => n.m); const lo = Math.min(52, ...ms) - 2, hi = Math.max(71, ...ms) + 2; const rows = hi - lo + 1;
     const sylL = W.sylls((p.lyrics || '').replace(/\n/g, ' '), s.lang === 'en' ? 'en' : 'de');
-    const sc = scalePCs(s.key);
-    let h = `<div style="display:flex"><div style="flex:none;width:30px;position:relative;height:${rows * RH + 16}px">${Array.from({ length: rows }, (_, i) => { const m = hi - i; return m % 12 === s.key.root ? `<div class="mini" style="position:absolute;top:${i * RH - 3}px;font-size:9px">${midiName(m)}</div>` : ''; }).join('')}</div>
+    const K = keyOf(s, p); const sc = scalePCs(K);
+    let h = `<div style="display:flex"><div style="flex:none;width:30px;position:relative;height:${rows * RH + 16}px">${Array.from({ length: rows }, (_, i) => { const m = hi - i; return m % 12 === K.root ? `<div class="mini" style="position:absolute;top:${i * RH - 3}px;font-size:9px">${midiName(m)}</div>` : ''; }).join('')}</div>
       <div style="overflow-x:auto;flex:1" id="rollSc"><div class="roll" id="rollG" style="width:${steps * SW}px;height:${rows * RH + 16}px">`;
-    for (let i = 0; i < rows; i++) { const m = hi - i; const inS = sc.includes(m % 12); h += `<div style="position:absolute;left:0;right:0;top:${i * RH}px;height:${RH}px;background:${m % 12 === s.key.root ? '#2f2a22' : inS ? '#26282a' : '#1f2022'}"></div>`; }
+    for (let i = 0; i < rows; i++) { const m = hi - i; const inS = sc.includes(m % 12); h += `<div style="position:absolute;left:0;right:0;top:${i * RH}px;height:${RH}px;background:${m % 12 === K.root ? '#2f2a22' : inS ? '#26282a' : '#1f2022'}"></div>`; }
+    for (let b = 0; b < p.bars; b++) { const ch = firstChord(p.chords[b]) || (b ? firstChord(p.chords.slice(0, b).filter(Boolean).slice(-1)[0]) : ''); const pcs = ch ? chordPCs(ch) : []; for (let m = lo; m <= hi; m++) if (pcs.includes(md(m))) h += `<div style="position:absolute;left:${b * 16 * SW}px;width:${16 * SW}px;top:${(hi - m) * RH}px;height:${RH}px;background:rgba(111,207,106,.13)"></div>`; }
     for (let b = 0; b <= p.bars; b++) h += `<div style="position:absolute;top:0;bottom:16px;left:${b * 16 * SW}px;width:1px;background:#555"></div>` + (b < p.bars ? `<div class="mini" style="position:absolute;left:${b * 16 * SW + 3}px;bottom:0;font-size:10px;color:var(--chord)">${esc((p.chords[b] || '').split(' ')[0])}</div>` : '');
     for (let q = 0; q < steps; q += 4) if (q % 16) h += `<div style="position:absolute;top:0;bottom:16px;left:${q * SW}px;width:1px;background:#3a3c3f"></div>`;
-    mel.forEach((n, i) => { h += `<div class="note ${i === sel ? 'sel' : ''}" data-n="${i}" style="left:${n.t * SW + 1}px;width:${n.d * SW - 2}px;top:${(hi - n.m) * RH + 1}px;height:${RH - 2}px"></div><div style="position:absolute;left:${n.t * SW}px;top:${(hi - n.m) * RH - 12}px;font-size:10px;color:#ddd;pointer-events:none;white-space:nowrap">${esc(sylL[i] ? sylL[i].txt : '')}</div>`; });
+    mel.forEach((n, i) => { const chN = chordAtStep(p, n.t); const role = noteRole(n.m, chN, K); h += `<div class="note ${i === sel ? 'sel' : ''}" data-n="${i}" style="${i === sel ? '' : `background:${role.cls === 'ct' ? '#4caf50' : role.cls === 'sc' ? '#d9a33a' : '#d9342b'};border-color:${role.cls === 'ct' ? '#8fe08f' : role.cls === 'sc' ? '#f2c94c' : '#ff8a7f'};`}left:${n.t * SW + 1}px;width:${n.d * SW - 2}px;top:${(hi - n.m) * RH + 1}px;height:${RH - 2}px"></div><div style="position:absolute;left:${n.t * SW}px;top:${(hi - n.m) * RH - 12}px;font-size:10px;color:#ddd;pointer-events:none;white-space:nowrap">${esc(sylL[i] ? sylL[i].txt : '')}</div>`; });
     h += `<div id="rollPos" style="position:absolute;top:0;bottom:16px;width:2px;background:var(--chord);display:none"></div></div></div></div>`;
+    h += `<div class="mini" style="margin-top:4px"><span style="color:#4caf50">■</span> Akkordton (stabil) · <span style="color:#d9a33a">■</span> Tonleiterton (Durchgang) · <span style="color:#d9342b">■</span> fremd (reibt) · grüne Streifen = Töne des Akkords im Takt</div>`;
     box.innerHTML = h;
     const G = $('#rollG');
     G.addEventListener('click', e => {
@@ -290,7 +308,8 @@ const Roll = (() => {
   function tools() {
     const t = $('#rollTools'); if (!t || !cur) return; const { s, p } = cur; const n = (p.mel || [])[sel];
     if (!n) { t.innerHTML = ''; return; }
-    t.innerHTML = `<span class="small"><b>${esc(midiName(n.m))}</b></span><button class="sm" data-a="up">↑</button><button class="sm" data-a="dn">↓</button><button class="sm" data-a="l">←</button><button class="sm" data-a="r">→</button><button class="sm" data-a="s">kürzer</button><button class="sm" data-a="w">länger</button><button class="sm" data-a="x" style="color:var(--bad)">✕</button>`;
+    const role = noteRole(n.m, chordAtStep(p, n.t), keyOf(s, p));
+    t.innerHTML = `<div class="small" style="width:100%;color:${role.cls === 'ct' ? '#8fe08f' : role.cls === 'sc' ? '#f2c94c' : '#ff8a7f'}">${esc(role.t)}</div><span class="small"><b>${esc(midiName(n.m))}</b></span><button class="sm" data-a="up">↑</button><button class="sm" data-a="dn">↓</button><button class="sm" data-a="l">←</button><button class="sm" data-a="r">→</button><button class="sm" data-a="s">kürzer</button><button class="sm" data-a="w">länger</button><button class="sm" data-a="x" style="color:var(--bad)">✕</button>`;
     $$('[data-a]', t).forEach(b => b.addEventListener('click', () => {
       const a = b.dataset.a; const steps = p.bars * 16;
       if (a === 'up') n.m++; if (a === 'dn') n.m--; if (a === 'l') n.t = Math.max(0, n.t - 1); if (a === 'r') n.t = Math.min(steps - 1, n.t + 1);

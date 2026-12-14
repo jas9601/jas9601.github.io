@@ -24,6 +24,10 @@ const HELP = (() => {
   ];
   // Wo finde ich …?
   const FAQ = [
+    { q: 'Theorie-Check für den Song', k: 'theorie check analyse prüfen kontrast tipps', a: 'Musik → „🔎 Theorie-Check“ oder Songtitel → Aufbau. Die App prüft Kontrast, Übergänge, Schluss, fremde Akkorde und Energie.', v: 'musik', sel: '#tcheck' },
+    { q: 'Würze: sus, add9, Umkehrungen', k: 'würze sus add9 umkehrung slash bass orgelpunkt variante', a: 'Musik → Takt antippen → „🌶 Würze“ zeigt Varianten des Akkords mit Erklärung.', v: 'musik', sel: '#bars' },
+    { q: 'Tonart-Sprung (letzter Refrain höher)', k: 'tonart sprung modulation höher rückung finale', a: 'Musik → „🔎 Theorie-Check“ → ganz unten „Tonart-Sprung“.', v: 'musik', sel: '#tcheck' },
+    { q: 'Melodie: welche Töne passen?', k: 'melodie farben passt ton akkordton', a: 'In der Melodie-Rolle: grün = Akkordton, gelb = Tonleiterton, rot = fremd. Ton antippen zeigt die Erklärung.', v: 'musik', sel: '#melCard' },
     { q: 'Akkorde ändern', k: 'akkord chord harmonie takt ändern', a: 'Musik → Teil wählen → Takt im Akkord-Raster antippen. Du siehst passende Akkorde mit Erklärung, kannst einen eigenen eintippen oder den Takt halbieren.', v: 'musik', sel: '#bars' },
     { q: 'Fertige Akkordfolgen', k: 'folge progression vorschlag', a: 'Musik → „💡 Folgen“. Zum Anhören und Übernehmen.', v: 'musik', sel: '#prog' },
     { q: 'Powerchords an/aus', k: 'powerchord power 5 volle akkorde', a: 'Musik → Knopf „Powerchords“ bzw. „Volle Akkorde“ unter dem Raster. Für neue Vorschläge: Song-Einstellungen → Akkord-Standard.', v: 'musik', sel: '#pwT' },

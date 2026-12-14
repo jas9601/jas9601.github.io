@@ -13,7 +13,7 @@ const SCALES = {
   dorian: { n: 'Dorisch', iv: [0, 2, 3, 5, 7, 9, 10] },
   mixolydian: { n: 'Mixolydisch', iv: [0, 2, 4, 5, 7, 9, 10] }
 };
-const useFlats = (root, minor) => minor ? [2, 7, 0, 5, 10, 3].includes(root) : [5, 10, 3, 8, 1, 6].includes(root);
+const useFlats = (root, minor) => minor ? [2, 7, 0, 5, 10, 3].includes(root) : [5, 10, 3, 8, 1].includes(root);
 const nn = (pc, flats) => (flats ? FL : SH)[md(pc)];
 const keyName = k => nn(k.root, useFlats(k.root, k.minor)) + (k.minor ? '-Moll' : '-Dur');
 const keyShort = k => nn(k.root, useFlats(k.root, k.minor)) + (k.minor ? 'm' : '');
