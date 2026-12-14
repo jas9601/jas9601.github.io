@@ -1,6 +1,6 @@
 // Krachkladde – Kern: Songs, Navigation, Einstellungen, Versionen, Assistent, Sprachbefehle
 'use strict';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 const S = { songs: LS.get('songs', []), cur: LS.get('cur', null), view: 'songs', part: null, detail: null };
 const song = () => S.songs.find(s => s.id === S.cur) || null;
 const saveSongs = deb(() => LS.set('songs', S.songs), 300);
@@ -298,6 +298,7 @@ function memoSheet(id, done) {
 
 // ---------- Einstellungen ----------
 $('#hSet').addEventListener('click', settings);
+$('#hHelp').addEventListener('click', () => HELP.open());
 function settings() {
   const st = LS.get('set', {}); const auto = KI.helper();
   sheet(`<h2>Einstellungen</h2>
@@ -376,7 +377,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && AU.
   if (q === 'summen') { go('ideen'); setTimeout(() => ID.quick('summen'), 200); }
   if (q === 'neu') newSongDialog();
   if (q) history.replaceState(history.state, '', location.pathname + location.hash);
-  guard(); backBtn();
+  guard(); backBtn(); HELP.firstRun();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { });
   W.loadDE();
   // Alle Klänge einmal im Hintergrund holen, damit die App auch im Funkloch komplett spielt

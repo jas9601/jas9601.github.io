@@ -32,10 +32,10 @@ const MU = (() => {
       <div class="hint why small" style="margin-top:8px">${s.key.minor ? 'Moll' : 'Dur'}: ${esc(diatonic(s.key).map(d => d.r + ' ' + d.c).join(' · '))}</div>
     </details>
     <div class="part ${cls}">
-      <div class="row nw"><span class="tape ${cls === 'c' ? 'y' : cls === 'o' || cls === 'b' ? 'g' : ''}">${esc(p.name)}</span><span class="sp mini">${p.bars} Takte</span><button class="ic" id="pPlay">${AU.playing() ? '■' : '▶'}</button><button class="ic gh" id="pMenu">⋯</button></div>
+      <div class="row nw"><span class="tape ${cls === 'c' ? 'y' : cls === 'o' || cls === 'b' ? 'g' : ''}">${esc(p.name)}</span><span class="sp mini">${p.bars} Takte</span><button class="sm gh" id="toText">✍️ Text</button><button class="ic" id="pPlay">${AU.playing() ? '■' : '▶'}</button><button class="ic gh" id="pMenu">⋯</button></div>
       <div class="bars" id="bars" style="margin-top:10px">${p.chords.map((c, b) => `<button class="bar" data-part="${p.id}" data-bar="${b}"><small>${b + 1}${c && c.trim() ? ' · ' + esc(AU.barChords(c).map(x => romanOf(x, s.key)).join(' ')) : ''}</small>${esc(c || '·')}</button>`).join('')}</div>
       <div class="row" style="margin-top:8px"><button class="sm" id="prog">💡 Folgen</button><button class="sm" id="recCh">🎸 Einspielen</button><button class="sm" id="pwT">${p.chords.some(c => /5(\s|$)/.test(c)) ? 'Volle Akkorde' : 'Powerchords'}</button><button class="sm" id="dia">✋ Griffe</button></div>
-      <div class="g2" style="margin-top:10px">
+      <div class="g2" id="soundSet" style="margin-top:10px">
         <div><label class="l">Drums</label><select id="dPat">${drumSelect(s, p)}</select></div>
         <div><label class="l">Fills</label><select id="dFill"><option value="aus">keine</option><option value="teil">am Ende</option><option value="oft">alle 4 Takte</option><option value="manuell">nur meine (Arranger)</option></select></div>
         <div><label class="l">Gitarre spielt</label><select id="gPat">${gtrSelect(s, p)}</select></div>
@@ -45,13 +45,13 @@ const MU = (() => {
       </div>
     </div>
     ${ARR.partCard(s, p)}
-    <div class="card"><div class="row"><span class="tape g">Melodie</span><span class="sp mini">${(p.mel || []).length} Töne</span></div>
+    <div class="card" id="melCard"><div class="row"><span class="tape g">Melodie</span><span class="sp mini">${(p.mel || []).length} Töne</span></div>
       <div id="roll" style="margin-top:8px"></div><div id="rollTools" class="row" style="margin-top:6px"></div>
       <div class="row" style="margin-top:8px"><button class="sm" id="mGen">✨ Skizzen</button><button class="sm" id="mHum">🎤 Einsummen</button><button class="sm" id="mPlay">▶ Mit Band</button><button class="sm" id="mSolo">▶ Solo</button><button class="sm" id="mAdd">✚ Zeichnen</button><button class="sm gh" id="mClr">Leeren</button></div>
       <p class="mini">Antippen = Ton auswählen und verschieben. „Zeichnen“ = ins Raster tippen setzt Töne. Unter den Balken stehen die Silben aus deinem Text.</p>
     </div>
-    <details class="card"><summary>🎸 Riff / Tabs</summary><textarea id="riff" rows="7" class="tabtxt" style="width:100%" placeholder="e|----------------|\nB|----------------|\n…">${esc(p.riff || '')}</textarea><button class="sm" id="recRiff" style="margin-top:6px">🎸 Riff einspielen → Tabs</button></details>
-    <div class="card"><div class="row"><span class="small">Stumm:</span>${[['gtr', 'Gitarre'], ['bass', 'Bass'], ['drums', 'Drums'], ['mel', 'Melodie']].map(([k, n]) => `<button class="chip ${mute[k] ? 'on' : ''}" data-mute="${k}">${n}</button>`).join('')}</div></div>`;
+    <details class="card" id="riffD"><summary>🎸 Riff / Tabs</summary><textarea id="riff" rows="7" class="tabtxt" style="width:100%" placeholder="e|----------------|\nB|----------------|\n…">${esc(p.riff || '')}</textarea><button class="sm" id="recRiff" style="margin-top:6px">🎸 Riff einspielen → Tabs</button></details>
+    <div class="card" id="muteCard"><div class="row"><span class="small">Stumm:</span>${[['gtr', 'Gitarre'], ['bass', 'Bass'], ['drums', 'Drums'], ['mel', 'Melodie']].map(([k, n]) => `<button class="chip ${mute[k] ? 'on' : ''}" data-mute="${k}">${n}</button>`).join('')}</div></div>`;
     bindChips(el, s, view);
     $('#dFill').value = (p.drum && p.drum.fill) || 'teil';
     // Song-Einstellungen
@@ -66,6 +66,7 @@ const MU = (() => {
     $('#pw').addEventListener('change', e => { s.power = e.target.value === '1'; touch(s, false); });
     // Teil
     $('#pMenu').addEventListener('click', () => partMenu(s, p, view));
+    $('#toText').addEventListener('click', () => go('texten'));
     $('#pPlay').addEventListener('click', () => playPart(s, p));
     $$('#bars .bar').forEach(b => b.addEventListener('click', () => chordPicker(s, p, +b.dataset.bar)));
     $('#prog').addEventListener('click', () => progSheet(s, p));

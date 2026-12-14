@@ -37,9 +37,9 @@ const TX = (() => {
     el.innerHTML = partChips(s) + `
     <div class="part ${cls}">
       <div class="row nw"><span class="tape ${cls === 'c' ? 'y' : cls === 'o' || cls === 'b' ? 'g' : ''}">${esc(p.name)}</span><span class="sp mini">${p.bars} Takte · ${esc(PART_TYPES[p.type] || '')}</span><button class="ic gh" id="pPlay" aria-label="Teil abspielen">▶</button><button class="ic gh" id="pMenu" aria-label="Teil bearbeiten">⋯</button></div>
-      <div class="mini" style="margin:6px 0 4px">${(p.chords || []).filter(Boolean).length ? 'Akkorde: <span class="chord">' + esc(p.chords.slice(0, 8).join(' · ')) + (p.bars > 8 ? ' …' : '') + '</span>' : 'Noch keine Akkorde (→ Musik)'}</div>
+      <button class="gh" id="toMusik" style="width:100%;text-align:left;padding:6px 8px;margin:6px 0 4px;min-height:40px;border:1px dashed var(--line)"><span class="mini">${(p.chords || []).filter(Boolean).length ? 'Akkorde: <span class="chord">' + esc(p.chords.slice(0, 8).join(' · ')) + (p.bars > 8 ? ' …' : '') + '</span>' : 'Noch keine Akkorde'}</span><span class="mini" style="float:right;color:var(--chord)">🎵 Akkorde & Sound ›</span></button>
       <textarea id="lyr" class="lyr" rows="${Math.max(6, (p.lyrics || '').split('\n').length + 2)}" placeholder="Hier kommt dein Text hin.\nEine Zeile pro Gesangszeile.\nLeere Zeile = Pause.">${esc(p.lyrics || '')}</textarea>
-      <div class="chips" style="margin-top:8px">
+      <div class="chips" id="tools" style="margin-top:8px">
         ${MIC.hasSR ? '<button class="chip" id="tDict">🎤 Diktat</button>' : ''}
         <button class="chip" id="tRh">🔤 Reime</button><button class="chip" id="tBo">🧠 Schlauer</button><button class="chip" id="tWs">🎭 Wortspiel</button>
         <button class="chip" id="tPe">👀 Perspektive</button><button class="chip" id="tFb">🩺 Feedback</button><button class="chip" id="tFl">🥁 Flow</button><button class="chip" id="tNb">🆘 Notbremse</button>
@@ -54,6 +54,7 @@ const TX = (() => {
     ta.addEventListener('input', () => { p.lyrics = ta.value; touch(s); upd(); ta.rows = Math.max(6, ta.value.split('\n').length + 2); });
     ['click', 'keyup', 'select', 'focus'].forEach(ev => ta.addEventListener(ev, () => { lastSel = ta.selectionStart; markLine(); }));
     $('#pMenu').addEventListener('click', () => partMenu(s, p, view));
+    $('#toMusik').addEventListener('click', () => go('musik'));
     $('#pPlay').addEventListener('click', async () => { if (AU.playing()) { AU.stop(); $('#pPlay').textContent = '▶'; return; } $('#pPlay').textContent = '■'; await AU.play(s, { mode: 'part', partId: p.id, loop: true, onBar: m => { barMark(m); if (m.stop) { const b = $('#pPlay'); if (b) b.textContent = '▶'; } } }); });
     const dB = $('#tDict'); dB && dB.addEventListener('click', () => { dict = MIC.dictate(ta, s.lang === 'en' ? 'en-US' : 'de-DE', on => { dB.classList.toggle('on', on); dB.innerHTML = on ? '<span class="recdot"></span> Stopp' : '🎤 Diktat'; }); });
     $('#tRh').addEventListener('click', () => rhymeSheet(W.lastWord(line().text) || ''));

@@ -22,7 +22,7 @@ const ID = (() => {
   function view() {
     const el = $('#view'); const L = ideas().filter(i => filter === 'alle' || i.type === filter);
     el.innerHTML = `<div class="row" style="margin-bottom:10px"><span class="tape">Ideen</span><span class="sp"></span></div>
-    <div class="g2" style="margin-bottom:12px"><button class="pri" data-q="text">✍️ Text-Idee</button><button class="pri" data-q="summen">🎤 Summen</button><button data-q="akkorde">🎸 Akkorde</button><button data-q="riff">🎸 Riff</button></div>
+    <div class="g2" id="qBtns" style="margin-bottom:12px"><button class="pri" data-q="text">✍️ Text-Idee</button><button class="pri" data-q="summen">🎤 Summen</button><button data-q="akkorde">🎸 Akkorde</button><button data-q="riff">🎸 Riff</button></div>
     <div class="card"><div class="row"><span class="tape y">Würfel</span><span class="sp"></span><select id="dL" style="width:auto"><option value="de">Deutsch</option><option value="en">Englisch</option><option value="mix">Gemischt</option></select><button class="sm" id="dGo">🎲</button></div><div id="dice" class="g2" style="margin-top:10px"></div><p class="mini">Antippen = in den Zettelkasten.</p></div>
     ${KI.ok() ? `<div class="card"><span class="tape g">KI-Bausteine</span><div class="row nw" style="margin-top:8px"><input id="kiT" placeholder="Thema, z. B. Wut auf die Bahn"><button class="ic pri" id="kiG">→</button></div><div id="kiO"></div></div>` : ''}
     <div class="row" style="margin:14px 0 8px"><span class="tape g">Zettelkasten</span><span class="sp mini">${ideas().length} Ideen</span></div>

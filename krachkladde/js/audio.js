@@ -47,13 +47,15 @@ const AU = (() => {
   function curve(k) { const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = k ? (1 + k) * x / (1 + k * Math.abs(x)) : x; } return c; }
   function ampCurve() { const n = 2048, k = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; k[i] = (Math.tanh(x * 2.2 + 0.15) - Math.tanh(0.15)) / Math.tanh(2.2); } return k; }
   function irBuf(c, sec, decay) { const len = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, len, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); } return b; }
-  function makeEngine(c) {
+  function makeEngine(c, raw = false) {
     const g = {};
     const master = c.createGain(); master.gain.value = 0.8;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 2; comp.knee.value = 10; comp.attack.value = 0.02; comp.release.value = 0.2;
     const lim = c.createDynamicsCompressor(); lim.threshold.value = -1.5; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.08;
     const clip = c.createWaveShaper(); clip.curve = (() => { const n = 4096, k = new Float32Array(n); for (let i = 0; i < n; i++) { const x = (i * 2 / n - 1) * 1.5; k[i] = Math.tanh(x) / Math.tanh(1.5) * 0.98; } return k; })();
-    master.connect(comp); comp.connect(lim); lim.connect(clip); clip.connect(c.destination);
+    comp.connect(lim); lim.connect(clip); clip.connect(c.destination);
+    if (raw) master.connect(c.destination); else master.connect(comp);
+    g.mix = comp;
     const rev = c.createConvolver(); rev.buffer = irBuf(c, 0.8, 3); const revG = c.createGain(); revG.gain.value = 0.22; rev.connect(revG); revG.connect(master);
     g.vol = {};
     const bus = (name, v) => { const x = c.createGain(); x.gain.value = v; x.connect(master); g.vol[name] = x; return x; };
@@ -352,35 +354,65 @@ const AU = (() => {
   }
 
   // ---------- Transport (live) ----------
-  const TR = { on: false, timer: null, seq: [], si: 0, step: 0, next: 0, sp: 0, song: null, loop: true, cb: null, marks: [], raf: 0, count: 0, clickOn: false };
+  // ---------- Abspielen: in kleinen Stücken vorab berechnen, dann nur noch fertige Aufnahmen abspielen ----------
+  // So muss das Handy nicht live rechnen – kein Stocken, kein Knistern (genau wie beim MP3-Export).
+  const TR = { on: false, token: 0, srcs: [], marks: [], raf: 0, cb: null, onEnd: null, endT: null };
+  const CHUNK = 2, PRE = 0.03, TAIL = 2.5;
+  async function renderChunk(song, seq, a, b, sp, click) {
+    const barDur = 16 * sp; const len = (b - a) * barDur + PRE + TAIL;
+    const oc = new OfflineAudioContext(2, Math.ceil(len * ctx.sampleRate), ctx.sampleRate);
+    const en = makeEngine(oc, true); applyVol(en);
+    let t = PRE;
+    for (let si = a; si < b; si++) for (let st = 0; st < 16; st++) { schedStep(en, song, seq, si, st, t, sp); if (click && st % 4 === 0) blip(en, t, st === 0); t += sp; }
+    return oc.startRendering();
+  }
   async function play(song, { mode = 'part', partId = null, loop = true, countIn = false, click = false, onBar = null, onEnd = null, onStart = null, from = 0, prog } = {}) {
     stop(); ensure(); await loadFor(song, prog);
     const seq = expand(song, mode, partId); if (!seq.length) return false;
-    Object.assign(TR, { on: true, seq, si: Math.min(from, seq.length - 1), step: 0, song, loop, cb: onBar, onEnd, marks: [], clickOn: click, count: countIn ? 4 : 0 });
-    TR.sp = 60 / (song.bpm || 120) / 4; TR.next = ctx.currentTime + 0.12; onStart && onStart(TR.next + (countIn ? 16 * TR.sp : 0));
+    const my = ++TR.token; Object.assign(TR, { on: true, cb: onBar, onEnd, marks: [], srcs: [] });
+    const sp = 60 / (song.bpm || 120) / 4, barDur = 16 * sp;
+    const chunks = []; for (let i = Math.min(from, seq.length - 1); i < seq.length; i += CHUNK) chunks.push([i, Math.min(seq.length, i + CHUNK)]);
+    const cache = new Map();
     song._crashStart = false;
-    TR.timer = setInterval(tick, 40); tick();
-    const ui = () => { if (!TR.on) return; const now = ctx.currentTime; while (TR.marks.length && TR.marks[0].t <= now) { const m = TR.marks.shift(); TR.cb && TR.cb(m); } TR.raf = requestAnimationFrame(ui); };
+    const first = await renderChunk(song, seq, chunks[0][0], chunks[0][1], sp, click);
+    if (my !== TR.token) return false;
+    if (loop) cache.set(0, first);
+    let T = ctx.currentTime + 0.08;
+    if (countIn) { for (let i = 0; i < 4; i++) { sticks(E, T + i * 4 * sp, i === 0); TR.marks.push({ t: T + i * 4 * sp, count: 4 - i }); } T += barDur; }
+    onStart && onStart(T);
+    const put = (buf, startT, [a, b]) => {
+      const now = ctx.currentTime; const s = ctx.createBufferSource(); s.buffer = buf; const g = ctx.createGain(); s.connect(g); g.connect(E.g.mix);
+      const at = startT - PRE; if (at >= now) s.start(at); else s.start(now, now - at);
+      TR.srcs.push({ s, g, end: at + buf.duration }); TR.srcs = TR.srcs.filter(x => x.end > now);
+      for (let si = a; si < b; si++) TR.marks.push({ t: startT + (si - a) * barDur, si, bar: seq[si].b, part: seq[si].p.id });
+    };
+    (async () => {
+      let k = 0, t = T, buf = first;
+      while (true) {
+        if (my !== TR.token) return;
+        put(buf, t, chunks[k]); t += (chunks[k][1] - chunks[k][0]) * barDur; k++;
+        if (k >= chunks.length) {
+          if (!loop) { TR.endT = setTimeout(() => { if (my === TR.token) { stop(); onEnd && onEnd(); } }, Math.max(0, (t - ctx.currentTime) * 1000 + 400)); return; }
+          k = 0;
+        }
+        while (t - ctx.currentTime > 2.5) { await sleep(150); if (my !== TR.token) return; }
+        if (cache.has(k)) buf = cache.get(k);
+        else { buf = await renderChunk(song, seq, chunks[k][0], chunks[k][1], sp, click); if (loop) cache.set(k, buf); }
+      }
+    })();
+    const ui = () => { if (!TR.on || my !== TR.token) return; const now = ctx.currentTime; TR.marks.sort((x, y) => x.t - y.t); while (TR.marks.length && TR.marks[0].t <= now) { const m = TR.marks.shift(); TR.cb && TR.cb(m); } TR.raf = requestAnimationFrame(ui); };
     TR.raf = requestAnimationFrame(ui);
     return true;
   }
-  function tick() {
-    if (!TR.on) return;
-    while (TR.next < ctx.currentTime + 0.3) {
-      if (TR.count > 0) { const st = TR.step; if (st % 4 === 0) { sticks(E, TR.next, st === 0); TR.marks.push({ t: TR.next, count: 4 - st / 4 }); } TR.step++; TR.next += TR.sp; if (TR.step >= 16) { TR.step = 0; TR.count = 0; } continue; }
-      if (TR.si >= TR.seq.length) { if (TR.loop) TR.si = 0; else { const end = TR.next; setTimeout(() => { stop(); TR.onEnd && TR.onEnd(); }, Math.max(0, (end - ctx.currentTime) * 1000 + 600)); clearInterval(TR.timer); TR.timer = null; return; } }
-      if (TR.step === 0) TR.marks.push({ t: TR.next, si: TR.si, bar: TR.seq[TR.si].b, part: TR.seq[TR.si].p.id });
-      schedStep(E, TR.song, TR.seq, TR.si, TR.step, TR.next, TR.sp);
-      if (TR.clickOn && TR.step % 4 === 0) blip(E, TR.next, TR.step === 0);
-      TR.step++; TR.next += TR.sp;
-      if (TR.step >= 16) { TR.step = 0; TR.si++; }
-    }
+  function stop() {
+    const was = TR.on; TR.on = false; TR.token++; clearTimeout(TR.endT); cancelAnimationFrame(TR.raf);
+    if (ctx) { const now = ctx.currentTime; TR.srcs.forEach(x => { try { x.g.gain.setTargetAtTime(0, now, 0.015); x.s.stop(now + 0.1); } catch (e) { } }); }
+    TR.srcs = []; TR.marks = []; hush(); if (was || TR.cb) TR.cb && TR.cb({ stop: true });
   }
-  function stop() { TR.on = false; clearInterval(TR.timer); TR.timer = null; cancelAnimationFrame(TR.raf); if (E) { try { E.g.vol.gtr.gain.cancelScheduledValues(0); } catch (e) { } } hush(); TR.cb && TR.cb({ stop: true }); }
   function hush() {
     if (!E) return; const now = ctx.currentTime;
     (E.live || []).forEach(v => { if (v.end > now) { try { v.gn.gain.cancelScheduledValues(now); v.gn.gain.setTargetAtTime(0, now, 0.02); v.src.stop(now + 0.12); } catch (e) { } } });
-    E.live = []; E.openHH = []; for (const k in E.g.amp && {}) { }
+    E.live = []; E.openHH = [];
   }
   const playing = () => TR.on;
 
