@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.5, dT: { ti: 2.4, gk: 2.5, fk: 2.5, corner: 2, fkd: 1.2 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 5.8, pass: 1.1, shot: 0.88, drib: 0.85, tack: 1.05, int: 2, foul: 1.03, cross: 3.6, xg: 2.05, fin: 1.06, run: 1, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.5, dT: { ti: 2.4, gk: 2.5, fk: 2.5, corner: 2, fkd: 1.2 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 5.8, pass: 1.1, shot: 0.88, drib: 0.85, tack: 1.05, int: 2, foul: 1.03, cross: 3.6, xg: 2.38, fin: 1.2, run: 1, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -1131,8 +1131,8 @@ function simPass(M, car, to, X, Y, kind, setpiece) {
   const [, cv] = toT(side, car.x, car.y);
   // Druck: wie nah ist der nächste Gegner?
   let pr = 99; for (const o of onS(M.T[1 - side])) { const e = dist(o, car); if (e < pr) pr = e; }
-  const resist = clamp(1 + (70 - (attr(car, 'bal') * 0.5 + attr(car, 'ner') * 0.25 + attr(car, 'kpa') * 0.25)) / 40, 0.5, 1.8); /* Pressingresistenz: unter Druck trennt sich die Klasse – Topspieler spielen den Pass trotzdem sauber, schwächere verlieren die Genauigkeit */
-  const pressF = 1 + ((pr < 2 ? 1.6 : pr < 4 ? 1.25 : 1) - 1) * (cv < 45 && T.ins.aufbau === 'kurz' ? resist : 1); /* gilt für den flachen Aufbau in der eigenen Hälfte: wer ihn spielen will, braucht die Spieler dafür */
+  const resist = clamp(1 + (70 - (attr(car, 'bal') * 0.5 + attr(car, 'ner') * 0.25 + attr(car, 'kpa') * 0.25)) / 30, 0.5, 2); /* Pressingresistenz: unter Druck trennt sich die Klasse – Topspieler spielen den Pass trotzdem sauber, schwächere verlieren die Genauigkeit */
+  const pressF = 1 + ((pr < 2 ? 1.6 : pr < 4 ? 1.25 : 1) - 1) * (cv < 52 && kind === 'short' ? resist : 1); /* gilt für den flachen Aufbau in der eigenen Hälfte: wer ihn spielen will, braucht die Spieler dafür */
   { const [, tv] = toT(side, X, Y); if (tv < cv - 5) S.backPass = M.clock + 2; }
   const I = T.ins; const drill = lofted ? 1 : 1.08 - (100 - I.pass) * 0.0012 - I.geduld * 0.0008; // eingespieltes Kurzpassspiel
   const famF = 1 + (200 - (car.fam || 70) - ((to && to.fam) || 70)) / 700; // eingespielte Spieler finden sich blind
@@ -1304,7 +1304,7 @@ function simBall(M) {
       for (const o of onS(M.T[1 - side])) {
         const d = Math.hypot(o.x - b.x, o.y - b.y); const reach = 0.9 + o.p.a[AI.aty] / 220 + (o.pos === 'TW' && inOwnBox(o) ? 0.8 : 0) + (toT(o._side, o.x, o.y)[1] < 22 ? SIM_T.boxI : 0);
         if (d < reach) {
-          const p = 0.42 * SIM_T.int * (0.55 + o.p.a[AI.aty] / 220) * (1 - d / reach * 0.6) * (b.h ? 0.7 : 1);
+          const p = 0.42 * SIM_T.int * (0.55 + o.p.a[AI.aty] / 220) * (1 - d / reach * 0.6) * (b.h ? 0.7 : 1) * (toT(o._side, o.x, o.y)[1] < 30 ? 1 + (M.T[o._side].ins.kompakt - 50) / 160 : 1); /* Kompaktheit: im engen Block vor dem eigenen Tor sind die Passwege zu */
           if (rnd() < p) { if (o.pos !== 'TW' && rnd() < (nearLine(o, 7) ? 0.45 : nearLine(o, 14) ? 0.2 : 0.05) * SIM_T.out) { o.s.in++; o.sc += 0.04; knockOut(M, o, 'deflect'); } else if (rnd() < 0.62 || o.pos === 'TW') { b.x = o.x; b.y = o.y; controlBall(M, o); } else if (toT(o._side, o.x, o.y)[1] < 30) { o.s.in++; clearBall(M, o); } else { const ang = rnd() * 6.28; looseBall(M, Math.cos(ang) * 6, Math.sin(ang) * 6, 'deflect'); S.lastTouch = o; o.s.in++; o.sc += 0.05; } return; }
         }
       }
@@ -1347,7 +1347,7 @@ function arrive(M) {
   if (best._side === b.from._side) {
     // Ballannahme unter Druck
     let pr = 99; for (const o of onS(M.T[1 - best._side])) { const e = Math.hypot(o.x - b.x, o.y - b.y); if (e < pr) pr = e; }
-    const pc = 1 - (0.045 * SIM_T.ctl) + (attr(best, 'bal') - 60) / 450 - (pr < 1.5 ? 0.2 : pr < 3 ? 0.08 : 0) - (b.h ? 0.06 : 0) - Math.max(0, bd - 1) * 0.08 - Math.min(0.12, b.err * 0.02);
+    const pc = 1 - (0.045 * SIM_T.ctl) + (attr(best, 'bal') - 60) / 450 - (pr < 1.5 ? 0.2 : pr < 3 ? 0.08 : 0) * clamp(1 + (70 - (attr(best, 'bal') * 0.6 + attr(best, 'ner') * 0.4)) / 30, 0.5, 2) * ((() => { const [bu0, bv0] = toT(best._side, b.x, b.y); return bv0 > 88.5 && Math.abs(bu0 - 34) < 20 ? 1.9 : 1; })()) /* Ballannahme unter Druck ist eine Frage der Klasse */ - (b.h ? 0.06 : 0) - Math.max(0, bd - 1) * 0.08 - Math.min(0.12, b.err * 0.02);
     if (rnd() < pc || (best.pos === 'TW' && inOwnBox(best) && b.h)) { controlBall(M, best); return; }
     const ang = rnd() * 6.28; looseBall(M, Math.cos(ang) * 4, Math.sin(ang) * 4, 'miscontrol'); S.lastTouch = best; S.badTouch = M.clock + 1.5; return;
   }
@@ -1434,7 +1434,7 @@ function shotGeo(M, sh, header) {
     if (qv > v - 0.5 && qv < 105) { const t = (qv - v) / Math.max(1, 105 - v); const cu = u + (34 - u) * t; const half = 3.66 * t + 0.5; if (Math.abs(qu - cu) < half + 0.5 && qv - v < 14) blockers.push(q); }
   }
   xg *= clamp(1.47 - nBeh * 0.078, 0.7, 1.16);
-  xg *= Math.max(0.35, 1 - n * 0.13) * Math.pow(SIM_T.cone, blockers.length) * (!header ? clamp(1.24 - nBox * 0.088, 0.6, 1.15) : clamp(1.12 - nBox * 0.045, 0.74, 1.05)) /* je voller der Strafraum, desto schwerer der saubere Abschluss – das ist der Lohn des tiefen Blocks */ * (M.S.posAt != null && M.S.pos === side ? (M.clock - M.S.posAt < 9 ? (M.T[side].ins.gew === 'konter' ? 1.3 : 1.15) : M.clock - M.S.posAt > 16 ? 0.95 : 1) : 1); // Umschaltmoment: die Abwehr ist unsortiert; gegen die geordnete Abwehr ist es schwerer
+  xg *= Math.max(0.3, 1 - n * 0.24) * Math.pow(SIM_T.cone, blockers.length) * (!header ? clamp(1.24 - nBox * 0.088, 0.6, 1.15) : clamp(1.12 - nBox * 0.045, 0.74, 1.05)) /* je voller der Strafraum, desto schwerer der saubere Abschluss – das ist der Lohn des tiefen Blocks */ * (M.S.posAt != null && M.S.pos === side ? (M.clock - M.S.posAt < 9 ? (M.T[side].ins.gew === 'konter' ? 1.3 : 1.15) : M.clock - M.S.posAt > 16 ? 0.95 : 1) : 1); // Umschaltmoment: die Abwehr ist unsortiert; gegen die geordnete Abwehr ist es schwerer
   return { u, v, d, xg: clamp(xg, 0.005, 0.95), n, blockers, nBox };
 }
 function simShot(M, sh, o) {
@@ -1545,7 +1545,7 @@ function simTackles(M) {
     const def = attr(o, 'zwk') * 0.6 + attr(o, 'ant') * 0.15 + attr(o, 'kra') * 0.15 + attr(o, 'aty') * 0.1;
     const [, cvT] = toT(car._side, car.x, car.y);
     const shield = S.shield > M.clock ? (attr(car, 'kra') + attr(car, 'bal') - 110) / 300 : 0; // Abschirmen
-    const pW = clamp(0.48 + (def - att) * 0.01 + (cvT < 40 ? (D.ins.pint - 50) / 900 + (D.ins.press - 50) / 1300 : 0) + (S.heavy > M.clock ? 0.15 : 0) - shield, 0.12, 0.85); // Pressing im Aufbau des Gegners
+    const pW = clamp(0.48 + (cvT > 75 ? (D.ins.kompakt - 50) / 300 + Math.min(2, onS(D).filter(q => q !== o && q.pos !== 'TW' && dist(q, car) < 5).length) * 0.05 : 0) /* enger Block: der Nebenmann ist da, der Zweikampf wird gewonnen */ + (def - att) * 0.013 + (cvT < 40 ? (D.ins.pint - 50) / 900 + (D.ins.press - 50) / 1300 : 0) + (S.heavy > M.clock ? 0.15 : 0) - shield, 0.12, 0.85); // Pressing im Aufbau des Gegners
     o.s.tk++; car.s.dr++;
     // Foul?
     const behind = (() => { const [, ov] = toT(car._side, o.x, o.y), [, cv] = toT(car._side, car.x, car.y); return ov > cv + 0.5; })();
