@@ -2,8 +2,8 @@
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
 // Offline-fest: Die App startet immer sofort aus dem Speicher, ohne aufs Netz zu warten.
 // Neue Versionen kommen über ein neues sw.js, das alle Dateien zusammen im Hintergrund lädt.
-const CACHE = 'kabinenpredigt-v53';
-const V = '?v=53';
+const CACHE = 'kabinenpredigt-v54';
+const V = '?v=54';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   ...['data', 'engine', 'economy', 'youth', 'umfeld', 'medien', 'vorstand', 'cups', 'erlebnis', 'tiefe', 'tactics', 'movement', 'brain', 'match', 'sim', 'ticker', 'taktik_ui', 'live', 'lab', 'transfer_ui', 'youth_ui', 'umfeld_ui', 'medien_ui', 'vorstand_ui', 'cups_ui', 'erlebnis_ui', 'nav', 'tiefe_ui', 'natcoach', 'natcoach_ui', 'app'].map(f => `./${f}.js${V}`)];
 

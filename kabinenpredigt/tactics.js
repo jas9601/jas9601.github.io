@@ -103,7 +103,10 @@ const STYLE_PICK = { gegenpress: 18, ballbesitz: 16, konter: 18, mauern: 10, flu
 function newCoach(club) {
   const nat = club.land === 'DE' ? (rnd() < 0.85 ? 'DE' : wpick({ NL: 1, AT: 1, SC: 1, ES: 1 })) : club.land === 'EN' ? wpick({ EN: 5, ES: 1, PT: 1, NL: 1 }) : club.land === 'ES' ? 'ES' : club.land === 'IT' ? 'IT' : club.land === 'FR' ? 'FR' : wpick(natMix(club));
   const nm = NAMES[nat] || NAMES.DE;
-  const style = wpick(club.tier >= 3 ? Object.assign({}, STYLE_PICK, { mauern: 16, chaos: 2 }) : STYLE_PICK);
+  /* Spielidee nach Kaderstärke: Topteams der Liga können sich Ballbesitz und hohes Pressing leisten, die Kleinen setzen eher auf Konter und Kompaktheit */
+  const rel = club.str != null ? club.str - ({ 1: 73, 2: 67, 3: 60, 4: 51 }[club.tier] || 51 - ((club.tier || 4) - 4) * 6) : 0;
+  const base = rel >= 4 ? { gegenpress: 26, ballbesitz: 28, konter: 6, mauern: 1, fluegel: 12, pragmatisch: 18, chaos: 7 } : rel <= -3 ? { gegenpress: 12, ballbesitz: 5, konter: 30, mauern: 14, fluegel: 12, pragmatisch: 24, chaos: 1 } : STYLE_PICK;
+  const style = wpick(club.tier >= 3 ? Object.assign({}, base, { mauern: (base.mauern || 0) + 6, chaos: Math.min(base.chaos, 2) }) : base);
   return { fn: pick(nm.f), ln: pick(nm.l).replace(/_/g, ' '), style, rep: Math.round(clamp(club.str + gauss(0, 6), 30, 95)) };
 }
 function styleTactic(styleId) {
