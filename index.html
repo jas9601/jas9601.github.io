@@ -417,20 +417,21 @@ const regLog=it=>it.reg&&Array.isArray(it.reg.log)?it.reg.log:[];
 const regAuto=it=>typOf(it)==='gross'&&isRev(it)&&pd(it)>0;
 const regMan=it=>!!(it.reg&&it.reg.on);
 const regOn=it=>it.status==='fertig'&&(regAuto(it)||regMan(it))&&!(it.reg&&it.reg.done)&&it.kva!=='abgelehnt';
-const regTol=it=>typOf(it)==='gross'?60:30;
-const regTolTxt=it=>regTol(it)>=60?'1 Minute':regTol(it)+' Sekunden';
+const regTol=it=>typOf(it)==='gross'?(+S.set.regG||60):(+S.set.regK||30);
+const regTolTxt=it=>{const v=regTol(it);return v>=60&&v%60===0?(v===60?'1 Minute':v/60+' Minuten'):v+' Sekunden'};
+const RT=()=>Math.max(1,+S.set.regT||3),NTg=()=>Math.max(1,+S.set.nachT||14),NK=()=>Math.max(1,+S.set.nachKV||14),PK=()=>Math.max(NK()+1,(+S.set.parkKV||8)*7);
 const regVals=it=>regLog(it).filter(e=>!e.st);
-function reg3(it){const L=regVals(it);let d=0,sm=0,n=0;for(let i=L.length-1;i>=0&&d<3;i--){d+=Math.max(1,+L[i].k||1);sm+=Math.abs(+L[i].s||0);n++}const tol=regTol(it);return {ok:n>0&&d>=3&&sm<tol,good:n>0&&sm<tol,rest:Math.max(0,3-d),sum:sm,days:d}}
+function reg3(it){const L=regVals(it);let d=0,sm=0,n=0;for(let i=L.length-1;i>=0&&d<RT();i--){d+=Math.max(1,+L[i].k||1);sm+=Math.abs(+L[i].s||0);n++}const tol=regTol(it);return {ok:n>0&&d>=RT()&&sm<tol,good:n>0&&sm<tol,rest:Math.max(0,RT()-d),sum:sm,days:d}}
 const regPD=(it,i)=>{const e=regLog(it)[i];return e?Math.round((+e.s||0)/Math.max(1,+e.k||1)):0};
 function regEst(it){const L=regVals(it);if(!L.length)return {txt:'Schätzung ab 2 Werten',days:null};
  const tol=regTol(it),v=L.map(e=>({d:e.d,a:Math.abs(Math.round((+e.s||0)/Math.max(1,+e.k||1)))})),r3=reg3(it),last=v[v.length-1];
  if(r3.ok)return {txt:'In '+r3.days+' Tagen zusammen nur '+r3.sum+' s Abweichung (unter '+regTolTxt(it)+') – kann abgeschlossen werden',days:0,ok:1};
- if(r3.good){const r=r3.rest;return {txt:'bisher '+r3.sum+' s in '+r3.days+(r3.days===1?' Tag':' Tagen')+' – noch '+r+(r===1?' Tag':' Tage')+' beobachten (3 Tage zusammen unter '+regTolTxt(it)+')',days:r}}
+ if(r3.good){const r=r3.rest;return {txt:'bisher '+r3.sum+' s in '+r3.days+(r3.days===1?' Tag':' Tagen')+' – noch '+r+(r===1?' Tag':' Tage')+' beobachten ('+RT()+' Tage zusammen unter '+regTolTxt(it)+')',days:r}}
  if(v.length<2)return {txt:'Schätzung ab 2 Werten',days:null};
  const w=v.slice(-4),x0=parse(w[0].d).getTime()/864e5,xs=w.map(p=>parse(p.d).getTime()/864e5-x0),ys=w.map(p=>p.a),n=w.length,mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;
  let num=0,den=0;for(let i=0;i<n;i++){num+=(xs[i]-mx)*(ys[i]-my);den+=(xs[i]-mx)**2}const sl=den?num/den:0;
  if(sl>=(tol>=60?-1:-0.2))return {txt:'keine Schätzung – Gang wird nicht besser',days:null,bad:1};
- const dg=Math.max(1,Math.ceil((last.a-tol+1)/(-sl)));return {txt:'noch ca. '+dg+(dg===1?' Tag':' Tage')+' bis genau, dann 3 Tage beobachten',days:dg+3}}
+ const dg=Math.max(1,Math.ceil((last.a-tol+1)/(-sl)));return {txt:'noch ca. '+dg+(dg===1?' Tag':' Tage')+' bis genau, dann '+RT()+' Tage beobachten',days:dg+RT()}}
 function regDown(it){const e=regEst(it);let k=okDate(it.erledigt)&&pd(it)>0?addDays(it.erledigt,pd(it)):today();if(e.days!=null){const r=addDays(today(),e.days);if(r>k)k=r}return e.days==null?null:k}
 const regFmt=sec=>{const a=Math.abs(Math.round(sec)),m=Math.floor(a/60),x=a%60;return (sec>0?'+':sec<0?'−':'±')+m+':'+String(x).padStart(2,'0')};
 const regCls=sec=>sec===0?'rg0':sec>0?'rgv':'rgn';
@@ -526,7 +527,7 @@ async function saveSet(){if(db)try{await tx('meta','readwrite',s=>s.put(S.set,'s
 
 const isQ=it=>it.art==='Quarz'||it.art==='Solar';
 const offen=it=>it.status==='angenommen'||it.status==='arbeit';
-const kvPark=it=>it.status==='kv'&&it.kva==='erstellt'&&okDate(it.kvLaden)&&diff(today(),it.kvLaden)>=56;
+const kvPark=it=>it.status==='kv'&&it.kva==='erstellt'&&okDate(it.kvLaden)&&diff(today(),it.kvLaden)>=PK();
 const wartet=it=>it.status==='fertig'||kvPark(it);
 const monat=it=>it.status==='benachrichtigt'&&String(it.laden).slice(0,7)===today().slice(0,7);
 const pruef=it=>+(isQ(it)?S.set.quarz:S.set.rev)||0;
@@ -536,7 +537,7 @@ const pdBase=(it,work)=>Math.max(work.includes('Überholung')||work.includes('Re
 const pdDef=it=>{const w=it.work||[];let d=pdBase(it,w);if(w.includes('Reklamation')){const past=vl(it).filter(v=>Array.isArray(v.work)&&v.work.length);const pw=past.length?past[past.length-1].work.map(String):[];d=Math.max(d,pw.length?pdBase(it,pw):pruef(it));if(!d)d=pruef(it)}return d};
 const pwas=it=>[isRev(it)?'Überholung':'',(it.work||[]).includes('Akku')?'Akku':''].filter(Boolean).join(' + ');
 function rems(it){const t=today(),r=[],datum=it.termin==='datum'&&okDate(it.bis);
- if(it.status==='bestellt'){const s=okDate(it.bestellt)?diff(t,it.bestellt):0;r.push(s>=14?['gold','Bestellt: '+(it.teil||'Teil')+' – seit '+s+' Tagen, nachhaken?','teilalt']:['blau','Wartet auf: '+(it.teil||'Teil')+(okDate(it.bestellt)?' (bestellt '+de(it.bestellt)+')':''),'teil'])}
+ if(it.status==='bestellt'){const s=okDate(it.bestellt)?diff(t,it.bestellt):0;r.push(s>=NTg()?['gold','Bestellt: '+(it.teil||'Teil')+' – seit '+s+' Tagen, nachhaken?','teilalt']:['blau','Wartet auf: '+(it.teil||'Teil')+(okDate(it.bestellt)?' (bestellt '+de(it.bestellt)+')':''),'teil'])}
  if(offen(it)||it.status==='bestellt'||it.status==='nnb'){
   if(datum){const rev=pd(it)>0,dl=rev?addDays(it.bis,-pd(it)):it.bis,d=diff(dl,t),x=rev?' (wegen '+pd(it)+' Tagen Kontrolle)':'';
    if(it.status==='nnb'){if(d<0)r.push(['rot','Noch nicht angefangen – überfällig seit '+(-d)+(d===-1?' Tag':' Tagen')+x,'todo']);else if(d===0)r.push(['rot','Heute fertig – noch nicht angefangen!'+x,'todo']);else if(d===1)r.push(['gold','Morgen fertig – jetzt anfangen'+x,'todo']);else r.push(['grau','Bestätigter KV, noch nicht angefangen · fertig bis '+de(dl)+(rev?' (Abholung '+de(it.bis)+')':''),'']);}else{
@@ -548,7 +549,7 @@ function rems(it){const t=today(),r=[],datum=it.termin==='datum'&&okDate(it.bis)
   else if(offen(it))r.push(['grau','Kunde wird angerufen, wenn fertig','']);}
  if(it.kva==='erstellt'){
   if(it.kvOrt!=='laden'&&!okDate(it.kvLaden))r.push(['blau','KV fertig – an Laden zum Anrufen geben','kv']);
-  else{const s=okDate(it.kvLaden)?diff(t,it.kvLaden):-1;if(s>=56)r.push(['grau','KV seit '+Math.floor(s/7)+' Wochen ohne Antwort – geparkt bei „Fertig“','']);else if(s>=14)r.push(['gold','KV seit '+s+' Tagen ohne Antwort – nachhaken?','kvalt']);else r.push(['grau','KV: wartet auf Entscheidung des Kunden',''])}}
+  else{const s=okDate(it.kvLaden)?diff(t,it.kvLaden):-1;if(s>=PK())r.push(['grau','KV seit '+Math.floor(s/7)+' Wochen ohne Antwort – geparkt bei „Fertig“','']);else if(s>=NK())r.push(['gold','KV seit '+s+' Tagen ohne Antwort – nachhaken?','kvalt']);else r.push(['grau','KV: wartet auf Entscheidung des Kunden',''])}}
  if(it.status==='fertig'&&it.ort)r.push(['blau','Liegt: '+ortTxt(it),'']);
  if(regOn(it)){const L=regLog(it),la=L[L.length-1];if(!la&&(it.erledigt===t||(it.reg&&it.reg.start===t)))r.push(['grau','Gang ablesen ab dem nächsten Arbeitstag','']);else if(la&&la.d===t)r.push(['grau',la.st?'War abgelaufen – neu gestellt, ab morgen ablesen':'Gang heute: '+regFmt(regPD(it,L.length-1))+(L.length>1||la.k>1?' /Tag':'')+' ✓','']);else if(amWork())r.push(['gold','Gang ablesen'+(la?' · zuletzt '+(la.st?'abgelaufen':regFmt(regPD(it,L.length-1))):''),'reg'])}
  if(aufzOn(it)&&amWork())r.push(it.aufzugDone===t?['grau','Heute schon aufgezogen ✓','']:['gold','Heute aufziehen ('+ortTxt(it)+')','aufzug']);
@@ -800,7 +801,7 @@ function chooseWork(msg,pre,skip,typ){return new Promise(res=>{const m=$('#modal
  m.onkeydown=e=>{if(e.target.id==='cwown'&&e.key==='Enter'){e.preventDefault();addOwn()}};
  m.onclick=e=>{const b=e.target.closest('[data-c]');if(!b){if(e.target===m){m.hidden=true;m.innerHTML='';res(null)}return}if(b.dataset.c==='__add'){addOwn();return}if(b.dataset.c==='ok')addOwn();const v=[...m.querySelectorAll('input[name=cw]:checked')].map(x=>x.value);m.onkeydown=null;m.hidden=true;m.innerHTML='';m.onchange=null;res(b.dataset.c==='__x'?null:b.dataset.c==='__s'?[]:v)}})}
 const realWork=w=>(w||[]).filter(x=>x!=='Kostenvoranschlag'&&x!=='Reklamation');
-function autoGar(n){if(n.kostenlos==='1'||(okDate(n.garantieFix)&&diff(n.garantieFix,today())>=0))return;if((n.work||[]).some(w=>GARWORK.includes(w)))n.garantie='24'}
+function autoGar(n){if(n.kostenlos==='1'||(okDate(n.garantieFix)&&diff(n.garantieFix,today())>=0))return;if((n.work||[]).some(w=>GARWORK.includes(w)))n.garantie=String(+S.set.gar||24)}
 async function qsave(st){const it=collect();if(!it.tuete&&!it.name){toast('Bitte Tütennummer oder Namen eintragen');const i=$('#f_tuete');if(i)i.focus();return}
  const pe=$('#f_preis');it._preis=pe?pe.value.trim():'';
  if(it._mode==='kv'){it.work=['Kostenvoranschlag'];it.kva='erstellen'}
@@ -861,8 +862,9 @@ function vBackup(){const n=S.items.length,f=S.items.reduce((a,i)=>a+(i.fotos||[]
  ${ORTE.includes('Uhrenbeweger')?`<h2>Plätze am Uhrenbeweger</h2><p class="mute">${plaetze().length} Plätze. ✕ löscht einen Platz.</p><div class="orte">${plaetze().map(p=>`<span class="ortc"><button type="button" tabindex="-1">${esc(p)}</button><button type="button" data-pldel="${esc(p)}" aria-label="Platz ${esc(p)} löschen">✕</button></span>`).join('')}</div>
  <div class="addrow"><input id="platzneu" type="text" autocomplete="off" enterkeyhint="done" placeholder="Neuer Platz, z. B. ${esc(String((plaetze().reduce((m,p)=>Math.max(m,parseInt(p)||0),0))+1))}" aria-label="Neuer Platz"><button type="button" class="btn" data-act="platzadd">+ Platz</button></div>`:''}
  <h2>Einstellungen</h2><div class="g2"><label class="fld"><span>Prüfzeit nach Revision, mechanisch (Tage)</span><input id="s_rev" type="number" inputmode="numeric" min="0" value="${esc(S.set.rev)}"></label><label class="fld"><span>Prüfzeit nach Revision, Quarz/Solar (Tage)</span><input id="s_quarz" type="number" inputmode="numeric" min="0" value="${esc(S.set.quarz)}"></label><label class="fld"><span>Laden &amp; Prüfen nach Akkutausch (Tage)</span><input id="s_akku" type="number" inputmode="numeric" min="0" value="${esc(S.set.akku)}"></label><label class="fld"><span>Fotos löschen nach dem Runterbringen (Monate)</span><input id="s_foto" type="number" inputmode="numeric" min="1" value="${esc(S.set.fotoMonate)}"></label><label class="fld"><span>Aufbewahrung (Jahre)</span><input id="s_jahre" type="number" inputmode="numeric" min="1" value="${esc(S.set.jahre)}"></label></div>
+ <h2>Werkstatt-Regeln</h2><p class="mute">Regulieren gilt als fertig, wenn die Abweichung über die eingestellten Tage zusammen unter dem Grenzwert liegt.</p><div class="g2">${[['regT','Regulieren: Beobachtung (Tage)',3],['regG','Regulieren Großuhr: Grenzwert (Sekunden)',60],['regK','Gangprotokoll Kleinuhr: Grenzwert (Sekunden)',30],['nachT','Bestelltes Teil: nachhaken nach (Tagen)',14],['nachKV','Offener KV: nachhaken nach (Tagen)',14],['parkKV','Offener KV: parken nach (Wochen)',8],['gar','Garantie bei Überholung/Werktausch (Monate)',24]].map(([k,l,d])=>`<label class="fld"><span>${l}</span><input id="s_${k}" type="number" inputmode="numeric" min="1" value="${esc(S.set[k]||d)}"></label>`).join('')}</div>
  <div class="actions" style="justify-content:flex-start"><button class="btn" data-act="saveset">Einstellungen speichern</button></div>`}
-const SETKEYS=['design','orte','plaetze','rev','quarz','akku','jahre','fotoMonate','hiddenWork'];
+const SETKEYS=['design','orte','plaetze','regT','regG','regK','nachT','nachKV','parkKV','gar','rev','quarz','akku','jahre','fotoMonate','hiddenWork'];
 function dump(fotos){const wp=fotos!=null?fotos:!!($('#wp')&&$('#wp').checked);const st={};for(const k of SETKEYS)if(S.set[k]!=null)st[k]=S.set[k];return JSON.stringify({app:'werkbuch',v:1,datum:new Date().toISOString(),einstellungen:st,preise:PL,zeit:Z,notizen:NT,items:S.items.map(i=>wp?i:{...i,fotos:[]})})}
 const abOK=()=>'showSaveFilePicker' in window&&window.self===window.top;
 async function abHandle(){try{return await tx('meta','readonly',s=>s.get('abh'))}catch(e){return null}}
@@ -1897,7 +1899,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(act==='export'){const fn='werkbuch-backup-'+today()+'.json',d=dump();if(DL){try{await DL.save({filename:fn,data:d});toast('Backup gespeichert');backed()}catch(err){toast('Speichern abgebrochen')}}else{try{const u=URL.createObjectURL(new Blob([d],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Backup liegt in deinen Downloads');backed()}catch(err){toast('Speichern hat nicht geklappt')}}}
  else if(act==='copy'){const d=dump();try{await navigator.clipboard.writeText(d);toast('Backup kopiert – jetzt z. B. in einer Notiz einfügen');backed()}catch(err){showText(d)}}
  else if(act==='imptxt'){importText($('#imptxt').value)}
- else if(act==='saveset'){const g=(id,min,def)=>{const v=parseInt($(id).value,10);return isNaN(v)||v<min?def:v};S.set.rev=g('#s_rev',0,14);S.set.quarz=g('#s_quarz',0,7);S.set.akku=g('#s_akku',0,7);S.set.jahre=g('#s_jahre',1,5);S.set.fotoMonate=g('#s_foto',1,3);await cleanFotos();await saveSet();toast('Einstellungen gespeichert');render()}
+ else if(act==='saveset'){const g=(id,min,def)=>{const v=parseInt($(id).value,10);return isNaN(v)||v<min?def:v};S.set.rev=g('#s_rev',0,14);S.set.quarz=g('#s_quarz',0,7);S.set.akku=g('#s_akku',0,7);S.set.jahre=g('#s_jahre',1,5);S.set.fotoMonate=g('#s_foto',1,3);for(const [k,d] of [['regT',3],['regG',60],['regK',30],['nachT',14],['nachKV',14],['parkKV',8],['gar',24]])S.set[k]=g('#s_'+k,1,d);await cleanFotos();await saveSet();toast('Einstellungen gespeichert');render()}
 });
 document.addEventListener('change',async e=>{const t=e.target;
  if(t.type==='checkbox'&&t.closest('.chip'))t.closest('.chip').classList.toggle('on',t.checked);
