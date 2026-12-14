@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.5, dT: { ti: 2.4, gk: 2.5, fk: 2.5, corner: 2, fkd: 1.2 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 5.8, pass: 1.1, shot: 0.88, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.14, run: 0.62, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 5.8, pass: 1.1, shot: 0.82, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.5, fin: 1.18, run: 0.62, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -118,7 +118,7 @@ function counterPick(M, car, opts) {
   return safe;
 }
 function deadBall(M, side, X, Y, kind, delay, taker, call) {
-  const S = M.S; if (delay < 200 && delay > 7 && SIM_T.dT[kind]) delay = Math.round(delay * SIM_T.dT[kind]); // echte Unterbrechungen dauern: Ball holen, aufstellen, ausführen
+  const S = M.S; if (delay < 200 && delay > 7 && SIM_T.dT[kind]) delay = Math.round(delay * (kind === 'fk' ? (toT(side, X, Y)[1] > 66 ? 2.6 : 1.8) : SIM_T.dT[kind])); /* Freistoß in der eigenen Hälfte: Ball hinlegen und weiter – nur vorn wird gestellt und gewartet */ // echte Unterbrechungen dauern: Ball holen, aufstellen, ausführen
   const sn = G.clubs[side === 0 ? M.h : M.a].short;
   S.call = call || ({ fk: '🦶 Freistoß ', fkd: '🎯 Freistoß ', pen: '❗ Elfmeter ', ti: '🙌 Einwurf ', corner: '🚩 Ecke ', gk: '🧤 Abstoß ', ko: '⚪ Anstoß ' }[kind] || '') + sn;
   const ob = S.b; S.outV = (ob.x < -0.2 || ob.x > PW + 0.2 || ob.y < -0.2 || ob.y > PLEN + 0.2) ? { x: ob.x, y: ob.y, vx: ob.vx || 0, vy: ob.vy || 0, t: M.clock, mode: rnd() < 0.3 ? 'bande' : 'boy', p3: null } : null;
@@ -1191,7 +1191,8 @@ function kiAfterPass(M, car, to, X1, Y1) {
     if (m === car || m === to || m.pos === 'TW' || (m.run && m.run.until > M.clock) || (m.job && m.job.k === 'rest')) continue;
     const [u, v] = toT(side, m.x, m.y); const d = Math.hypot(u - ru, v - rv); if (d < 8 || d > 28 || v < rv - 10) continue;
     const [tX, tY] = frT(side, clamp(u + (ru - u) * 0.15, 5, 63), Math.min(103, Math.max(v, rv) + 11));
-    const sp = Math.min(10, nearestOpp(M, side, tX, tY)); const sc = sp * (0.4 + iq(m) / 120) * ((m.fam || 70) / 80) * (0.6 + PROLES[m.role].sh);
+    const sp = Math.min(10, nearestOpp(M, side, tX, tY)); const ln = passRisk(M, side, X1, Y1, tX, tY, 15); if (ln < 0.5) continue; /* der dritte Mann läuft dorthin, wo ihn der Wandspieler auch wirklich anspielen kann */
+    const sc = sp * ln * (0.4 + iq(m) / 120) * ((m.fam || 70) / 80) * (0.6 + PROLES[m.role].sh);
     if (sc > bs) { bs = sc; best = [m, tX, tY]; }
   }
   if (best && rnd() < (0.045 + bs / 90) * (T.ins.stil === 'vertikal' ? 1.7 : 1)) { /* der dritte Mann startet seltener, wird dafür aber gesucht */ const [m, tX, tY] = best; m.run = { x: tX, y: tY, until: M.clock + 2.8, kind: 'dritter', st: M.clock + 0.3 }; m.job = null; }
@@ -1282,7 +1283,7 @@ function knockOut(M, m, src) {
 }
 const nearLine = (m, d) => Math.min(m.x, PW - m.x) < d;
 // Entscheidungstempo: im Aufbau hat man Zeit am Ball, im letzten Drittel wird schnell und instinktiv gehandelt
-function decK(M, m) { const v = toT(m._side, m.x, m.y)[1]; const I = M.T[m._side].ins; const pr0 = nearestOpp(M, m._side, m.x, m.y); /* unter Druck muss es schnell gehen */ return SIM_T.dec * (v > 86 ? 0.5 : v > 72 ? 0.75 : v > 55 ? 0.92 : 1) * (M.S.counter > M.clock ? 0.3 : 1) * (pr0 < 2.5 ? 0.4 : pr0 < 4.5 ? 0.65 : 1) * (1.45 - I.tempo / 110) * (I.verlU > M.clock ? 0.8 : 1); } // Konter und Tempofußball: schnell spielen
+function decK(M, m) { const v = toT(m._side, m.x, m.y)[1]; const I = M.T[m._side].ins; const pr0 = nearestOpp(M, m._side, m.x, m.y); /* unter Druck muss es schnell gehen */ return SIM_T.dec * (v > 86 ? 0.5 : v > 72 ? 0.75 : v > 55 ? 0.92 : 1) * (M.S.counter > M.clock ? 0.3 : 1) * (pr0 < 2.5 ? 0.4 : pr0 < 4.5 ? 0.65 : 1) * (1.45 - I.tempo / 110) * (I.verlU > M.clock ? 0.8 : 1) * (onS(M.T[m._side]).some(q => q !== m && q.run && q.run.until > M.clock && (q.run.kind === 'dritter' || q.run.kind === 'luecke')) ? 0.35 : 1); /* läuft ein Mitspieler den einstudierten Weg, wird direkt gespielt */ } // Konter und Tempofußball: schnell spielen
 function clearBall(M, m) {
   if (rnd() < 0.3 * SIM_T.out && nearLine(m, 18)) { m.s.cl++; m.sc += 0.03; return knockOut(M, m, 'clear'); } // sicher ist sicher: ins Seitenaus
   const [gx, gy] = frT(m._side, 34, 0); const d = Math.hypot(m.x - gx, m.y - gy) || 1;
@@ -1734,8 +1735,8 @@ function decide(M) {
         const sp2 = passSpd(dd, dd > 30);
         let pt = (dd > 30 ? 0.7 + Math.min(0.14, Math.max(0, 105 - offV - 28) * 0.006) : passRisk(M, side, car.x, car.y, tX, tY, sp2)) * clamp(0.82 + (ueb - 60) / 300 + (attr(car, dd > 30 ? 'lpa' : 'kpa') - 60) / 400, 0.4, 0.95);
         const gkD = M.T[1 - side].pl.find(q => q.on && q.pos === 'TW'); if (gkD && Math.hypot(gkD.x - tX, gkD.y - tY) < 8) pt *= 0.6;
-        { const tFl = dd / sp2, tRun = Math.hypot(tX - m.x, tY - m.y) / (sprintOf(m) * 0.9); let dFirst = false; for (const o of onS(M.T[1 - side])) { if (o.pos === 'TW') continue; if (Math.hypot(o.x - tX, o.y - tY) / sprintOf(o) + 0.25 < Math.max(tFl, tRun)) { dFirst = true; break; } } if (dFirst) pt *= 0.4; } // ein Verteidiger wäre eher am Ball: schlechter Steilpass
-        const gapB = m.run.kind === 'luecke' ? 0.055 * pt : m.run.kind === 'dritter' ? 0.045 * pt : 0; /* der Lauf in die geöffnete Lücke wird gesucht */
+        { const tFl = dd / sp2, tRun = Math.hypot(tX - m.x, tY - m.y) / (sprintOf(m) * 0.9); let dFirst = false; for (const o of onS(M.T[1 - side])) { if (o.pos === 'TW') continue; if (Math.hypot(o.x - tX, o.y - tY) / sprintOf(o) + 0.25 < Math.max(tFl, tRun)) { dFirst = true; break; } } if (dFirst) pt *= (m.run.kind === 'luecke' || m.run.kind === 'dritter') ? 0.62 : 0.4; } // ein Verteidiger wäre eher am Ball: schlechter Steilpass
+        const patt = m.run.kind === 'luecke' || m.run.kind === 'dritter'; const gapB = patt ? (pt > 0.42 ? 0.075 * pt + g * (cv < 70 ? 0.03 : 0.012) : -0.02) : 0; /* aber nur, wenn der Pass auch ankommen kann – kein Hoffnungsball */ /* einstudierte Abläufe: der Lauf in die Lücke und der dritte Mann werden gesucht – auch von geduldigen Mannschaften */ /* der Lauf in die geöffnete Lücke wird gesucht */
         opts.push({ a: 'pass', to: m, X: tX, Y: tY, kind: 'through', p: pt, gb: gapB, u: pt * zVm(ru, rv) * 1.1 * (rv > 88.5 && Math.abs(ru - 34) < 20 ? SIM_T.boxV : 1) - (1 - pt) * lossM(ru, rv) * SIM_T.risk * lossMul - g * (cv < 70 ? 0.03 : 0.012) + (S.counter > M.clock ? (dd <= 28 ? 0.025 : dd > 38 ? -0.035 : -0.01) : 0) - (dd > 30 && !(S.counter > M.clock) && !(I.aufbau === 'lang' && cv < 40) ? SIM_T.lng * 0.4 * (0.6 + (1 - direct) * 1.2 + g * 0.8) + Math.max(0, g - 0.6) * 0.07 * (1.2 - direct) + (cv < 75 ? Math.max(0, I.geduld / 100 - 0.62) * 0.12 * (1.2 - direct) * (nearestOpp(M, side, tX, tY) < 7 ? 1.6 : 0.7) : 0) : 0) }); opts[opts.length - 1].u += gapB;
       }
     }

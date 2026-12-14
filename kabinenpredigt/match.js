@@ -146,6 +146,7 @@ function subIn(M, T, out, inId, reason, now) {
   nm.from = M.clock; nm.half = M.half; nm.hb = out.hb; out.on = false; out.to = M.clock; out.outHalf = M.half;
   T.pl.push(nm); T.bench = T.bench.filter(x => x !== inId); T.subs++;
   ev(M, 'sub', T.side, { inn: inId, out: out.id, why: reason || '' });
+  if (M.S && M.S.b && M.S.b.st === 'dead' && M.S.dead < M.clock + 900 && M.S._subT !== Math.floor(M.clock)) { M.S._subT = Math.floor(M.clock); M.S.dead = Math.max(M.S.dead, M.clock) + 24; } /* ein Wechsel kostet Zeit: der Spieler geht vom Feld, der neue kommt */
   return true;
 }
 function autoSub(M, T, out, inj, why) {
