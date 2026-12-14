@@ -24,6 +24,7 @@ const HELP = (() => {
   ];
   // Wo finde ich …?
   const FAQ = [
+    { q: 'Melodie-Bausteine', k: 'melodie bausteine motiv hook frage antwort treppe', a: 'Musik → Karte „Melodie“ → „🧩 Bausteine“. Motiv wählen, anhören, einsetzen. Oder den ganzen Teil mit zwei Bausteinen füllen.', v: 'musik', sel: '#melCard' },
     { q: 'Ramones-Builder', k: 'ramones punk bauplan mixer zufall blitzkrieg rockaway sedated', a: 'Songs → „+ Neuer Song“ → „🤘 Ramones-Builder“. Im Texten-Bereich gibt es dann die „🤘 Ramones-Kiste“ mit Text-Bausteinen.', v: 'songs', sel: '#nsong' },
     { q: 'Theorie-Check für den Song', k: 'theorie check analyse prüfen kontrast tipps', a: 'Musik → „🔎 Theorie-Check“ oder Songtitel → Aufbau. Die App prüft Kontrast, Übergänge, Schluss, fremde Akkorde und Energie.', v: 'musik', sel: '#tcheck' },
     { q: 'Würze: sus, add9, Umkehrungen', k: 'würze sus add9 umkehrung slash bass orgelpunkt variante', a: 'Musik → Takt antippen → „🌶 Würze“ zeigt Varianten des Akkords mit Erklärung.', v: 'musik', sel: '#bars' },

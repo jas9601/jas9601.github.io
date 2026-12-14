@@ -1,6 +1,6 @@
 // Krachkladde – Kern: Songs, Navigation, Einstellungen, Versionen, Assistent, Sprachbefehle
 'use strict';
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const S = { songs: LS.get('songs', []), cur: LS.get('cur', null), view: 'songs', part: null, detail: null };
 const song = () => S.songs.find(s => s.id === S.cur) || null;
 const saveSongs = deb(() => LS.set('songs', S.songs), 300);

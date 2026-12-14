@@ -48,7 +48,7 @@ const MU = (() => {
     ${ARR.partCard(s, p)}
     <div class="card" id="melCard"><div class="row"><span class="tape g">Melodie</span><span class="sp mini">${(p.mel || []).length} Töne</span></div>
       <div id="roll" style="margin-top:8px"></div><div id="rollTools" class="row" style="margin-top:6px"></div>
-      <div class="row" style="margin-top:8px"><button class="sm" id="mGen">✨ Skizzen</button><button class="sm" id="mHum">🎤 Einsummen</button><button class="sm" id="mPlay">▶ Mit Band</button><button class="sm" id="mSolo">▶ Solo</button><button class="sm" id="mAdd">✚ Zeichnen</button><button class="sm gh" id="mClr">Leeren</button></div>
+      <div class="row" style="margin-top:8px"><button class="sm" id="mGen">✨ Skizzen</button><button class="sm" id="mMot">🧩 Bausteine</button><button class="sm" id="mHum">🎤 Einsummen</button><button class="sm" id="mPlay">▶ Mit Band</button><button class="sm" id="mSolo">▶ Solo</button><button class="sm" id="mAdd">✚ Zeichnen</button><button class="sm gh" id="mClr">Leeren</button></div>
       <p class="mini">Antippen = Ton auswählen und verschieben. „Zeichnen“ = ins Raster tippen setzt Töne. Unter den Balken stehen die Silben aus deinem Text.</p>
     </div>
     <details class="card" id="riffD"><summary>🎸 Riff / Tabs</summary><textarea id="riff" rows="7" class="tabtxt" style="width:100%" placeholder="e|----------------|\nB|----------------|\n…">${esc(p.riff || '')}</textarea><button class="sm" id="recRiff" style="margin-top:6px">🎸 Riff einspielen → Tabs</button></details>
@@ -88,6 +88,7 @@ const MU = (() => {
     // Melodie
     Roll.draw(s, p);
     $('#mGen').addEventListener('click', () => melSketch(s, p));
+    $('#mMot').addEventListener('click', () => motifSheet(s, p));
     $('#mHum').addEventListener('click', () => recordSheet(s, p, 'hum'));
     $('#mPlay').addEventListener('click', () => playPart(s, p));
     $('#mSolo').addEventListener('click', () => { const t = JSON.parse(JSON.stringify(s)); t.mute = { gtr: true, bass: true, drums: false }; t.parts.forEach(q => q.drum = { pat: 'none' }); AU.play(t, { mode: 'part', partId: p.id, loop: false, click: true }); });
@@ -257,6 +258,43 @@ const MU = (() => {
       });
       api.onclose = () => { AU.metro(0, false); if (MIC.recording()) MIC.stopRec(); AU.stop(); view(); };
     });
+  }
+  // ---------- Melodie-Bausteine ----------
+  function motifSheet(s, p) {
+    if (!p.chords.some(Boolean)) { toast('Erst Akkorde setzen, dann passen sich die Bausteine daran an.'); return; }
+    const K = keyOf(s, p); const center = /refrain|prechorus/.test(p.type) ? 66 : 61;
+    const used = new Set((p.mel || []).map(n => Math.floor(n.t / 16)));
+    let bar = 0; while (used.has(bar) && bar < p.bars - 1) bar++;
+    let beat = 0, mirror = false, oct = 0, fA = 'frage', fB = 'antwort', pat = 'ABAB';
+    const len = m => Math.ceil(((m.r || 0) + m.d.reduce((a, b) => a + b, 0)) / 16);
+    const real = (m, st) => realizeMotif(m, { key: K, chordAt: t => chordAtStep(p, Math.min(t, p.bars * 16 - 1)), start: st, center, mirror, oct }).filter(n => n.t < p.bars * 16).map(n => ({ ...n, d: Math.min(n.d, p.bars * 16 - n.t) }));
+    const put = (notes, a, b) => { p.mel = (p.mel || []).filter(n => n.t < a || n.t >= b).concat(notes).sort((x, y) => x.t - y.t); };
+    const hear = (notes, a, bars) => { const t = JSON.parse(JSON.stringify(s)); const q = t.parts.find(x => x.id === p.id); const b0 = Math.floor(a / 16); const n = Math.min(p.bars - b0, Math.max(1, bars)); q.mel = (p.mel || []).filter(x => x.t < a || x.t >= a + n * 16).concat(notes).filter(x => x.t >= b0 * 16 && x.t < (b0 + n) * 16).map(x => ({ ...x, t: x.t - b0 * 16 })); q.chords = p.chords.slice(b0, b0 + n); q.bars = n; q.ov = {}; q.drum = { ...(q.drum || {}), fill: 'aus' }; AU.play(t, { mode: 'part', partId: q.id, loop: false }); };
+    const sh = sheet('<div id="moB"></div>'); const box = $('#moB', sh.el);
+    const draw = () => {
+      const st = bar * 16 + beat * 4;
+      box.innerHTML = `<h2>🧩 Melodie-Bausteine</h2><p class="small mute">Motiv aussuchen, anhören, einsetzen. Die Töne passen sich automatisch an die Akkorde im Teil „${esc(p.name)}“ an.</p>
+        <div class="row"><span class="small">Wo:</span><select id="moBar" style="width:auto">${Array.from({ length: p.bars }, (_, i) => `<option value="${i}" ${i === bar ? 'selected' : ''}>Takt ${i + 1}${used.has(i) ? ' •' : ''} (${esc(firstChord(p.chords[i]) || '·')})</option>`).join('')}</select>${[0, 1, 2, 3].map(b => `<button class="chip ${beat === b ? 'on' : ''}" data-beat="${b}">${b + 1}</button>`).join('')}</div>
+        <div class="row" style="margin-top:6px"><button class="chip ${mirror ? 'on' : ''}" id="moMi">↕ Spiegeln</button><button class="chip ${oct < 0 ? 'on' : ''}" id="moLo">Oktave ↓</button><button class="chip ${oct > 0 ? 'on' : ''}" id="moHi">Oktave ↑</button></div>
+        <div class="list" style="margin-top:8px">${MOTIFS.map((m, i) => `<div style="padding:10px 2px"><div class="row nw">${motifSVG(m)}<b class="sp">${esc(m.n)}</b><span class="pill">${esc(m.tag)}</span></div><div class="small mute" style="margin:4px 0 6px">${esc(m.w)}</div><div class="row"><button class="sm" data-pl="${i}">▶ Anhören</button><button class="sm pri" data-in="${i}">Einsetzen</button><span class="mini">${len(m)} Takt${len(m) > 1 ? 'e' : ''}</span></div></div>`).join('')}</div>
+        <h3 class="st" style="margin-top:12px">Ganzen Teil füllen</h3><p class="small mute">Zwei Bausteine im Wechsel über alle Zeilen. Wiederholung mit Abwechslung, so funktionieren die meisten Hooks.</p>
+        <div class="g2"><div><label class="l">Baustein A</label><select id="moA">${MOTIFS.map(m => `<option value="${m.id}" ${m.id === fA ? 'selected' : ''}>${esc(m.n)}</option>`).join('')}</select></div><div><label class="l">Baustein B</label><select id="moBB">${MOTIFS.map(m => `<option value="${m.id}" ${m.id === fB ? 'selected' : ''}>${esc(m.n)}</option>`).join('')}</select></div></div>
+        <div class="row" style="margin-top:6px">${['ABAB', 'AABA', 'AAAB'].map(x => `<button class="chip ${pat === x ? 'on' : ''}" data-pat="${x}">${x}</button>`).join('')}<span class="sp"></span><button class="sm" id="moFP">▶</button><button class="sm pri" id="moF">Teil füllen</button></div>`;
+      $('#moBar', box).addEventListener('change', e => { bar = +e.target.value; draw(); });
+      $$('[data-beat]', box).forEach(b => b.addEventListener('click', () => { beat = +b.dataset.beat; draw(); }));
+      $('#moMi', box).addEventListener('click', () => { mirror = !mirror; draw(); });
+      $('#moLo', box).addEventListener('click', () => { oct = oct < 0 ? 0 : -1; draw(); });
+      $('#moHi', box).addEventListener('click', () => { oct = oct > 0 ? 0 : 1; draw(); });
+      $$('[data-pl]', box).forEach(b => b.addEventListener('click', () => { const m = MOTIFS[+b.dataset.pl]; hear(real(m, st), bar * 16, len(m) + (beat ? 1 : 0)); }));
+      $$('[data-in]', box).forEach(b => b.addEventListener('click', () => { const m = MOTIFS[+b.dataset.in]; const notes = real(m, st); if (!notes.length) return; const end = notes[notes.length - 1].t + notes[notes.length - 1].d; put(notes, st, end); touch(s); notes.forEach(n => used.add(Math.floor(n.t / 16))); toast(m.n + ' in Takt ' + (bar + 1) + ' eingesetzt'); bar = Math.min(p.bars - 1, Math.floor((end + 15) / 16)); beat = 0; draw(); }));
+      $('#moA', box).addEventListener('change', e => fA = e.target.value); $('#moBB', box).addEventListener('change', e => fB = e.target.value);
+      $$('[data-pat]', box).forEach(b => b.addEventListener('click', () => { pat = b.dataset.pat; draw(); }));
+      const fillNotes = () => { const bpl = p.bpl || 2; const lines = Math.max(1, Math.ceil(p.bars / bpl)); let out = []; for (let L = 0; L < lines; L++) { const m = MOTIFS.find(x => x.id === (pat[L % 4] === 'A' ? fA : fB)); out = out.concat(real(m, L * bpl * 16).filter(n => n.t < (L + 1) * bpl * 16)); } return out; };
+      $('#moFP', box).addEventListener('click', () => hear(fillNotes(), 0, p.bars));
+      $('#moF', box).addEventListener('click', async () => { if ((p.mel || []).length && !(await ask('Teil füllen?', 'Die vorhandene Melodie in diesem Teil wird ersetzt.', 'Füllen'))) return; p.mel = fillNotes(); touch(s); toast('Teil gefüllt: ' + pat); sh.close(); });
+    };
+    sh.onclose = () => { AU.stop(); view(); };
+    draw();
   }
   function checkSheet(s) {
     const H = theoryCheck(s); const ic = { warn: '⚠️', idee: '💡', ok: '👍' };

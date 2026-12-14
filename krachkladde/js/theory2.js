@@ -130,3 +130,49 @@ function keyChange(s, semis, pivot) {
   }
   return np;
 }
+
+// ---------- Melodie-Bausteine (Motive): Form fest, Töne passen sich an Akkord, Tonart und Lage an ----------
+// d = Längen in 16teln, s = Tonleiterschritte relativ zum Startton, a = Startton im Akkord (0 Grundton, 1 Terz, 2 Quinte), r = Pause am Anfang
+const MOTIFS = [
+  { id: 'wdh', n: 'Tonwiederholung', tag: 'Ramones', w: 'Ein Ton, immer wieder, dann ein kleiner Schritt. Simpel, aber brennt sich ein. Viele Punk-Hooks funktionieren so.', a: 2, d: [2, 2, 2, 2, 2, 2, 4], s: [0, 0, 0, 0, 0, 0, -1] },
+  { id: 'ruf', n: 'Schlachtruf', tag: 'Ramones', w: 'Drei kurze, laute Töne auf demselben Ton, wie ein Ruf. Für Chants und Gang-Vocals.', a: 0, d: [4, 4, 8], s: [0, 0, 0], hi: 1 },
+  { id: 'hoch', n: 'Treppe nach oben', tag: 'Refrain', w: 'Stufe für Stufe aufwärts zur langen Note. Perfekt für den Refrain-Anfang: Das Ohr spürt, dass es jetzt losgeht.', a: 0, d: [2, 2, 2, 2, 8], s: [0, 1, 2, 3, 4] },
+  { id: 'runter', n: 'Treppe nach unten', tag: 'Strophe', w: 'Stufenweise abwärts. Klingt erzählend und entspannt, gut für Strophen-Enden.', a: 2, d: [2, 2, 2, 2, 8], s: [0, -1, -2, -3, -4] },
+  { id: 'frage', n: 'Frage', tag: 'Zeile 1', w: 'Endet oben und offen. Das Ohr wartet auf eine Antwort. Kombiniere sie mit „Antwort“.', a: 0, d: [2, 2, 2, 2, 4, 4], s: [0, 1, 0, 2, 3, 4] },
+  { id: 'antwort', n: 'Antwort', tag: 'Zeile 2', w: 'Kommt von oben und landet sicher auf dem Grundton. Fühlt sich an wie „Punkt“.', a: 2, d: [2, 2, 2, 2, 8], s: [2, 1, 0, -1, -2], fitEnd: 1 },
+  { id: 'seufzer', n: 'Girl-Group-Seufzer', tag: 'Liebeslied', w: 'Ein Ton über dem Ziel, dann sanft nach unten aufgelöst. Typisch für 60er-Liebeslieder und Ramones-Balladen.', a: 1, d: [4, 2, 2, 8], s: [0, 0, 1, 0] },
+  { id: 'sprung', n: 'Sprung & Fall', tag: 'Refrain', w: 'Großer Sprung nach oben, dann Schritt zurück. Wirkt emotional und groß, ideal für die Hook-Zeile.', a: 0, d: [4, 4, 8], s: [0, 4, 3] },
+  { id: 'pendel', n: 'Pendel', tag: 'Strophe', w: 'Zwei Nachbartöne im Wechsel. Gut für schnelle, viele Silben, fast schon gerappt.', a: 1, d: [2, 2, 2, 2, 2, 2, 2, 2], s: [0, 1, 0, 1, 0, 1, 0, -1] },
+  { id: 'synk', n: 'Synkope', tag: 'Groove', w: 'Startet neben dem Schlag und schiebt nach vorn. Bringt Swing in eine gerade Punk-Strophe.', a: 0, r: 2, d: [2, 4, 2, 6], s: [0, 0, 1, 0] },
+  { id: 'arp', n: 'Akkord rauf', tag: 'Hook', w: 'Die Töne des Akkords nacheinander nach oben. Passt garantiert und klingt nach Fanfare.', a: 0, d: [4, 4, 4, 4], arp: [0, 1, 2, 3] },
+  { id: 'huepf', n: 'Bubblegum-Hüpfer', tag: 'Bubblegum', w: 'Springt in Terzen hin und her. Fröhlich, kindlich, sofort mitsingbar.', a: 0, d: [2, 2, 4, 2, 2, 4], s: [0, 2, 0, 2, 4, 2] },
+  { id: 'lang', n: 'Lange Note', tag: 'Zeilenende', w: 'Ein langer, gehaltener Ton auf der Terz. Gibt dem Sänger Raum und der Zeile ein Gefühl.', a: 1, d: [16], s: [0] },
+  { id: 'dowop', n: 'Doo-Wop-Kette', tag: 'Liebeslied', w: 'Kurz-kurz-lang mit kleinem Bogen. 50er-Romantik, wie aus der Jukebox.', a: 2, d: [2, 2, 4, 2, 2, 4], s: [0, 0, 1, 0, -1, -2] }
+];
+// Motiv in echte Töne umrechnen
+function realizeMotif(m, { key, chordAt, start, center = 62, mirror = false, oct = 0 }) {
+  const sc = scalePCs(key); const lo = center - 12, hi = center + 12;
+  const ch0 = chordAt(start + (m.r || 0)); const pcs0 = ch0 ? chordPCs(ch0) : [key.root];
+  const p0 = parseChord(ch0); const want = p0 ? md(p0.root + [0, p0.q === 'm' || (p0.q === '5' && !sc.includes(md(p0.root + 4))) ? 3 : 4, 7][m.a || 0]) : key.root;
+  let anchor = null; for (let x = lo; x <= hi; x++) if (md(x) === want && (anchor == null || Math.abs(x - (center + (m.hi ? 5 : 0))) < Math.abs(anchor - (center + (m.hi ? 5 : 0))))) anchor = x;
+  if (anchor == null) anchor = center; anchor += oct * 12;
+  const step = (base, n) => { let x = base, k = 0; const dir = Math.sign(n); while (k < Math.abs(n)) { x += dir; if (sc.includes(md(x))) k++; } return x; };
+  const notes = []; let t = start + (m.r || 0);
+  m.d.forEach((d, i) => {
+    let mm;
+    if (m.arp) { const cpcs = pcs0.length ? pcs0.slice().sort((a, b) => md(a - want) - md(b - want)) : [want]; const idx = m.arp[i]; const pc = cpcs[idx % cpcs.length]; mm = anchor + md(pc - want) + (idx >= cpcs.length ? 12 : 0); }
+    else mm = step(anchor, (mirror ? -1 : 1) * m.s[i]);
+    // auf schweren Zählzeiten und am Ende: an den Akkord anpassen
+    const ch = chordAt(t); const cp = ch ? chordPCs(ch) : [];
+    const last = i === m.d.length - 1;
+    if (cp.length && (t % 4 === 0 || (last && m.fitEnd)) && !cp.includes(md(mm))) { for (const dd of [1, -1, 2, -2]) { if (cp.includes(md(mm + dd))) { mm += dd; break; } } }
+    if (last && m.fitEnd && cp.length) { const r = parseChord(ch); if (r) { let best = mm; for (const dd of [0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5]) if (md(mm + dd) === r.root) { best = mm + dd; break; } mm = best; } }
+    notes.push({ t, d, m: mm }); t += d;
+  });
+  return notes;
+}
+function motifSVG(m, w = 70, h = 26) {
+  const v = m.arp ? m.arp.map(x => x * 2) : m.s; const mn = Math.min(...v), mx = Math.max(...v); const tot = m.d.reduce((a, b) => a + b, 0) + (m.r || 0);
+  let t = m.r || 0; const pts = []; m.d.forEach((d, i) => { const y = mx === mn ? h / 2 : h - 3 - (v[i] - mn) / (mx - mn) * (h - 6); pts.push(`<rect x="${(t / tot * (w - 2)).toFixed(1)}" y="${(y - 2).toFixed(1)}" width="${Math.max(2, d / tot * (w - 2) - 1).toFixed(1)}" height="4" rx="1" fill="#f2c94c"/>`); t += d; });
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><rect width="${w}" height="${h}" rx="4" fill="#232527"/>${pts.join('')}</svg>`;
+}

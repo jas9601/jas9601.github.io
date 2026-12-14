@@ -1,8 +1,8 @@
 // Krachkladde – Offline-Zwischenspeicher, funkloch-fest
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const V = 'krachkladde-v9';
+const V = 'krachkladde-v10';
 const SND = 'krachkladde-snd-v1';
-const JS = ['util', 'theory', 'theory2', 'words', 'audio', 'arranger', 'mic', 'ki', 'export', 'texten', 'musik', 'ideen', 'ramones', 'lernen', 'help', 'app'].map(n => './js/' + n + '.js?v=9');
+const JS = ['util', 'theory', 'theory2', 'words', 'audio', 'arranger', 'mic', 'ki', 'export', 'texten', 'musik', 'ideen', 'ramones', 'lernen', 'help', 'app'].map(n => './js/' + n + '.js?v=10');
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-96.png', ...JS, './data/de.txt', './data/en.txt'];
 const WAIT = 2500; // so lange wartet die App höchstens aufs Netz, dann nimmt sie die gespeicherte Version
 const timed = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); // hängende Anfragen (Funkloch) abbrechen
