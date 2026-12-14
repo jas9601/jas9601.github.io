@@ -1,6 +1,6 @@
 // Krachkladde – Kern: Songs, Navigation, Einstellungen, Versionen, Assistent, Sprachbefehle
 'use strict';
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const S = { songs: LS.get('songs', []), cur: LS.get('cur', null), view: 'songs', part: null, detail: null };
 const song = () => S.songs.find(s => s.id === S.cur) || null;
 const saveSongs = deb(() => LS.set('songs', S.songs), 300);
@@ -215,7 +215,9 @@ function newSongDialog() {
   sheet(`<h2>Neuer Song</h2><p class="small mute">Wie willst du starten?</p>
    <button class="pri" style="width:100%;margin-bottom:8px" id="nsA">🧭 Mit Assistent (Schritt für Schritt)</button>
    <button style="width:100%;margin-bottom:8px" id="nsD">⚡ Direkt loslegen</button>
+   <button style="width:100%;margin-bottom:8px" id="nsR">🤘 Ramones-Builder</button>
    <button style="width:100%" id="nsL">📄 Leeres Blatt (ohne Akkorde)</button>`, (el, api) => {
+    $('#nsR', el).addEventListener('click', () => { api.close(); RAM.open(); });
     $('#nsA', el).addEventListener('click', () => { api.close(); assistant(); });
     $('#nsD', el).addEventListener('click', async () => { api.close(); const t = await prompt2('Direkt loslegen', 'Arbeitstitel', '', 'Kann man später ändern'); if (t === null) return; const g = LS.get('set', {}).genre || 'punk'; addSong(createSong({ title: t || 'Ohne Titel', genre: g })); S.part = firstLyricPart(song()).id; go('texten'); });
     $('#nsL', el).addEventListener('click', async () => { api.close(); const t = await prompt2('Leeres Blatt', 'Arbeitstitel', '', ''); if (t === null) return; const s = createSong({ title: t || 'Ohne Titel', genre: LS.get('set', {}).genre || 'punk', struct: 'kurz', withChords: false }); addSong(s); S.part = s.parts[0].id; go('texten'); });

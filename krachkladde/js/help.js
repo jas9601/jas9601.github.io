@@ -24,6 +24,7 @@ const HELP = (() => {
   ];
   // Wo finde ich …?
   const FAQ = [
+    { q: 'Ramones-Builder', k: 'ramones punk bauplan mixer zufall blitzkrieg rockaway sedated', a: 'Songs → „+ Neuer Song“ → „🤘 Ramones-Builder“. Im Texten-Bereich gibt es dann die „🤘 Ramones-Kiste“ mit Text-Bausteinen.', v: 'songs', sel: '#nsong' },
     { q: 'Theorie-Check für den Song', k: 'theorie check analyse prüfen kontrast tipps', a: 'Musik → „🔎 Theorie-Check“ oder Songtitel → Aufbau. Die App prüft Kontrast, Übergänge, Schluss, fremde Akkorde und Energie.', v: 'musik', sel: '#tcheck' },
     { q: 'Würze: sus, add9, Umkehrungen', k: 'würze sus add9 umkehrung slash bass orgelpunkt variante', a: 'Musik → Takt antippen → „🌶 Würze“ zeigt Varianten des Akkords mit Erklärung.', v: 'musik', sel: '#bars' },
     { q: 'Tonart-Sprung (letzter Refrain höher)', k: 'tonart sprung modulation höher rückung finale', a: 'Musik → „🔎 Theorie-Check“ → ganz unten „Tonart-Sprung“.', v: 'musik', sel: '#tcheck' },

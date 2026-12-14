@@ -174,6 +174,8 @@ const AU = (() => {
   // ---------- Drum-Pattern (16 Schritte pro Takt) ----------
   // k Kick · s Snare (X=Rimshot, x=normal, g=Ghost) · h HiHat zu · o HiHat auf · p HiHat Pedal · c Crash · r Ride (b=Glocke) · t1/t2/t3 Toms
   const DP = {
+    ramones: { n: 'Ramones-Beat (Achtel-Becken)', g: 'punk', bpm: 175, k: 'x.......x.......', s: '....X.......X...', h: 'X.X.X.X.X.X.X.X.' },
+    spector: { n: 'Spector-Beat (bum, ba-bum, KRACH)', g: 'ballade', bpm: 130, k: 'x.....x.x.......', s: '............X...', h: 'x.x.x.x.x.x.x.x.' },
     punk1: { n: 'Punk-Beat', g: 'punk', bpm: 170, k: 'x.......x.x.....', s: '....X.......X...', h: 'X.x.X.x.X.x.X.x.' },
     punk2: { n: 'Polka / Oi-Beat', g: 'punk', bpm: 180, k: 'x...x...x...x...', s: '..X...X...X...X.', h: 'x.x.x.x.x.x.x.x.' },
     dbeat: { n: 'D-Beat', g: 'punk', bpm: 175, k: 'x.....x.x.......', s: '....X.......X...', r: 'x.x.x.x.x.x.x.x.' },

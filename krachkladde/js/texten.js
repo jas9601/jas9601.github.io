@@ -42,7 +42,7 @@ const TX = (() => {
       <div class="chips" id="tools" style="margin-top:8px">
         ${MIC.hasSR ? '<button class="chip" id="tDict">🎤 Diktat</button>' : ''}
         <button class="chip" id="tRh">🔤 Reime</button><button class="chip" id="tBo">🧠 Schlauer</button><button class="chip" id="tWs">🎭 Wortspiel</button>
-        <button class="chip" id="tPe">👀 Perspektive</button><button class="chip" id="tFb">🩺 Feedback</button><button class="chip" id="tFl">🥁 Flow</button><button class="chip" id="tNb">🆘 Notbremse</button>
+        <button class="chip" id="tPe">👀 Perspektive</button><button class="chip" id="tFb">🩺 Feedback</button><button class="chip" id="tFl">🥁 Flow</button><button class="chip" id="tNb">🆘 Notbremse</button>${s.ramones ? '<button class="chip y" id="tRa">🤘 Ramones-Kiste</button>' : ''}
       </div>
       <div class="lines" id="ana"></div>
     </div>
@@ -64,6 +64,7 @@ const TX = (() => {
     $('#tFb').addEventListener('click', () => feedback(s, p));
     $('#tFl').addEventListener('click', () => flow(s, p));
     $('#tNb').addEventListener('click', () => notbremse(s, p));
+    const ra = $('#tRa'); ra && ra.addEventListener('click', () => RAM.kit(s));
     $$('[data-bpl]').forEach(b => b.addEventListener('click', () => { p.bpl = +b.dataset.bpl; touch(s); $$('[data-bpl]').forEach(x => x.classList.toggle('on', x === b)); analyse(s, p); }));
     $('#taktD').addEventListener('toggle', () => analyse(s, p));
     $('#sNotes').addEventListener('input', e => { s.notes = e.target.value; touch(s, false); });
