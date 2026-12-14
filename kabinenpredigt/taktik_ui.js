@@ -107,6 +107,7 @@ const INS_SL = {
 };
 const INS_SEG = {
   aufbau: ['Spielaufbau', [['kurz', 'Kurz über TW/IV'], ['gemischt', 'Gemischt'], ['lang', 'Lang']]],
+  stil: ['Spielanlage', [['position', 'Positionsspiel'], ['kippen', 'Zur Ballseite kippen'], ['frei', 'Zonen + Freigeister'], ['vertikal', 'Vertikal']]],
   fokus: ['Angriffe über', [['fluegel', 'Flügel'], ['gemischt', 'Gemischt'], ['mitte', 'Mitte']]],
   flanke: ['Flanken', [['frueh', 'Früh'], ['normal', 'Von der Grundlinie'], ['flach', 'Flach zurück']]],
   gew: ['Nach Ballgewinn', [['konter', 'Kontern'], ['aufbau', 'Ball sichern']]],
@@ -124,7 +125,7 @@ function insHtml(tc, edit) {
   const sg = k => { const [n, o] = INS_SEG[k]; return `<div style="padding:8px 0 4px"><div class="small" style="margin-bottom:6px">${n}</div><div class="seg" style="margin:0">${o.map(([v, t]) => `<button class="${String(I[k]) === v ? 'on' : ''}" data-sg="${k}" data-v="${v}" ${dis}>${t}</button>`).join('')}</div></div>`; };
   return `<h2>Mannschaftsanweisungen</h2>
   ${edit ? `<div class="chips">${Object.entries(INS_PRESETS).map(([k, p]) => `<button class="chip" data-pre="${k}">${esc(p.n)}</button>`).join('')}</div><div class="tiny" style="margin:-2px 4px 8px">Vorlage antippen übernimmt alle Werte – danach kannst du frei nachjustieren.</div>` : ''}
-  <div class="card"><b class="small">⚽ Mit Ball</b>${sg('aufbau')}${INS_SL.ball.map(sl).join('')}${sg('fokus')}${sg('flanke')}
+  <div class="card"><b class="small">⚽ Mit Ball</b>${sg('aufbau')}${sg('stil')}<div class="tiny" style="margin:2px 0 6px">Positionsspiel: feste Räume, das Feld breit. Kippen: Überzahl am Ball, die ferne Seite bleibt offen – stark im Kombinieren, anfällig für Verlagerungen und Konter. Zonen + Freigeister: zwei Kreative dürfen überall hin, der Rest hält seine Zone. Vertikal: jeder Pass soll Raum gewinnen, steil – klatschen – steil.</div>${INS_SL.ball.map(sl).join('')}${sg('fokus')}${sg('flanke')}
   <div class="tiny" style="margin-top:6px">Positionsfreiheit: Auf „völlig frei“ ist die Formation nur der Startpunkt – die Spieler suchen sich selbst freie Räume und Anspielwinkel. Die Restverteidigung (unter „Umschalten“) sichert immer hinten ab. Klappt am besten mit spielintelligenten Spielern.</div></div>
   <div class="card"><b class="small">🔄 Umschalten</b>${sg('gew')}${sg('verl')}${sg('rest')}<div class="tiny" style="margin-top:6px">Absichern: sofort ordnen. Kalkuliert: zwei jagen den Ball, der Rest sichert die Mitte. Alles rein: alle in der Nähe jagen – inklusive taktischer Fouls gegen Konter.</div></div>
   <div class="card"><b class="small">🛡️ Gegen den Ball</b>${INS_SL.gegen.map(sl).join('')}${sg('deck')}
