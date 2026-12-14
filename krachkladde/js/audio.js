@@ -357,14 +357,35 @@ const AU = (() => {
   // ---------- Abspielen: in kleinen Stücken vorab berechnen, dann nur noch fertige Aufnahmen abspielen ----------
   // So muss das Handy nicht live rechnen – kein Stocken, kein Knistern (genau wie beim MP3-Export).
   const TR = { on: false, token: 0, srcs: [], marks: [], raf: 0, cb: null, onEnd: null, endT: null };
-  const CHUNK = 2, PRE = 0.03, TAIL = 2.5;
+  const CHUNK = 4, PRE = 0.03, TAIL = 1.6;
+  // Zwischenspeicher für fertig berechnete Takte: nach einer Änderung wird nur neu berechnet, was sich geändert hat
+  const RC = new Map(); let rcSec = 0; const RC_MAX = 240;
+  function chunkKey(song, seq, a, b, click) {
+    const items = []; for (let si = a; si < b; si++) { const x = seq[si], q = x.p, B = x.b; items.push([q.drum, q.gtr, q.bass, q.bars, q.chords[B], chordAt(q, B, 0), (q.ov || {})[B] || null, (q.mel || []).filter(n => n.t >= B * 16 && n.t < (B + 1) * 16), x.first, x.last, B]); }
+    const nx = seq[b] ? chordAt(seq[b].p, seq[b].b, 0) : null; const pv = a > 0 ? seq[a - 1].last : null;
+    return JSON.stringify([song.bpm, song.tuning, song.genre, song.melInst, song.mute || {}, VOL, click, nx, pv, a === 0, items, LS.get('beats', [])]);
+  }
   async function renderChunk(song, seq, a, b, sp, click) {
+    const key = chunkKey(song, seq, a, b, click); const hit = RC.get(key);
+    if (hit) { RC.delete(key); RC.set(key, hit); return hit; }
     const barDur = 16 * sp; const len = (b - a) * barDur + PRE + TAIL;
     const oc = new OfflineAudioContext(2, Math.ceil(len * ctx.sampleRate), ctx.sampleRate);
     const en = makeEngine(oc, true); applyVol(en);
     let t = PRE;
     for (let si = a; si < b; si++) for (let st = 0; st < 16; st++) { schedStep(en, song, seq, si, st, t, sp); if (click && st % 4 === 0) blip(en, t, st === 0); t += sp; }
-    return oc.startRendering();
+    const buf = await oc.startRendering();
+    RC.set(key, buf); rcSec += buf.duration;
+    while (rcSec > RC_MAX && RC.size > 1) { const k = RC.keys().next().value; rcSec -= RC.get(k).duration; RC.delete(k); }
+    return buf;
+  }
+  // Fortschrittsanzeige beim Vorbereiten
+  let prepEl = null;
+  function prepUI(f) {
+    if (typeof document === 'undefined') return;
+    if (f == null || f >= 1) { if (prepEl) { prepEl.remove(); prepEl = null; } return; }
+    if (!prepEl) { prepEl = document.createElement('div'); prepEl.className = 'prep'; prepEl.innerHTML = '<div class="small" id="prepT"></div><div class="meter"><i id="prepM"></i></div>'; document.body.appendChild(prepEl); }
+    prepEl.querySelector('#prepT').textContent = 'Band spielt sich ein … ' + Math.round(f * 100) + ' %';
+    prepEl.querySelector('#prepM').style.width = Math.round(f * 100) + '%';
   }
   async function play(song, { mode = 'part', partId = null, loop = true, countIn = false, click = false, onBar = null, onEnd = null, onStart = null, from = 0, prog } = {}) {
     stop(); ensure(); await loadFor(song, prog);
@@ -372,34 +393,35 @@ const AU = (() => {
     const my = ++TR.token; Object.assign(TR, { on: true, cb: onBar, onEnd, marks: [], srcs: [] });
     const sp = 60 / (song.bpm || 120) / 4, barDur = 16 * sp;
     const chunks = []; for (let i = Math.min(from, seq.length - 1); i < seq.length; i += CHUNK) chunks.push([i, Math.min(seq.length, i + CHUNK)]);
-    const cache = new Map();
     song._crashStart = false;
-    const first = await renderChunk(song, seq, chunks[0][0], chunks[0][1], sp, click);
-    if (my !== TR.token) return false;
-    if (loop) cache.set(0, first);
-    let T = ctx.currentTime + 0.08;
+    // Alles vorab berechnen – erst danach wird abgespielt, damit nichts stockt
+    const bufs = []; let shown = false; const t0 = performance.now();
+    for (let k = 0; k < chunks.length; k++) {
+      if (!shown && performance.now() - t0 > 250) { shown = true; }
+      if (shown) prepUI(k / chunks.length);
+      bufs.push(await renderChunk(song, seq, chunks[k][0], chunks[k][1], sp, click));
+      if (my !== TR.token) { prepUI(null); return false; }
+      if (!shown && performance.now() - t0 > 250) { shown = true; prepUI((k + 1) / chunks.length); }
+    }
+    prepUI(null);
+    let T = ctx.currentTime + 0.1;
     if (countIn) { for (let i = 0; i < 4; i++) { sticks(E, T + i * 4 * sp, i === 0); TR.marks.push({ t: T + i * 4 * sp, count: 4 - i }); } T += barDur; }
     onStart && onStart(T);
+    const total = seq.slice(chunks[0][0]).length * barDur;
     const put = (buf, startT, [a, b]) => {
       const now = ctx.currentTime; const s = ctx.createBufferSource(); s.buffer = buf; const g = ctx.createGain(); s.connect(g); g.connect(E.g.mix);
       const at = startT - PRE; if (at >= now) s.start(at); else s.start(now, now - at);
-      TR.srcs.push({ s, g, end: at + buf.duration }); TR.srcs = TR.srcs.filter(x => x.end > now);
+      TR.srcs.push({ s, g, end: at + buf.duration });
       for (let si = a; si < b; si++) TR.marks.push({ t: startT + (si - a) * barDur, si, bar: seq[si].b, part: seq[si].p.id });
     };
-    (async () => {
-      let k = 0, t = T, buf = first;
-      while (true) {
-        if (my !== TR.token) return;
-        put(buf, t, chunks[k]); t += (chunks[k][1] - chunks[k][0]) * barDur; k++;
-        if (k >= chunks.length) {
-          if (!loop) { TR.endT = setTimeout(() => { if (my === TR.token) { stop(); onEnd && onEnd(); } }, Math.max(0, (t - ctx.currentTime) * 1000 + 400)); return; }
-          k = 0;
-        }
-        while (t - ctx.currentTime > 2.5) { await sleep(150); if (my !== TR.token) return; }
-        if (cache.has(k)) buf = cache.get(k);
-        else { buf = await renderChunk(song, seq, chunks[k][0], chunks[k][1], sp, click); if (loop) cache.set(k, buf); }
-      }
-    })();
+    // Durchgänge einplanen: einmal, oder in Schleife immer zwei Durchgänge im Voraus
+    let passT = T;
+    const schedulePass = () => { let t = passT; chunks.forEach((c, k) => { put(bufs[k], t, c); t += (c[1] - c[0]) * barDur; }); passT = t; };
+    schedulePass();
+    if (loop) {
+      schedulePass();
+      (async () => { while (my === TR.token) { await sleep(300); if (my !== TR.token) return; if (passT - ctx.currentTime < total + 1) { TR.srcs = TR.srcs.filter(x => x.end > ctx.currentTime); schedulePass(); } } })();
+    } else TR.endT = setTimeout(() => { if (my === TR.token) { stop(); onEnd && onEnd(); } }, Math.max(0, (passT - ctx.currentTime) * 1000 + 400));
     const ui = () => { if (!TR.on || my !== TR.token) return; const now = ctx.currentTime; TR.marks.sort((x, y) => x.t - y.t); while (TR.marks.length && TR.marks[0].t <= now) { const m = TR.marks.shift(); TR.cb && TR.cb(m); } TR.raf = requestAnimationFrame(ui); };
     TR.raf = requestAnimationFrame(ui);
     return true;
@@ -407,7 +429,7 @@ const AU = (() => {
   function stop() {
     const was = TR.on; TR.on = false; TR.token++; clearTimeout(TR.endT); cancelAnimationFrame(TR.raf);
     if (ctx) { const now = ctx.currentTime; TR.srcs.forEach(x => { try { x.g.gain.setTargetAtTime(0, now, 0.015); x.s.stop(now + 0.1); } catch (e) { } }); }
-    TR.srcs = []; TR.marks = []; hush(); if (was || TR.cb) TR.cb && TR.cb({ stop: true });
+    TR.srcs = []; TR.marks = []; prepUI(null); hush(); if (was || TR.cb) TR.cb && TR.cb({ stop: true });
   }
   function hush() {
     if (!E) return; const now = ctx.currentTime;

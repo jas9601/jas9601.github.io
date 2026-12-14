@@ -1,8 +1,8 @@
 // Krachkladde – Offline-Zwischenspeicher, funkloch-fest
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const V = 'krachkladde-v6';
+const V = 'krachkladde-v7';
 const SND = 'krachkladde-snd-v1';
-const JS = ['util', 'theory', 'words', 'audio', 'arranger', 'mic', 'ki', 'export', 'texten', 'musik', 'ideen', 'lernen', 'help', 'app'].map(n => './js/' + n + '.js?v=6');
+const JS = ['util', 'theory', 'words', 'audio', 'arranger', 'mic', 'ki', 'export', 'texten', 'musik', 'ideen', 'lernen', 'help', 'app'].map(n => './js/' + n + '.js?v=7');
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-96.png', ...JS, './data/de.txt', './data/en.txt'];
 const WAIT = 2500; // so lange wartet die App höchstens aufs Netz, dann nimmt sie die gespeicherte Version
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
