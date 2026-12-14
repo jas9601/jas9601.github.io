@@ -158,6 +158,8 @@ nav .dot{position:absolute;top:8px;left:calc(50% + 6px);background:var(--r);colo
 .invb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0}
 .invb .btn{min-height:68px;font-size:17px;white-space:normal}
 .invb .da[aria-pressed=true]{background:var(--g);color:var(--on)}.invb .wenig[aria-pressed=true]{background:var(--y);color:var(--on)}.invb .leer[aria-pressed=true]{background:var(--r);color:var(--on)}
+.kth{display:flex;gap:6px;margin:4px 0}.kth img{width:56px;height:72px;object-fit:cover;border-radius:8px;border:2px solid var(--g)}
+#kLicht.on{background:var(--y);color:#222}
 .cam video{width:100%;border-radius:14px;background:#000;max-height:42vh;object-fit:cover;display:block}
 .ov.full{align-items:stretch}.ov.full .sh{max-height:none;height:100%;border-radius:0;display:flex;flex-direction:column}
 .cookstep{font-size:clamp(21px,6vw,28px);line-height:1.4;font-weight:600;flex:1;min-height:5.5em;overflow:auto;padding:8px 0}
@@ -214,7 +216,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=115;
+const APP_V=116;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -496,7 +498,7 @@ const kurzName=n=>String(n).replace(/\s*\d+[.,]?\d*\s*(g|kg|ml|l)\b.*$/i,'').tri
 async function offInfo(code){try{const c=new AbortController();setTimeout(()=>c.abort(),6000);const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name_de,product_name,generic_name_de,quantity`,{signal:c.signal});const p=(await r.json()).product||{};return{name:(p.product_name_de||p.product_name||p.generic_name_de||'').trim(),size:parseSize(p.quantity)}}catch(e){return{name:'',size:null}}}
 const mhdNeu=(it,d,alt)=>{if(!d)return;it.mhd=alt&&alt>=today()&&alt<d?alt:d};
 const tItem=e=>e.item&&D.items.find(i=>i.id===e.item)||findItem(e.name)||null;
-function einraeumen(id){const T=(D.tuete||[]).find(x=>x.id===id);if(!T)return;
+function einraeumen(id){const T=(D.tuete||[]).find(x=>x.id===id);if(!T)return;pendSet({w:'einr',tid:id});
   const row=(e,k)=>{const it=tItem(e),cd=it&&(it.codes||[]).length,sz=it&&+it.pg>0?(it.pu==='stk'?(it.pg>1?it.pg+'er':''):it.pg>=1000?String(it.pg/1000).replace('.',',')+(it.pu==='ml'?' l':' kg'):it.pg+' '+it.pu):'';
     return `<div class="row" data-ek="${k}" style="flex-wrap:wrap"><input type="checkbox" class="chk" ${e.no?'':'checked'} data-eon="${k}" aria-label="gekauft"><div class="t" style="flex:1 1 8em"><b>${esc(it?it.name:e.name)}</b><small>${e.extra?'➕ nicht auf dem Zettel · ':''}${cd?'📦 Strichcode bekannt':'📦 Strichcode noch unbekannt'}${sz?' · '+sz:''}${!it?' · neu im Vorrat':''}${e.mhd?` · <b style="color:var(--fg)">MHD ${fmt(e.mhd)}</b>`:''}</small></div><div class="qty"><button data-eq="${k}:-1" aria-label="weniger">−</button><b>${e.q}×</b><button data-eq="${k}:1" aria-label="mehr">+</button></div><button class="btn sm" data-escan="${k}" aria-label="Strichcode scannen" title="Strichcode scannen">📷</button><button class="btn sm ${e.mhd?'on':''}" data-emhd="${k}" aria-label="Mindesthaltbarkeitsdatum" title="MHD">📅</button><div class="zpr" style="padding-left:38px;flex-basis:100%"><input type="text" inputmode="decimal" data-epr="${k}" value="${e.preis?String(e.preis).replace('.',','):''}" placeholder="${(()=>{const pp=preisOf(it);return pp?'€/Pck. (zuletzt '+String(pp.last[2]).replace('.',',')+')':'€ pro Packung (optional)'})()}" aria-label="Preis pro Packung"></div></div>`};
   sheet(`<h2>🛍️ Einkauf einräumen</h2><p class="sub" style="margin:0 0 6px">${T.shop?esc(T.shop)+' · ':''}${T.d===today()?'heute':fmt(T.d)} · Häkchen = gekauft. Mit 📷 den Strichcode der Packung scannen, dann kennt die App das Produkt und die Packungsgröße.</p>
@@ -521,7 +523,7 @@ function einraeumen(id){const T=(D.tuete||[]).find(x=>x.id===id);if(!T)return;
     b.querySelector('#eiOk').onclick=()=>{const touched=new Set(),GR=[];let n=0,m=0;for(const e of T.L){if(e.no)continue;let it=tItem(e);if(!it){it=newItem(e.name);D.items.push(it)}const alt=it.stand!=='leer'?it.mhd:'';stockUp(it,e.q,e.angebot);mhdNeu(it,e.mhd,alt);touched.add(it);n++;if(e.preis)GR.push({it,q:e.q,a:'gekauft',preis:Math.round(e.preis*e.q*100)/100});else m++}
       const gb=GR.length?geldBon({laden:T.shop,datum:T.d,summe:0},GR):null;
       tueteFertig(T.id,touched,!!gb&&!m);close();commit();toast(`🛍️ ${n} ${n===1?'Sache':'Sachen'} eingeräumt.${gb?` 💶 ${eur(gb.sum)} gebucht${m?` (${m} ohne Preis)`:''}.`:''}`)};
-    b.querySelector('#eiWeg').onclick=()=>{close();const bak=JSON.stringify(T);D.tuete=D.tuete.filter(x=>x!==T);commit();toast('Tüte geleert.','Rückgängig',()=>{D.tuete.push(JSON.parse(bak));commit()})}})}
+    b.querySelector('#eiWeg').onclick=()=>{close();const bak=JSON.stringify(T);D.tuete=D.tuete.filter(x=>x!==T);commit();toast('Tüte geleert.','Rückgängig',()=>{D.tuete.push(JSON.parse(bak));commit()})}},()=>pendClr('einr'))}
 /* Strichcode einer Sache aus der Tüte zuordnen (k=-1: Extra, das nicht auf dem Zettel stand) */
 async function tueteCode(T,k,code){const back=()=>setTimeout(()=>einraeumen(T.id),350);let known=D.items.find(i=>(i.codes||[]).includes(code));
   if(k>=0){const e=T.L[k];let it=tItem(e);
@@ -1555,17 +1557,19 @@ function importRecipe(pre){
   <button type="button" class="btn p w" id="rClip" style="margin-bottom:4px">Link aus Zwischenablage einfügen</button>
   <label for="rL">Per Link</label><form class="add" id="rLF"><input id="rL" type="url" inputmode="url" placeholder="https://www.chefkoch.de/rezepte/…" value="${esc(urlIn(pre||'')||'')}"><button class="btn p">Laden</button></form>
   ${meta.helper?'':'<p class="hint">Für Links braucht die App den Link-Helfer. Die Adresse trägst du in den Einstellungen ein.</p>'}
-  <label style="margin-top:14px">Foto vom Kochbuch oder Zettel</label><div class="bar" style="margin-top:0"><label for="rF" class="btn ai" style="display:flex;align-items:center;justify-content:center;font-size:15px;color:inherit">📷 Foto machen</label><label for="rG" class="btn ai" style="display:flex;align-items:center;justify-content:center;font-size:15px;color:inherit">🖼️ Aus der Galerie</label></div>
-  <input id="rF" type="file" accept="image/*" capture="environment" hidden><input id="rG" type="file" accept="image/*" multiple hidden>
-  <p class="hint" style="margin-top:0">Geht das Rezept über zwei Seiten, wähl in der Galerie einfach beide Fotos aus (bis zu 3).</p>
+  <label style="margin-top:14px">Foto vom Kochbuch oder Zettel</label><div class="bar" style="margin-top:0"><button type="button" class="btn ai" id="rCam" style="font-size:15px">📷 Foto machen</button><label for="rG" class="btn ai" style="display:flex;align-items:center;justify-content:center;font-size:15px;color:inherit">🖼️ Aus der Galerie</label></div>
+  <input id="rG" type="file" accept="image/*" multiple hidden>
+  <p class="hint" style="margin-top:0">Geht das Rezept über zwei Seiten, fotografier beide nacheinander (bis zu 3).</p>
   <label for="rT">Oder Text einfügen</label><textarea id="rT" placeholder="Titel&#10;Zutaten&#10;500 g Hackfleisch&#10;1 Zwiebel&#10;…&#10;Zubereitung&#10;…">${esc(urlIn(pre||'')?'':pre||'')}</textarea>
   <p class="hint"><b>Screenshot oder Foto:</b> Bild in Google Lens öffnen → „Text“ → „Alles auswählen“ → „Kopieren“ und hier einfügen.</p>
   <button class="btn p w" id="rGo" style="margin-top:12px">Zutaten erkennen</button>`,(b,close)=>{
-    const onPics=async e=>{const fs=[...e.target.files].slice(0,3);if(!fs.length)return;close();const busy=aiBusy(fs.length>1?fs.length+' Fotos werden gelesen':'Rezept wird gelesen');
-      try{const imgs=[];for(const f of fs)imgs.push(await shrink(f));const R=((await askRaw({modus:'foto',bilder:imgs,profil:profil()})).rezepte||[]).filter(x=>x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length);busy();
+    const runPics=async imgs=>{pendClr();const busy=aiBusy(imgs.length>1?imgs.length+' Fotos werden gelesen':'Rezept wird gelesen');
+      try{const R=((await askRaw({modus:'foto',bilder:imgs,profil:profil()})).rezepte||[]).filter(x=>x&&x.name&&Array.isArray(x.zutaten)&&x.zutaten.length);busy();
         if(!R.length)throw new Error('Auf dem Foto habe ich kein Rezept erkannt. Probier es heller und gerader.');const r=fromAI(R[0]);r.quelle='Foto';editRecipe(r,true)}
       catch(x){busy();kiToast(x)}};
-    b.querySelector('#rF').onchange=onPics;b.querySelector('#rG').onchange=onPics;
+    b.querySelector('#rCam').onclick=()=>{close();kamera({titel:'📖 Rezept fotografieren',max:3,tipp:'Die ganze Seite gerade ins Bild, gut beleuchtet.',weiter:'Noch eine Seite?',pend:{w:'rez'}}).then(L=>{if(L)runPics(L)})};
+    b.querySelector('label[for=rG]').addEventListener('click',()=>pendSet({w:'rez'}));
+    b.querySelector('#rG').onchange=async e=>{const fs=[...e.target.files].slice(0,3);if(!fs.length)return;close();const imgs=[];for(const f of fs){try{imgs.push(await shrink(f))}catch(x){}}if(imgs.length)runPics(imgs);else toast('Die Fotos konnte ich nicht öffnen.')};
     const rL=b.querySelector('#rL');
     const go=u=>{close();fromLink(u)};
     rL.addEventListener('input',()=>{const u=urlIn(rL.value);if(u&&meta.helper)go(u)});
@@ -1981,7 +1985,7 @@ function scan(onCode,titel){
   let stream=null,timer=null,done=false,busy=false;
   const stop=()=>{clearInterval(timer);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
   sheet(`<h2>${titel?esc(titel):'Strichcode scannen'}</h2><div class="cam"><video id="sv" playsinline muted></video></div><p class="hint" id="sMsg">Scanner startet …</p>
-  <label for="sFile">Oder Foto vom Strichcode</label><input id="sFile" type="file" accept="image/*" capture="environment">
+  <label for="sFile">Oder Foto vom Strichcode</label><input id="sFile" type="file" accept="image/*">
   <label for="sCode">Oder Nummer eintippen</label><form class="add" id="sF"><input id="sCode" inputmode="numeric" placeholder="z. B. 4008400401621"><button class="btn p">OK</button></form>`,(b,close)=>{
     const msg=t=>{const m=b.querySelector('#sMsg');if(m)m.textContent=t};
     const got=code=>{if(done)return;done=true;close();(onCode||handleCode)(String(code).trim())};
@@ -2502,13 +2506,42 @@ function aiIdeen(){
 /* Kassenbon und Schnell-Eingabe: KI liest, du prüfst, dann wird übernommen */
 const AKT={gekauft:'gekauft',leer:'leer',wenig:'fast leer',verbraucht:'−1 verbraucht',geoeffnet:'geöffnet',weggeworfen:'weggeworfen',zettel:'auf den Zettel'};
 const knownNames=()=>D.items.map(i=>i.name).slice(0,150);
-async function shrink(file){const img=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.78)}
-function mhdFoto(cb){const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.capture='environment';inp.style.display='none';document.body.appendChild(inp);
-  inp.onchange=async()=>{const f=inp.files[0];inp.remove();if(!f)return;const busy=aiBusy('MHD wird gelesen');
-    try{const j=await askRaw({modus:'mhd',bilder:[await shrink(f)]});busy();const d=(j.daten||[]).filter(x=>x>=addD(today(),-60)).sort()[0];
+/* Fotos klein rechnen, ohne das Riesenbild ganz in den Speicher zu laden */
+async function shrink(file){let img;try{img=await createImageBitmap(file,{resizeWidth:1600,resizeQuality:'high'})}catch(e){img=await createImageBitmap(file)}
+  const k=Math.min(1,2000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{img.close&&img.close()}catch(e){}const u=c.toDataURL('image/jpeg',.8);c.width=c.height=0;return u}
+/* Falls Android die App doch mal beendet (z. B. in der Galerie): beim nächsten Start an derselben Stelle weitermachen */
+const PEND_K='vk-pend';
+function pendSet(o){try{localStorage.setItem(PEND_K,JSON.stringify({...o,t:Date.now(),p:meta.cur}))}catch(e){}}
+function pendClr(w){try{if(w){const P=JSON.parse(localStorage.getItem(PEND_K)||'null');if(!P||P.w!==w)return}localStorage.removeItem(PEND_K)}catch(e){}}
+/* Eingebaute Kamera: Die App bleibt offen, Android muss sie fürs Foto nicht verlassen (das war der Grund für „zu wenig Speicher“) */
+function kamera(o){o=o||{};return new Promise(res=>{let stream=null,done=false,track=null,licht=false;const shots=[],max=o.max||1;
+  const stop=()=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=null};
+  sheet(`<h2>${esc(o.titel||'📷 Foto')}</h2><div class="cam"><video id="kv" playsinline muted></video></div><p class="hint" id="kMsg">Kamera startet …</p><div class="kth" id="kTh"></div>
+  <div class="bar" style="margin-top:6px"><button class="btn p" id="kShot" style="flex:3;min-height:56px;font-size:18px" disabled>📸 Aufnehmen</button><button class="btn" id="kLicht" hidden aria-label="Licht an oder aus" style="flex:1">🔦</button></div>
+  ${max>1?'<button class="btn w" id="kOk" hidden style="margin-top:8px"></button>':''}
+  <label for="kAlt" class="btn w" style="margin-top:8px;display:flex;align-items:center;justify-content:center;color:inherit">🖼️ Lieber aus der Galerie</label><input id="kAlt" type="file" accept="image/*" ${max>1?'multiple':''} hidden>`,(b,close)=>{
+    const msg=t=>{const m=b.querySelector('#kMsg');if(m)m.textContent=t};
+    const fin=L=>{if(done)return;done=true;stop();close();res(L&&L.length?L:null)};
+    const th=()=>{b.querySelector('#kTh').innerHTML=shots.map((u,k)=>`<img src="${u}" alt="Foto ${k+1}">`).join('');const ok=b.querySelector('#kOk');if(ok){ok.hidden=!shots.length;ok.textContent=`✓ Fertig mit ${shots.length} Foto${shots.length>1?'s':''}`}};
+    const v=b.querySelector('#kv');
+    if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+      navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:2560},height:{ideal:1920}}}).then(s=>{
+        if(done){s.getTracks().forEach(t=>t.stop());return}stream=s;v.srcObject=s;v.play().catch(()=>{});track=s.getVideoTracks()[0];
+        b.querySelector('#kShot').disabled=false;msg(o.tipp||'Halt das Handy ruhig und tipp auf „Aufnehmen“.');
+        try{const cap=track.getCapabilities&&track.getCapabilities();if(cap&&cap.torch){const lb=b.querySelector('#kLicht');lb.hidden=false;lb.onclick=()=>{licht=!licht;track.applyConstraints({advanced:[{torch:licht}]}).catch(()=>{});lb.classList.toggle('on',licht)}}}catch(e){}
+      }).catch(()=>{b.querySelector('.cam')?.remove();msg('Kein Kamerazugriff. Erlaub der App die Kamera oder nimm ein Foto aus der Galerie.')});
+    }else{b.querySelector('.cam')?.remove();msg('Keine Kamera verfügbar. Nimm ein Foto aus der Galerie.')}
+    b.querySelector('#kShot').onclick=()=>{if(!v.videoWidth)return;const w=v.videoWidth,h=v.videoHeight,k=Math.min(1,2000/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);shots.push(c.toDataURL('image/jpeg',.82));c.width=c.height=0;
+      try{navigator.vibrate&&navigator.vibrate(30)}catch(e){}
+      if(shots.length>=max){fin(shots);return}th();msg(`Foto ${shots.length} ist drin. ${o.weiter||'Noch eins?'} Sonst „Fertig“.`)};
+    const ok=b.querySelector('#kOk');if(ok)ok.onclick=()=>fin(shots);
+    b.querySelector('label[for=kAlt]').addEventListener('click',()=>{if(o.pend)pendSet(o.pend)});
+    b.querySelector('#kAlt').onchange=async e=>{const fs=[...e.target.files].slice(0,max);if(!fs.length)return;msg('Fotos werden vorbereitet …');const L=[...shots];for(const f of fs){try{L.push(await shrink(f))}catch(x){}}fin(L.slice(0,max))};
+  },()=>{if(!done){done=true;stop();res(null)}})})}
+function mhdFoto(cb){kamera({titel:'📅 MHD fotografieren',tipp:'Das Datum groß und scharf ins Bild, ohne Spiegelung.'}).then(async L=>{if(!L)return;const busy=aiBusy('MHD wird gelesen');
+    try{const j=await askRaw({modus:'mhd',bilder:[L[0]]});busy();const d=(j.daten||[]).filter(x=>x>=addD(today(),-60)).sort()[0];
       if(!d){toast('Kein MHD erkannt. Nochmal, näher ran und ohne Spiegelung.','📷 Nochmal',()=>mhdFoto(cb));return}cb(d)}
-    catch(x){busy();kiToast(x)}};
-  inp.click()}
+    catch(x){busy();kiToast(x)}})}
 function mhdSet(it,d){const alt=it.mhd&&it.mhd>=today()&&it.anz>1?it.mhd:'';it.mhd=alt&&alt<d?alt:d;commit();
   toast(alt&&alt<d?`${it.name}: MHD ${fmt(d)} erkannt, das frühere ${fmt(alt)} bleibt stehen.`:`${it.name}: MHD ${fmt(d)}${pd(d).getFullYear()!==pd(today()).getFullYear()?' '+pd(d).getFullYear():''} eingetragen ✓`)}
 /* ================= 💶 Geld: Ausgaben, Abos, Budgets, Spartöpfe ================= */
@@ -2954,17 +2987,19 @@ function bonMatch(L,T){const BL=bonL();
   return L}
 function bon(tid){
   sheet(`<h2>🧾 Kassenbon einlesen</h2><p class="hint" style="margin:0 0 10px">Fotografier den Bon gerade und gut lesbar, gern ganz nah. Bei langen Bons einfach in zwei Fotos nacheinander.</p>
-  <div class="bar"><label for="bF" class="btn p" style="display:flex;align-items:center;justify-content:center;color:var(--on)">📷 Foto machen</label><label for="bG" class="btn" style="display:flex;align-items:center;justify-content:center;color:inherit">🖼️ Aus der Galerie</label></div>
-  <p class="hint">Bei langen Bons in der Galerie einfach 2–3 Fotos auf einmal auswählen.</p>
-  <input id="bF" type="file" accept="image/*" capture="environment" hidden><input id="bG" type="file" accept="image/*" multiple hidden>`,(b,close)=>{
-    const onBon=async e=>{const fs=[...e.target.files].slice(0,3);if(!fs.length)return;close();const busy=aiBusy('Bon wird gelesen');
-      try{const imgs=[];for(const f of fs)imgs.push(await shrink(f));const T=tid&&(D.tuete||[]).find(x=>x.id===tid);const j=await askRaw({modus:'bon',bilder:imgs,bekannt:knownNames(),tuete:T?T.L.filter(e=>!e.no).map(e=>{const ie=e.item&&D.items.find(i=>i.id===e.item);return ie?ie.name:e.name}):null});busy();
+  <div class="bar"><button class="btn p" id="bCam">📷 Foto machen</button><label for="bG" class="btn" style="display:flex;align-items:center;justify-content:center;color:inherit">🖼️ Aus der Galerie</label></div>
+  <p class="hint">Lange Bons fotografierst du in 2–3 Teilen nacheinander, oder du wählst in der Galerie mehrere Fotos aus.</p>
+  <input id="bG" type="file" accept="image/*" multiple hidden>`,(b,close)=>{
+    const run=async imgs=>{pendClr();const busy=aiBusy('Bon wird gelesen');
+      try{const T=tid&&(D.tuete||[]).find(x=>x.id===tid);const j=await askRaw({modus:'bon',bilder:imgs,bekannt:knownNames(),tuete:T?T.L.filter(e=>!e.no).map(e=>{const ie=e.item&&D.items.find(i=>i.id===e.item);return ie?ie.name:e.name}):null});busy();
         const L=bonMatch((j.artikel||[]).filter(x=>x&&x.name).map(x=>({name:String(x.name),roh:x.roh||'',aktion:'gekauft',menge:Math.max(1,parseInt(x.menge)||1),groesse:x.groesse,preis:x.preis||0,rabatt:x.rabatt||0,tuete:x.tuete||''})),T);
         if(!L.length)throw new Error('Auf dem Foto habe ich keine Artikel erkannt. Probier es heller oder näher.');review(L,'Vom Bon erkannt',{laden:j.laden||(T&&T.shop)||'',datum:j.datum||(T&&T.d)||'',summe:j.summe,pfand:j.pfand||0,gespart:j.gespart||0},tid)}
       catch(x){busy();kiToast(x)}};
-    b.querySelector('#bF').onchange=onBon;b.querySelector('#bG').onchange=onBon;
+    b.querySelector('#bCam').onclick=()=>{close();kamera({titel:'🧾 Kassenbon',max:3,tipp:'Bon gerade und formatfüllend ins Bild, gern ganz nah. Lange Bons in 2–3 Teilen.',weiter:'Noch ein Stück vom Bon?',pend:{w:'bon',tid}}).then(L=>{if(L)run(L)})};
+    b.querySelector('label[for=bG]').addEventListener('click',()=>pendSet({w:'bon',tid}));
+    b.querySelector('#bG').onchange=async e=>{const fs=[...e.target.files].slice(0,3);if(!fs.length)return;close();const imgs=[];for(const f of fs){try{imgs.push(await shrink(f))}catch(x){}}if(imgs.length)run(imgs);else toast('Die Fotos konnte ich nicht öffnen.')};
     if(!tid&&(D.tuete||[]).length){const T=D.tuete[D.tuete.length-1];tid=T.id;const p=document.createElement('p');p.className='hint';p.textContent='🛍️ Gehört zum Einkauf '+(T.shop?'bei '+T.shop+' ':'')+(T.d===today()?'von heute':'vom '+fmt(T.d))+'. Die Sachen aus der Tüte kommen mit.';b.querySelector('.bar').after(p)}
-  });
+  },()=>setTimeout(()=>{if(!document.querySelector('#bG'))pendClr('bon')},50));
 }
 async function quickText(t){
   t=String(t||'').trim();if(!t)return;
@@ -3762,6 +3797,8 @@ $('#backBtn').onclick=()=>goTab('home');$('#hhBtn').onclick=households;$('#setBt
 
 history.replaceState({tab:'home'},'');if(tab!=='home')history.pushState({tab},'');
 learn();save();render();
+{let P=null;try{P=JSON.parse(localStorage.getItem(PEND_K)||'null')}catch(e){}pendClr();if(P&&P.p===meta.cur&&Date.now()-P.t<20*60000&&!location.search&&!framed)setTimeout(()=>{
+  const T=P.tid&&(D.tuete||[]).find(x=>x.id===P.tid);if(P.w==='einr'&&T){einraeumen(T.id);toast('Weiter beim Einräumen. Deine Häkchen, Preise und Daten sind noch da.')}else if(P.w==='bon'){bon(T?T.id:undefined);toast('Android hatte die App beim Foto beendet. Hier geht es weiter.')}else if(P.w==='rez'){importRecipe();toast('Android hatte die App beim Foto beendet. Hier geht es weiter.')}},500)}
 {const K=kochOffen();if(K&&K.open&&Date.now()-(K.ts||0)<3*3600e3&&!location.search)setTimeout(()=>{kochWeiter(K.id)},150)}
 
 /* Geteiltes Rezept (Android „Teilen“ an die installierte App) */
