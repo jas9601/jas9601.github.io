@@ -554,6 +554,12 @@ function stepTo(M, half, clock) {
     if (M.half > half || (M.half === half && M.clock >= clock)) break;
     if (M.clock >= halfEnd(M)) {
       if (M.half === 1) { M.phase = 'ht'; ev(M, 'ht', 0, { sc: M.sc.slice() }); aiTalk(M); break; }
+      // live verfolgte K.-o.-Spiele: Verlängerung und Elfmeterschießen auch ohne volle Simulation
+      if (M.live && typeof koTie === 'function') {
+        if (!M.et && koTie(M)) { M.etGap = [M.clock + 20, ET0 - 25]; ev(M, 'et', 0, { sc: M.sc.slice() }); M.et = 1; M.clock = ET0; M.att = M.kick2 != null ? 1 - M.kick2 : 0; continue; }
+        if (M.et === 1) { M.et = 2; ev(M, 'et2', 0, { sc: M.sc.slice() }); M.clock = ET0 + 905; M.att = M.kick2 != null ? M.kick2 : 1; continue; }
+        if (M.et === 2 && koTie(M) && typeof pso === 'function') pso(M);
+      }
       M.phase = 'ft'; ev(M, 'ft', 0, { sc: M.sc.slice() }); break;
     }
     aiSubs(M); aiCoach(M); shoutStep(M);
