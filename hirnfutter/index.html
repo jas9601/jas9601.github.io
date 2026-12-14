@@ -200,14 +200,15 @@ canvas.gc{width:100%;border-radius:16px;display:block;touch-action:none}
 .mmp{display:flex;gap:10px}.mmp button{width:44px;height:44px;border-radius:50%;border:2px solid #fff}
 .c4{display:flex;gap:6px;background:#185FA5;padding:8px;border-radius:14px}.c4c{display:flex;flex-direction:column;gap:6px;cursor:pointer}.c4 i{width:40px;height:40px;border-radius:50%;background:var(--bg);display:block}.c4 i.p1{background:#E24B4A}.c4 i.p2{background:#FAC775}.c4 i.w{outline:3px solid #fff}
 
-.swwrap{width:100%;max-height:58vh;overflow:auto;border-radius:8px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.swwrap{width:100%;max-height:max(220px,calc(100vh - 470px));overflow:auto;border-radius:8px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
 .sw{display:grid;gap:1px;background:#3f3680;padding:1px;width:max-content;margin:0 auto;--fs:8px}
 .sw .sq{display:block;background:#2a2358}
 .sw button{position:relative;background:#f1efff;color:#1a1530;font-weight:800;padding:0;line-height:1;display:grid;place-items:center}.sw button.hl2{background:#CECBF6}.sw button.sel{background:#FAC775}.sw button.bad{color:#C62828;background:#F7C1C1}
-.sw button.sl::after{content:'';position:absolute;inset:3px;border:1.5px solid #534AB7;border-radius:50%;pointer-events:none}.sw button .lt{position:absolute;inset:0;display:grid;place-items:center}.sw button .sn{position:absolute;right:2px;bottom:1px;font-size:8px;color:#534AB7;font-weight:700}
+.sw button.sl::after{content:'';position:absolute;inset:4px;border:2px solid #D85A30;border-radius:50%;pointer-events:none}.sw button .lt{position:absolute;inset:0;display:grid;place-items:center}.sw button .sn{position:absolute;left:1px;top:1px;font-size:9px;line-height:1;color:#fff;background:#D85A30;border-radius:4px;padding:1px 3px;font-weight:800;z-index:2}
 .sqq{background:#D3D1C7;display:flex;flex-direction:column;overflow:hidden;cursor:pointer}.sqq>div{flex:1;display:flex;align-items:center;gap:1px;padding:0 1px;border-bottom:1px solid #b4b2a9;min-height:0;overflow:hidden}.sqq>div:last-child{border:0}
 .sqq span{flex:1;font-size:var(--fs);line-height:1.05;color:#2C2C2A;font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;word-break:break-word;hyphens:auto}.sqq b{font-size:calc(var(--fs) + 1px);color:#534AB7}.sqq>div.on{background:#FAC775}
-.solw{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center}.solw i{position:relative;width:30px;height:34px;border:2px solid #534AB7;border-radius:6px;background:#f1efff;color:#1a1530;font-style:normal;font-weight:900;font-size:18px;display:grid;place-items:center}.solw i sub{position:absolute;right:2px;bottom:0;font-size:8px;color:#534AB7}
+.solw{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center}.solw i{position:relative;width:30px;height:34px;border:2px solid #D85A30;border-radius:6px;background:#f1efff;color:#1a1530;font-style:normal;font-weight:900;font-size:18px;display:grid;place-items:center}.solw i sub{position:absolute;left:-5px;top:-7px;font-size:9px;line-height:1;color:#fff;background:#D85A30;border-radius:4px;padding:1px 3px;font-weight:800}
+.kbdock{position:sticky;bottom:-14px;width:100%;display:flex;justify-content:center;background:var(--bg);padding:6px 0 10px;z-index:3}
 </style>
 
 </head>
@@ -224,7 +225,7 @@ canvas.gc{width:100%;border-radius:16px;display:block;touch-action:none}
 <script src="zen.js?v=13"></script>
 <script src="zen2.js?v=13"></script>
 <script src="kreuz.js?v=13"></script>
-<script src="schweden.js?v=13"></script>
+<script src="schweden.js?v=14"></script>
 <script src="durak.js?v=13"></script>
 <script src="app.js?v=13"></script>
 </body>

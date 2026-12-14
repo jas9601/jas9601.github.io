@@ -37,8 +37,8 @@ function zSchweden(z){
   const SIZES=[[9,12,'Normal'],[12,16,'Groß']];let big=zst('swbig')??0,zoom=zst('swzoom')||1;
   let st=zst('schweden');if(!st||!st.p||!st.p.words||st.p.words.length<8)st={p:genSchweden(SIZES[big][0],SIZES[big][1])};
   if(!st.u)st.u={};let sel=null,dir='A',wrong=new Set(),fin=false;const K=(r,c)=>r*100+c;
-  z.el.innerHTML=`<div class="center" style="gap:8px;justify-content:flex-start"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">${SIZES.map((x,i)=>`<button class="pill ${i===big?'on':''}" data-sz="${i}">${x[2]} ${x[0]}×${x[1]}</button>`).join('')}<button class="pill" id="zo">🔍−</button><button class="pill" id="zi">🔍+</button></div>
-   <div class="clue" id="cl">Tippe auf ein weißes Feld ✏️</div><div class="swwrap" id="wrap"><div class="sw" id="bd"></div></div><div class="solw" id="sw"></div><div class="kb" id="kb"></div>
+  z.el.innerHTML=`<div class="center" style="gap:8px;justify-content:flex-start"><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center">${SIZES.map((x,i)=>`<button class="pill ${i===big?'on':''}" data-sz="${i}">${x[0]}×${x[1]}</button>`).join('')}<button class="pill" id="zo" aria-label="Verkleinern">−</button><span class="tiny">🔍</span><button class="pill" id="zi" aria-label="Vergrößern">+</button></div>
+   <div class="clue" id="cl">Tippe auf ein weißes Feld ✏️</div><div class="swwrap" id="wrap"><div class="sw" id="bd"></div></div><div class="solw" id="sw"></div><div class="kbdock"><div class="kb" id="kb"></div></div>
    <div class="row" style="width:100%;max-width:380px"><button class="btn ghost" id="hint">💡 Tipp</button><button class="btn ghost" id="chk">✔ Prüfen</button><button class="btn ghost" id="nw">🔄 Neu</button></div>
    <div class="tiny">Fragen stehen in den grauen Kästchen: ▶ Wort geht nach rechts, ▼ nach unten. Ä = AE, Ö = OE, Ü = UE, ß = SS.</div></div>`;
   const bd=z.el.querySelector('#bd'),cl=z.el.querySelector('#cl');
@@ -56,7 +56,7 @@ function zSchweden(z){
       const k=K(r,c),u=st.u[k]||'';return`<button data-i="${r},${c}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.5)}px" class="${hl.has(k)?'hl2':''} ${sel&&sel[0]===r&&sel[1]===c?'sel':''} ${wrong.has(k)?'bad':''} ${solIdx[k]?'sl':''}"><span class="lt">${u}</span>${solIdx[k]?`<small class="sn">${solIdx[k]}</small>`:''}</button>`}).join('')).join('');
     const sc=bd.querySelector('.sel');if(sc)sc.scrollIntoView({block:'nearest',inline:'nearest'});
     cl.innerHTML=cw?`<b>${cw.dir==='A'?'▶':'▼'}</b> ${esc(cw.q)} <span class="tiny">(${cw.a.length})</span>`:'Tippe auf ein weißes Feld ✏️';
-    const s=P().sol;z.el.querySelector('#sw').innerHTML=s?`<span class="tiny">Lösungswort:</span> ${s.pos.map(([r,c],i)=>`<i>${st.u[K(r,c)]||''}<sub>${i+1}</sub></i>`).join('')}`:'';
+    const s=P().sol;z.el.querySelector('#sw').innerHTML=s?`<span class="tiny">Lösungswort<br>(füllt sich selbst)</span> ${s.pos.map(([r,c],i)=>`<i>${st.u[K(r,c)]||''}<sub>${i+1}</sub></i>`).join('')}`:'';
     bd.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{const[r,c]=b.dataset.i.split(',').map(Number),ws=wordsAt(r,c);if(!ws.length)return;
       if(sel&&sel[0]===r&&sel[1]===c&&ws.length>1)dir=dir==='A'?'D':'A';else{sel=[r,c];if(!ws.some(w=>w.dir===dir))dir=ws[0].dir}beep(600,.02);draw()});
     bd.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const[r,c]=b.dataset.q.split(',').map(Number),q=P().cells[r][c].Q,ks=Object.keys(q);let k=ks[0];
