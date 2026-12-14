@@ -79,7 +79,11 @@ function viewEditClub() {
     <div><div class="tiny">Kontostand (Mio. €)</div>${edInp('mon', ((c.money || 0) / 1e6).toFixed(1), 'number', 'step="0.1"')}</div><div><div class="tiny">Transferbudget (Mio. €)</div>${edInp('tb', ((c.tb || 0) / 1e6).toFixed(1), 'number', 'step="0.1"')}</div>
     <div><div class="tiny">Gehaltsbudget (Mio. €)</div>${edInp('wb', ((c.wb || 0) / 1e6).toFixed(1), 'number', 'step="0.1"')}</div><div><div class="tiny">Fanstimmung</div>${edInp('fan', Math.round(c.fan || 60), 'number', 'min="3" max="99"')}</div></div>
     ${c.coach ? `<div class="tiny" style="margin-top:8px">Trainer: ${esc(c.coach.fn + ' ' + c.coach.ln)} · Qualität</div>${edInp('crep', c.coach.rep, 'number', 'min="20" max="99"')}` : ''}
-  </div><button class="btn acc" id="edsave" style="width:100%">💾 Übernehmen</button>`;
+  </div><h2>Geld zuschießen</h2><div class="card"><div class="tiny">Fließt aufs Konto und direkt ins Transferbudget.</div><div class="chips" style="margin-top:8px">${[1, 5, 10, 25, 50, 100].map(v => `<button class="chip" data-add="${v}">+${v} Mio.</button>`).join('')}</div>
+    <div class="tiny" style="margin-top:8px">Gehaltsbudget erhöhen</div><div class="chips">${[1, 5, 10, 25].map(v => `<button class="chip" data-addw="${v}">+${v} Mio./Jahr</button>`).join('')}</div></div>
+  <button class="btn acc" id="edsave" style="width:100%">💾 Übernehmen</button>`;
+  app.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const v = +b.dataset.add * 1e6; c.money = (c.money || 0) + v; c.tb = (c.tb || 0) + v; save(); toast(`+${b.dataset.add} Mio. € für ${c.short} 💰`); render(); });
+  app.querySelectorAll('[data-addw]').forEach(b => b.onclick = () => { c.wb = (c.wb || 0) + +b.dataset.addw * 1e6; save(); toast(`Gehaltsbudget +${b.dataset.addw} Mio. €`); render(); });
   $('#edsave').onclick = () => {
     const v = id => $('#' + id).value;
     c.name = v('nm').trim() || c.name; c.short = (v('sh').trim() || c.short).slice(0, 5);

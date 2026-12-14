@@ -219,7 +219,7 @@ function newWorld(opts) {
   G.europeReserve = EUROPE_RESERVE.map(d => d.slice());
   G.base = { RKN: 51, RKO: 51, RKW: 51, RKS: 51 }; for (const lg of LEAGUES.filter(l => !l.kompass)) G.base[lg.id] = CLUBS[lg.id].reduce((s, d) => s + d[4], 0) / CLUBS[lg.id].length;
   scheduleSeason();
-  G.anchor = topMean(); G.r10 = true; G.v2 = true;
+  G.anchor = topMean(); G.anchL = leagueMeans(); G.r10 = true; G.v2 = true;
   econInit(false);
   if (typeof cupsNewWorld === 'function') cupsNewWorld();
   G.rs = RS;
@@ -797,8 +797,22 @@ function topMean() {
   for (const id in G.clubs) { const c = G.clubs[id]; if (!c.league) continue; const o = c.players.map(i => ovr(G.players[i])).sort((a, b) => b - a).slice(0, 11); o.forEach(x => { s += x - c.str; n++; }); }
   return n ? s / n : 0;
 }
+// Stärke je Liga (Mittel der besten Elf aller Vereine) – damit das Gefüge der Ligen über Jahrzehnte gleich bleibt
+function leagueMeans() {
+  const m = {};
+  for (const id in G.clubs) { const c = G.clubs[id]; if (!c.league || c.par) continue; const o = c.players.map(i => G.players[i]).filter(Boolean).map(ovr).sort((a, b) => b - a).slice(0, 11); if (o.length < 11) continue; const x = m[c.league] = m[c.league] || [0, 0]; x[0] += o.reduce((s, v) => s + v, 0) / 11; x[1]++; }
+  const r = {}; for (const k in m) r[k] = Math.round(m[k][0] / m[k][1] * 100) / 100; return r;
+}
+function anchorLeagues() {
+  const now = leagueMeans(); if (!G.anchL) { G.anchL = now; return; }
+  const sh = {}; for (const k in now) { if (G.anchL[k] == null) { G.anchL[k] = now[k]; continue; } const d = now[k] - G.anchL[k]; if (Math.abs(d) >= 0.1) sh[k] = -d; }
+  if (!Object.keys(sh).length) return;
+  for (const id in G.clubs) { const c = G.clubs[id]; const s = c.league && sh[c.league]; if (!s) continue;
+    for (const pid of c.players) { const p = G.players[pid]; if (!p) continue; for (let i = 0; i < p.a.length; i++) if (p.pos === 'TW' || !GK_ATTR.has(ATTR[i][0])) p.a[i] = r1(clamp(p.a[i] + s, 1, 99)); p.pot = Math.round(clamp(p.pot + s, 1, 99)); } }
+}
 function anchorWorld() {
-  if (G.anchor == null) return;
+  try { anchorLeagues(); } catch (e) { console.error(e); }
+  if (G.anchor == null || G.anchL) return; // die Liga-Anker ersetzen den alten, relativen Anker
   const d = topMean() - G.anchor; if (Math.abs(d) < 0.2) return;
   const sh = -d * 0.8;
   for (const id in G.players) { const p = G.players[id]; for (let i = 0; i < p.a.length; i++) if (p.pos === 'TW' || !GK_ATTR.has(ATTR[i][0])) p.a[i] = r1(clamp(p.a[i] + sh, 1, 99)); p.pot = Math.round(clamp(p.pot + sh, 1, 99)); }

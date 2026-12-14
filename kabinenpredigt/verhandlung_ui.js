@@ -61,10 +61,57 @@ function viewVh() {
   <div id="vhm" style="margin-top:6px">${msgs.length ? msgs.map(bub).join('') : '<div class="empty small">Noch keine Nachrichten.</div>'}</div>
   ${done ? '' : `<div class="card" style="margin-top:8px"><textarea id="vhi" rows="2" style="width:100%;box-sizing:border-box;background:transparent;color:inherit;border:1px solid var(--line);border-radius:12px;padding:10px;font:inherit;resize:vertical" placeholder="${ch === 'sd' ? 'z. B. 12 Mio, in 3 Raten, plus 2 Mio Bonus' : ch === 'ag' ? 'z. B. 2,4 Mio Gehalt bis 2030, 500k Handgeld' : 'z. B. Bei uns bist du Stammspieler'}"></textarea>
     <button class="btn acc" id="vhs" style="margin-top:6px">Senden</button>
-    ${chips.length ? `<div class="chips" style="margin-top:8px">${chips.map(([l, t], i) => `<button class="chip" data-vt="${i}">${esc(l)}</button>`).join('')}</div>` : ''}</div>`}`;
+    ${chips.length ? `<div class="chips" style="margin-top:8px">${chips.map(([l, t], i) => `<button class="chip" data-vt="${i}">${esc(l)}</button>`).join('')}</div>` : ''}</div>${vhBlocksHtml(T, ch)}`}`;
   app.querySelectorAll('[data-vc]').forEach(b => b.onclick = () => { UI.vhCh = b.dataset.vc; render(); });
   const send = t => { vhMsg(T, ch, t); render(); setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30); };
   if ($('#vhs')) $('#vhs').onclick = () => { const t = $('#vhi').value; if (t.trim()) send(t); };
+  bindVhBlocks(T, ch, send);
   app.querySelectorAll('[data-vt]').forEach(b => b.onclick = () => { const t = chips[+b.dataset.vt][1]; const i = $('#vhi'); if (i && !i.value.trim() && /Annehmen|Abbrechen|Ablehnen/.test(chips[+b.dataset.vt][0])) send(t); else if (i) { i.value = t; i.focus(); } });
   setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 30);
+}
+
+// ---------- Bausteine: fertige Sätze, nur die Zahlen eintragen ----------
+const vhMio = v => Math.round((v || 0) / 1e4) / 100;
+const vhDe = v => String(v).replace('.', ',');
+function vhBlocks(T, ch) {
+  const p = G.players[T.pid]; const mv = marketValue(p); const B = [];
+  if (ch === 'sd') {
+    const base = T.k === 'sell' ? (T.cp || { fee: T.dem }) : (T.cp || (T.o.fee ? T.o : { fee: roundMoney(mv * 0.9) }));
+    B.push(['fee', T.k === 'sell' ? 'Wir verlangen … Mio. Ablöse' : 'Wir bieten … Mio. Ablöse', vhMio(base.fee), 'Mio.', v => `${T.k === 'sell' ? 'Wir verlangen' : 'Wir bieten'} ${vhDe(v)} Mio Ablöse`, true],
+      ['inst', 'zahlbar in … Jahresraten', base.inst > 1 ? base.inst : 3, 'Raten', v => `zahlbar in ${Math.round(v)} Raten`],
+      ['bon', 'plus … Mio. Bonus', vhMio(base.bon || roundMoney(base.fee * 0.15)), 'Mio.', v => `plus ${vhDe(v)} Mio Bonus`],
+      ['rs', '… % Weiterverkaufsbeteiligung', base.rs || 10, '%', v => `${Math.round(v)} % Weiterverkaufsbeteiligung`],
+      ['bb', 'Rückkaufoption über … Mio.', vhMio(base.bb || roundMoney(mv * 2)), 'Mio.', v => `Rückkaufoption ${vhDe(v)} Mio`]);
+  } else if (ch === 'ag') {
+    const c = Object.assign({}, T.c || {}, T.cc || {});
+    B.push(['wage', 'Gehalt … Mio. pro Jahr', vhMio(c.wage), 'Mio.', v => `Gehalt ${vhDe(v)} Mio pro Jahr`, true],
+      ['end', 'Vertrag bis …', c.end || G.season + 3, 'Jahr', v => `Vertrag bis ${Math.round(v)}`, true],
+      ['hg', 'Handgeld … Mio.', vhMio(c.hg || roundMoney((c.wage || 0) * 0.25)), 'Mio.', v => `Handgeld ${vhDe(v)} Mio`],
+      ['af', 'Beraterhonorar … Mio.', vhMio(c.af || T.afd || 0), 'Mio.', v => `Beraterhonorar ${vhDe(v)} Mio`],
+      ['cl', 'Ausstiegsklausel … Mio.', vhMio(c.cl || roundMoney(Math.max(mv * 2.5, 1e6))), 'Mio.', v => `Ausstiegsklausel ${vhDe(v)} Mio`],
+      ['bon', 'Prämien bis … Mio. pro Saison', vhMio(c.bon || roundMoney((c.wage || 0) * 0.1)), 'Mio.', v => `Prämien ${vhDe(v)} Mio Bonus`],
+      ['role', 'Zugesagte Rolle', c.role != null ? c.role : 1, 'role', v => `Rolle: ${ROLE_NAMES[v]}`]);
+  } else B.push(['role', 'Deine Rolle bei uns', 1, 'role', v => `Bei uns bist du ${ROLE_NAMES[v]}.`, true], ['vis', 'Unsere Perspektive und unser Plan mit dir', 1, 'flag', () => 'Wir haben einen klaren Plan mit dir und wollen dich entwickeln.'], ['fan', 'Fans und Stadion', 1, 'flag', () => 'Unsere Fans und das Stadion werden dich lieben.']);
+  return B;
+}
+function vhBlocksHtml(T, ch) {
+  if (['done', 'fail'].includes(T.ph) || (ch === 'sd' && T.k === 'buy' && T.ph !== 'club') || (ch === 'ag' && (T.ph !== 'pers' || T.k === 'sell'))) return '';
+  const B = vhBlocks(T, ch); const st = UI.vhB = UI.vhB || {}; const key = k => T.id + ch + k;
+  return `<details class="card" style="margin-top:8px" ${UI.vhBo ? 'open' : ''} id="vhbx"><summary class="small" style="cursor:pointer"><b>🧩 Bausteine</b> <span class="tiny muted">Sätze antippen, Zahlen eintragen, senden</span></summary>
+    ${B.map(([k, l, v, u, , on]) => { const chk = st[key(k)] != null ? st[key(k)] : !!on; const inp = u === 'role' ? `<select data-bv="${k}" style="max-width:150px">${ROLE_NAMES.map((n, i) => `<option value="${i}" ${+v === i ? 'selected' : ''}>${n}</option>`).join('')}</select>` : u === 'flag' ? '' : `<input data-bv="${k}" type="number" inputmode="decimal" step="${u === 'Jahr' || u === 'Raten' || u === '%' ? 1 : 0.05}" value="${v}" style="width:84px">`;
+      return `<div class="day" style="gap:8px"><button class="sw ${chk ? 'on' : ''}" data-bk="${k}"><i></i></button><span class="sp small">${esc(l)}</span>${inp}${u !== 'role' && u !== 'flag' ? `<span class="tiny">${u === 'Jahr' ? '' : u}</span>` : ''}</div>`; }).join('')}
+    ${ch !== 'pl' ? `<div class="day"><button class="sw ${st[key('fin')] ? 'on' : ''}" data-bk="fin"><i></i></button><span class="sp small">Als letztes Angebot kennzeichnen</span></div>` : ''}
+    <button class="btn acc" id="vhbs" style="width:100%;margin-top:6px">Paket senden</button></details>`;
+}
+function bindVhBlocks(T, ch, send) {
+  const st = UI.vhB = UI.vhB || {}; const key = k => T.id + ch + k; const B = vhBlocks(T, ch);
+  if ($('#vhbx')) $('#vhbx').ontoggle = e => { UI.vhBo = e.target.open; };
+  app.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { const k = b.dataset.bk; const def = (B.find(x => x[0] === k) || [])[5]; const cur = st[key(k)] != null ? st[key(k)] : !!def; st[key(k)] = !cur; b.classList.toggle('on', !cur); });
+  if ($('#vhbs')) $('#vhbs').onclick = () => {
+    const parts = [];
+    for (const [k, , , u, fn, on] of B) { const chk = st[key(k)] != null ? st[key(k)] : !!on; if (!chk) continue; const el = app.querySelector(`[data-bv="${k}"]`); const v = el ? +String(el.value).replace(',', '.') : 1; if (u !== 'flag' && u !== 'role' && !(v > 0)) continue; parts.push(fn(v)); }
+    if (!parts.length) { toast('Wähle mindestens einen Baustein'); return; }
+    let txt = ch === 'pl' ? parts.join(' ') : parts.join(', ') + '.'; if (st[key('fin')]) txt += ' Das ist mein letztes Angebot.';
+    send(txt);
+  };
 }

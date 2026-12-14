@@ -39,9 +39,11 @@ function renderMarkt() {
   if ($('#tofin')) $('#tofin').onclick = () => go(() => { UI.view = viewFinanzen; });
   bindSearch(); bindOffers(); bindNegList(); if (typeof bindTw === 'function') bindTw();
 }
-const TS0 = { pos: '', lg: '', age: 40, omin: 0, mv: 0, will: false };
+const TS0 = { pos: '', lg: '', age: 40, amin: 15, omin: 0, pmin: 0, mv: 0, will: false, sort: 'ovr' };
+const estPot = p => estVal(p, Math.max(p.pot, ovrAt(p, p.pos)), 77);
+const TS_SORT = [['ovr', 'Stärke'], ['pot', 'Potenzial'], ['gap', 'Entwicklungsluft'], ['young', 'Alter (jüngste)'], ['old', 'Alter (älteste)'], ['mvl', 'Marktwert (günstigste)'], ['mvh', 'Marktwert (teuerste)'], ['pos', 'Position'], ['int', 'Wechselbereitschaft']];
 function searchHtml() {
-  const t = UI.ts = UI.ts || Object.assign({}, TS0); const my = myClub();
+  const t = UI.ts = Object.assign({}, TS0, UI.ts || {}); const my = myClub();
   const lgs = [['', 'Alle Ligen'], ['DE', 'Deutschland'], ...LEAGUES.filter(l => G.leagues[l.id]).map(l => [l.id, l.short]), ['EU', 'Übriges Europa'], ['FREE', 'Vereinslos'], ['EXP', 'Vertrag läuft aus']];
   const mvs = [[0, 'egal'], [250e3, '250 Tsd.'], [1e6, '1 Mio.'], [3e6, '3 Mio.'], [10e6, '10 Mio.'], [30e6, '30 Mio.'], [80e6, '80 Mio.']];
   let ps = [];
@@ -50,29 +52,38 @@ function searchHtml() {
     if (t.pos && p.pos !== t.pos) continue;
     const c = p.club ? G.clubs[p.club] : null;
     if (t.lg === 'FREE') { if (c) continue; } else if (t.lg === 'EXP') { if (!c || p.ctr !== G.season) continue; } else if (t.lg === 'DE') { if (!c || c.land !== 'DE') continue; } else if (t.lg === 'EU') { if (!c || c.league) continue; } else if (t.lg && (!c || c.league !== t.lg)) continue;
-    if (age(p, G.season) > t.age) continue;
+    const ag = age(p, G.season); if (ag > t.age || ag < t.amin) continue;
     const o = estOvr(p).e; if (o < t.omin) continue;
+    if (t.pmin && estPot(p).e < t.pmin) continue;
     if (t.mv && marketValue(p) > t.mv) continue;
     ps.push(p);
   }
-  ps.sort((a, b) => estOvr(b).e - estOvr(a).e || marketValue(a) - marketValue(b));
   if (t.will) ps = ps.filter(p => interest(p, my) >= 0);
+  const O = p => estOvr(p).e, Pp = p => estPot(p).e, A = p => age(p, G.season), MV = p => marketValue(p);
+  const cmp = { ovr: (a, b) => O(b) - O(a) || Pp(b) - Pp(a), pot: (a, b) => Pp(b) - Pp(a) || O(b) - O(a), gap: (a, b) => (Pp(b) - O(b)) - (Pp(a) - O(a)) || Pp(b) - Pp(a), young: (a, b) => A(a) - A(b) || O(b) - O(a), old: (a, b) => A(b) - A(a) || O(b) - O(a), mvl: (a, b) => MV(a) - MV(b) || O(b) - O(a), mvh: (a, b) => MV(b) - MV(a), pos: (a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || O(b) - O(a), int: (a, b) => interest(b, my) - interest(a, my) || O(b) - O(a) }[t.sort] || ((a, b) => O(b) - O(a));
+  ps.sort(cmp);
   const n = ps.length; ps = ps.slice(0, 60);
   return `<div class="card">
    <div class="chips" style="flex-wrap:wrap">${['', ...POS].map(x => `<button class="chip ${t.pos === x ? 'on' : ''}" data-tp="${x}">${x || 'Alle'}</button>`).join('')}</div>
    <div class="day"><span class="sp">Liga</span><select id="tlg">${lgs.map(([k, v]) => `<option value="${k}" ${t.lg === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+   <div class="day"><span class="sp">Sortieren nach</span><select id="tsort">${TS_SORT.map(([k, v]) => `<option value="${k}" ${t.sort === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+   <div class="day"><span class="sp">Mindestens ${t.amin} Jahre</span><input type="range" id="tamin" min="15" max="40" value="${t.amin}" style="width:45%"></div>
    <div class="day"><span class="sp">Höchstens ${t.age} Jahre</span><input type="range" id="tage" min="16" max="40" value="${t.age}" style="width:45%"></div>
    <div class="day"><span class="sp">Stärke ab ${t.omin || '–'}</span><input type="range" id="tomin" min="0" max="90" step="2" value="${t.omin}" style="width:45%"></div>
+   <div class="day"><span class="sp">Potenzial ab ${t.pmin || '–'}</span><input type="range" id="tpmin" min="0" max="95" step="1" value="${t.pmin}" style="width:45%"></div>
    <div class="day"><span class="sp">Marktwert bis</span><select id="tmv">${mvs.map(([k, v]) => `<option value="${k}" ${t.mv === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
    <div class="day"><div class="sp col"><span>Nur wechselwillige</span><span class="tiny">Spieler, die sich einen Wechsel zu ${esc(my.name)} vorstellen können</span></div><button class="sw ${t.will ? 'on' : ''}" id="twill"><i></i></button></div></div>
    <div class="tiny" style="margin:0 4px 6px">${n} Spieler gefunden${n > 60 ? ', die besten 60 werden gezeigt' : ''}</div>
-   <div class="card list">${ps.length ? ps.map(p => plRow(p, INT_TXT(interest(p, my))[0])).join('') : '<div class="empty">Keine Treffer</div>'}</div>`;
+   <div class="card list">${ps.length ? ps.map(p => { const e = estPot(p); return plRow(p, `Pot. ${e.exact ? e.e : '~' + e.e} · ` + INT_TXT(interest(p, my))[0]); }).join('') : '<div class="empty">Keine Treffer</div>'}</div>`;
 }
 function bindSearch() {
   const t = UI.ts; if (!t || !$('#tlg')) return;
   app.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { t.pos = b.dataset.tp; render(); });
   $('#tlg').onchange = e => { t.lg = e.target.value; render(); };
   $('#tmv').onchange = e => { t.mv = +e.target.value; render(); };
+  $('#tsort').onchange = e => { t.sort = e.target.value; UI.ts = t; render(); };
+  $('#tamin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Mindestens ${e.target.value} Jahre`; }; $('#tamin').onchange = e => { t.amin = +e.target.value; UI.ts = t; render(); };
+  $('#tpmin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Potenzial ab ${e.target.value}`; }; $('#tpmin').onchange = e => { t.pmin = +e.target.value; UI.ts = t; render(); };
   $('#tage').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Höchstens ${e.target.value} Jahre`; }; $('#tage').onchange = e => { t.age = +e.target.value; render(); };
   $('#tomin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Stärke ab ${e.target.value}`; }; $('#tomin').onchange = e => { t.omin = +e.target.value; render(); };
   $('#twill').onclick = () => { t.will = !t.will; render(); };

@@ -699,7 +699,7 @@ function M_S_all(m) { return !!ALL_OUT[m.tk] || m._ao > 0; }
 function steer(m, dt) {
   const spr = sprintOf(m);
   const tired = m.fit < 45 ? 0.9 + m.fit / 450 : 1; // müde: der letzte Antritt fehlt
-  const allOut = m.recv || M_S_all(m); /* Vollsprint nur, wenn es wirklich brennt – sonst zügiges Laufen (echte Profis sprinten 6–12-mal pro Spiel, nicht 40-mal) */
+  const allOut = m.recv || m._gkb || M_S_all(m); /* Vollsprint nur, wenn es wirklich brennt – sonst zügiges Laufen (echte Profis sprinten 6–12-mal pro Spiel, nicht 40-mal) */
   const vmax = m.urg >= 1 ? spr * tired * (m._cb === 2 ? 0.9 : m._cb ? 0.79 : allOut ? 1 : m.run ? 0.92 : 0.77) : /* mit Ball am Fuß ist niemand so schnell wie ohne */ m.urg > 0 ? spr * (0.43 + m.urg * 0.39) : spr * 0.4; // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
   const ex = m.tx - m.x, ey = m.ty - m.y, d = Math.hypot(ex, ey);
   const want = Math.min(vmax, d * (m.urg >= 0.8 ? 1.4 : 0.8));
@@ -961,6 +961,10 @@ function keeperTarget(M, m, T) {
     const [lu, lv] = b.st === 'air' ? toT(T.side, b.x1, b.y1) : [bu, bv]; const [LX, LY] = frT(T.side, lu, lv);
     const tG = Math.hypot(m.x - LX, m.y - LY) / sprintOf(m); let tD = 99; for (const q of onS(T)) { if (q === m) continue; tD = Math.min(tD, Math.hypot(q.x - LX, q.y - LY) / sprintOf(q)); }
     if (lv < 16 && (lv < 6 || tD > tG - 0.25)) { u = lu; v = lv; urg = 1; } }
+  // Ballverlust, Torwart steht weit vor seinem Tor: Jetzt wird gesprintet, nicht getrabt
+  m._gkb = false;
+  { const [, mv] = toT(T.side, m.x, m.y); const back = mv - Math.max(0.3, v); const lost = (S.car && S.car._side !== T.side) || (S.pos !== T.side && b.st !== 'air');
+    if (lost && back > 5 && urg < 1) { urg = back > 9 ? 1 : 0.9; if (back > 9) m._gkb = true; } }
   const [X, Y] = frT(T.side, u, Math.max(0.3, v)); return [X, Y, urg];
 }
 function deadTarget(M, m, att) {

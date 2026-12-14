@@ -52,8 +52,13 @@ function hapWeek(c) {
       const gp = teamGamesPlayed(my); const er = p.prom != null ? p.prom : expRole(p, my);
       const share = clamp(p.st.mn / Math.max(90, gp * 90), 0, 1);
       const why = share < ROLE_SHARE[er] - 0.15 ? 'zeit' : p.wage < wageFor(p, my) * 0.75 ? 'geld' : p.critD && G.day - p.critD < 30 ? 'kritik' : plvl(p) > my.rep + 12 ? 'gross' : 'stimmung';
+      const rl = myRole(); const coachJob = (rl === 'sd' && !['geld', 'gross', 'kritik'].includes(why)) || (rl === 'board' && why !== 'kritik');
+      if (coachJob) { // Einsatzzeit und Stimmung sind Trainersache – das klärt der Trainer selbst
+        p.talkD = G.day; p.hap = clamp(p.hap + 3 + (my.coach && my.coach.rep ? (my.coach.rep - 60) / 20 : 0), 1, 99);
+        news('gespraech', `${my.coach ? my.coach.fn + ' ' + my.coach.ln : 'Der Trainer'} hat mit ${p.fn} ${p.ln} unter vier Augen gesprochen – ${TALK_WHY[why]}.`);
+      } else {
       G.um.talks.push({ pid: p.id, why, d: G.day }); p.talkD = G.day;
-      news('gespraech', `${p.fn} ${p.ln} bittet um ein Gespräch – ${TALK_WHY[why]}.`);
+      news('gespraech', `${p.fn} ${p.ln} bittet um ein Gespräch – ${TALK_WHY[why]}.`); }
     }
     // Wechselwunsch
     if (p.hap < 26) { p.lowW = (p.lowW || 0) + 1; if (p.lowW >= 3 && !p.wr) { p.wr = true; news('gespraech', `${p.fn} ${p.ln} hat um seine Freigabe gebeten. Er möchte den Verein verlassen.`); } } else { p.lowW = 0; if (p.hap > 45 && p.wr) { p.wr = false; news('gespraech', `${p.fn} ${p.ln} hat seinen Wechselwunsch zurückgezogen.`); } }

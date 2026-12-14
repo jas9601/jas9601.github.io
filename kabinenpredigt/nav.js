@@ -47,7 +47,7 @@ function menuItems() {
     ['📅', 'Trainingswoche & Spielplan', tab('kalender')], ['💶', 'Finanzen', view(viewFinanzen)], ['🎩', 'Verein & Personal', view(viewVerein)],
     r === 'board' ? ['🏟️', 'Infrastruktur', view(viewVerein, () => { UI.vbScroll = 'infra'; })] : null,
     canManage() && (my.nlz || (my.league && my.land === 'DE')) ? ['🌱', my.nlz ? 'Nachwuchs (NLZ)' : 'NLZ gründen', my.nlz ? () => { UI.ksq = 'u19'; tab('kader')(); } : tab('buero')] : null,
-    ['🗣️', 'Spielergespräche', view(viewTalks)], ['🛋️', 'Kabine & Mannschaftsrat', view(viewKabine)], ['📜', 'Karriere-Chronik', view(viewChronik)], ['🏛️', 'Vereinsprofil', view(viewClub, () => { UI.clubView = my.id; })],
+    coach || (G.um && G.um.talks.length) ? ['🗣️', 'Spielergespräche', view(viewTalks)] : null, ['🛋️', 'Kabine & Mannschaftsrat', view(viewKabine)], ['📜', 'Karriere-Chronik', view(viewChronik)], ['🏛️', 'Vereinsprofil', view(viewClub, () => { UI.clubView = my.id; })],
   ]]);
   S.push(['Transfers', [
     ['🔎', 'Spielersuche', () => { UI.mkt = 'suche'; tab('markt')(); }], ['🤝', 'Verhandlungen', () => { UI.mkt = 'verh'; tab('markt')(); }], ['📨', 'Angebote', () => { UI.mkt = 'angeb'; tab('markt')(); }],
@@ -66,7 +66,7 @@ function menuItems() {
     G.md ? ['✏️', 'Selbst posten', view(viewMedien, () => { UI.mdTab = 'post'; })] : null,
     typeof pkPreOpen === 'function' && pkPreOpen() ? ['🎙️', 'Pressekonferenz vor dem Spiel', () => openPK('pre')] : null, typeof pkPostOpen === 'function' && pkPostOpen() ? ['🎙️', 'Pressekonferenz nach dem Spiel', () => openPK('post')] : null,
   ]]);
-  if (G.settings.editor) S.push(['Editor', [['➕', 'Neuen Spieler erschaffen', () => edNewPlayer()], my ? ['🔀', 'Spieler verschieben', view(viewEdMove, () => { UI.edMC = my.id; UI.edSel = []; })] : null]]);
+  if (G.settings.editor) S.push(['Editor', [my ? ['💰', 'Geld & Budgets meines Vereins', view(viewEditClub, () => { UI.edC = my.id; })] : null, ['➕', 'Neuen Spieler erschaffen', () => edNewPlayer()], my ? ['🔀', 'Spieler verschieben', view(viewEdMove, () => { UI.edMC = my.id; UI.edSel = []; })] : null]]);
   return S.map(([n, l]) => [n, l.filter(Boolean)]);
 }
 function menuHtml() {
@@ -90,7 +90,7 @@ function tasksList() {
   if (G.vb && G.vb.spOff && (G.vb.spOff.sh || G.vb.spOff.nm) && r === 'board') add('🤝', 'Sponsorenangebote liegen vor', 'Trikot oder Stadionname', view(viewVerein), 1);
   if (deal && (G.offers || []).length) add('💰', `${G.offers.length} Angebot${G.offers.length > 1 ? 'e' : ''} für deine Spieler`, 'Annehmen oder ablehnen', tab('markt', () => { UI.mkt = 'angeb'; }), 2);
   const negs = Object.keys(G.negs || {}).length; if (deal && negs) add('🤝', `${negs} laufende Verhandlung${negs > 1 ? 'en' : ''}`, 'Zur Übersicht', tab('markt', () => { UI.mkt = 'verh'; }), 0);
-  if (coach || r === 'board') { const unh = my.players.map(id => G.players[id]).filter(p => p && happyOf(p) < 30); if (unh.length) add('🗣️', `${unh.length} unzufriedene${unh.length > 1 ? '' : 'r'} Spieler`, unh.slice(0, 3).map(p => p.ln).join(', '), view(viewTalks), 1); }
+  if (coach) { const unh = my.players.map(id => G.players[id]).filter(p => p && happyOf(p) < 30); if (unh.length) add('🗣️', `${unh.length} unzufriedene${unh.length > 1 ? '' : 'r'} Spieler`, unh.slice(0, 3).map(p => p.ln).join(', '), view(viewTalks), 1); }
   if (deal || r === 'board') { const [, mo] = ymd(G.day); const exp = my.players.map(id => G.players[id]).filter(p => p && p.ctr === G.season && !p.loan); if (exp.length && (mo >= 1 && mo <= 6)) add('✍️', `${exp.length} Vertr${exp.length > 1 ? 'äge laufen' : 'ag läuft'} aus`, exp.slice(0, 3).map(p => p.ln).join(', '), tab('kader', () => { UI.ksq = 'pro'; }), 0); }
   if (coach) { const inj = my.players.map(id => G.players[id]).filter(p => p && p.injD > 0); if (inj.length) add('🚑', `${inj.length} Verletzte${inj.length > 1 ? '' : 'r'}`, inj.slice(0, 3).map(p => `${p.ln} (${p.injD} T.)`).join(', '), tab('kader', () => { UI.ksq = 'pro'; }), 0); }
   if (typeof windowInfo === 'function') { const w = windowInfo(); if (w.open && w.end - G.day <= 3) add('🚨', w.end === G.day ? 'Deadline Day – heute schließt das Fenster' : `Transferfenster schließt in ${w.end - G.day} Tagen`, `${w.name}-Transferfenster`, tab('markt', () => { UI.mkt = 'suche'; }), 2); }

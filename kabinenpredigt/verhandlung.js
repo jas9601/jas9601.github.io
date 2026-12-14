@@ -36,12 +36,12 @@ function vhRelAdd(k, dr, entry) {
 const VH_KW = [
   ['bb', /rückkauf/g], ['opt', /(?<!rück)kaufoption/g], ['obl', /kaufpflicht/g], ['lfee', /leihgebühr/g],
   ['rs', /weiterverkauf|beteiligung|resale/g], ['bon', /bonus|boni|prämie|nachzahlung|erfolgsabhängig|variable/g],
-  ['cl', /ausstiegsklausel|klausel|ausstieg/g], ['af', /provision|honorar|beraterhonorar|für dich|für sie selbst|für ihre arbeit|beratergebühr/g],
+  ['cl', /ausstiegsklausel|klausel|ausstieg/g], ['af', /provision|honorar|beraterhonorar|beratergeld|berater|agentur|für dich|für sie selbst|für ihre arbeit|beratergebühr/g],
   ['hg', /handgeld|signing|unterschriftsprämie/g], ['wage', /gehalt|jahresgehalt|verdien|brutto|netto|salär|lohn|pro jahr|im jahr|jährlich/g],
   ['fee', /ablöse|angebot|bieten|biete|zahlen|zahle|summe|transfer|fix|sockel|festablöse|basis/g],
 ];
 function vhParse(txt, ch) {
-  const t = ' ' + String(txt || '').toLowerCase().replace(/€|euro/g, ' ').replace(/\s+/g, ' ') + ' ';
+  const t = ' ' + String(txt || '').toLowerCase().replace(/€|euro/g, ' ').replace(/\b(mio|tsd|mill|ca)\./g, '$1').replace(/\s+/g, ' ') + ' ';
   const R = { eur: {}, pct: null, inst: null, yrs: null, end: null, role: null, flags: {}, sw: null, raw: t };
   const kws = []; for (const [k, re] of VH_KW) { re.lastIndex = 0; let m; while ((m = re.exec(t))) kws.push([k, m.index]); }
   const re = /(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(mio\.?|millionen|million|mille|mi\b|m\b|tsd\.?|tausend|k\b)?\s*(%|prozent|jahre?n?\b|jahresraten|raten|rate\b|saisons?\b)?/g;
@@ -346,7 +346,12 @@ function vhAg(T, P) {
   if (E.fee != null && E.wage == null && !T.c.wage0) { c.wage = vhR(E.fee); any = true; }
   if (P.end) { c.end = clamp(P.end, T.mn, T.mx); any = true; } else if (P.yrs) { c.end = clamp(T.yb + P.yrs, T.mn, T.mx); any = true; }
   if (P.role != null) { c.role = P.role; any = true; }
-  if (P.flags.ok && T.cc) { Object.assign(c, T.cc); any = true; }
+  if (/kein(e|en)? (berater|honorar|provision|agentur)|ohne (berater|honorar|provision)/.test(P.raw)) { c.af = 0; any = true; }
+  if (P.flags.ok && T.cc) { // die eigene Gegenforderung annehmen = Deal
+    const cc = Object.assign({}, c, T.cc); const room1 = vhRoom(my) + (T.k === 'renew' ? p.wage : 0);
+    if (cc.wage > room1) { vhSay(T, 'me', `[info] Das sprengt den Gehaltsrahmen (frei: ${money(room1)}).`); return; }
+    if ((cc.hg || 0) + (cc.af || 0) > Math.max(0, my.tb) && (cc.hg || 0) + (cc.af || 0) > 0) { vhSay(T, 'me', `[info] Handgeld und Honorar übersteigen das Transferbudget (${money(my.tb)}).`); return; }
+    T.c = cc; vhSign(T); return; }
   if (!any && (P.flags.alt || P.flags.fin) && T.n2) any = true;
   if (!any) { vhSay(T, 'ag', P.flags.hi ? vhF(vhPick(T, VH.agHi[ag.t], 'h2'), { N: ag.n, A: ag.ag, P: p.ln }) : vhPick(T, VH.agChat, 'c')); return; }
   T.c = c; T.n2 = (T.n2 || 0) + 1;
