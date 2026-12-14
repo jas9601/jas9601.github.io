@@ -143,6 +143,7 @@ function econInit(migrate) {
 // Saisonwechsel (1. Juli, nach Vertragsläufen): Reputation anpassen, Budgets neu, KI-Überschüsse investieren
 function econSeason() {
   if (typeof kpSeason === 'function') { try { kpSeason(); } catch (e) { console.error(e); } }
+  if (typeof kpRecycle === 'function') { try { kpRecycle(); } catch (e) { console.error(e); } }
   for (const id in G.clubs) {
     const c = G.clubs[id];
     const top = c.players.map(i => ovr(G.players[i])).sort((a, b) => b - a).slice(0, 11);
@@ -336,7 +337,7 @@ function aiBuy(c, idx, mineOk) {
     if (p.tw && G.day - p.tw < 120) continue;
     if ((G.pend || []).some(x => x.pid === p.id)) continue;
     const o = ovr(p), ag = age(p, G.season);
-    if (ag > 33) continue;
+    if (ag > (c.idn && c.idn.s >= 0.3 ? 34 : 33)) continue;
     const young = ag <= 21 && p.pot >= c.str + 2;
     if (o > maxO || (o < minO && !(young && o >= minO - 5))) continue;
     const s = p.club ? G.clubs[p.club] : null;

@@ -210,9 +210,9 @@ function storageGuard() {
       const p = G.players[id]; if (myIds.has(String(id)) || p.loan) continue; const ag = age(p, G.season); const o = ovr(p);
       const c = p.club ? G.clubs[p.club] : null;
       let sc = null;
-      if (!c) sc = 100 + ag - o * 0.5;                                           // Vereinslose zuerst
+      if (!c) sc = 100 + Math.max(0, ag - 32) * 3 - o * 0.5 - Math.max(0, (p.pot || o) - o) * 0.3; // Vereinslose zuerst (schwach, sehr alt)
       else if (p.yt && c.u19 && (c.u19.length + c.u17.length) > 30) sc = 40 - (p.pot || o) * 0.4; // überzählige Jugend ohne Perspektive
-      else if (ag >= 30 && c.players.length > 26) sc = 60 + ag - (o - (c.str || 60));   // alte Reservisten
+      else if (c.players.length > 24 && !p.yt) { const gap = (c.str || 60) - o; if (gap >= 5) sc = 50 + gap * 1.5 + Math.max(0, ag - 29) * 3 - Math.max(0, Math.min((p.pot || o), (c.str || 60) + 4) - o) * 0.9; } // schwächste Reservisten, egal welchen Alters
       if (sc != null) cand.push([p, sc]);
     }
     cand.sort((a, b) => b[1] - a[1]);

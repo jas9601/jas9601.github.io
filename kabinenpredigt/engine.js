@@ -81,6 +81,9 @@ function natMix(club) {
 }
 
 function newPlayer(club, pos, target, ageWanted) {
+  // Altersverteilung wie in echten Kadern (Gipfel um 25/26); junge Spieler sind noch nicht ganz so weit wie ihr späteres Niveau
+  const ag0 = ageWanted || (18 + ri(0, 8) + ri(0, 8)); const T0 = target;
+  if (!ageWanted && ag0 <= 23) target -= (24 - ag0) * 1.3;
   const nat = wpick(natMix(club));
   const nm = NAMES[nat] || NAMES.DE;
   const a = new Array(ATTR.length);
@@ -96,9 +99,10 @@ function newPlayer(club, pos, target, ageWanted) {
   // Feinjustierung, damit die Gesamtstärke zum Zielwert passt
   for (let it = 0; it < 3; it++) { const d = target - ovrAt({ a }, pos); for (let i = 0; i < a.length; i++) if (w[i]) a[i] = clamp(a[i] + d, 1, 99); }
   for (let i = 0; i < a.length; i++) a[i] = r1(a[i]);
-  const ag = ageWanted || ri(18, 34);
+  const ag = ag0;
   let pot = target;
-  if (ag <= 23) pot = target + Math.max(0, (24 - ag) * 2.3 + gauss(0, 4));
+  if (!ageWanted && ag <= 23) pot = Math.max(target, T0 + Math.max(0, (24 - ag) * 1.0 + gauss(0, 3)));
+  else if (ag <= 23) pot = target + Math.max(0, (24 - ag) * 2.3 + gauss(0, 4));
   else if (ag <= 26) pot = target + Math.max(0, gauss(1.5, 2));
   if (ag <= 21 && rnd() < 0.025) pot += ri(8, 16); // Rohdiamant
   const season = G.season;
@@ -494,14 +498,15 @@ function develop() {
     const perf = clamp((avgN - 6.5) * 0.2, -0.2, 0.35);
     let g;
     if (ag <= 29) {
-      const rate = ag <= 19 ? 0.034 : ag <= 22 ? 0.03 : ag <= 25 ? 0.02 : ag <= 27 ? 0.011 : 0.004;
+      const rate = ag <= 19 ? 0.032 : ag <= 22 ? 0.03 : ag <= 25 ? 0.021 : ag <= 27 ? 0.011 : 0.005;
       const gap = Math.max(0, p.pot - o);
       g = gap * rate * (0.35 + 0.95 * share + perf) * (ag <= 19 && c && c.nlz ? nlzF(c) : ag <= 21 && c && orgOf(c).nlz ? 0.5 + nlzF(orgOf(c)) / 2 : 1) + gauss(0, 0.08);
       if (p.amb > 70) g *= 1.08;
       if (c && typeof trainF === 'function' && G.vb) g *= trainF(c, ag);
       if (gap <= 0) g = Math.min(g, 0.02);
     } else {
-      g = -(ag - 28) * 0.075 - (ag >= 33 ? 0.12 : 0) + gauss(0, 0.06) + perf * 0.2;
+      // Altersabbau: langsam ab 30, deutlicher ab 33 (pro Monat; Jahreswerte etwa −1 / −1,6 / −2,3 / −3 / −3,7 / −4,3)
+      g = -[0.08, 0.13, 0.19, 0.25, 0.31, 0.36, 0.4][Math.min(ag - 30, 6)] + gauss(0, 0.05) + perf * 0.15;
     }
     if (Math.abs(g) < 0.005) continue;
     const w = W[p.pos];
@@ -738,7 +743,8 @@ function newSeason(out) {
   const retired = [];
   for (const id in G.players) {
     const p = G.players[id]; const ag = age(p, s); const o = ovr(p);
-    const pr = ag >= 39 ? 1 : ag >= 34 ? 0.25 + (ag - 34) * 0.15 + (o < 60 ? 0.2 : 0) : ag >= 31 && o < 45 ? 0.3 : 0;
+    let pr = ag >= 40 ? 1 : ag >= 34 ? 0.2 + (ag - 34) * 0.14 + (o < 60 ? 0.2 : 0) : ag >= 31 && o < 45 ? 0.3 : 0;
+    if (ag >= 34 && ag < 40 && p.club && G.clubs[p.club] && o >= (G.clubs[p.club].str || 60)) pr *= 0.55; // wer noch gut genug ist, hängt noch ein Jahr dran
     if (rnd() < pr) { retired.push(p); }
   }
   for (const p of retired) {
@@ -760,7 +766,8 @@ function newSeason(out) {
       if (p.ctr >= s) continue;
       if (c === my && G.v3 && (myRole() === 'sd' || myRole() === 'both')) { c.players = c.players.filter(x => x !== p.id); p.club = null; p.freeSince = s; p.tl = false; G.free.push(p.id); news('vertrag', `Der Vertrag von ${p.fn} ${p.ln} ist ausgelaufen. Er verlässt den Verein ablösefrei.`); continue; }
       const o = ovr(p), ag = age(p, s);
-      const keep = (o >= med - 2 && ag <= 32) || (ag <= 21 && p.pot >= c.str - 3) || rnd() < 0.15;
+      const rank = sq.filter(q => q !== p && ovr(q) > o).length;
+      const keep = (rank < 20 && ag <= 31) || (o >= med - 2 && ag <= 34) || (o >= med + 1 && ag <= 37) || (ag <= 21 && p.pot >= c.str - 3) || rnd() < 0.15;
       if (keep) { p.ctr = s + (ag <= 24 ? ri(2, 4) : ag <= 30 ? ri(1, 3) : 1); p.wage = wageFor(p, c); if (c === my) news('vertrag', `${p.fn} ${p.ln} hat seinen Vertrag bis ${p.ctr} verlängert.`); }
       else { c.players = c.players.filter(x => x !== p.id); p.club = null; p.freeSince = s; G.free.push(p.id); if (c === my) news('vertrag', `Der Vertrag von ${p.fn} ${p.ln} ist ausgelaufen. Er verlässt den Verein.`); }
     }

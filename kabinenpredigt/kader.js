@@ -85,3 +85,20 @@ function kpProfile(c) {
   const NK = { stamm: 'Stammspieler', breite: 'Kaderbreite', nachfolger: 'Nachfolger', vertrag: 'Ersatz für auslaufenden Vertrag' };
   return { name: kpIdnName(I.s), age: kpAvgAge(c), acc: I.a ? KP_ACC[I.a] : '', needs: n.map(x => `${x.pos} (${NK[x.k]})`) };
 }
+
+// Vereinslose Profis finden eine Liga tiefer (oder passend zu ihrem Niveau) einen neuen Verein, statt aus der Welt zu fallen
+function kpRecycle() {
+  const my = typeof myClub === 'function' ? myClub() : null; const s = G.season;
+  const free = (G.free || []).map(id => G.players[id]).filter(p => p && !p.yt && age(p, s) >= 20 && age(p, s) <= 35).sort((a, b) => ovr(b) - ovr(a));
+  const clubs = Object.values(G.clubs).filter(c => c.league && !c.nt && !c.par && c !== my && c.players.length < 26).sort((a, b) => (b.str || 0) - (a.str || 0));
+  const got = {}; let n = 0;
+  for (const p of free) {
+    const o = ovr(p); const ag = age(p, s);
+    const fit = clubs.filter(c => (got[c.id] || 0) < 3 && c.players.length < 26 && (c.str || 60) >= o - 3 && (c.str || 60) <= o + 6 && c.players.filter(id => G.players[id] && G.players[id].pos === p.pos).length < NEED[p.pos] + 1);
+    if (!fit.length) continue; const c = fit[txH32('rc' + p.id + s) % Math.min(4, fit.length)];
+    G.free = G.free.filter(x => x !== p.id); c.players.push(p.id); p.club = c.id; delete p.freeSince; p.tl = false;
+    p.ctr = s + (ag <= 29 ? 1 : 0); p.wage = roundMoney(wageFor(p, c) * 0.9); p.tw = G.day; got[c.id] = (got[c.id] || 0) + 1; n++;
+    if (typeof addLog === 'function') addLog(p, null, c, 0, 'vereinslos');
+  }
+  return n;
+}
