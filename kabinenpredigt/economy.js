@@ -402,6 +402,7 @@ function econDay() {
   scoutDay();
   if (typeof vhDay === 'function') { try { vhDay(); } catch (e) { console.error(e); } }
   if (typeof twDay === 'function') { try { twDay(); } catch (e) { console.error(e); } }
+  if (typeof spSnap === 'function') { try { spSnap(); } catch (e) { console.error(e); } }
   // abgelaufene Angebote
   if (G.offers.length) G.offers = G.offers.filter(o => { if (o.exp < G.day) { const p = G.players[o.pid]; if (p) news('angebot', `Das Angebot von ${G.clubs[o.from] ? G.clubs[o.from].name : '?'} für ${p.fn} ${p.ln} ist verfallen.`); return false; } return true; });
   if (!userSD && my && G.wish && G.wish.length && rnd() < 0.3) trainerWish(my);

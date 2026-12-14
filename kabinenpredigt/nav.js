@@ -55,7 +55,7 @@ function menuItems() {
     my ? ['💸', 'Transfers meines Vereins', view(viewTrans, () => { UI.trT = 'verein'; UI.trC = my.id; })] : null, ['🏆', 'Transfers nach Liga', view(viewTrans, () => { UI.trT = 'liga'; })], ['🌍', 'Transfers weltweit & Rekorde', view(viewTrans, () => { UI.trT = 'welt'; })],
   ]]);
   S.push(['Wettbewerbe', [
-    ['📊', 'Ligen & Tabellen', tab('liga')], G.cups ? ['🏆', 'DFB-Pokal', view(viewCups, () => { UI.cupSel = 'DFB'; })] : null, G.cups ? ['⭐', 'Champions League', view(viewCups, () => { UI.cupSel = 'UCL'; })] : null,
+    ['📊', 'Ligen & Tabellen', tab('liga')], typeof viewStats === 'function' ? ['📈', 'Statistikportal', view(viewStats)] : null, G.cups ? ['🏆', 'DFB-Pokal', view(viewCups, () => { UI.cupSel = 'DFB'; })] : null, G.cups ? ['⭐', 'Champions League', view(viewCups, () => { UI.cupSel = 'UCL'; })] : null,
     G.cups ? ['🟠', 'Europa League', view(viewCups, () => { UI.cupSel = 'UEL'; })] : null, G.cups ? ['🟢', 'Conference League', view(viewCups, () => { UI.cupSel = 'UECL'; })] : null,
     G.cups ? ['🌍', 'Pokale im Ausland', view(viewCups, () => { UI.cupSel = 'FAC'; })] : null, G.cups ? ['📈', 'Ligen-Koeffizient', view(viewCups, () => { UI.cupSel = 'coef'; })] : null,
     typeof viewNat === 'function' ? ['🌍', G.nt && G.nt.coach ? 'Nationalmannschaft ' + natN(G.nt.coach.nat) : 'Nationalmannschaften', view(viewNat, () => { UI.ntTab = null; })] : null,
