@@ -202,9 +202,12 @@ const INT_TXT = s => s >= 10 ? ['sehr interessiert', 'acc'] : s >= 4 ? ['interes
 function wageDemand(p, c) {
   const cur = p.club ? G.clubs[p.club] : null; const lvl = plvl(p);
   let w = wageFor(p, c) * (1 + clamp((lvl - c.rep) / 60, 0, 0.35));
-  if (cur && cur !== c) w = Math.max(w, p.wage * (c.rep >= cur.rep + 8 ? 0.85 : 1.08));
-  else if (!cur) w = Math.max(w * 0.92, p.wage * 0.7);
-  else { w = Math.max(w, p.wage * (lvl >= c.rep - 5 ? 1.08 : 0.95)); const hp = p.hap == null ? 62 : p.hap; if (hp < 40) w *= 1 + (40 - hp) / 80; }
+  const ag = age(p, G.season); const base = w;
+  // Bisheriges Gehalt als Anker – ältere Spieler akzeptieren Abschläge, niemand verlangt weit mehr als sein Niveau hergibt
+  if (cur && cur !== c) w = Math.max(w, p.wage * (ag >= 31 ? 0.75 : c.rep >= cur.rep + 8 ? 0.85 : 1.05));
+  else if (!cur) w = Math.max(w * 0.92, p.wage * (ag >= 31 ? 0.5 : 0.7));
+  else { w = Math.max(w, p.wage * (ag >= 32 ? 0.7 : ag >= 30 ? 0.85 : lvl >= c.rep - 5 ? 1.08 : 0.95)); const hp = p.hap == null ? 62 : p.hap; if (hp < 40) w *= 1 + (40 - hp) / 80; }
+  w = Math.min(w, base * (ag >= 31 ? 1.25 : ovr(p) >= 85 ? 1.6 : 1.4));
   w *= 1 + (p.amb - 50) / 400;
   return Math.max(LG_ECO[ecoKey(c)].min * (age(p, G.season) <= 19 ? 0.4 : 1), roundMoney(w));
 }
@@ -396,8 +399,17 @@ function trainerWish(my) {
   doTransfer(p, my, fee, w, contractYearsAI(p), expRole(p, my));
   news('transfer', `${sdn} hat deinen Wunschspieler ${p.fn} ${p.ln} verpflichtet${fee ? ' – Ablöse ' + money(fee) : ' – ablösefrei'}.`);
 }
+// Einmalige Korrektur alter Spielstände: zu lange Verträge alter Spieler, überhöhte Gehälter bei KI-Vereinen
+function ecoFix() {
+  if (G.ecoFix) return; G.ecoFix = 1; const my = myClub();
+  for (const id in G.players) { const p = G.players[id]; const c = p.club ? G.clubs[p.club] : null; if (!c || p.yt || p.loan || (my && orgOf(c) === orgOf(my))) continue;
+    const ag = age(p, G.season); const maxEnd = G.season + (ag <= 23 ? 5 : ag <= 28 ? 4 : ag <= 31 ? 3 : ag <= 33 ? 2 : 1) - 1;
+    if (p.ctr > maxEnd) p.ctr = Math.max(G.season, maxEnd);
+    const wf = wageFor(p, c); const cap = wf * (ag >= 31 ? 1.3 : ovr(p) >= 85 ? 1.6 : 1.45); if (p.wage > cap) p.wage = roundMoney(cap); }
+}
 function econDay() {
   if (!G.v3) return;
+  if (!G.ecoFix) { try { ecoFix(); } catch (e) { console.error(e); } }
   const my = myClub(); const role = myRole(); const userSD = role === 'sd' || role === 'both';
   scoutDay();
   if (typeof vhDay === 'function') { try { vhDay(); } catch (e) { console.error(e); } }

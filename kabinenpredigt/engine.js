@@ -106,7 +106,7 @@ function newPlayer(club, pos, target, ageWanted) {
     id: G.nextId++, fn: pick(nm.f), ln: pick(nm.l).replace(/_/g, ' '), nat, born: season - ag, pos, ft: rnd() < (pos === 'LV' || pos === 'LA' ? 0.75 : 0.22) ? 'L' : 'R',
     pot: Math.round(clamp(pot, target, 99)), cha: Math.round(clamp(gauss(58, 15), 10, 99)), amb: Math.round(clamp(gauss(58, 15), 10, 99)),
     loy: Math.round(clamp(gauss(55, 15), 10, 99)), inj: Math.round(clamp(gauss(45, 15), 5, 95)),
-    club: club ? club.id : null, ctr: season + ri(1, 4), form: 50, fit: 100, injD: 0, injT: '', sus: 0, yel: 0,
+    club: club ? club.id : null, ctr: season + (ag <= 23 ? ri(1, 4) : ag <= 28 ? ri(0, 3) : ag <= 31 ? ri(0, 2) : ag <= 33 ? ri(0, 1) : 0), form: 50, fit: 100, injD: 0, injT: '', sus: 0, yel: 0,
     st: newStats(), hist: [],
   });
   if (typeof realNat === 'function') p.nat = realNat(p.nat, club ? club.land : null, p.ln); // echte Nationalität statt Sammelcode
