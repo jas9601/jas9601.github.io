@@ -89,7 +89,7 @@ function vArea(a){
   s+=`<h2>❓ Fragen & Antworten</h2>`+FAQ.filter(f=>f.a2===a||f.a2==='all').map(f=>`<details class="faq"><summary>${esc(f.q)}</summary><div class="small">${f.a}</div>${(f.go||[]).map(g=>`<button class="btn sm ghost" data-act="${g}" style="margin-top:8px">Los geht's →</button>`).join('')}</details>`).join('');
   return s}
 function baukasten(a){
-  if(a==='fit')return`<div class="grid2">${tile('fit:A','🏋️','Kraft A','Beine, Drücken, Ziehen, Rumpf','fit')}${tile('fit:B','🏋️','Kraft B','Ausfallschritt, Po, Schultern','fit')}${tile('fit:cardio','🫀','Ausdauer','Intervalle, Level '+(S.fit.cardio+1),'fit')}${tile('extra','🎯','Muskelgruppe','Gezielt einzeln trainieren','fit')}${Object.entries(ROUTINES).map(([k,r])=>tile('rout:'+k,r.ic,r.n,r.d,'fit')).join('')}${tile('walk','🚶','Bewegung eintragen','Spaziergang, Rad, Sport …','fit')}</div>`;
+  if(a==='fit')return`<div class="grid2">${tile('fit:A','🏋️','Kraft A','Beine, Drücken, Ziehen, Rumpf','fit')}${tile('fit:B','🏋️','Kraft B','Ausfallschritt, Po, Schultern','fit')}${tile('fit:cardio','🫀','Ausdauer','Intervalle, Level '+(S.fit.cardio+1),'fit')}${tile('extra','🎯','Muskelgruppe','Gezielt einzeln trainieren','fit')}${Object.entries(ROUTINES).map(([k,r])=>tile('rout:'+k,r.ic,r.n,r.d,'fit')).join('')}${tile('lex','🎬','Übungen ansehen','Alle Übungen als Animation','fit')}${tile('walk','🚶','Bewegung eintragen','Spaziergang, Rad, Sport …','fit')}</div>`;
   if(a==='git')return`<div class="grid2">${tile('git:lesson','📚','Lektion üben','Lektion '+(S.git.lesson+1)+': '+esc(LESSONS[S.git.lesson].t),'git')}${tile('git:path','🗺️','Lernpfad','Alle '+LESSONS.length+' Lektionen','git')}${tile('git:tune','🎯','Stimmgerät','Übers Mikrofon','git')}${tile('git:chords','🖐️','Akkorde','Griffbilder & Klang','git')}${tile('git:check','🎧','Akkord-Check','Klingt mein Akkord? (Beta)','git')}${tile('git:changes','⏱️','Wechsel-Minute','Zählt mit (Beta)','git')}${tile('git:strum','🥁','Rhythmus','Anschlagmuster mit Takt','git')}${tile('git:songs','📖','Songbuch',allSongs().length+' Lieder · Import','git')}${tile('git:metro','⏲️','Metronom','40–200 BPM','git')}</div>`;
   return`<div class="grid2">${tile('sing:warm','🌬️','Einsingen','Atmen, Flattern, Summen','sing')}${tile('sing:hit','🎯','Töne treffen','Hören & nachsingen','sing')}${tile('sing:scale','🎼','Tonleitern','Mit Live-Kurve','sing')}${tile('sing:iv','👂','Intervalle','Gehörtraining Level '+(S.sing.iv+1),'sing')}${tile('sing:range','📏','Stimmumfang',S.sing.lo!=null?nname(S.sing.lo)+'–'+nname(S.sing.hi):'Noch nicht gemessen','sing')}${tile('sing:kara','🎤','Karaoke','UltraStar & YouTube'+(kar().length?' · '+kar().length+' Lieder':''),'sing')}${tile('sing:live','🎙️','Live & Aufnahme','Stimme sehen und anhören','sing')}</div>`}
 function stand(a){
@@ -128,7 +128,7 @@ function vMehr(){
 
 /* ---------- Ereignisse ---------- */
 function bind(){
-  $$('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act;if(a==='extra')return pickChains();if(a==='walk')return logWalk();act(a)});
+  $$('[data-act]').forEach(b=>b.onclick=()=>{const a=b.dataset.act;if(a==='extra')return pickChains();if(a==='lex')return openLexikon();if(a==='walk')return logWalk();act(a)});
   $$('[data-day]').forEach(b=>b.onclick=()=>daySheet(b.dataset.day));
   $$('[data-wd]').forEach(b=>b.onclick=()=>{const[a,i]=b.dataset.wd.split(':');minSheet(AN[a].ic+' '+AN[a].n+' am '+WDL[i],S.set.wd[a][i],v=>{S.set.wd[a][i]=v;save();render()},a)});
   $$('[data-rec]').forEach(b=>b.onclick=()=>{$$('[data-rec]').forEach(x=>x.classList.toggle('on',x===b));const r=recommend(TAB,+b.dataset.rec);$('#rec').innerHTML=r.map(x=>`<button class="btn ghost recb" data-act2="${x.a}">${esc(x.t)}</button>`).join('');$$('[data-act2]').forEach(x=>x.onclick=()=>act(x.dataset.act2))});
@@ -189,6 +189,21 @@ function openWeek(focus){
     $$('[data-q]').forEach(b=>b.onclick=()=>{const[a,q]=b.dataset.q.split(':');const days={wd:[1,2,3,4,5],we:[6,0],all:[0,1,2,3,4,5,6]}[q];
       minSheet(AN[a].ic+' '+AN[a].n+': '+{wd:'Montag bis Freitag',we:'Samstag und Sonntag',all:'jeden Tag'}[q],S.set.wd[a][days[0]],v=>{days.forEach(i=>S.set.wd[a][i]=v);save();const y=$('#ob').scrollTop;draw();$('#ob').scrollTop=y;toast('Übernommen ✅')},a)})};
   page('Meine normale Woche','git','',()=>{draw();$('#of').innerHTML='<button class="btn git wide" id="wkok">Fertig ✓</button>';$('#wkok').onclick=closeOv;if(focus){const el=$('#wk-'+focus);if(el)$('#ob').scrollTop=el.offsetTop-70}})}
+
+/* ---------- Übungs-Lexikon mit Animationen ---------- */
+function openLexikon(){const grp=[];
+  for(const c in CHAINS)grp.push({h:CHAINS[c].n,l:CHAINS[c].l.map((id,i)=>({id,n:EX[id].n,sub:'Stufe '+(i+1)+(i===chS(c).lv?' · deine aktuelle':''),c:EX[id].c}))});
+  const used=new Set(Object.values(CHAINS).flatMap(c=>c.l));grp.push({h:'Weitere Kraftübungen',l:Object.keys(EX).filter(k=>!used.has(k)).map(id=>({id,n:EX[id].n,c:EX[id].c}))});
+  grp.push({h:'Aufwärmen',l:WARMUP.map(w=>({id:ANIM_BY_NAME[w.n],n:w.n,c:w.c}))});
+  grp.push({h:'Ausdauer',l:CARDIO.map(w=>({id:ANIM_BY_NAME[w.n],n:w.n,c:w.c}))});
+  grp.push({h:'Dehnen',l:Object.keys(STRETCH).map(k=>({id:STRETCH_ANIM[k]||k,n:STRETCH[k].n,c:STRETCH[k].c}))});
+  const all=[];grp.forEach(g=>g.l.forEach(x=>all.push(x)));
+  page('Übungen','fit',grp.map(g=>`<h2>${esc(g.h)}</h2><div class="lexg">${g.l.map(x=>`<button class="lexi" data-lx="${all.indexOf(x)}">${ANIM[x.id]?figSVG(x.id,130):''}<b>${esc(x.n)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</button>`).join('')}</div>`).join(''),()=>{
+    // nur sichtbare Figuren bewegen
+    const stops=new Map(),io=new IntersectionObserver(es=>es.forEach(en=>{const el=en.target;if(en.isIntersecting&&!stops.has(el))stops.set(el,playFig(el));else if(!en.isIntersecting&&stops.has(el)){stops.get(el)();stops.delete(el)}}),{root:$('#ob')});
+    $$('#ob .fig').forEach(el=>{setupFig(el);drawFig(el,el.dataset.anim,ANIM[el.dataset.anim].k[0]);io.observe(el)});
+    const origClose=SC;SC=[()=>{io.disconnect();stops.forEach(s=>s())}];
+    $$('[data-lx]').forEach(b=>b.onclick=()=>{const x=all[+b.dataset.lx];const s=sheet(`<h2>${esc(x.n)}</h2>${ANIM[x.id]?figSVG(x.id,240):''}<ul class="cues">${(x.c||[]).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`,null);let st=[];s.querySelectorAll('.fig').forEach(el=>st.push(playFig(el)));const rm=s.remove.bind(s);s.remove=()=>{st.forEach(f=>f());rm()}})})}
 
 /* ---------- Gitarren-Seiten (eigene Overlays) ---------- */
 function page(title,col,html,init){openOv(title,col);$('#ob').innerHTML=html;$('#of').innerHTML='';P=null;init&&init()}

@@ -88,33 +88,34 @@ const R={};
 R.info=c=>{c.el.innerHTML=`<div class="stephead"><h2>${esc(c.st.n||'')}</h2></div><div class="card">${c.st.html||''}</div>`};
 
 R.time=c=>{const st=c.st;const kind={warm:'Aufwärmen',work:'Power!',stretch:'Dehnen',sing:'Einsingen',git:'Gitarre'}[st.kind]||'';
-  c.el.innerHTML=`<div class="stephead"><span class="kick">${kind}${st.tag?' · '+st.tag:''}</span><h2>${esc(st.n)}</h2></div><div id="rg"></div>${st.breath?'<div class="breath" id="br"><div></div><span></span></div>':''}<ul class="cues">${(st.c||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
-  say(st.n);let lastS=-1;const bt=st.breath?st.breath.reduce((a,b)=>a+b,0):0;
+  const fig=animFor(st);
+  c.el.innerHTML=`<div class="stephead"><span class="kick">${kind}${st.tag?' · '+st.tag:''}</span><h2>${esc(st.n)}</h2></div>${fig?figSVG(fig,200):''}<div id="rg" class="${fig?'smallring':''}"></div>${st.breath?'<div class="breath" id="br"><div></div><span></span></div>':''}<ul class="cues">${(st.c||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  say(st.n);if(fig)playAll(c.el,c.clean);let lastS=-1;const bt=st.breath?st.breath.reduce((a,b)=>a+b,0):0;
   c.timer=mkTimer(st.s,l=>{$('#rg').innerHTML=ring(l/st.s,mmss(l),'');const s=Math.ceil(l);if(s!==lastS){lastS=s;if(s<=3&&s>0)beep(660,.08)}
     if(st.breath){const el=(st.s-l)%bt,[a,h]=st.breath;const br=$('#br');const inh=el<a;const sc=inh?.45+.55*(el/a):el<a+h?1:1-.55*((el-a-h)/st.breath[2]);br.firstChild.style.transform=`scale(${sc})`;br.lastChild.textContent=inh?'Einatmen ('+Math.ceil(a-el)+')':el<a+h?'Halten':'Ausatmen „sss“ ('+Math.ceil(a+h+st.breath[2]-el)+')'}},
     ()=>{good();c.next()});c.clean(()=>c.timer.stop())};
 
-R.rest=c=>{const st=c.st;c.el.innerHTML=`<div class="stephead"><span class="kick">Pause</span><h2>Durchatmen 😮‍💨</h2></div><div id="rg"></div><p class="center muted">Als Nächstes: <b>${esc(st.nx||'')}</b></p><div class="row center" style="gap:8px"><button class="btn sm ghost" id="p15">+15 Sek.</button></div>`;
+R.rest=c=>{const st=c.st;c.el.innerHTML=`<div class="stephead"><span class="kick">Pause</span><h2>Durchatmen 😮‍💨</h2></div><div id="rg"></div><p class="center muted">Als Nächstes: <b>${esc(st.nx||'')}</b></p>${(()=>{const ns=P.sess.steps[P.i+1],f=ns&&animFor(ns);return f?figSVG(f,150):''})()}<div class="row center" style="gap:8px"><button class="btn sm ghost" id="p15">+15 Sek.</button></div>`;
   let lastS=-1;c.timer=mkTimer(st.s,l=>{$('#rg').innerHTML=ring(l/st.s,mmss(l),'Pause');const s=Math.ceil(l);if(s!==lastS){lastS=s;if(s<=3&&s>0)beep(660,.08);if(s===5)say('Gleich geht’s weiter: '+st.nx)}},()=>{good();c.next()});
-  $('#p15').onclick=()=>c.timer.add(15);c.clean(()=>c.timer.stop())};
+  $('#p15').onclick=()=>c.timer.add(15);c.clean(()=>c.timer.stop());playAll(c.el,c.clean)};
 
 R.reps=c=>{const st=c.st,e=EX[st.ex],cs=chS(st.ch);const last=(cs.h||[]).filter(h=>h.ex===st.ex).pop();
   const prev=(P.res.reps[st.ch]&&P.res.reps[st.ch].v[st.set-2])||(last&&last.v[st.set-1])||e.r[0];
   let n=clamp(prev,1,99);const kg=P.res.kg[st.ch]||(last&&last.kg)||'';
   c.el.innerHTML=`<div class="stephead"><span class="kick">Satz ${st.set} von ${st.of}${e.side?' · je Seite':''}</span><h2>${esc(e.n)}</h2></div>
-  <div class="target">Ziel: <b>${e.r[0]}–${e.r[1]}</b> Wiederholungen${last?`<br><span class="tiny">Letztes Mal: ${last.v.join(' · ')}${last.kg?' · '+last.kg+' kg':''}</span>`:''}</div>
+  ${figSVG(animFor(st),190)}<div class="target">Ziel: <b>${e.r[0]}–${e.r[1]}</b> Wiederholungen${last?`<br><span class="tiny">Letztes Mal: ${last.v.join(' · ')}${last.kg?' · '+last.kg+' kg':''}</span>`:''}</div>
   <div class="stepper"><button id="m">−</button><b id="n">${n}</b><button id="p">+</button></div><p class="center tiny">Trag ein, wie viele du geschafft hast</p>
   ${e.db?`<div class="row center" style="gap:8px;margin:6px 0"><span class="small muted">Hantel:</span><input class="txt kg" id="kg" inputmode="decimal" value="${esc(kg)}" placeholder="kg"><span class="small muted">kg</span></div>`:''}
   <ul class="cues">${e.c.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
   <div class="btns"><button class="btn fit" id="ok">Satz geschafft ✓</button><a class="btn ghost sm" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n.replace(/\(.*\)/,'')+' Übung richtig ausführen')}">🎬 Video zur Ausführung</a></div>`;
-  say(e.n+'. Satz '+st.set);
+  say(e.n+'. Satz '+st.set);playAll(c.el,c.clean);
   const upd=()=>$('#n').textContent=n;$('#m').onclick=()=>{n=Math.max(0,n-1);upd()};$('#p').onclick=()=>{n++;upd()};
   const rec=()=>{const r=P.res.reps[st.ch]=P.res.reps[st.ch]||{ex:st.ex,v:[]};r.ex=st.ex;r.v[st.set-1]=n;const k=$('#kg');if(k&&k.value)P.res.kg[st.ch]=k.value.replace(',','.')};
   $('#ok').onclick=()=>{rec();good();c.next()};c.onSkip=rec};
 
 R.hold=c=>{const st=c.st,e=EX[st.ex],cs=chS(st.ch);const last=(cs.h||[]).filter(h=>h.ex===st.ex).pop();const goal=last?clamp(Math.max(...last.v)+3,e.s[0],e.s[1]):e.s[0];
-  c.el.innerHTML=`<div class="stephead"><span class="kick">Satz ${st.set} von ${st.of}${e.side?' · je Seite':''}</span><h2>${esc(e.n)}</h2></div><div class="target">Ziel: <b>${goal} Sek.</b> halten (Bereich ${e.s[0]}–${e.s[1]})</div><div id="rg"></div><ul class="cues">${e.c.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="btns"><button class="btn fit" id="go">▶ Start</button></div>`;
-  let t0=0,iv=null,held=0;const rec=()=>{const r=P.res.reps[st.ch]=P.res.reps[st.ch]||{ex:st.ex,v:[]};r.v[st.set-1]=Math.round(held)};
+  c.el.innerHTML=`<div class="stephead"><span class="kick">Satz ${st.set} von ${st.of}${e.side?' · je Seite':''}</span><h2>${esc(e.n)}</h2></div>${figSVG(animFor(st),190)}<div class="target">Ziel: <b>${goal} Sek.</b> halten (Bereich ${e.s[0]}–${e.s[1]})</div><div id="rg" class="smallring"></div><ul class="cues">${e.c.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="btns"><button class="btn fit" id="go">▶ Start</button></div>`;
+  playAll(c.el,c.clean);let t0=0,iv=null,held=0;const rec=()=>{const r=P.res.reps[st.ch]=P.res.reps[st.ch]||{ex:st.ex,v:[]};r.v[st.set-1]=Math.round(held)};
   const draw=()=>{$('#rg').innerHTML=ring(held/goal,Math.floor(held)+'s',held>=goal?'Ziel erreicht! 🔥':'von '+goal)};draw();
   $('#go').onclick=()=>{if(!iv){say('Los!');t0=performance.now()-held*1e3;let ann=false;iv=setInterval(()=>{held=(performance.now()-t0)/1e3;draw();if(held>=goal&&!ann){ann=true;good();say('Ziel erreicht')}},100);$('#go').textContent='⏹ Stopp';}else{clearInterval(iv);iv=null;rec();good();c.next()}};
   c.clean(()=>clearInterval(iv));c.onSkip=rec};

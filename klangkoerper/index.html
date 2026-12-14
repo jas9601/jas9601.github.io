@@ -102,6 +102,10 @@ body[data-area=fit]{--ac:var(--fit)}body[data-area=git]{--ac:var(--git)}body[dat
 .wc.on{background:transparent;color:var(--ac);box-shadow:inset 0 0 0 2px var(--ac),0 0 10px -3px var(--ac)}
 .wksum{display:flex;align-items:center;gap:4px;margin:6px 0}.wksum b{width:26px}.wksum span{flex:1;text-align:center;background:var(--card2);border-radius:8px;padding:3px 0;font-weight:700;font-size:13px}.wksum span small{display:block;font-size:10px;color:var(--tx3);font-weight:500}.wksum span.off{opacity:.45}
 .dsrow{margin:14px 0}
+.fig{display:flex;justify-content:center;margin:4px auto}.fig svg{max-width:100%;height:auto}
+.fg-ground{stroke:var(--line);stroke-width:2;stroke-linecap:round}.fg-near line,.fg-far line{stroke:var(--fit);stroke-width:6;stroke-linecap:round;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--fit) 60%,transparent))}.fg-far line{opacity:.42;filter:none}
+.fg-head{fill:var(--bg);stroke:var(--fit);stroke-width:4}.fg-box{fill:var(--card2);stroke:#4a4566;stroke-width:1.5}.fg-wall{stroke:#4a4566;stroke-width:4;stroke-linecap:round}.fg-near line.fg-db,.fg-far line.fg-db{stroke:var(--git);stroke-width:5;filter:none}
+.lexg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lexi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:left}.lexi b{display:block;font-size:13px;line-height:1.25;margin-top:4px}.lexi small{font-size:11px;color:var(--tx3)}
 .kh{border-color:color-mix(in srgb,var(--sing) 50%,var(--line))}
 .ytw{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:#000;margin-bottom:8px}.ytw iframe,.ytw>div{position:absolute;inset:0;width:100%;height:100%}
 .karhead{display:flex;align-items:flex-end;gap:10px}.kscore{font-size:34px;font-weight:800;color:var(--sing);text-shadow:0 0 14px var(--sing);font-variant-numeric:tabular-nums;line-height:1}.knote{font-size:22px;font-weight:800;color:var(--fit);text-shadow:0 0 10px var(--fit)}
@@ -184,12 +188,13 @@ input.txt:focus,textarea.txt:focus{border-color:var(--ac,var(--git));box-shadow:
 <nav><button data-t="fit" class="on"><span>💪</span>Sport</button><button data-t="git"><span>🎸</span>Gitarre</button><button data-t="sing"><span>🎤</span>Singen</button><button data-t="kal"><span>📅</span>Kalender</button><button data-t="mehr"><span>⚙️</span>Mehr</button></nav>
 <div id="ov"><div class="ghead"><button class="x" id="ovx">✕</button><div class="t" id="ovt"></div><div class="pg" id="ovp"></div></div><div id="ob"></div><div id="of"></div></div>
 <div id="toast"></div>
-<script src="data.js?v=6"></script>
-<script src="core.js?v=6"></script>
-<script src="ear.js?v=6"></script>
-<script src="plan.js?v=6"></script>
-<script src="player.js?v=6"></script>
-<script src="karaoke.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="data.js?v=7"></script>
+<script src="core.js?v=7"></script>
+<script src="ear.js?v=7"></script>
+<script src="anim.js?v=7"></script>
+<script src="plan.js?v=7"></script>
+<script src="player.js?v=7"></script>
+<script src="karaoke.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
