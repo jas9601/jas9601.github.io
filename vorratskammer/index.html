@@ -204,7 +204,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=109;
+const APP_V=110;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -1172,6 +1172,38 @@ function packsOf(it){const q=qNow(it),pg=+it.pg||0;if(!inStock(it))return{full:0
 function dueTxt(f){if(!f)return '';const d=addD(today(),f.left);return f.left<0?`<span class="due r">🔴 ${-f.left} T. drüber</span>`:f.left===0?'<span class="due r">🔴 heute</span>':f.left===1?'<span class="due y">🟡 morgen</span>':f.left<=6?`<span class="due y">🟡 bis ${WT[pd(d).getDay()]}</span>`:f.left<=14?`<span class="due">bis ${fmt(d)}</span>`:''}
 const mhdTxt=d=>{if(!d)return '';const x=pd(d),eom=new Date(x.getFullYear(),x.getMonth()+1,0).getDate()===x.getDate()&&ago(d)<-40;return 'MHD '+(eom?(x.getMonth()+1)+'/'+String(x.getFullYear()).slice(2):fmt(d)+(x.getFullYear()!==pd(today()).getFullYear()?' '+String(x.getFullYear()).slice(2):''))};
 let vOpen='',vFil='',VK=new Set();
+/* ---------- Meine Küche: eigene Orte. it.ort bleibt die Kategorie (für Haltbarkeit und den Weg im Laden), it.platz ist der Ort zu Hause ---------- */
+const PLART={normal:['🗄️','ohne Kühlung'],kuehl:['🧊','gekühlt'],tk:['❄️','gefroren']};
+const plaetze=()=>D.set.plaetze||[];
+function platzOf(it){const P=plaetze();if(!P.length)return null;return P.find(p=>p.id===it.platz)||P.find(p=>(p.kats||[]).includes(it.ort))||null}
+const grpOf=it=>{const p=platzOf(it);return p?p.name:it.ort};
+const grpList=()=>{const P=[...new Set(plaetze().map(p=>p.name))];return [...P,...D.set.weg.filter(o=>!P.includes(o))]};
+const grpIcon=o=>{const p=plaetze().find(x=>x.name===o);return p?PLART[p.art||'normal'][0]+' ':''};
+function platzSet(it,p){it.platz=p.id;const kalt=['Kühlschrank','Gefrierfach'];
+  if(p.art==='tk'){if(it.ort!=='Gefrierfach'){it.ort='Gefrierfach';it.eingefroren=today()}}
+  else if(p.art==='kuehl'){if(it.ort==='Gefrierfach'||it.ort==='Vorratsschrank'){it.ort='Kühlschrank';it.eingefroren=''}}
+  else if(kalt.includes(it.ort)){const g=guessOrt(it.name);it.ort=kalt.includes(g)?'Vorratsschrank':g;it.eingefroren=''}}
+function platzPick(it){const P=plaetze(),cur=platzOf(it);
+  sheet(`<h2>📍 Wo steht ${esc(it.name)}?</h2><div class="chips" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">${P.map(p=>`<button type="button" class="chip" data-pp="${p.id}" aria-pressed="${cur===p}">${PLART[p.art||'normal'][0]} ${esc(p.name)}</button>`).join('')}</div><button class="btn w" data-act="orte" id="ppM" style="margin-top:14px">🏠 Orte verwalten</button>`,(b,close)=>{
+    b.querySelectorAll('[data-pp]').forEach(x=>x.onclick=()=>{const p=P.find(y=>y.id===x.dataset.pp),bak=JSON.stringify(it);platzSet(it,p);close();commit();toast(`${it.name} steht jetzt in „${p.name}“.`,'Rückgängig',()=>{const o=JSON.parse(bak);for(const k of Object.keys(it))if(!(k in o))delete it[k];Object.assign(it,o);commit()})});
+    b.querySelector('#ppM').addEventListener('click',()=>close())})}
+function orteSheet(){
+  if(!plaetze().length){const used=D.set.weg.filter(o=>D.items.some(i=>i.ort===o));D.set.plaetze=(used.length?used:ORTE.slice(0,4)).map(o=>({id:uid(),name:o,art:o==='Kühlschrank'?'kuehl':o==='Gefrierfach'?'tk':'normal',kats:[o]}))}
+  const P=D.set.plaetze,cnt=p=>D.items.filter(i=>inStock(i)&&platzOf(i)===p).length;
+  sheet(`<h2>🏠 Meine Küche</h2><p class="hint" style="margin:0 0 8px">Leg an, wo bei dir was steht: Kühlschrank, Regal, Speisekammer, Keller … Der Vorrat und die Inventur sind danach sortiert. „Kommt automatisch hierhin“ legt fest, wo neue Sachen landen. Einzelne Sachen räumst du im Vorrat über 📍 um.</p><div id="orL"></div>
+  <form id="orF" class="add" style="margin-top:10px"><input id="orN" placeholder="Neuer Ort, z. B. Speisekammer" autocomplete="off"><button class="btn p" aria-label="Ort hinzufügen">+</button></form><button class="btn p w" id="orOk" style="margin-top:12px">Fertig</button>`,(b,close)=>{
+    const draw=()=>{b.querySelector('#orL').innerHTML=P.map((p,i)=>`<div class="card" data-or="${i}" style="padding:12px"><div style="display:flex;gap:6px;align-items:center"><input class="orName" value="${esc(p.name)}" aria-label="Name" style="flex:1;min-width:0"><button type="button" class="btn sm" data-oru="-1" ${i?'':'disabled'} aria-label="nach oben">↑</button><button type="button" class="btn sm" data-oru="1" ${i<P.length-1?'':'disabled'} aria-label="nach unten">↓</button><button type="button" class="btn sm" data-ord="1" aria-label="Ort löschen">🗑️</button></div>
+      <div class="chips" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${Object.entries(PLART).map(([k,v])=>`<button type="button" class="chip" data-ora="${k}" aria-pressed="${(p.art||'normal')===k}" style="font-size:13px;min-height:32px;padding:2px 10px">${v[0]} ${v[1]}</button>`).join('')}</div>
+      <small class="hint" style="display:block;margin:8px 0 4px">Kommt automatisch hierhin (${cnt(p)} Sachen stehen gerade hier):</small><div class="chips" style="display:flex;flex-wrap:wrap;gap:6px">${ORTE.map(o=>`<button type="button" class="chip" data-ork="${esc(o)}" aria-pressed="${(p.kats||[]).includes(o)}" style="font-size:13px;min-height:32px;padding:2px 10px">${esc(o)}</button>`).join('')}</div></div>`).join('')||'<p class="sub">Noch keine Orte.</p>'};
+    draw();
+    b.querySelector('#orL').addEventListener('change',e=>{const c=e.target.closest('[data-or]');if(!c||!e.target.classList.contains('orName'))return;const p=P[+c.dataset.or],n=e.target.value.trim();if(n){p.name=n;save()}else e.target.value=p.name});
+    b.querySelector('#orL').addEventListener('click',e=>{const c=e.target.closest('[data-or]');if(!c)return;const i=+c.dataset.or,p=P[i],u=e.target.closest('[data-oru]'),a=e.target.closest('[data-ora]'),k=e.target.closest('[data-ork]');
+      if(u){const j=i+(+u.dataset.oru);if(j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];save();draw();return}
+      if(e.target.closest('[data-ord]')){const n=D.items.filter(x=>x.platz===p.id).length;P.splice(i,1);for(const it of D.items)if(it.platz===p.id)delete it.platz;save();draw();toast(`„${p.name}“ gelöscht.${n?` ${n} Sachen sortieren sich wieder automatisch ein.`:''}`);return}
+      if(a){p.art=a.dataset.ora;save();draw();return}
+      if(k){const o=k.dataset.ork;p.kats=p.kats||[];if(p.kats.includes(o))p.kats=p.kats.filter(x=>x!==o);else{for(const q2 of P)if(q2!==p)q2.kats=(q2.kats||[]).filter(x=>x!==o);p.kats.push(o)}save();draw()}});
+    b.querySelector('#orF').onsubmit=e=>{e.preventDefault();const n=b.querySelector('#orN').value.trim();if(!n)return;if(P.some(p=>canon(p.name)===canon(n))){toast('Den Ort gibt es schon.');return}const lo=n.toLowerCase();P.push({id:uid(),name:n,art:/gefrier|tiefkühl|truhe|eisfach|froster/.test(lo)?'tk':/kühl/.test(lo)?'kuehl':'normal',kats:[]});b.querySelector('#orN').value='';save();draw();const L=b.querySelector('#orL');L.lastElementChild&&L.lastElementChild.scrollIntoView({block:'center'})};
+    b.querySelector('#orOk').onclick=()=>close()},()=>{if(!D.set.plaetze.length)delete D.set.plaetze;vFil='';commit()})}
 const mengeTxt=it=>{const P=packsOf(it);if(P.qo&&+it.pg>0)return fmtQ(qNow(it),it.pu);const n=+it.anz||0;return n+' Pck.'};
 const lastTouch=it=>{const L=[it.gekauft,it.chk,it.geoeffnet,it.eingefroren,it.mAt?ds(new Date(it.mAt)):'',...(it.buys||[]).slice(-1).map(b=>b[0]),...(it.uses||[]).slice(-1)].filter(Boolean).sort();return L.length?L[L.length-1]:''};
 function vRow(it){const f=fresh(it),P=packsOf(it),rt=reichtTage(it),leer=!inStock(it),sn=snoozed(it.id+':f'),open=vOpen===it.id;
@@ -1183,7 +1215,7 @@ function vRow(it){const f=fresh(it),P=packsOf(it),rt=reichtTage(it),leer=!inStoc
   else if(P.open!=null)line=`<div class="vline"><span class="vic" title="offen">📂</span><input type="range" class="fill" data-lvl="${it.id}" min="0" max="100" step="5" value="${Math.round(P.open*100)}" aria-label="Offene Packung ${esc(it.name)}"><b class="vq" id="fl-${it.id}">${lvlTxt(P.open)}</b><button class="btn sm" data-act="pleer" data-id="${it.id}">Leer</button></div>`;
   else line=`<div class="vline"><span class="vic">📦</span><span class="vzu">${P.full} ${P.full===1?'Packung':'Packungen'} zu${P.qo&&+it.pg>0?` <small>à ${fmtQ(+it.pg,it.pu)}</small>`:''}</span><button class="btn sm" data-act="pauf" data-id="${it.id}">📂 Auf</button><button class="btn sm" data-act="pleer" data-id="${it.id}" aria-label="Eine Packung aufgebraucht">−1</button></div>`;
   const info=[P.open!=null&&P.full>0?`📦 + ${P.full} zu`:'',P.open!=null&&it.geoeffnet?`offen seit ${fmt(it.geoeffnet)}`:'',it.mhd&&(P.full>0||P.open==null)?mhdTxt(it.mhd):'',it.ort==='Gefrierfach'&&it.eingefroren?'❄️ '+vor(ago(it.eingefroren)):'',rt!=null&&rt<14?`reicht ca. ${Math.max(0,Math.round(rt))} T.`:'',sollOf(it)&&have(it)<sollOf(it)?`<span style="color:var(--y)">unter Grundbestand ${sollOf(it)}</span>`:'',VK.has(it.id)?'🧺 für den Korb gebraucht':'',onList(it)?'🛒 auf dem Zettel':''].filter(Boolean);
-  return `<div class="vrow open">${head}${line}${info.length?`<small class="vinfo">${info.join(' · ')}</small>`:''}<div class="vline"><button class="btn sm" data-act="edit" data-id="${it.id}">✏️ Bearbeiten</button>${onList(it)?'':`<button class="btn sm" data-act="tolist" data-id="${it.id}">🛒 Auf den Zettel</button>`}<button class="btn sm" data-act="pplus" data-id="${it.id}">＋1 Packung</button></div></div>`}
+  return `<div class="vrow open">${head}${line}${info.length?`<small class="vinfo">${info.join(' · ')}</small>`:''}<div class="vline"><button class="btn sm" data-act="edit" data-id="${it.id}">✏️ Bearbeiten</button>${onList(it)?'':`<button class="btn sm" data-act="tolist" data-id="${it.id}">🛒 Auf den Zettel</button>`}<button class="btn sm" data-act="pplus" data-id="${it.id}">＋1 Packung</button>${plaetze().length?`<button class="btn sm" data-act="platz" data-id="${it.id}">📍 ${esc(grpOf(it))}</button>`:''}</div></div>`}
 /* ---------- Aufräumen: Doppelte und lange nicht Angefasstes ---------- */
 const DUPSTOP=/^(bio|gut|günstig|ja|rewe|edeka|lidl|aldi|netto|penny|kaufland|dm|k|classic|beste|wahl|eigenmarke|original|the|und)$/;
 const dupKey=n=>canon(String(n||'').replace(/\(.*?\)/g,'')).split(' ').filter(w=>w&&!DUPSTOP.test(w)&&!/^\d/.test(w)).map(stem).sort().join(' ');
@@ -1210,32 +1242,32 @@ function itemMerge(keep,drop){const both=inStock(keep)&&inStock(drop);
   D.items=D.items.filter(x=>x!==drop);keep.chk=today()}
 function dupSheet(a,b,id){const st=it=>inStock(it)?mengeTxt(it)+' da':'leer';
   sheet(`<h2>👯 Dasselbe?</h2><p class="sub" style="margin:0 0 8px">Wenn ja: Welcher Name soll bleiben? Mengen, Preise und alles Gelernte werden zusammengelegt.</p>
-  <button class="btn w" data-dk="a" style="text-align:left"><b>${esc(a.name)}</b><br><small>${esc(a.ort)} · ${st(a)}</small></button><button class="btn w" data-dk="b" style="text-align:left;margin-top:8px"><b>${esc(b.name)}</b><br><small>${esc(b.ort)} · ${st(b)}</small></button>
+  <button class="btn w" data-dk="a" style="text-align:left"><b>${esc(a.name)}</b><br><small>${esc(grpOf(a))} · ${st(a)}</small></button><button class="btn w" data-dk="b" style="text-align:left;margin-top:8px"><b>${esc(b.name)}</b><br><small>${esc(grpOf(b))} · ${st(b)}</small></button>
   <button class="btn w" id="dkNo" style="margin-top:14px">Nein, das sind verschiedene Sachen</button>`,(box,close)=>{
     box.querySelectorAll('[data-dk]').forEach(x=>x.onclick=()=>{const keep=x.dataset.dk==='a'?a:b,drop=keep===a?b:a,bak=JSON.stringify({i:D.items,l:D.list,t:D.tuete||[]});itemMerge(keep,drop);close();commit();toast(`Zusammengelegt zu „${keep.name}“ (${inStock(keep)?mengeTxt(keep):'leer'}).`,'Rückgängig',()=>{const o=JSON.parse(bak);D.items=o.i;D.list=o.l;D.tuete=o.t;commit()})});
     box.querySelector('#dkNo').onclick=()=>{D.set.nodup=[...(D.set.nodup||[]),id].slice(-400);close();commit();toast('Alles klar, frag ich nicht mehr.')}})}
 function aufraumCard(){const DP=dupPairs(),AL=altItems();if(!DP.length&&!AL.length)return `<div class="card empty">🧹 Alles aufgeräumt. Blitzeblank! ✨</div>`;
   let h='';if(DP.length)h+=`<div class="card"><h2>👯 Doppelt?</h2><p class="sub" style="margin:0 0 4px">Diese Einträge sehen nach derselben Sache aus.</p>${DP.slice(0,6).map((x,i)=>`<div class="row wr"><div class="t"><b>${esc(x.a.name)}</b><small>und <b>${esc(x.b.name)}</b> · ${x.why}</small></div><div class="acts"><button class="btn sm p" data-act="dup" data-i="${i}">Ansehen</button></div></div>`).join('')}${DP.length>6?`<p class="hint">… und ${DP.length-6} weitere.</p>`:''}</div>`;
-  if(AL.length)h+=`<div class="card"><h2>🕸️ Lange nicht angefasst</h2><p class="sub" style="margin:0 0 4px">Stimmt der Stand noch?</p>${AL.slice(0,8).map(it=>`<div class="row wr"><div class="t"><b>${esc(it.name)}</b><small>${esc(it.ort)} · ${esc(mengeTxt(it))} · zuletzt ${vor(ago(lastTouch(it)))}</small></div><div class="acts"><button class="btn sm p" data-act="altok" data-id="${it.id}">Noch da ✓</button><button class="btn sm" data-act="altleer" data-id="${it.id}">Leer</button><button class="btn sm" data-act="edit" data-id="${it.id}" aria-label="Bearbeiten">✏️</button></div></div>`).join('')}${AL.length>8?`<p class="hint">… und ${AL.length-8} weitere. Schneller geht's mit der 📋 Inventur pro Ort.</p>`:''}</div>`;
+  if(AL.length)h+=`<div class="card"><h2>🕸️ Lange nicht angefasst</h2><p class="sub" style="margin:0 0 4px">Stimmt der Stand noch?</p>${AL.slice(0,8).map(it=>`<div class="row wr"><div class="t"><b>${esc(it.name)}</b><small>${esc(grpOf(it))} · ${esc(mengeTxt(it))} · zuletzt ${vor(ago(lastTouch(it)))}</small></div><div class="acts"><button class="btn sm p" data-act="altok" data-id="${it.id}">Noch da ✓</button><button class="btn sm" data-act="altleer" data-id="${it.id}">Leer</button><button class="btn sm" data-act="edit" data-id="${it.id}" aria-label="Bearbeiten">✏️</button></div></div>`).join('')}${AL.length>8?`<p class="hint">… und ${AL.length-8} weitere. Schneller geht's mit der 📋 Inventur pro Ort.</p>`:''}</div>`;
   return h}
 function vVorrat(){
   let h=`<form class="add" id="addItem"><input id="itemIn" placeholder="Suchen oder neu anlegen …" value="${esc(q)}" autocomplete="off"><button class="btn p" aria-label="Anlegen">+</button></form><div class="bar tools" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn ai" data-act="ansage">⚡ Schnell eintragen</button><button class="btn" data-act="scan">Strichcode</button><button class="btn ai" data-act="bon">Kassenbon</button><button class="btn" data-act="neulich">🆕 Zuletzt${(()=>{const n=zuPruefen();return n?` <span class="badge">${n}</span>`:''})()}</button></div>`;
   if(!D.items.length)return h+`<div class="card empty">Dein Vorrat ist noch leer. Tipp oben z. B. „Milch“ oder „Spülmaschinentabs“ ein.</div>`;
   const IN=D.items.filter(inStock),bald=IN.filter(i=>{const f=fresh(i);return f&&f.left<=3&&!snoozed(i.id+':f')}),offen=IN.filter(i=>packsOf(i).open!=null&&!/Gewürze/.test(i.ort));
   VK=new Set();try{for(const x of korbSort())for(const y of x.k.st)if(y.it&&inStock(y.it))VK.add(y.it.id)}catch(e){}
-  const nA=dupPairs().length+altItems().length,orte=D.set.weg.filter(o=>IN.some(i=>i.ort===o));
+  const nA=dupPairs().length+altItems().length,orte=grpList().filter(o=>IN.some(i=>grpOf(i)===o));
   if(vFil.startsWith('o:')&&!orte.includes(vFil.slice(2)))vFil='';
   if(!q){const chip=(k,l,n)=>n===0&&vFil!==k?'':`<button class="chip" data-act="vfil" data-k="${esc(k)}" aria-pressed="${vFil===k}">${l}${n!=null?` <b>${n}</b>`:''}</button>`;
-    h+=`<div class="chips vchips">${chip('','Alle',IN.length)}${chip('bald','⏳ Bald weg',bald.length)}${chip('offen','📂 Offen',offen.length)}${chip('korb','🧺 Für den Korb',VK.size)}${chip('auf','🧹 Aufräumen',nA)}${orte.length>1?orte.map(o=>chip('o:'+o,esc(o),null)).join(''):''}</div>`}
+    h+=`<div class="chips vchips">${chip('','Alle',IN.length)}${chip('bald','⏳ Bald weg',bald.length)}${chip('offen','📂 Offen',offen.length)}${chip('korb','🧺 Für den Korb',VK.size)}${chip('auf','🧹 Aufräumen',nA)}${orte.length>1?orte.map(o=>chip('o:'+o,grpIcon(o)+esc(o),null)).join(''):''}<button class="chip" data-act="orte">🏠 Orte verwalten</button></div>`}
   if(!q&&vFil==='auf')return h+aufraumCard();
   const nq=norm(q),hit=i=>norm([i.name,...(i.ist||[])].join(' ')).includes(nq);
-  const its=q?D.items.filter(hit):IN.filter(i=>vFil==='bald'?bald.includes(i):vFil==='offen'?offen.includes(i):vFil==='korb'?VK.has(i.id):vFil.startsWith('o:')?i.ort===vFil.slice(2):true);
+  const its=q?D.items.filter(hit):IN.filter(i=>vFil==='bald'?bald.includes(i):vFil==='offen'?offen.includes(i):vFil==='korb'?VK.has(i.id):vFil.startsWith('o:')?grpOf(i)===vFil.slice(2):true);
   if(!its.length)return h+`<div class="card empty">${q?`Kein „${esc(q)}“ im Vorrat. Mit + legst du es an.`:'Hier ist gerade nichts.'}</div>`;
   const zu=D.set.vZu||{},dr=i=>{const f=inStock(i)&&fresh(i);return f&&f.left<=3?f.left:99};
-  for(const o of [...D.set.weg]){
-    const g=its.filter(i=>i.ort===o).sort((a,b)=>dr(a)-dr(b)||a.name.localeCompare(b.name,'de'));if(!g.length)continue;
+  for(const o of grpList()){
+    const g=its.filter(i=>grpOf(i)===o).sort((a,b)=>dr(a)-dr(b)||a.name.localeCompare(b.name,'de'));if(!g.length)continue;
     const cl=!q&&!vFil&&zu[o],nb=g.filter(i=>dr(i)<99).length;
-    h+=`<div class="grph"><button class="grp grpb" data-act="vzu" data-o="${esc(o)}" aria-expanded="${!cl}">${q||vFil?'':cl?'▸ ':'▾ '}${esc(o)} <small>${g.length}${nb?` · ⏳ ${nb}`:''}</small></button>${cl||q?'':`<button class="lnk" data-act="inventur" data-o="${esc(o)}">📋 Inventur</button>`}</div>`;
+    h+=`<div class="grph"><button class="grp grpb" data-act="vzu" data-o="${esc(o)}" aria-expanded="${!cl}">${q||vFil?'':cl?'▸ ':'▾ '}${grpIcon(o)}${esc(o)} <small>${g.length}${nb?` · ⏳ ${nb}`:''}</small></button>${cl||q?'':`<button class="lnk" data-act="inventur" data-o="${esc(o)}">📋 Inventur</button>`}</div>`;
     if(!cl)h+=`<div class="card vcard">`+g.map(vRow).join('')+`</div>`;
   }
   return h;
@@ -1380,7 +1412,7 @@ function editItem(it,isNew){
   <p class="hint">${(it.ist||[]).length&&!it.istOk?'Von der KI eingeordnet. Passt was nicht? Einfach ändern. ':''}Damit erkennen Rezepte z. B. „Alsan-S“ als Butter. Mehrere Begriffe mit Komma trennen.</p>
   ${!isNew&&inStock(it)?`<div class="card" style="margin:8px 0;padding:10px"><b>📦 ${it.anz} ${it.anz===1?'Packung':'Packungen'}</b>${it.geoeffnet?` <small>· eine offen seit ${fmt(it.geoeffnet)}</small>`:` <small>· alle zu</small>`}<div class="bar" style="margin-top:8px"><button type="button" class="btn sm" id="pkLeer">🗑️ Eine Packung leer${it.anz>1?` → noch ${it.anz-1}`:''}</button>${it.geoeffnet?'<button type="button" class="btn sm" id="pkZu">↩ Doch nicht offen</button>':'<button type="button" class="btn sm" id="pkAuf">📂 Eine aufgemacht</button>'}<button type="button" class="btn sm" id="pkPlus">＋ 1 Packung</button></div></div>`:''}
   <label>Stand</label>${seg('st',[['da','Da'],['wenig','Fast leer'],['leer','Leer']],it.stand)}
-  <div class="two"><div><label for="fA">Packungen zu Hause</label><input id="fA" type="number" min="0" inputmode="numeric" value="${it.anz||0}"></div><div><label for="fO">Wo?</label><select id="fO">${ORTE.map(o=>`<option ${o===it.ort?'selected':''}>${esc(o)}</option>`).join('')}</select></div></div>
+  <div class="two"><div><label for="fA">Packungen zu Hause</label><input id="fA" type="number" min="0" inputmode="numeric" value="${it.anz||0}"></div><div><label for="fO">${plaetze().length?'Kategorie':'Wo?'}</label><select id="fO">${ORTE.map(o=>`<option ${o===it.ort?'selected':''}>${esc(o)}</option>`).join('')}</select></div></div>${plaetze().length?`<label for="fPl">📍 Ort in der Küche</label><select id="fPl"><option value="">automatisch nach Kategorie</option>${plaetze().map(p=>`<option value="${p.id}" ${it.platz===p.id?'selected':''}>${PLART[p.art||'normal'][0]} ${esc(p.name)}</option>`).join('')}</select>`:''}
   <div class="two"><div><label for="fS">Sollbestand</label><input id="fS" type="number" min="0" inputmode="numeric" placeholder="auto${it.soll?' ('+it.soll+')':''}" value="${it.sollFix||''}"></div><div><label for="fL">Laden</label><select id="fL"><option value="">automatisch</option>${D.set.laeden.map(l=>`<option ${l===it.laden?'selected':''}>${esc(l)}</option>`).join('')}</select></div></div>
   <p class="hint">${it.regel?`Gelernt: etwa ${R}× pro Woche, also ${it.soll} pro Einkauf.`:'Noch kein Muster erkannt. Ab dem dritten Kauf oder Verbrauch in 8 Wochen rechne ich mit.'} Sollbestand leer lassen heißt: ich lerne selbst.</p>
   <div class="two"><div><label for="fPr">💶 Preis pro Packung</label><input id="fPr" type="text" inputmode="decimal" placeholder="${(()=>{const p=preisOf(it);return p?String(p.last[2]).replace('.',',')+' (zuletzt)':'z. B. 1,29'})()}"></div><div><label for="fPs">gekauft bei</label><input id="fPs" list="fPsL" value="${esc((preisOf(it)||{last:['','']}).last[1]||it.laden||'')}" placeholder="z. B. Lidl"><datalist id="fPsL">${D.set.laeden.map(l=>`<option value="${esc(l)}">`).join('')}</datalist></div></div><p class="hint" style="margin:2px 0 0">Ohne Kassenbon: Preis eintragen, die App merkt ihn sich für Vergleich und Kosten pro Gericht.</p>
@@ -1417,7 +1449,7 @@ function editItem(it,isNew){
       const v=id=>b.querySelector(id).value.trim();
       if(!v('#fN'))return;
       {const ni=v('#fI').split(',').map(x=>x.trim()).filter(Boolean).slice(0,6);if(ni.join()!==(it.ist||[]).join()){it.ist=ni;it.istOk=1}}{const pg=+v('#fPg'),pu=v('#fPu');if(pg>0&&pu){if(+it.pg!==pg||it.pu!==pu){if(it.pu&&it.pu!==pu)delete it.menge;it.pg=pg;it.pu=pu;it.pgOk=1}}else if(!pu||!(pg>0)){if(it.pg||it.pu)it.pgOk=1;it.pg=0;it.pu='';delete it.menge}}
-      it.eingefroren=v('#fO')==='Gefrierfach'?(v('#fEz')||it.eingefroren||today()):'';it.name=v('#fN');it.ort=v('#fO');it.laden=v('#fL');{const a0=it.anz||0,q0=qNow(it),a1=Math.max(0,+v('#fA')||0);it.anz=a1;if(q0!=null&&a1!==a0&&+it.pg>0){it.menge=a1<a0?a1*it.pg:Math.max(0,q0+(a1-a0)*it.pg);it.mAt=Date.now()}if(a1<a0&&b.querySelector('#fOf').value===(it.geoeffnet||'')&&!/Gewürze/.test(v('#fO')))b.querySelector('#fOf').value=''}{const mk=b.querySelector('#fMahl').checked;if(mk)it.mahl=1;else if(MAHL.test(it.name+' '+(it.ist||[]).join(' ')))it.mahl=0;else delete it.mahl}it.gekauft=v('#fG');it.mhd=v('#fM');it.geoeffnet=v('#fOf');it.haelt=v('#fH');it.sollFix=v('#fS');
+      it.eingefroren=v('#fO')==='Gefrierfach'?(v('#fEz')||it.eingefroren||today()):'';it.name=v('#fN');it.ort=v('#fO');{const ps=b.querySelector('#fPl');if(ps&&ps.value!==(it.platz||'')){const pl=plaetze().find(x=>x.id===ps.value);if(pl)platzSet(it,pl);else delete it.platz}else if(it.platz){const pl=plaetze().find(x=>x.id===it.platz);if(pl&&((pl.art==='tk')!==(it.ort==='Gefrierfach')||pl.art==='normal'&&it.ort==='Kühlschrank'))delete it.platz}}it.laden=v('#fL');{const a0=it.anz||0,q0=qNow(it),a1=Math.max(0,+v('#fA')||0);it.anz=a1;if(q0!=null&&a1!==a0&&+it.pg>0){it.menge=a1<a0?a1*it.pg:Math.max(0,q0+(a1-a0)*it.pg);it.mAt=Date.now()}if(a1<a0&&b.querySelector('#fOf').value===(it.geoeffnet||'')&&!/Gewürze/.test(v('#fO')))b.querySelector('#fOf').value=''}{const mk=b.querySelector('#fMahl').checked;if(mk)it.mahl=1;else if(MAHL.test(it.name+' '+(it.ist||[]).join(' ')))it.mahl=0;else delete it.mahl}it.gekauft=v('#fG');it.mhd=v('#fM');it.geoeffnet=v('#fOf');it.haelt=v('#fH');it.sollFix=v('#fS');
       {const pr=parseFloat(String(v('#fPr')).replace(/€|\s/g,'').replace(',','.'));if(pr>0&&pr<5000)preisPut(it,v('#fG')||today(),v('#fPs'),pr)}
       const qm=b.querySelector('#fQm');const qmv=qm&&qm.value!==''?+qm.value:null;
       const st=segVal(b,'st');
@@ -1827,7 +1859,7 @@ function cooked(r,used,pp,opt){opt=opt||{};const LOG=opt.log||{};
 
 /* Inventur im Schnelldurchlauf */
 /* Schnell-Inventur: einen Ort durchgehen, pro Sache ein Tipp */
-function inventur(ort){const IN=()=>D.items.filter(inStock),areas=D.set.weg.filter(o=>IN().some(it=>it.ort===o));
+function inventur(ort){const IN=()=>D.items.filter(inStock),areas=grpList().filter(o=>IN().some(it=>grpOf(it)===o));
   if(!areas.length){toast('Erst ein paar Sachen in den Vorrat, dann lohnt die Inventur.');return}
   let cur=areas.includes(ort)?ort:areas[0];const B={},mark={};
   const undo=it=>{const o=JSON.parse(B[it.id]);for(const k of Object.keys(it))if(!(k in o))delete it[k];Object.assign(it,o);delete mark[it.id]};
@@ -1839,7 +1871,7 @@ function inventur(ort){const IN=()=>D.items.filter(inStock),areas=D.set.weg.filt
       <div class="vline" style="margin-top:4px">${m==='leer'?'<button class="btn sm" data-ivu="1">↩ Doch da</button>':`<button class="btn sm ${m==='ok'?'on':''}" data-ivs="ok">✓ Stimmt</button><button class="btn sm ${m==='w'?'on':''}" data-ivs="w">➖ Weniger</button><button class="btn sm" data-ivs="leer">✕ Leer</button>`}</div></div>`};
     const prog=()=>{const n=L.filter(it=>mark[it.id]).length;b.querySelector('#ivP').textContent=`${cur}: ${n} von ${L.length} geprüft${n===L.length&&L.length?' 🎉':''}`};
     const draw=()=>{b.querySelector('#ivO').innerHTML=areas.map(o=>`<button class="chip" data-ivo="${esc(o)}" aria-pressed="${o===cur}">${esc(o)}</button>`).join('');
-      L=D.items.filter(it=>it.ort===cur&&(inStock(it)||mark[it.id]==='leer')).sort((x,y)=>x.name.localeCompare(y.name,'de'));b.querySelector('#ivL').innerHTML=L.map(row).join('')||'<p class="sub">Hier ist nichts.</p>';prog()};
+      L=D.items.filter(it=>grpOf(it)===cur&&(inStock(it)||mark[it.id]==='leer')).sort((x,y)=>x.name.localeCompare(y.name,'de'));b.querySelector('#ivL').innerHTML=L.map(row).join('')||'<p class="sub">Hier ist nichts.</p>';prog()};
     const re=it=>{const el=b.querySelector(`[data-iv="${it.id}"]`);if(el)el.outerHTML=row(it);prog()};
     b.querySelector('#ivO').addEventListener('click',e=>{const x=e.target.closest('[data-ivo]');if(x){cur=x.dataset.ivo;draw()}});
     b.querySelector('#ivL').addEventListener('click',e=>{const r=e.target.closest('[data-iv]');if(!r)return;const it=D.items.find(x=>x.id===r.dataset.iv);if(!it)return;if(!B[it.id])B[it.id]=JSON.stringify(it);
@@ -3207,6 +3239,7 @@ function settings(){
   <p class="hint">Im Zettel tippst du an, wo du gerade bist. In Drogerien wie dm oder Rossmann zeigt die App nur Drogerie- und Haushaltssachen. Soll etwas nur in einem bestimmten Laden gekauft werden, stellst du das bei der Sache im Vorrat ein.</p>
   <label>Weg durch den Laden automatisch lernen</label>${seg('aw',[['1','An'],['0','Aus']],D.set.autoweg?'1':'0')}
   <p class="hint">Die App merkt sich, in welcher Reihenfolge du im Laden abhakst, getrennt pro Laden. ${Object.keys(D.route).length?'Bisher gelernt: '+Object.entries(D.route).map(([l,r])=>esc(l)+' ('+r.n+'×)').join(', ')+'. <button type="button" class="btn sm" id="sWegReset">Gelerntes vergessen</button>':'Noch nichts gelernt. Klappt ab dem ersten Einkauf, bei dem du im Laden nach und nach abhakst.'}</p>
+  <label>Orte zu Hause</label><div class="bar"><button type="button" class="btn" id="sOrte">🏠 Meine Küche: Orte verwalten</button></div>
   <label>Dein Weg durch den Laden (Startreihenfolge)</label><div class="card wegl" id="sWeg"></div>
   <label for="sH">Link-Helfer (Adresse)</label><input id="sH" type="url" inputmode="url" placeholder="https://rezept-helfer.DEINNAME.workers.dev" value="${esc(meta.helper||'')}">
   <div class="bar"><button class="btn" id="sPing">Link-Helfer prüfen</button><button class="btn" id="sOrd">🧠 Vorrat neu einordnen</button><button class="btn" id="sBas">🧺 Grundausstattung</button></div>
@@ -3236,6 +3269,7 @@ function settings(){
     b.querySelector('#sPaste').onclick=e=>{const a=b.querySelector('#sT');if(a.hidden||e.target.dataset.go!=='1'){a.hidden=false;a.value='';a.focus();e.target.dataset.go='1';e.target.textContent='Einfügen übernehmen';return}
       try{restore(a.value);close();commit();toast('Daten wiederhergestellt.')}catch(x){toast('Das sieht nicht nach einer Sicherung aus.')}};
     b.querySelector('#sUpd').onclick=()=>checkUpdate(true);
+    b.querySelector('#sOrte').onclick=()=>{close();setTimeout(orteSheet,250)};
     (async()=>{const el=b.querySelector('#sOff');try{const ok=!!(window.caches&&await caches.match('./index.html')),ctl=!!(navigator.serviceWorker&&navigator.serviceWorker.controller),per=navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():false;el.textContent=ok&&ctl?`📶 Offline: bereit ✓ Die App startet auch ohne Netz${per?' (dauerhaft gespeichert)':''}.`:ok?'📶 Offline: gespeichert, wird beim nächsten Öffnen aktiv.':'📶 Offline: noch nicht gespeichert. Einmal mit Internet öffnen.'}catch(e){el.textContent='📶 Offline-Status unbekannt.'}})();
     sure(b.querySelector('#sWegReset'),()=>{D.route={};save();toast('Gelernter Ladenweg vergessen.')});
     b.querySelector('#sPing').onclick=async e=>{const h=b.querySelector('#sH').value.trim();if(!h){toast('Erst die Adresse eintragen.');return}const old=meta.helper;meta.helper=h;e.target.textContent='Prüfe …';const p=await helperPing();meta.helper=old;
@@ -3376,6 +3410,8 @@ document.addEventListener('click',e=>{
     case 'hideleer':break;
     case 'vbald':vBald=!vBald;render();break;
     case 'vopen':vOpen=vOpen===id?'':id;render();break;
+    case 'orte':orteSheet();break;
+    case 'platz':if(it)platzPick(it);break;
     case 'vfil':vFil=a.dataset.k||'';vOpen='';render();break;
     case 'vzu':{if(q||vFil)break;const o=a.dataset.o;D.set.vZu=D.set.vZu||{};if(D.set.vZu[o])delete D.set.vZu[o];else D.set.vZu[o]=1;save();render();break}
     case 'pplus':{const bak=JSON.stringify(it);stockUp(it,1,false);commit();toast(`${it.name}: jetzt ${mengeTxt(it)}.`,'Rückgängig',()=>{const o=JSON.parse(bak);for(const k of Object.keys(it))if(!(k in o))delete it[k];Object.assign(it,o);commit()});break}
