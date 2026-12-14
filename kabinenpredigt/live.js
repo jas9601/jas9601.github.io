@@ -82,7 +82,7 @@ function startLive(items, focusId) {
   if (!items.length) { toast('Diese Spiele sind schon gelaufen'); return render(); }
   const Ms = items.map(x => { const M = createMatch(x.m[0], x.m[1], { live: true, lid: x.lid, ri: x.ri, neutral: !!x.m[7] }); M.fx = x; return M; });
   let focus = Ms.findIndex(M => M.h === focusId || M.a === focusId); if (focus < 0) focus = 0;
-  UI.live = { Ms, focus, half: 1, clock: 0, speed: CS().speed, mode: CS().hl ? 'hl' : 'full', hlSpeed: CS().hlSpeed || 3, playing: true, tab: Ms[focus] && isMine([Ms[focus].h, Ms[focus].a]) ? 'ticker' : (Ms.length > 1 ? 'conf' : 'ticker'), seen: Ms.map(() => 0), feed: [], lines: Ms.map(() => []), banners: [], unread: 0, ht: false, done: false, sel: null, pos: {} };
+  UI.live = { Ms, focus, half: 1, clock: 0, speed: CS().speed, mode: CS().hl ? 'hl' : 'full', hlSpeed: CS().hlSpeed || 3, playing: true, tab: Ms[focus] && isMine([Ms[focus].h, Ms[focus].a]) ? 'ticker' : (Ms.length > 1 ? 'conf' : 'ticker'), seen: Ms.map(() => 0), feed: [], lines: Ms.map(M => typeof txPre === 'function' ? txPre(M).reverse() : []), banners: [], unread: 0, ht: false, done: false, sel: null, pos: {} };
   pushHist(); UI.view = viewLive; render(); window.scrollTo(0, 0);
   clearInterval(UI.liveTimer); UI.liveTimer = setInterval(liveTick, 100);
 }
@@ -132,13 +132,14 @@ function collect(L) {
     let k = L.seen[i];
     while (k < M.ev.length && visible(L, M.ev[k])) {
       const e = M.ev[k++];
-      const ln = tickerLine(M, e); if (ln) L.lines[i].unshift(ln);
-      const cat = ckCat(e); if (cat && ln) { L.ck = L.ck || []; L.ck.unshift({ i, cat, min: ln.min, ic: ln.ic, txt: ln.txt, big: ln.big || e.t === 'goal', sc: liveScoreTxt(M, L) }); if (L.ck.length > 400) L.ck.length = 400; }
+      const lns = [].concat((typeof txLine === 'function' ? txLine(M, e, L) : tickerLine(M, e)) || []); lns.forEach(l => L.lines[i].unshift(l)); const ln = lns[0];
+      const cat = ckCat(e); if (cat && ln) { L.ck = L.ck || []; L.ck.unshift({ i, cat, min: ln.min, ic: ln.ic, txt: (ln.hd && e.t !== 'goal' ? ln.hd + ': ' : '') + ln.txt, big: ln.big || e.t === 'goal', sc: liveScoreTxt(M, L) }); if (L.ck.length > 400) L.ck.length = 400; }
       if (i !== L.focus) { const c = confLine(M, e, lvl); if (c) { L.feed.unshift(c); if (CS().confMode === 'einzeln' || c.goal) L.banners.push({ c, until: Date.now() + 3800 }); else L.unread++; } }
       else if (e.t === 'goal') L.flash = { until: Date.now() + 2500, side: e.side };
       if (e.t === 'inj' && L.playing && i === L.focus && myLiveSide(M) === e.side && canCoach()) { L.playing = false; toast('Verletzung! Wechsle über „Wechsel & Taktik“ aus.'); L.tab = 'team'; }
     }
     L.seen[i] = k;
+    if (typeof txExtra === 'function') txExtra(M, L).forEach(l => L.lines[i].unshift(l));
   });
 }
 function liveScoreTxt(M, L) { return M.ev.filter(e => (e.t === 'goal' || e.t === 'nogoal') && visible(L, e)).reduce((s, e) => { s[e.side] += e.t === 'goal' ? 1 : -1; return s; }, [0, 0]); }
@@ -205,7 +206,7 @@ function renderLiveBody(full) {
     const lines = L.lines[L.focus];
     const talk = L.talkRes ? `<div class="card small">🗣️ ${talkText(L.talkRes)}</div>` : '';
     const tbtn = myLiveSide(M) >= 0 ? `<button class="btn" data-lteam="1" style="width:100%;margin-bottom:8px">${liveCoach(M) ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}</button>` : '';
-    body.innerHTML = tbtn + talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
+    body.innerHTML = tbtn + talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''} ${l.t === 'pre' ? 'pre' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${l.hd ? `<b class="tkh">${esc(l.hd)}</b>${l.sub ? `<span class="tks">${esc(l.sub)}</span>` : ''}` : ''}${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
   } else if (L.tab === '2d') {
     if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div id="momb" style="height:34px;margin-top:6px"></div><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button><button class="chip" id="camt" style="padding:5px 10px">🎥 ${({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam || 'tot']}</button>${G.settings.dev ? `<button class="chip ${L.ana ? 'on' : ''}" id="anat" style="padding:5px 10px">🧠 Denkblasen</button><button class="chip ${L.lanes ? 'on' : ''}" id="lant" style="padding:5px 10px">▦ Räume</button>` : ''}</div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; const cb = $('#camt'); if (cb) cb.onclick = () => { const o = ['tot', 'tv', 'nah', 'regie']; G.settings.cam = o[(o.indexOf(G.settings.cam || 'tot') + 1) % 4]; save(); cb.textContent = '🎥 ' + ({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam]; }; const cvx = $('#cv'); if (cvx) cvx.addEventListener('click', () => { if (L.rp) { L.rp = null; L.tickT = performance.now(); } }); const ab = $('#anat'); if (ab) ab.onclick = () => { L.ana = !L.ana; for (const m of L.Ms) m.ana = L.ana; ab.classList.toggle('on', L.ana); }; const lb = $('#lant'); if (lb) lb.onclick = () => { L.lanes = !L.lanes; lb.classList.toggle('on', L.lanes); }; }
   } else if (L.tab === 'conf') {

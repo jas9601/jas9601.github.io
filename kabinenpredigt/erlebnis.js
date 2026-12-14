@@ -47,7 +47,7 @@ function matchAtmo(M, opt) {
 function atmoText(M) {
   const w = M.wx; if (!w) return '';
   const H = G.clubs[M.h];
-  const wt = { sonne: `Bei strahlendem Sonnenschein und ${w.tmp} Grad`, wolken: `Unter grauem Himmel bei ${w.tmp} Grad`, regen: `Bei Nieselregen und ${w.tmp} Grad`, starkregen: `Bei strömendem Regen – der Platz steht teilweise unter Wasser –`, schnee: `Bei Schneefall und ${w.tmp} Grad, der Rasen ist weiß gesprenkelt,`, nebel: `Im dichten Nebel`, wind: `Bei böigem Wind und ${w.tmp} Grad`, hitze: `Bei drückender Hitze von ${w.tmp} Grad`, }[w.k];
+  const wt = { sonne: w.light ? `Bei klarem Himmel und ${w.tmp} Grad` : `Bei strahlendem Sonnenschein und ${w.tmp} Grad`, wolken: `Unter grauem Himmel bei ${w.tmp} Grad`, regen: `Bei Nieselregen und ${w.tmp} Grad`, starkregen: `Bei strömendem Regen – der Platz steht teilweise unter Wasser –`, schnee: `Bei Schneefall und ${w.tmp} Grad, der Rasen ist weiß gesprenkelt,`, nebel: `Im dichten Nebel`, wind: `Bei böigem Wind und ${w.tmp} Grad`, hitze: `Bei drückender Hitze von ${w.tmp} Grad`, }[w.k];
   let s = `${wt}${w.light ? ' unter Flutlicht' : ''} ${w.sold ? 'vor ausverkauftem Haus' : 'vor ' + w.att.toLocaleString('de-DE') + ' Zuschauern'}${M.neutral ? ' auf neutralem Platz' : ''}.`;
   if (w.big && !M.neutral && rnd() < 0.85) s += ' ' + pick(CHOREO);
   else if (w.eu && w.light) s += ' Die Hymne verklingt, Europapokal-Atmosphäre pur.';

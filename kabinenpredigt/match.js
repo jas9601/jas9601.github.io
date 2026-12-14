@@ -217,7 +217,7 @@ function applyShout(M, T, k, quiet) {
   for (const key in D.d) { undo[key] = T.ins[key]; T.ins[key] = clamp(Math.round((T.ins[key] != null ? T.ins[key] : 50) + D.d[key] * eff), 0, 100); }
   for (const key in (D.set || {})) { undo[key] = T.ins[key]; T.ins[key] = D.set[key]; }
   T.shout = { k, until: M.clock + 300, undo, eff };
-  if (!quiet) ev(M, 'note', T.side, { ic: '📣', txt: `${T.user ? 'Von der Seitenlinie' : 'Der Trainer von ' + T.c.short} ruft: „${D.n.replace(/^\S+\s/, '')}“${eff > 0.9 ? ' – die Mannschaft setzt es sofort um.' : eff < 0.55 ? ' – so richtig kommt die Botschaft nicht an.' : ''}` });
+  if (!quiet) ev(M, 'note', T.side, { ic: '📣', txt: `${T.user ? 'Von der Seitenlinie' : 'Der Trainer von ' + (typeof SHORTN === 'function' ? SHORTN(T.c.id) : T.c.short)} ruft: „${D.n.replace(/^\S+\s/, '')}“${eff > 0.9 ? ' – die Mannschaft setzt es sofort um.' : eff < 0.55 ? ' – so richtig kommt die Botschaft nicht an.' : ''}` });
 }
 function shoutStep(M) { for (const T of M.T) if (T.shout && M.clock > T.shout.until) shoutEnd(T); }
 const MODE_D = {
@@ -255,7 +255,7 @@ function aiCoach(M) {
     if (mode === 'all' && nST < 2) nf = style === 'ballbesitz' ? '4-3-1-2' : '4-4-2';
     else if (mode === 'park' && !/^5/.test(F) && style !== 'gegenpress' && style !== 'ballbesitz') nf = nST >= 2 ? '5-3-2' : '5-4-1';
     else if (mode === 'normal' && T.baseF && F !== T.baseF) nf = T.baseF;
-    ev(M, 'note', T.side, { ic: '📋', txt: `${T.c.short} ${MODE_TXT[mode]}${nf ? ` – Umstellung auf ${nf}.` : '.'}` });
+    ev(M, 'note', T.side, { ic: '📋', txt: `${typeof SHORTN === 'function' ? SHORTN(T.c.id) : T.c.short} ${MODE_TXT[mode]}${nf ? ` – Umstellung auf ${nf}.` : '.'}` });
     if (nf && FORMATIONS[nf]) { liveFormation(M, T, nf); if (M.S) for (const m of T.pl) m.job = null; }
     if (mode === 'all' || mode === 'off') { if (rnd() < 0.5) applyShout(M, T, mode === 'all' ? 'risiko' : 'druck', false); }
     else if (mode === 'park' && mn >= 85) applyShout(M, T, 'zeit', false);

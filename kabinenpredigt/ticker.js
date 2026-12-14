@@ -6,7 +6,8 @@ const tpick = (arr, e, salt) => arr[hsh(e, salt) % arr.length];
 const LN = id => { const p = G.players[id]; return p ? p.ln : 'Unbekannt'; };
 const FN = id => { const p = G.players[id]; return p ? `${p.fn} ${p.ln}` : 'Unbekannt'; };
 const CN = id => { const c = G.clubs[id]; return c ? c.name : ''; };
-const SHORTN = id => { const c = G.clubs[id]; if (!c) return ''; return c.name.replace(/^(1\. |FC |SV |VfB |VfL |SC |TSG |SG |SpVgg |DSC |F\.C\. |Borussia |Eintracht |Hertha |RB |SSV |TSV |FSV |BSG |FV )/, '').replace(/ (München|Berlin)$/, m => c.name.startsWith('FC Bayern') ? '' : m).trim(); };
+const SHORTN_X = { 'FC Bayern München': 'Bayern', 'Bayer 04 Leverkusen': 'Leverkusen', 'Borussia Mönchengladbach': 'Gladbach', 'Hertha BSC': 'Hertha', '1. FC Union Berlin': 'Union', 'FC St. Pauli': 'St. Pauli', 'TSV 1860 München': '1860 München', 'SpVgg Greuther Fürth': 'Fürth', 'SV Werder Bremen': 'Werder', 'SG Dynamo Dresden': 'Dresden', 'DSC Arminia Bielefeld': 'Bielefeld', 'F.C. Hansa Rostock': 'Rostock', 'Rot-Weiss Essen': 'RW Essen', 'Alemannia Aachen': 'Aachen', 'SC Preußen Münster': 'Preußen Münster', 'Fortuna Düsseldorf': 'Düsseldorf', 'Holstein Kiel': 'Kiel', 'Karlsruher SC': 'Karlsruhe', 'Eintracht Braunschweig': 'Braunschweig', 'SV Waldhof Mannheim': 'Waldhof', 'FC Viktoria Köln': 'Viktoria Köln', 'SC Fortuna Köln': 'Fortuna Köln', 'Paris Saint-Germain': 'Paris', 'Olympique de Marseille': 'Marseille', 'Olympique Lyonnais': 'Lyon', 'Brighton & Hove Albion': 'Brighton', 'Tottenham Hotspur': 'Tottenham', 'Atlético Madrid': 'Atlético', 'Real Madrid': 'Real Madrid', 'FC Barcelona': 'Barcelona' };
+const SHORTN = id => { const c = G.clubs[id]; if (!c) return ''; if (SHORTN_X[c.name]) return SHORTN_X[c.name]; let n = c.name; for (let i = 0; i < 3; i++) { const m = n.replace(/^(1\. |FC |SV |VfB |VfL |SC |TSG |SG |SpVgg |DSC |F\.C\. |Borussia |Eintracht |RB |SSV |TSV |FSV |BSG |FV |KFC |SSVg |SpVg |AS |AC |OGC |RC |LOSC |AFC |US |UD |CD |CF |SL |FK |NK |GNK |HNK |SK |BK |IF |AIK |FCSB |AZ |RSC |KRC |KAA |SSC |GD |CS |FC\. )/, ''); if (m === n) break; n = m; } n = n.replace(/ (0\d|\d\d)$/, '').replace(/^\d\d /, '').replace(/^(\S+) (München|Berlin)$/, (m0, a, b) => a).trim(); return n || c.name; };
 function fill(t, M, e) {
   const team = e.side === 0 ? M.h : M.a, opp = e.side === 0 ? M.a : M.h;
   // Vereinsname mitliefern, wenn der Satz sonst nur Spielernamen nennt
@@ -142,7 +143,7 @@ function tsub(t, M, e) {
   const team = e.side === 0 ? M.h : M.a, opp = e.side === 0 ? M.a : M.h;
   const lat = e.lat || 'zentral';
   return fill(t.replace(/\{LAT\}/g, lat === 'zentral' ? 'link' : lat.replace(/s$/, '')).replace(/\{LATV\}/g, lat === 'links' ? 'links' : lat === 'rechts' ? 'rechts' : 'zentral')
-    .replace(/\{P1\}/g, e.prev && e.prev.length ? LN(e.prev[e.prev.length - 1]) : LN(e.as)).replace(/\{D\}/g, String(e.d || 16)).replace(/\{ECKA\}/g, e.ecke || 'linke').replace(/\{ECKD\}/g, (e.ecke || 'linke') + 'n')
+    .replace(/\{P1\}/g, LN(p1Of(e) || e.as)).replace(/\{D\}/g, String(e.d || 16)).replace(/\{ECKA\}/g, e.ecke || 'linke').replace(/\{ECKD\}/g, (e.ecke || 'linke') + 'n')
     .replace(/\{ZONE\}/g, e.zone || 'im Mittelfeld'), M, e);
 }
 function scoreState(M, e) {
@@ -155,16 +156,17 @@ function scoreState(M, e) {
   if (me < ot) return 'back';
   return 'lead2';
 }
+const p1Of = e => { const pr = (e.prev || []).filter(id => id !== e.as && id !== e.p); return pr.length ? pr[pr.length - 1] : null; };
 function chanceText(M, e, kind) {
   const via = e.via || 'pass';
   let pre = '';
-  if (via !== 'pen' && via !== 'fk') { const arr = TB.via[via === 'long' && !e.as ? 'pass' : via] || TB.via.pass; if (e.as || via === 'dribble' || via === 'counter' || via === 'rebound') pre = tsub(tpick(arr, e, 11), M, e); }
+  if (via !== 'pen' && via !== 'fk') { let arr = TB.via[via === 'long' && !e.as ? 'pass' : via] || TB.via.pass; if (!p1Of(e)) { const a2 = arr.filter(t => !t.includes('{P1}')); if (a2.length) arr = a2; } if (e.as || via === 'dribble' || via === 'counter' || via === 'rebound') pre = tsub(tkUse(M, arr, e, 11), M, e); }
   let fin;
   const sk = e.sk && !e.head ? e.sk : '';
-  if (kind === 'goal') { const k = via === 'pen' ? 'pen' : via === 'fk' ? 'fk' : via === 'rebound' ? 'rebound' : e.head ? 'head' : TB.finGoal[sk] ? sk : e.oo ? 'oo' : e.d > 18 ? 'far' : 'foot'; fin = tsub(tpick(TB.finGoal[k], e, 13), M, e); }
-  else if (kind === 'save') { const k = e.head ? 'head' : TB.finSave[sk] && hsh(e) % 3 ? sk : e.oo ? 'oo' : e.xg > 0.22 ? 'big' : 'std'; fin = tsub(tpick(TB.finSave[k], e, 13), M, e); }
-  else if (kind === 'post') fin = tsub(tpick(TB.finPost, e, 13), M, e);
-  else { const k = e.xg > 0.28 ? 'big' : e.head ? 'head' : TB.finMiss[sk] && hsh(e) % 2 ? sk : e.d > 19 ? 'far' : 'std'; fin = tsub(tpick(TB.finMiss[k], e, 13), M, e); }
+  if (kind === 'goal') { const k = via === 'pen' ? 'pen' : via === 'fk' ? 'fk' : via === 'rebound' ? 'rebound' : e.head ? 'head' : TB.finGoal[sk] ? sk : e.oo ? 'oo' : e.d > 18 ? 'far' : 'foot'; fin = tsub(tkUse(M, TB.finGoal[k], e, 13), M, e); }
+  else if (kind === 'save') { const k = e.head ? 'head' : TB.finSave[sk] && hsh(e) % 3 ? sk : e.oo ? 'oo' : e.xg > 0.22 ? 'big' : 'std'; fin = tsub(tkUse(M, TB.finSave[k], e, 13), M, e); }
+  else if (kind === 'post') fin = tsub(tkUse(M, TB.finPost, e, 13), M, e);
+  else { const k = e.xg > 0.28 ? 'big' : e.head ? 'head' : TB.finMiss[sk] && hsh(e) % 2 ? sk : e.d > 19 ? 'far' : 'std'; fin = tsub(tkUse(M, TB.finMiss[k], e, 13), M, e); }
   return (pre ? pre + ' ' : '') + fin;
 }
 // ---------- Ticker 2.0: das Spielgeschehen in Worten (sachlich, abwechslungsreich, ohne Wiederholungen) ----------
