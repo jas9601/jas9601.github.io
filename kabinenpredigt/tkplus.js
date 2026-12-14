@@ -87,7 +87,7 @@ function txRec(lid, rIdx, m, res) {
       const c = G.clubs[cid]; if (!c || !R || !R.mins) return;
       const xi = Object.keys(R.mins).filter(id => !subIn.has(+id) && !subIn.has(id)).map(Number).slice(0, 11);
       const old = c.lm; const ch = old && old.xi && old.xi.length >= 10 ? { i: xi.filter(x => !old.xi.includes(x)), o: old.xi.filter(x => !xi.includes(x)) } : null;
-      c.lm = { o, f, a, h, l: lid, d: G.day, xi, ch, lp: old ? { o: old.o, f: old.f, a: old.a, h: old.h, l: old.l } : null };
+      c.lm = { o, f, a, h, l: lid, d: G.day, xi, ch, lp: old ? { o: old.o, f: old.f, a: old.a, h: old.h, l: old.l, d: old.d } : null };
     });
   } catch (e) { console.error(e); }
 }
@@ -176,7 +176,11 @@ function txLineupTxt(M, s) {
   if (prev && lr) {
     const ins = now.filter(id => !prev.includes(id)), outs = prev.filter(id => !now.includes(id));
     const won = c.lm.f > c.lm.a, lost = c.lm.f < c.lm.a;
-    if (!ins.length) parts.push(txF(txUse(M, won ? ['Never change a winning team: {CO} schickt nach {LR} dieselbe Startelf aufs Feld.', 'Keine Experimente bei {T}: Nach {LR} vertraut {CO} exakt denselben elf Spielern.', '{CO} sieht nach {LR} keinen Grund für Veränderungen.'] : ['{CO} schickt nach {LR} dieselbe Startelf ins Rennen.', 'Auch nach {LR} bleibt {CO} bei seiner Anfangsformation.', 'Keine Wechsel in der Startelf von {T}: {CO} vertraut nach {LR} denselben Spielern.'], 'lu' + s), { CO: coN, LR: lr, T: SHORTN(cid) }));
+    const summer = G.day - (c.lm.d || G.day) > 35;
+    if (summer) { const nz = typeof vsNewIn === 'function' ? vsNewIn(cid, ins) : []; const gone = outs.filter(id => why(id) === 'nicht mehr im Kader').map(LN);
+      parts.push(ins.length ? `Im Vergleich zum letzten Pflichtspiel der Vorsaison, ${lr}, stehen bei ${SHORTN(cid)} ${ins.length === 1 ? 'ein neuer Spieler' : txNum(ins.length) + ' neue Spieler'} in der Startelf${nz.length ? `, darunter ${nz.length === 1 ? 'der Zugang' : 'die Zugänge'} ${list(nz.map(LN))}` : ''}.` : `${coN} beginnt mit derselben Elf wie im letzten Pflichtspiel der Vorsaison.`);
+      if (gone.length) parts.push(`Nicht mehr dabei ${gone.length === 1 ? 'ist' : 'sind'} ${list(gone)}.`); }
+    else if (!ins.length) parts.push(txF(txUse(M, won ? ['Never change a winning team: {CO} schickt nach {LR} dieselbe Startelf aufs Feld.', 'Keine Experimente bei {T}: Nach {LR} vertraut {CO} exakt denselben elf Spielern.', '{CO} sieht nach {LR} keinen Grund für Veränderungen.'] : ['{CO} schickt nach {LR} dieselbe Startelf ins Rennen.', 'Auch nach {LR} bleibt {CO} bei seiner Anfangsformation.', 'Keine Wechsel in der Startelf von {T}: {CO} vertraut nach {LR} denselben Spielern.'], 'lu' + s), { CO: coN, LR: lr, T: SHORTN(cid) }));
     else {
       const gr = {}; outs.forEach(id => { const w = why(id); (gr[w] = gr[w] || []).push(LN(id)); }); const o = Object.entries(gr).map(([w, a]) => a.length === 1 ? `${a[0]} (${w})` : `${list(a)} (${a.length === 2 ? 'beide' : 'alle'} ${w})`); const n = ins.map(id => LN(id));
       const sw = ins.length === 1 ? `Statt ${o[0]} beginnt ${n[0]}.` : ins.length <= 4 ? `Statt ${list(o)} beginnen ${list(n)}.` : `Neu in der Startelf stehen ${list(n)}, dafür fehlen ${list(o)}.`;
@@ -221,7 +225,9 @@ function txDuelTxt(M) {
   if (txIsLeague(M)) {
     const hs = txHinspiel(lid, M.h, M.a);
     if (hs) parts.push(hs.hg === hs.ag ? `Das Hinspiel endete ${hs.hg}:${hs.ag}.` : txF(txUse(M, ['Das Hinspiel entschied {W} mit {S} für sich.', 'Im Hinspiel setzte sich {W} {S} durch – {L} sinnt auf Revanche.'], 'hin'), { W: SHORTN(hs.hg > hs.ag ? M.a : M.h), L: SHORTN(hs.hg > hs.ag ? M.h : M.a), S: `${Math.max(hs.hg, hs.ag)}:${Math.min(hs.hg, hs.ag)}` }));
+    else if (typeof vsDuelTxt === 'function') { const vd = vsDuelTxt(M.h, M.a); if (vd) parts.push(vd); }
     const tb = table(lid); const ph = txPlace(tb, M.h), pa = txPlace(tb, M.a), n = tb.length; const rh = tb[ph - 1], ra = tb[pa - 1];
+    if (rh && ra && rh.sp < 3 && typeof vsTag === 'function') { const th = vsTag(M.h, lid), ta = vsTag(M.a, lid); if (th || ta) parts.push(`${SHORTN(M.h)}${th ? ` (${th})` : ''} gegen ${SHORTN(M.a)}${ta ? ` (${ta})` : ''}${rh.sp === 0 ? ' – so lautet die Paarung zum Saisonauftakt' : ''}.`); }
     if (rh && ra && rh.sp >= 4) {
       const d = Math.abs(rh.pk - ra.pk);
       if (ph <= 4 && pa <= 4) parts.push(txUse(M, [`Spitzenspiel: Der ${ph}. empfängt den ${pa}.`, 'Es ist ein echtes Topspiel, beide Teams gehören zur Spitzengruppe.'], 'top'));

@@ -7,6 +7,7 @@ const brN = id => SHORTN(id);
 const brL = id => G.players[id] ? G.players[id].ln : '?';
 const brF = id => G.players[id] ? `${G.players[id].fn} ${G.players[id].ln}` : '?';
 const brMin = m => typeof m === 'string' ? m : m > 90 && m <= 95 ? `90.+${m - 90}` : `${m}.`;
+const brIn = (cid, pre = 'in') => { const c = cityOf(cid); return /^(am|an|auf|im|in) /.test(c) ? (pre === 'aus' ? c.replace(/^(am|im) /, 'vom ').replace(/^an /, 'von der ').replace(/^auf /, 'von der ').replace(/^in /, 'aus ') : c) : `${pre} ${c}`; };
 const brList = a => a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1];
 const BR_NOTE = r => typeof mdNote === 'function' ? mdNote(r) : 3;
 const brNoteT = n => n.toLocaleString('de-DE', { minimumFractionDigits: 1 });
@@ -66,7 +67,7 @@ function brFacts(D) {
   const by = {}; D.g.forEach(g => { by[g[0]] = by[g[0]] || { n: 0, s: g[2] }; by[g[0]].n++; }); const top = Object.entries(by).sort((a, b) => b[1].n - a[1].n)[0]; F.multi = top && top[1].n >= 2 ? { p: +top[0], n: top[1].n, s: top[1].s } : null;
   const as = {}; D.g.forEach(g => { if (g[4]) as[g[4]] = (as[g[4]] || 0) + 1; }); const ta = Object.entries(as).sort((a, b) => b[1] - a[1])[0]; F.ast = ta && ta[1] >= 2 ? { p: +ta[0], n: ta[1] } : null;
   F.set = [0, 1].map(s => D.g.filter(g => g[2] === s && /^(p|f|hc|c)$/.test(g[3])).length);
-  const last = D.g[D.g.length - 1]; F.late = last && last[1] >= 85 && last[5] >= 2 && Math.abs(D.hg - D.ag) <= 1 && (F.W < 0 ? true : last[2] === F.W) ? last : null;
+  const last = D.g[D.g.length - 1]; F.late = last && ((last[5] === 2 && last[1] >= 85) || (last[5] === 3 && last[1] >= 115)) && Math.abs(D.hg - D.ag) <= 1 && (F.W < 0 ? true : last[2] === F.W) ? last : null;
   F.diff = Math.abs(D.hg - D.ag); F.tot = D.hg + D.ag;
   F.upset = F.W >= 0 && D.str[F.W] + (F.W === 0 ? 2 : 0) + 6 <= D.str[1 - F.W] + (F.W === 1 ? 2 : 0);
   const xg = D.st && D.st.xg; F.xgd = xg ? xg[0] - xg[1] : 0; F.rob = F.W >= 0 && xg && xg[1 - F.W] - xg[F.W] >= 1.1;
@@ -77,12 +78,12 @@ function brFacts(D) {
 }
 function brCore(D, F, kind) {
   const H = brN(D.h), A = brN(D.a), sc = `${D.hg}:${D.ag}`; const W = F.W;
-  if (W < 0) return brU(kind === 'kicker' ? [`${H} und ${A} trennen sich ${sc}`, `Remis zwischen ${H} und ${A}`, `Punkteteilung in ${cityOf(D.h)}`] : [`${H} und ${A} trennen sich ${sc}`, `${H} und ${A} teilen die Punkte`], 'cd');
-  const Wn = brN(W === 0 ? D.h : D.a), Ln = brN(W === 0 ? D.a : D.h); const wsc = `${Math.max(D.hg, D.ag)}:${Math.min(D.hg, D.ag)}`;
+  if (W < 0) return brU(kind === 'kicker' ? [`${H} und ${A} trennen sich ${sc}`, `Remis zwischen ${H} und ${A}`, `Punkteteilung ${brIn(D.h)}`] : [`${H} und ${A} trennen sich ${sc}`, `${H} und ${A} teilen die Punkte`], 'cd');
+  const away = W === 1; const Wn = brN(W === 0 ? D.h : D.a), Ln = brN(W === 0 ? D.a : D.h); const wsc = `${Math.max(D.hg, D.ag)}:${Math.min(D.hg, D.ag)}`;
   if (D.ko && D.ko.x === 'i.E.') return `${Wn} setzt sich im Elfmeterschießen gegen ${Ln} durch`;
+  if (D.ko && D.ko.x === 'n.V.') return brU(away ? [`${Wn} gewinnt nach Verlängerung ${brIn(D.h)}`, `${Wn} setzt sich ${brIn(D.h)} in der Verlängerung durch`] : [`${Wn} schlägt ${Ln} nach Verlängerung`, `${Wn} setzt sich in der Verlängerung gegen ${Ln} durch`], 'cet');
   const adv = F.behind[W] ? 'nach Rückstand ' : F.diff >= 3 ? 'deutlich ' : F.late ? 'spät ' : '';
-  const away = W === 1;
-  return brU(away ? [`${Wn} siegt ${adv}in ${cityOf(D.h)}`, `${Wn} gewinnt ${adv}${wsc} in ${cityOf(D.h)}`, `${Wn} entführt die Punkte aus ${cityOf(D.h)}`.replace('entführt die Punkte aus', adv ? `gewinnt ${adv}in` : 'entführt die Punkte aus')] :
+  return brU(away ? [`${Wn} siegt ${adv}${brIn(D.h)}`, `${Wn} gewinnt ${adv}${wsc} ${brIn(D.h)}`, `${Wn} entführt die Punkte ${brIn(D.h, 'aus')}`.replace('entführt die Punkte aus', adv ? `gewinnt ${adv}in` : 'entführt die Punkte aus')] :
     [`${Wn} schlägt ${Ln} ${adv}${wsc}`, `${Wn} gewinnt ${adv}gegen ${Ln}`, `${Wn} bezwingt ${Ln} ${adv}`.trim()], 'cw').replace(/\s+/g, ' ').trim();
 }
 // Kandidaten für die Geschichte, nach Gewicht sortiert
@@ -94,7 +95,7 @@ function brStories(D, F) {
   if (W >= 0 && F.behind[W]) S.push({ k: 'turn', w: 7, pre: brU(['Die Wende', 'Aufholjagd', 'Moral bewiesen'], 'tn'), dz: `${T(W)} dreht das Spiel`, sub: `${T(1 - W)} verspielt die Führung` });
   if (W < 0 && (F.led[0] || F.led[1]) && D.g.length >= 2) { const s = F.led[0] && F.led[1] ? (D.g[D.g.length - 1][2] === 0 ? 1 : 0) : F.led[0] ? 0 : 1; S.push({ k: 'lost', w: 6, pre: 'Führung verspielt', dz: `${F.led[0] && F.led[1] ? 'Zwei Führungen reichen nicht' : 'Führung reicht nicht'}`, sub: `${T(s)} verpasst den Sieg` }); }
   if (F.late) S.push({ k: 'late', w: 7.5, pre: W < 0 ? 'Später Ausgleich' : brU(['Spätes Glück', 'Last-Minute-Sieg', 'Der späte Stich'], 'lt'), dz: W < 0 ? `Später Ausgleich durch ${brL(F.late[0])}` : `${brL(F.late[0])} trifft spät`, sub: `${brL(F.late[0])} trifft in der ${brMin(F.late[1])} Minute` });
-  if (F.upset) S.push({ k: 'ups', w: 6.5, pre: `Überraschung in ${cityOf(D.h)}`, dz: `${T(1 - W)} lässt Federn`, sub: `${T(1 - W)} erlebt einen Rückschlag` });
+  if (F.upset) S.push({ k: 'ups', w: 6.5, pre: `Überraschung ${brIn(D.h)}`, dz: `${T(1 - W)} lässt Federn`, sub: `${T(1 - W)} erlebt einen Rückschlag` });
   if (W >= 0 && F.diff >= 4) S.push({ k: 'rout', w: 7, pre: brU(['Torfestival', 'Gala', 'Machtdemonstration'], 'ro'), dz: `${T(1 - W)} ${brU(['desolat', 'chancenlos', 'unter die Räder gekommen'], 'r2')}`, sub: `${T(W)} lässt ${T(1 - W)} keine Chance` });
   if (F.keeper && F.keeper[2] !== W) { const s = F.keeper[2]; S.push({ k: 'kp', w: W < 0 || s === W ? 6 : 4.5, pre: `Starker ${brL(F.keeper[0])}`, dz: `${brL(F.keeper[0])} ein starker Rückhalt`, sub: `${T(1 - s)} scheitert mehrmals an ${brL(F.keeper[0])}` }); }
   if (F.red) S.push({ k: 'red', w: F.red[2] !== W && W >= 0 ? 5.5 : 4, pre: F.red[3] ? 'Ampelkarte als Knackpunkt' : 'Platzverweis als Knackpunkt', dz: F.red[2] === W ? `${T(W)} trotzt der Unterzahl` : `${T(F.red[2])} in Unterzahl`, sub: `${brL(F.red[0])} sieht ${F.red[3] ? 'die Ampelkarte' : 'Rot'} (${brMin(F.red[1])})` });
@@ -108,12 +109,15 @@ function brStories(D, F) {
   if (W >= 0 && F.diff === 1 && D.g.length) { const wg = D.g.filter(g => g[2] === W); const dec = wg[wg.length - 1 - (F.tot > 1 ? 0 : 0)]; if (dec) S.push({ k: 'dec', w: 2.5, pre: F.tot === 1 ? `${brL(dec[0])} trifft zum Sieg` : 'Knapper Sieg', dz: F.tot === 1 ? `Siegtor durch ${brL(dec[0])}` : `${brL(dec[0])} entscheidet das Spiel`, sub: `${brL(dec[0])} erzielt den entscheidenden Treffer` }); }
   if (W >= 0 && F.diff >= 2 && D.g.every(g => g[2] === W)) S.push({ k: 'zn', w: 2.2, pre: brU(['Souverän', 'Ungefährdet', 'Kontrolliert'], 'zn'), dz: `Zu-null-Sieg für ${T(W)}`, sub: `${T(W)} lässt hinten nichts zu` });
   if (W < 0 && D.g.length) S.push({ k: 'dr', w: 2, pre: 'Remis', dz: D.g.length >= 4 ? 'Torreiches Remis' : 'Punkteteilung', sub: D.g.length >= 4 ? 'Ein offener Schlagabtausch ohne Sieger' : 'Keiner kann sich entscheidend absetzen' });
+  if (D.r === 1 && typeof vsTag === 'function' && D.lid) { const tg = [vsTag(D.h, D.lid), vsTag(D.a, D.lid)]; const s0 = W >= 0 ? W : (tg[0] ? 0 : 1); const t = tg[s0];
+    if (t && /Aufsteiger|Absteiger|Titelverteidiger/.test(t)) { const nm = t.split(' ')[0]; S.push({ k: 'auft', w: 5.2, pre: W === s0 ? `${nm} ${T(s0)} siegt zum Auftakt` : W < 0 ? `Remis zum Auftakt` : `Fehlstart für ${T(s0)}`, dz: W === s0 ? `Gelungener Start für ${nm} ${T(s0)}` : W < 0 ? `${nm} ${T(s0)} holt einen Punkt` : `Fehlstart für ${nm} ${T(s0)}`, sub: W === s0 ? `${nm} ${T(s0)} startet mit einem Sieg` : `${T(s0)} wartet weiter auf den ersten Sieg` }); }
+    else if (W >= 0) S.push({ k: 'auft', w: 2.6, pre: 'Auftaktsieg', dz: `Auftaktsieg für ${T(W)}`, sub: `${T(W)} startet mit drei Punkten in die Saison` }); }
   if (!D.g.length) S.push({ k: 'nil', w: 3, pre: 'Nullnummer', dz: 'Keine Tore', sub: 'Beide Abwehrreihen stehen sicher' });
   return S.sort((a, b) => b.w - a.w);
 }
 function brHeads(D, F) {
   const S = brStories(D, F); const core = brCore(D, F, 'kicker'); const s1 = S[0], s2 = S.find(x => x !== s1 && x.k !== (s1 && s1.k));
-  const kicker = s1 ? `${s1.pre}: ${core}` : core;
+  const kicker = s1 ? `${s1.pre}: ${s1.k === 'late' ? core.replace(' spät ', ' ') : core}` : core;
   const sub = s2 ? s2.sub : s1 ? s1.sub : '';
   const dz = s1 ? s1.dz : F.W < 0 ? 'Punkteteilung' : 'Drei Punkte';
   const sender = brCore(D, F, 'sender');
@@ -169,7 +173,7 @@ function brQuote(D, F, s, role) {
   if (role === 'coach') pool = won ? (F.behind[s] ? ['Die Moral der Mannschaft war heute überragend. Wir lagen hinten und haben nie aufgehört, an uns zu glauben.', 'Nach dem Rückstand so zurückzukommen, das zeigt den Charakter dieser Truppe.'] : worse ? ['Wir waren heute bereit zu leiden. Das gehört auch dazu, und am Ende zählen die drei Punkte.', 'Es war nicht alles schön, aber wir haben die Tore gemacht, und darum geht es.'] : ['Ich freue mich, dass wir das auf den Platz bekommen haben, was wir uns vorgenommen haben.', 'Das war eine Gesamtleistung der Mannschaft. Wir haben verdient gewonnen.', 'Wir haben uns belohnt. Die Jungs haben in der Woche hart gearbeitet.']) :
     lost ? (red ? ['Mit dem Platzverweis wurde es natürlich doppelt schwer. Das werde ich intern ansprechen.', 'In Unterzahl war es dann eine ganz andere Aufgabe.'] : better ? ['Wir hatten genug Chancen, aber wir machen sie nicht. So verlierst du solche Spiele.', 'Wenn du deine Möglichkeiten nicht nutzt, wird es bitter. Das war heute so.'] : lateAg ? ['Das tut weh, so kurz vor Schluss. Wir müssen das Ding über die Zeit bringen.'] : ['Wir lassen den Gegner zu einfach Tore schießen. Das müssen wir ganz klar aufarbeiten.', 'Die Basics haben heute gefehlt. Das war in vielen Bereichen zu wenig.', 'Wir sind definitiv nicht zufrieden. Jetzt müssen wir schnell die richtigen Schlüsse ziehen.']) :
     lateFor ? ['Die Mannschaft hat nie aufgegeben, das freut mich besonders.', 'Wir haben bis zur letzten Sekunde an den Punkt geglaubt.'] : lateAg ? ['Ein Gegentor so spät, das ist natürlich ärgerlich.'] : better ? ['Mit ein bisschen mehr Glück nehmen wir heute drei Punkte mit.', 'Ich hatte das Gefühl, dass wir näher am Sieg waren.'] : worse ? ['Wir nehmen den Punkt gerne mit, es war kein einfaches Spiel.', 'Am Ende ist der Punkt in Ordnung, der Gegner hatte gute Phasen.'] : ['Ein gerechtes Ergebnis, beide Teams hatten ihre Momente.', 'Wir nehmen den Punkt mit und schauen nach vorne.'];
-  else if (role === 'scorer') pool = won ? ['Ein schönes Gefühl, dass wir den Fans etwas zurückgeben konnten.', 'Das Tor ist schön, aber wichtiger sind die drei Punkte.', 'Ich habe gesehen, dass der Torwart weit vorne steht, und dachte mir: Warum nicht?'] : ['Mein Tor bringt uns leider nichts. Wir müssen weiterarbeiten.', 'Ärgerlich, dass es trotz des Treffers nicht gereicht hat.'];
+  else if (role === 'scorer') pool = won ? ['Ein schönes Gefühl, dass wir den Fans etwas zurückgeben konnten.', 'Das Tor ist schön, aber wichtiger sind die drei Punkte.', 'Ich will einfach der Mannschaft helfen, heute hat es mit dem Treffer geklappt.', 'Wir haben unter der Woche genau daran gearbeitet.'] : ['Mein Tor bringt uns leider nichts. Wir müssen weiterarbeiten.', 'Ärgerlich, dass es trotz des Treffers nicht gereicht hat.'];
   else pool = won ? ['Am Ende froh, dass hinten keiner mehr reinfällt.', 'Wir haben als Team sehr gut gearbeitet.'] : lost ? ['Viele kleine Momente sind heute unglücklich für uns gelaufen.', 'Wir müssen jetzt noch enger zusammenstehen.', 'Wir haben heute ein paar Geschenke verteilt.'] : ['Ärgerlich, dass wir uns nicht belohnt haben.', 'Es ist ein Punkt, drei wären deutlich besser gewesen.'];
   return brU(pool, 'q' + role + s);
 }
@@ -202,6 +206,8 @@ function brSnTxt(D, F, sn) {
   return brU(['Eine zähe Angelegenheit mit wenigen Höhepunkten.', 'Viel Krampf, wenig Fußball – ein Spiel zum Vergessen.'], 'sn4');
 }
 
+// Gab es in dieser Saison schon das Hinspiel (vor diesem Spiel)?
+function brHin(D) { const L = G.leagues[D.lid]; if (!L) return false; for (const R of L.rounds) for (const m of R.m) if (m[0] === D.a && m[1] === D.h && m[2] != null) return true; return false; }
 // ---------- Artikel: Fachblatt-Analyse ----------
 function brNextTxt(cid) {
   if (typeof nextMatchOf !== 'function') return null; const nm = nextMatchOf(cid, G.day); if (!nm) return null;
@@ -210,9 +216,12 @@ function brNextTxt(cid) {
   return `${brN(cid)} ${home ? 'empfängt' : 'gastiert'} am ${TX_WD[wday(nm.d)]} (${timeTxt(nm.m[5])} Uhr)${cn} ${home ? '' : 'bei '}${brN(opp)}`.replace(/  +/g, ' ');
 }
 function brLineupTxt(D, s) {
-  const x = D.lm[s]; if (!x || !x.ch || !x.ch.i || !x.ch.i.length) return null; const cid = s === 0 ? D.h : D.a; const c = G.clubs[cid]; const co = c && c.coach ? `${c.coach.fn} ${c.coach.ln}` : 'der Trainer';
+  const x = D.lm[s]; if (x && x.ch && x.ch.i && !x.ch.i.length && x.lp && x.lp.d != null && D.d - x.lp.d > 35) return `${brN(s === 0 ? D.h : D.a)} begann mit derselben Elf wie im letzten Pflichtspiel der Vorsaison.`;
+  if (!x || !x.ch || !x.ch.i || !x.ch.i.length) return null; const cid = s === 0 ? D.h : D.a; const c = G.clubs[cid]; const co = c && c.coach ? `${c.coach.fn} ${c.coach.ln}` : 'der Trainer';
   const lp = x.lp && G.clubs[x.lp.o] ? `${x.lp.f > x.lp.a ? 'dem ' + x.lp.f + ':' + x.lp.a + '-Sieg' : x.lp.f < x.lp.a ? 'der ' + x.lp.f + ':' + x.lp.a + '-Niederlage' : 'dem ' + x.lp.f + ':' + x.lp.a} ${x.lp.h ? 'gegen' : 'bei'} ${brN(x.lp.o)}` : null;
   const n = x.ch.i.length; const ins = x.ch.i.map(brL), outs = x.ch.o.map(brL);
+  if (x.lp && x.lp.d != null && D.d - x.lp.d > 35) { const nz = typeof vsNewIn === 'function' ? vsNewIn(cid, x.ch.i).map(brL) : [];
+    return `Im Vergleich zum letzten Pflichtspiel der Vorsaison${lp ? ', ' + lp + ',' : ''} standen bei ${brN(cid)} ${n === 1 ? 'ein neuer Spieler' : txNum(n) + ' neue Spieler'} in der Startelf${nz.length ? `, darunter ${nz.length === 1 ? 'der Zugang' : 'die Zugänge'} ${brList(nz)}` : ''}.`; }
   const my = typeof myClub === 'function' ? myClub() : null; const who = my && my.id === cid && typeof canCoach === 'function' && canCoach() ? G.manager.name : co;
   return `${lp ? `Nach ${lp} ` : ''}${lp ? 'nahm' : 'Nahm'} ${who} ${n === 1 ? 'eine Änderung' : txNum(n) + ' Änderungen'} vor: ${brList(ins)} ${n === 1 ? 'begann' : 'begannen'} für ${brList(outs)}.`.replace(/^Nach (.+?) nahm (.+?) vor:/, (m0, a, b) => `Nach ${a} nahm ${b} vor:`);
 }
@@ -220,7 +229,7 @@ function brKickerArticle(D) {
   const F = brFacts(D); const H = brHeads(D, F); const box = brBox(D, F); const T = s => brN(s === 0 ? D.h : D.a);
   const W = F.W; const b = [];
   // Vorspann
-  const lead = W >= 0 ? `${brN(W === 0 ? D.h : D.a)} hat ${brN(W === 0 ? D.a : D.h)} mit ${Math.max(D.hg, D.ag)}:${Math.min(D.hg, D.ag)} besiegt${D.ko && D.ko.x ? ' (' + D.ko.x + ')' : ''}.` : `${brN(D.h)} und ${brN(D.a)} haben sich ${D.hg}:${D.ag} getrennt.`;
+  const lead = W >= 0 ? `${brN(W === 0 ? D.h : D.a)} hat ${brN(W === 0 ? D.a : D.h)} ${D.ko && D.ko.x === 'n.V.' ? 'nach Verlängerung ' : ''}mit ${Math.max(D.hg, D.ag)}:${Math.min(D.hg, D.ag)} besiegt${D.ko && D.ko.x === 'i.E.' ? ' (im Elfmeterschießen)' : ''}.` : `${brN(D.h)} und ${brN(D.a)} haben sich ${D.hg}:${D.ag} getrennt.`;
   const s1 = H.S[0]; const ctx = [];
   if (s1 && s1.k === 'turn') ctx.push(`Dabei lag ${T(W)} zwischenzeitlich zurück.`);
   if (s1 && s1.k === 'set') ctx.push(`Gleich ${txNum(F.set[W])} Treffer fielen nach Standardsituationen.`);
@@ -229,7 +238,9 @@ function brKickerArticle(D) {
   if (s1 && s1.k === 'rob') ctx.push(`Die besseren Chancen hatte allerdings ${T(1 - W)}.`);
   if (s1 && s1.k === 'kp') ctx.push(`Großen Anteil daran hatte Torhüter ${brL(F.keeper[0])}.`);
   if (!ctx.length && D.tb) { const s = W >= 0 ? W : 0; ctx.push(D.tb.a[s] < D.tb.b[s] ? `${T(s)} verbessert sich damit auf Rang ${D.tb.a[s]}.` : `${T(s)} steht nun auf Rang ${D.tb.a[s]}.`); }
-  b.push(lead + ' ' + ctx.join(' '));
+  if (D.r === 1 && D.tb && typeof vsOpener === 'function') { const lid = D.lid; ctx.length = 0; ctx.push(vsOpener(W >= 0 ? (W === 0 ? D.h : D.a) : D.h, lid, W >= 0, false)); if (W >= 0) { const L2 = W === 0 ? D.a : D.h; const t2 = vsTag(L2, lid); if (t2 === 'Aufsteiger' || t2 === 'Titelverteidiger' || t2 === 'Absteiger') ctx.push(`${t2} ${brN(L2)} startet dagegen mit einer Niederlage.`); } }
+  b.push((lead + ' ' + ctx.join(' ')).trim());
+  if (D.tb && typeof vsDuelTxt === 'function' && typeof txHinspiel === 'function' && !brHin(D)) { const vd = vsDuelTxt(D.h, D.a); if (vd && (D.r <= 8 || H.S.length < 2)) b.push(vd.replace('In der Vorsaison', 'Zur Einordnung: In der Vorsaison')); }
   // Ausgangslage
   const lu = [brLineupTxt(D, 0), brLineupTxt(D, 1)].filter(Boolean); if (lu.length) b.push(lu.join(' '));
   // erste Halbzeit
@@ -248,7 +259,9 @@ function brSenderArticle(D, outlet) {
   const F = brFacts(D); const H = brHeads(D, F); const T = s => brN(s === 0 ? D.h : D.a); const W = F.W; const b = [];
   const htT = F.ht ? ` (${F.ht[0]}:${F.ht[1]})` : '';
   const ctx = D.tb ? (W >= 0 ? (D.tb.a[W] === 1 ? ' und bleibt an der Spitze' : D.tb.a[W] < D.tb.b[W] ? ` und klettert auf Rang ${D.tb.a[W]}` : '') : '') : '';
-  b.push(W >= 0 ? `${G.clubs[W === 0 ? D.h : D.a].name} hat ${W === 1 ? 'auswärts ' : ''}gegen ${G.clubs[W === 0 ? D.a : D.h].name} mit ${D.hg}:${D.ag}${htT} gewonnen${ctx}.` : `${G.clubs[D.h].name} und ${G.clubs[D.a].name} haben sich ${D.hg}:${D.ag}${htT} unentschieden getrennt.`);
+  const wS = `${Math.max(D.hg, D.ag)}:${Math.min(D.hg, D.ag)}`, htW = F.ht ? ` (${W === 1 ? F.ht[1] + ':' + F.ht[0] : F.ht[0] + ':' + F.ht[1]})` : '';
+  b.push(W >= 0 ? `${G.clubs[W === 0 ? D.h : D.a].name} hat ${W === 1 ? `auswärts bei ${G.clubs[D.h].name}` : `gegen ${G.clubs[D.a].name}`} ${D.ko && D.ko.x === 'n.V.' ? 'nach Verlängerung ' : D.ko && D.ko.x === 'i.E.' ? 'im Elfmeterschießen ' : ''}mit ${D.ko && D.ko.x === 'i.E.' ? D.ko.ps : wS}${D.ko && D.ko.x === 'i.E.' ? '' : htW} gewonnen${ctx}.` : `${G.clubs[D.h].name} und ${G.clubs[D.a].name} haben sich ${D.hg}:${D.ag}${htT} unentschieden getrennt.`);
+  if (D.r === 1 && D.tb && typeof vsOpener === 'function' && W >= 0) b.push(vsOpener(W === 0 ? D.h : D.a, D.lid, true, false));
   const byS = s => D.g.filter(g => g[2] === s).map(g => `${brF(g[0])} (${brMin(g[1])}${g[3] === 'p' ? ', Foulelfmeter' : ''})`);
   const sc = [byS(0), byS(1)]; const tx = [];
   if (sc[0].length) tx.push(`Für ${T(0)} ${sc[0].length > 1 ? 'trafen' : 'traf'} ${brList(sc[0])}`); if (sc[1].length) tx.push(`${tx.length ? 'für' : 'Für'} ${T(1)} ${sc[1].length > 1 ? 'trafen' : 'traf'} ${brList(sc[1])}`);

@@ -551,6 +551,7 @@ function endSeason(out) {
   if (typeof seasonReview === 'function') { try { seasonReview(T); } catch (e) { console.error(e); } }
   if (typeof trSeasonEnd === 'function') { try { trSeasonEnd(); } catch (e) { console.error(e); } }
   if (typeof chronSeason === 'function') { try { chronSeason(T); } catch (e) { console.error(e); } }
+  if (typeof vsSave === 'function') { try { vsSave(); } catch (e) { console.error(e); } }
   // Historie festhalten
   const h = { s, leagues: {} };
   for (const lid in G.leagues) {
