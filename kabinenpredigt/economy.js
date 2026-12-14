@@ -142,6 +142,7 @@ function econInit(migrate) {
 }
 // Saisonwechsel (1. Juli, nach Vertragsläufen): Reputation anpassen, Budgets neu, KI-Überschüsse investieren
 function econSeason() {
+  if (typeof kpSeason === 'function') { try { kpSeason(); } catch (e) { console.error(e); } }
   for (const id in G.clubs) {
     const c = G.clubs[id];
     const top = c.players.map(i => ovr(G.players[i])).sort((a, b) => b - a).slice(0, 11);
@@ -314,6 +315,7 @@ function aiBuy(c, idx, mineOk) {
   const cnt = {}; POS.forEach(p => cnt[p] = 0); sq.forEach(p => cnt[p.pos]++);
   let pos = null, dmax = -99, st = 0;
   for (const ps of POS) { const so = starterOvr(sq, ps); const d = (c.str - 2) - so + (cnt[ps] < NEED[ps] ? 4 : 0); if (d > dmax) { dmax = d; pos = ps; st = so; } }
+  if (typeof kpPickPos === 'function' && !c.par) { const kn = kpPickPos(c); if (kn && (kn.k !== 'breite' || dmax < 2)) { pos = kn.pos; st = starterOvr(sq, pos); dmax = Math.max(dmax, kn.k === 'stamm' ? (c.str - 2) - st : 0.5); } }
   let minO;
   if (dmax < 0) { if (rnd() > 0.2) return null; pos = pick(POS); st = starterOvr(sq, pos); minO = st + 3; }
   else minO = Math.max(st + 2, c.str - 6);
@@ -343,7 +345,7 @@ function aiBuy(c, idx, mineOk) {
     const w = wageDemand(p, c); if (w > room) continue;
     found++;
     if (typeof boardBlocks === 'function' && boardBlocks(c, fee, ag)) continue;
-    const sc = (o - minO) * 2 + (ag <= 23 ? (p.pot - o) * 0.3 : 0) - Math.max(0, ag - 29) * 1.5 - fee / Math.max(1, oc.tb || 1) * 4 + (s ? 0 : 1.5) + rnd() + (typeof sdBias === 'function' ? sdBias(c, p, ag, fee, s, o, minO) : 0);
+    const sc = (o - minO) * 2 + (ag <= 23 ? (p.pot - o) * 0.3 : 0) - Math.max(0, ag - 29) * 1.5 - fee / Math.max(1, oc.tb || 1) * 4 + (s ? 0 : 1.5) + rnd() + (typeof sdBias === 'function' ? sdBias(c, p, ag, fee, s, o, minO) : 0) + (typeof kpBias === 'function' ? kpBias(c, p, ag, fee, s, o, minO) : 0);
     if (sc > bs) { bs = sc; best = { p, fee, w }; }
   }
   if (!best) return null;

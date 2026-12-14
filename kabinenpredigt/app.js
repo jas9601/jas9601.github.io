@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.35.0';
+const VERSION = '1.36.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -393,6 +393,7 @@ function viewClub() {
   const pl = placeOf(c.id); const xi = pickXI(c).xi; const xiAvg = xi.reduce((s, x) => s + ovrAt(x.p, x.pos), 0) / xi.length;
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button>${badge(c, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(c.name)}${G.settings.editor ? ' <button class="btn sm" id="cedit">✏️</button>' : ''}</h1><span class="small muted">${esc(lgName(c.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
   <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div><b style="font-size:20px">${xiAvg.toFixed(1).replace('.', ',')}</b></div><div class="card" style="margin:0"><div class="tiny">Saisonziel</div><b>${expectation(c)}</b></div></div>
+  ${(() => { const K = typeof kpProfile === 'function' && !c.nt ? kpProfile(c) : null; return K ? `<div class="card" style="margin-bottom:10px"><div class="tiny">Kaderphilosophie</div><b>${esc(K.name)}</b> <span class="tiny muted">· Ø ${K.age.toFixed(1).replace('.', ',')} Jahre${K.acc ? ' · Fokus: ' + esc(K.acc) : ''}</span>${K.needs.length ? `<div class="tiny" style="margin-top:4px">Sucht: ${esc(K.needs.join(', '))}</div>` : ''}</div>` : ''; })()}
   <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn" id="ctrans" style="flex:1">💸 Transfers</button>${G.settings.editor ? '<button class="btn" id="cmove" style="flex:1">🔀 Spieler verschieben</button>' : ''}</div>
   ${squadList(c, c === myClub())}`;
   bindSquad();
