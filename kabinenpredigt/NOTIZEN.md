@@ -316,3 +316,4 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
   - Schütze hebt den Arm
   - Schiri schreitet ab bzw. sprüht (3D)
   - Torwart dirigiert die Mauer
+- **Schiri-Position bei Ecken** (Nutzer, mit Standbild aus Man Utd – Liverpool): am Rand des Strafraums, etwa auf Höhe der Strafraumlinie, im freien Raum ohne Spieler, mit guter Sicht auf alle Duelle. Immer in seiner Diagonalhälfte (linker Halbraum, auf beiden Seiten des Feldes); die rechte Seite deckt der Assistent an der Linie ab. Daraus folgt für die Simulation: ein echtes Diagonalsystem für den Schiri, und bei Standards vor dem Tor steht er an der Strafraumgrenze auf seiner Diagonalseite.
