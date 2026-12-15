@@ -35,3 +35,42 @@
 - Taktik-Abgleich, Simulation gegen Studie (Travassos et al. 2019: Spielraum aller Feldspieler rund 38 m lang und 43 m breit): Simulation 38,6 m lang ✓ und 50,2 m breit, also etwa 7 m zu breit, weil die Flügel zu nah an der Linie kleben.
 - Teamform in der Simulation: mit Ball 33 m lang und 49 m breit, gegen den Ball 30 m lang und 35 m breit.
 - Schiedsrichter: Abstand zum Ball in der Simulation Ø 18,8 m, real etwa 19,5 m ✓. Aber kein echtes Diagonalsystem, er hält immer denselben seitlichen Versatz. Standardpositionen (Ecke, Freistoß, Abstoß) sind nicht ausgearbeitet.
+
+### Alle 6 Spiele (Schnitterkennung im Schnelldurchlauf)
+| Spiel | Sender | Einstellungen | Minuten | Median Einstellung | Anteil Totale (grob) |
+|---|---|---|---|---|---|
+| Stuttgart – Frankfurt 2023 | DFB/ARD | 487 | 109 | 7,1 s | 78 % |
+| Man Utd – Liverpool 2024 (n.V.) | FA Cup | 454 | 136 | 7,6 s | ~85 % |
+| Man City – Man Utd 2024 (i.E.) | Community Shield | 410 | 111 | 7,2 s | 78 % |
+| Bayern – Heidenheim 2019 | DFB/ARD | 423 | 105 | 9,6 s | 71 % |
+| Deutschland – Brasilien 2014 | FIFA-Weltbild | 358 | 112 | 10,2 s | 74 % |
+| Dortmund – Bayern 2012 | DFB/ARD (inkl. Pokalübergabe) | 378 | 131 | 11,4 s | 53 % |
+
+- Trend: Moderne Übertragungen (2023/24) schneiden schneller, rund 7 s je Einstellung, ältere (2012–2014) rund 10–11 s.
+- Zeitlupen-Wischer: DFB-Pokal-Logo, FA-Cup-Logo bzw. Vereinswappen, Community Shield mit Achteck-Grafik.
+- VAR-Abseits (FA Cup): Standbild, Bereich hinter der Linie abgedunkelt, zwei Linien (Angreifer rot, Verteidiger blau), Schild „OFFSIDE“. Daneben klein der Schiri und ein großes VAR-Logo. Auf der Stadion-Bande steht „Checking goal“.
+- Nachspielzeit: Der vierte Offizielle hält die Tafel hoch (Großaufnahme), dann folgt die Einblendung.
+- Wechsel: an der Mittellinie mit viertem Offiziellen und Tafel, die Spieler warten, der Assistent steht dabei.
+- Ecken: Nahaufnahme des Schützen beim Ballhinlegen an der Eckfahne, Kamera hinter dem Tor.
+- Weltbild 2014: Stadion-Luftbild, Aufstellungsgrafik, Nationalhymnen.
+
+### Schiri- und Assistenten-Gesten (Vorlage für 3D, nach Nutzer-Beschreibung und IFAB-Regel 5/6)
+- **Assistent:**
+  - Fahne hoch, dann nach vorn halten und auf der Linie stehen bleiben: Abseits.
+  - Fahne nach vorn, Richtung Tor: Abstoß.
+  - Fahne zur Eckfahne: Ecke.
+  - Fahne seitlich nach rechts oder links: Einwurf für die Seite, in die sie zeigt.
+  - Fahne hoch und wedeln, dann zur Seite: Foul bzw. Freistoß für die Seite.
+  - Fahne waagerecht mit beiden Händen über dem Kopf: Wechsel.
+- **Schiedsrichter:**
+  - Ausgestreckter Arm in Spielrichtung: direkter Freistoß.
+  - Arm senkrecht hoch: indirekter Freistoß.
+  - Beide Arme nach vorn: Vorteil.
+  - Auf den Punkt zeigen: Elfmeter.
+  - Zur Eckfahne: Ecke.
+  - Zum Torraum: Abstoß.
+  - Karte hoch, dabei vom Spieler weg: Gelb oder Rot.
+  - Hand am Ohr: VAR-Check.
+  - Rechteck in die Luft zeichnen: Review am Monitor.
+  - Nach einem Tor: Pfiff und Arm zur Mittellinie.
+- **Laufweg Schiedsrichter:** Diagonalsystem, rund 15–25 m vom Ball. Bei Ecken steht er an der Strafraumkante bzw. am langen Pfosten, bei Freistößen an der Mauer.
