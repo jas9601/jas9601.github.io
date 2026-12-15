@@ -398,12 +398,19 @@ function rotations(M, A, car) {
   // Positionen übernehmen (nie im Abseits)
   for (const m of L) if (m !== car && live(m) && !(m.run && m.run.until > now)) { const [X, Y] = frT(side, clamp(m.rot.u, 2, 66), Math.min(m.rot.v, offV - 0.8)); m.bx = X; m.by = Y; }
 }
+// Absicherung: 2 = Mann gegen Mann (1:1), 3 = +1 (Standard), 4 = +2 (sehr sicher) – gezählt werden die Gegner, die vorne bleiben
+const restK = I => clamp((I.rest || 3) - 2, 0, 2);
+function restCount(M, A, vLim) {
+  const side = A.side; const [, cv] = toT(side, M.S.b.x, M.S.b.y);
+  const high = onS(M.T[1 - side]).filter(o => o.pos !== 'TW').filter(o => { const v = toT(side, o.x, o.y)[1]; return v < cv - 8 && v < (vLim || 62); }).length;
+  const k = restK(A.ins); return clamp(high + k, k === 0 ? 1 : k + 1, k + 2);
+}
 function freeRoam(M, A, car) {
   const I = A.ins; const side = A.side; const fr = I.frei / 100;
   const opp = onS(M.T[1 - side]); const offV = offsideV(M, side);
   const outs = onS(A).filter(m => m.pos !== 'TW' && m !== car);
   const byV = outs.map(m => [m, toT(side, m.bx, m.by)[1]]).sort((a, b) => a[1] - b[1]);
-  const rest = new Set(byV.slice(0, clamp(I.rest || 3, 2, 4)).map(x => x[0])); // Restverteidigung bleibt hinten
+  const rest = new Set(byV.slice(0, restCount(M, A, 50)).map(x => x[0])); // Absicherung bleibt hinten
   const R = 2 + fr * 13;
   const direct = clamp(I.pass / 100 + (M.S.counter > M.clock ? 0.35 : 0), 0, 1); // lang/Konter: vertikal; kurz: entgegenkommen
   const [, cvC] = toT(side, car.x, car.y);
@@ -531,7 +538,7 @@ function kiAttack(M, A, car) {
   const high = oT.filter(x => x.v < cv - 8 && x.v < 62).sort((a, b) => a.v - b.v);
   const behind = oT.filter(x => x.v > Math.min(cv - 3, 66)).length; const low = behind >= 8 && cv > 58; // Gegner im tiefen Block (fast alle im letzten Drittel): einschnüren
   A.low = low ? M.clock : A.low;
-  const nRest = low ? clamp(high.length + 1, 2, 3) : clamp(Math.max((I.rest || 3) - (cv > 72 ? 1 : 0), high.length + 1), 2, Math.min(5, mates.length - 4)); /* im letzten Drittel rückt einer mehr mit auf (echte Teams: rund fünf hinter dem Ball, nicht sieben) */
+  const kAbs = restK(I); const fl = kAbs === 0 ? 1 : kAbs + 1 + (cv > 72 ? 0 : 1); const nRest = low ? clamp(high.length + kAbs, Math.max(1, kAbs + 1), 2 + kAbs) : clamp(Math.max(fl, high.length + kAbs), 1, Math.min(6, mates.length - 4 + (kAbs === 2 ? 1 : 0))); /* Absicherung: so viele hinten, wie der Gegner Angreifer vorne lässt (+0 / +1 / +2) */ /* im letzten Drittel rückt einer mehr mit auf (echte Teams: rund fünf hinter dem Ball, nicht sieben) */
   const oMin = oT.length ? Math.min(...oT.map(x => x.v)) : 50; /* der vorderste Gegner bestimmt, wie weit die Absicherung aufrücken darf */
   const restLine = low ? clamp(Math.min(cv - 17, oMin - 4), 50, 76) : clamp(15.5 + cv * 0.47 + (I.line - 50) * 0.1, 6, 54); /* Restverteidigung rückt mit auf: gemessen an echten Spielen */
   const crossing = (cv > 70 && Math.abs(cu - 34) > 15) || (cv > 86 && Math.abs(cu - 34) > 9);

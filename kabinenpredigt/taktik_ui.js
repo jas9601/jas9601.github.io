@@ -112,7 +112,7 @@ const INS_SEG = {
   flanke: ['Flanken', [['frueh', 'Früh'], ['normal', 'Von der Grundlinie'], ['flach', 'Flach zurück']]],
   gew: ['Nach Ballgewinn', [['konter', 'Kontern'], ['aufbau', 'Ball sichern']]],
   verl: ['Nach Ballverlust', [['ordnen', 'Absichern'], ['kalkuliert', 'Kalkuliert'], ['gegenpress', 'Alles rein']]],
-  rest: ['Restverteidigung (bleiben bei Ballbesitz hinten)', [['2', '2 · volles Risiko'], ['3', '3 · Standard'], ['4', '4 · sicher']]],
+  rest: ['Absicherung (wie viele bleiben hinten, gemessen an den Gegnern, die vorne lauern)', [['2', '1 gegen 1 · volles Risiko'], ['3', '+1 · Standard'], ['4', '+2 · sehr sicher']]],
   falle: ['Abseitsfalle', [['aus', 'Aus'], ['situativ', 'Situativ'], ['aggressiv', 'Aggressiv']]],
   deck: ['Deckung', [['raum', 'Raum'], ['gemischt', 'Gemischt'], ['mann', 'Mann']]],
   ecke: ['Ecken', [['mix', 'Gemischt'], ['nah', 'Erster Pfosten'], ['fern', 'Zweiter Pfosten'], ['kurz', 'Kurz'], ['rueck', 'Rückraum']]],
@@ -127,7 +127,7 @@ function insHtml(tc, edit) {
   ${edit ? `<div class="chips">${Object.entries(INS_PRESETS).map(([k, p]) => `<button class="chip" data-pre="${k}">${esc(p.n)}</button>`).join('')}</div><div class="tiny" style="margin:-2px 4px 8px">Vorlage antippen übernimmt alle Werte – danach kannst du frei nachjustieren.</div>` : ''}
   <div class="card"><b class="small">⚽ Mit Ball</b>${sg('aufbau')}${sg('stil')}<div class="tiny" style="margin:2px 0 6px">Positionsspiel: feste Räume, das Feld breit. Kippen: Überzahl am Ball, die ferne Seite bleibt offen – stark im Kombinieren, anfällig für Verlagerungen und Konter. Zonen + Freigeister: zwei Kreative dürfen überall hin, der Rest hält seine Zone. Vertikal: jeder Pass soll Raum gewinnen, steil – klatschen – steil.</div>${INS_SL.ball.map(sl).join('')}${sg('fokus')}${sg('flanke')}
   <div class="tiny" style="margin-top:6px">Positionsfreiheit: Auf „völlig frei“ ist die Formation nur der Startpunkt – die Spieler suchen sich selbst freie Räume und Anspielwinkel. Die Restverteidigung (unter „Umschalten“) sichert immer hinten ab. Klappt am besten mit spielintelligenten Spielern.</div></div>
-  <div class="card"><b class="small">🔄 Umschalten</b>${sg('gew')}${sg('verl')}${sg('rest')}<div class="tiny" style="margin-top:6px">Absichern: sofort ordnen. Kalkuliert: zwei jagen den Ball, der Rest sichert die Mitte. Alles rein: alle in der Nähe jagen – inklusive taktischer Fouls gegen Konter.</div></div>
+  <div class="card"><b class="small">🔄 Umschalten</b>${sg('gew')}${sg('verl')}${sg('rest')}<div class="tiny" style="margin-top:6px">Absichern: sofort ordnen. Kalkuliert: zwei jagen den Ball, der Rest sichert die Mitte. Alles rein: alle in der Nähe jagen – inklusive taktischer Fouls gegen Konter. Absicherung: Bei 1 gegen 1 bleiben so viele hinten, wie der Gegner Angreifer vorne lässt; +1 und +2 sichern mit einem bzw. zwei Mann mehr ab – weniger Risiko, aber weniger Leute im Angriff.</div></div>
   <div class="card"><b class="small">🛡️ Gegen den Ball</b>${INS_SL.gegen.map(sl).join('')}${sg('deck')}
 ${sg('falle')}<div class="tiny" style="margin-bottom:6px">Situativ: Kette rückt bei Rückpässen gemeinsam heraus. Aggressiv: schiebt dauernd hoch – viele Abseitsstellungen, aber ein Timingfehler und der Stürmer ist durch. Das Timing hängt an der Antizipation deiner Verteidiger.</div>
   <div class="tiny">Hohe Rotation und Freiheit kosten Kraft und klappen nur mit taktisch klugen Spielern und viel Taktiktraining.</div></div>
