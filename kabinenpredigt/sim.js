@@ -357,7 +357,7 @@ function attackShape(M, A) {
   // Torwart-Höhe im eigenen Ballbesitz: Einstellung + Fähigkeiten (Herauslaufen, Spielaufbau); nie vor den eigenen Innenverteidigern
   if (gk2 && gk2 !== car && S.b.st !== 'loose' && bv > (atw ? 38 : 30) && !(S.inHand && car === gk2)) {
     const [bu] = toT(side, S.b.x, S.b.y);
-    const ivv = L.filter(m => (m.pos === 'IV' || (m.job && m.job.k === 'rest')) && m.on).map(m => toT(side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y)[1]);
+    const ivv = L.filter(m => (m.pos === 'IV' || (m.job && m.job.k === 'rest')) && m.on && m !== car).map(m => Math.min(toT(side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y)[1], toT(side, m.x, m.y)[1] + 2)); /* auch wer gerade einem Stürmer torseitig folgt, bleibt vor dem Torwart */
     const ivMin = ivv.length ? Math.min(...ivv) : 30;
     const sk = (attr(gk2, 'her') - 60) * 0.1 + (attr(gk2, 'spa') - 60) * 0.06 + 3;
     let vv = clamp(4 + (bv - 30) * (0.34 + (I.twh != null ? I.twh : 50) / 250) + ((I.twh != null ? I.twh : 50) - 50) * 0.12 + sk, 4, (I.twh || 50) >= 80 && I.geduld > 60 ? 47 : 40); // bei viel Ballbesitz bis fast zur Mittellinie
@@ -601,7 +601,8 @@ function kiAttack(M, A, car) {
     const SH = { 1: [[0, 0]], 2: [[-10, 0], [10, 2.5]], 3: [[-12, 0], [12, 0], [0, 8]], 4: [[-14, 0], [14, 0], [-6, 9], [6, 9]], 5: [[-16, 0], [0, -2], [16, 0], [-7, 9], [7, 9]] };
     const gkH = onS(A).find(m => m.pos === 'TW'); const gkSpare = gkH && (gkH.role === 'atw' || (I.twh || 50) >= 70) && cv > 45 ? 1 : 0; // hoch stehender Torwart ist der freie Mann hinten
     const scr = kAbs === 2 ? clamp(cv - rL - 12, 0, 9) : 0; /* +2: die vorderen Absicherer stehen als Schirm kurz hinter dem Ball und fangen Konter früh ab */
-    const sl = (SH[clamp(nRest - (nRest > 2 ? gkSpare : 0), 1, 5)] || SH[3]).map(([du, dv]) => ({ u: rc + du * (dv >= 8 && scr ? 0.7 : 1), v: rL + dv + (dv >= 8 ? scr : 0), mark: null, f: dv >= 8 ? 1 : 0 }));
+    const nS = clamp(nRest - (nRest > 2 ? gkSpare : 0), 1, 5); const shp = gkSpare && nS <= 2 ? (nS === 1 ? [[sgn * 9, 0]] : [[-11, 0], [11, 0]]) : (SH[nS] || SH[3]); /* hoch stehender Torwart sichert die Mitte: die Absicherer stehen daneben in den Halbräumen, nicht direkt vor ihm */
+    const sl = shp.map(([du, dv]) => ({ u: rc + du * (dv >= 8 && scr ? 0.7 : 1), v: rL + dv + (dv >= 8 ? scr : 0), mark: null, f: dv >= 8 ? 1 : 0 }));
     for (const h of high) { let bi = -1, bd = 99; sl.forEach((q, i) => { if (q.mark) return; const d = Math.hypot(q.u - h.u, q.v - h.v); if (d < bd) { bd = d; bi = i; } }); if (bi < 0 || bd > 22) continue; const q = sl[bi];
       const nu = q.u + clamp(h.u - q.u, -6, 6), nv = Math.min(q.v + clamp(h.v - 2.2 - q.v, -4, 3), h.v - 2.2);
       if (!sl.some((o, i) => i !== bi && Math.hypot(o.u - nu, o.v - nv) < 9)) { q.u = nu; q.v = nv; } q.mark = h.o; }
@@ -609,7 +610,8 @@ function kiAttack(M, A, car) {
   } else { let nr = 0; for (const h of high) { if (nr >= nRest - 1) break; J('rest', h.u + (34 - h.u) * 0.18, Math.max(4, Math.min(h.v - 2.2, restLine + 6)), 100 - nr, 'rest', { mark: h.o }); nr++; } }
   // 2. Absicherung hinter dem Ball / Anspielstation im Rückraum (wird bei geduldigem Spiel mitgenommen)
   const lastL = car.pos === 'TW' || (car.pos === 'IV' && cv < 50 && nearestOpp(M, side, car.x, car.y) > 7); /* Torwart oder unbedrängter Innenverteidiger am Ball: niemand bietet sich in deren Rücken an – das lädt nur das Pressing ein */
-  if (cv > 16 && !lastL) J('sicher', cu - sgn * 8, cv - 10, 90);
+  { const gkS = onS(A).find(m => m.pos === 'TW' && m !== car); const gS = gkS ? toT(side, gkS.x, gkS.y) : null; /* steht der Torwart schon knapp hinter dem Ball, ist er selbst die Anspielstation nach hinten – keiner stellt sich direkt vor ihn */
+    if (cv > 16 && !lastL) { let su = cu - sgn * 8; if (gS && gS[1] > cv - 22) { if (gS[1] > cv - 15) su = null; else if (Math.abs(su - gS[0]) < 10) su = gS[0] + (su >= gS[0] ? 10 : -10); } if (su != null) J('sicher', su, cv - 10, 90); } }
   // 3. Kurze Anspielstationen in unterschiedlichen Winkeln
   const short = 1 - I.pass / 100; const nSup = car.pos === 'TW' ? 2 : short > 0.7 || (cv < 38 && !(S.counter > M.clock)) ? 3 : short > 0.45 || cv < 50 ? 2 : 1; // Kurzpassteams: immer ein Dreieck um den Ball
   { const pts = []; const D0 = 9 + (1 - short) * 6;
@@ -989,6 +991,7 @@ function trackRunner(M, m, T) {
     if (!played && T.lineS != null) { const [u2, v2] = toT(T.side, rx2, ry2); const lim = T.lineS - (m.inLine ? 5 : 2); if (v2 < lim && toT(T.side, bb.x, bb.y)[1] > 30) { const [X, Y] = frT(T.side, u2, lim); rx2 = X; ry2 = Y; } } }
   return [rx2, ry2];
 }
+function gkOppCap(T, m) { const tw = T.ins.twh != null ? T.ins.twh : 50, lib = T.ins.twLib === 'mutig' ? 1 : T.ins.twLib === 'vor' ? -1 : 0; return clamp(9 + tw * 0.06 + lib * 3 + (attr(m, 'her') - 60) * 0.05 + (m.role === 'atw' ? 1 : 0), 6, 20); } // höchstens 20 m vor dem Tor, das ist schon mutig
 function keeperTarget(M, m, T) {
   const S = M.S; const b = S.b;
   if (b.st === 'air' && b.to === m) return [b.x1, b.y1, 1]; // Zuspiel auf den Torwart: dem Ball entgegen
@@ -1022,6 +1025,7 @@ function keeperTarget(M, m, T) {
     let dL = 105; for (const q of onS(T)) { if (q === m) continue; const qv = toT(T.side, q.x, q.y)[1]; if (qv < dL) dL = qv; }
     const libF2 = T.ins.twLib === 'mutig' ? 1 : T.ins.twLib === 'vor' ? -1 : 0;
     if (dL > 30 && bv > dL - 6) { const gap = clamp(30 - twh * 0.12 - libF2 * 4 - (attr(m, 'her') - 60) * 0.08 - (m.role === 'atw' ? 2 : 0), 11, 30); out = Math.max(out, Math.min(dL - gap, 38 + libF2 * 6)); } }
+  if (S.pos !== T.side || (S.car && S.car._side !== T.side)) out = Math.min(out, gkOppCap(T, m)); /* Gegner am Ball: nur so weit vor dem Tor, dass er bei einem Schuss – auch aus der Distanz – rechtzeitig zurück ist */
   let urg = 0;
   if (S.car && S.car._side !== T.side && bv < 22 && Math.abs(bu - 34) < 16) { // echtes Eins-gegen-eins: rauskommen und den Winkel verkürzen
     const c = S.car; const free = !onS(T).some(q => { if (q === m) return false; const [qu, qv] = toT(T.side, q.x, q.y); const dc = dist(q, c); if (dc < 1.8 && qv < bv + 0.6) return true; /* der Verteidiger ist gleich am Ball: drinbleiben */ return qv < bv - 1 && Math.abs(qu - (gu + (bu - gu) * qv / Math.max(bv, 1))) < 3.5 && dc < 9; }); /* nur wer zwischen Ball und Tor steht, greift noch ein – wer nebenher läuft, nicht: dann kommt der Torwart raus und verkürzt den Winkel */
@@ -1137,6 +1141,13 @@ function deadTarget(M, m, att) {
       if (m.pos === 'IV' || m.pos === 'ZDM' || m.pos === 'ST' || m.pos === 'LV' || m.pos === 'RV' || rnd() < 0.5) { const [X, Y] = frT(m._side, 24 + rnd() * 20, 1.5 + rnd() * 9); m.cTgt = [X, Y]; return [X, Y, 0.5]; }
     }
   }
+  if (m.pos === 'TW' && rs && rs.kind !== 'pen' && rs.kind !== 'gk') { /* Torwart bei Unterbrechungen: eigener Standard – hinter der letzten Reihe, Gegner-Standard – nah genug am Tor */
+    const T0 = M.T[m._side]; let [u, v] = toT(m._side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y);
+    if (!att) v = Math.min(v, gkOppCap(T0, m));
+    else { const P = rs.kind === 'fk' && toT(rs.side, b.x, b.y)[1] >= 55 ? fkPlan(M) : null; let dL = 105;
+      for (const q of onS(T0)) { if (q === m) continue; const t = P && P.map.get(q); const qv = toT(m._side, t ? t[0] : q.x, t ? t[1] : q.y)[1]; if (qv < dL) dL = qv; }
+      v = Math.min(v, dL - 6); }
+    const [X, Y] = frT(m._side, u + (34 - u) * 0.5, Math.max(0.5, v)); return [X, Y, 0]; }
   return [m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y, 0];
 }
 function gkMarkPlan(M, rs) {

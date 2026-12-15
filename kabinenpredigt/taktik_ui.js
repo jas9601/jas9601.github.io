@@ -126,7 +126,7 @@ const INS_SEG = {
   rkAcht: ['Achter lässt sich hinter die erste Pressinglinie fallen (Dritter Mann)', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
   twLock: ['Torwart lockt das Pressing (wartet, bis einer anläuft)', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
   twChip: ['Torwart chippt über das Pressing auf die Außen', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
-  twLib: ['Torwart als Libero (Bälle hinter die Kette ablaufen)', [['vor', 'Vorsichtig'], ['normal', 'Normal'], ['mutig', 'Mutig wie Neuer']]],
+  twLib: ['Torwart als Libero (Bälle hinter die Kette ablaufen)', [['vor', 'Vorsichtig'], ['normal', 'Normal'], ['mutig', 'Mutig']]],
 };
 function insHtml(tc, edit) {
   const I = insFull(tc.ins); const dis = edit ? '' : 'disabled';
