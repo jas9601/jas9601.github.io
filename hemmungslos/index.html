@@ -7,8 +7,8 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#111215">
 <script>document.documentElement.dataset.theme=(JSON.parse(localStorage.getItem('hm-meta')||'{}').design)||'auto'</script>
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192-v2.png">
+<link rel="apple-touch-icon" href="icon-192-v2.png">
 <style>
 :root{--bg:#f4f1ea;--card:#fffdf8;--ink:#17181c;--muted:#6d6a62;--line:#e4ddcc;--accent:#8a6a1f;--accent2:#f3ead6;--on:#fff;--brass:#b8923f;--brass2:#f5ecd6;--head:#111215;--headink:#d9b46a;--good:#2f7a46;--warn:#a86400;--bad:#b3261e}
 html[data-theme=dunkel]{--bg:#0f1013;--card:#1a1b20;--ink:#ece8df;--muted:#9b978d;--line:#2b2c33;--accent:#d9b46a;--accent2:#2a2418;--on:#141310;--brass:#d9b46a;--brass2:#2a2418;--head:#08090b;--headink:#d9b46a;--good:#7cc795;--warn:#e3ad55;--bad:#f08379}
@@ -117,7 +117,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 2;
+const APP_V = 3;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -279,6 +279,16 @@ function kandidaten(text, n = 10, ohneQuellen = true) {
   }
   return r.sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
 }
+function begriffeIn(e) {
+  const x = IDX.get(e.id); if (!x) return [];
+  const t = ' ' + x.a + ' '; const out = [];
+  for (const b of E.values()) {
+    if (b.geloescht || b.art !== 'begriff' || b.id === e.id) continue;
+    const namen = [b.felder?.begriff || b.titel, ...String(b.felder?.synonyme || '').split(/[,;]/)].map(norm).filter(n => n.length >= 4);
+    if (namen.some(n => t.includes(' ' + n))) out.push(b);
+  }
+  return out.slice(0, 14);
+}
 function findeNachTitel(z) {
   if (!z) return null;
   if (E.has(z) && !E.get(z).geloescht) return E.get(z);
@@ -382,8 +392,8 @@ function ergebnisse() {
   const { liste, modus } = suche(suchQ, { art: suchArt, status: suchSt });
   const res = $('#res'); if (!res) return;
   const gesamt = [...E.values()].filter(e => !e.geloescht).length;
-  if (!gesamt) {
-    res.innerHTML = `<div class="empty"><i>⚙️</i><b>Noch leer hier.</b><br>Tipp unten auf <b>➕ Erfassen</b> und sprich, tipp oder fotografier dein erstes Wissen rein.<br><br>Oder leg einen Eintrag <a href="#" data-act="neuHand">von Hand</a> an.</div>`;
+  if (gesamt <= 1 && !suchQ && !suchArt && !suchSt) {
+    res.innerHTML = `<div class="empty"><i>⚙️</i><b>Noch leer hier.</b><br>Tipp unten auf <b>➕ Erfassen</b> und sprich, tipp oder fotografier dein erstes Wissen rein.<br><br>Oder leg einen Eintrag <a href="#" data-act="neuHand">von Hand</a> an.<br><br><button class="btn b" data-act="startpaket">📦 Startpaket mit Grundwissen laden</button></div>`;
     return;
   }
   if (!liste.length) { res.innerHTML = `<div class="empty"><i>🧐</i>Nichts gefunden.<br><a href="#fragen" data-act="frageMit">„${esc(suchQ)}“ als Frage stellen</a></div>`; return; }
@@ -426,6 +436,12 @@ function zeigeEintrag(id) {
     for (const k of vk) for (const [art, x] of rueckLinks(k)) if (art === 'gilt_fuer' && !schon.has(x.id)) { schon.add(x.id); xs.push([x, E.get(k)]); }
     if (xs.length) verwandt = `<h4>Gilt vermutlich auch, bitte prüfen</h4>` + xs.map(([x, k]) => karte(x, `<div class="ck">über ${esc(titelVon(k))}</div>`)).join('');
   }
+  // Automatisch erkannt: Begriffe im Text und ähnliche Einträge
+  const bekannt = new Set([id, ...(e.links || []).map(l => l.ziel), ...rueckLinks(id).map(x => x[1].id)]);
+  const begr = e.art === 'quelle' ? [] : begriffeIn(e).filter(b => !bekannt.has(b.id));
+  const aehnlich = e.art === 'quelle' ? [] : kandidaten(`${titelVon(e)} ${(e.schlagworte || []).join(' ')} ${e.kurz || ''} ${Object.values(e.felder || {}).flat().join(' ')}`, 8).filter(x => !bekannt.has(x.id) && x.art !== 'begriff').slice(0, 4);
+  const auto = (begr.length ? `<h4>Begriffe in diesem Eintrag</h4><p>${begr.map(b => `<a class="tag" href="#e/${esc(b.id)}">📖 ${esc(titelVon(b))}</a>`).join('')}</p>` : '') +
+    (aehnlich.length ? `<h4>Könnte auch dazugehören</h4>${aehnlich.map(x => karte(x)).join('')}` : '');
   let ausQuelle = '';
   if (e.art === 'quelle') {
     const xs = [...E.values()].filter(x => !x.geloescht && (x.quellen || []).some(q => q.q === id));
@@ -441,7 +457,7 @@ function zeigeEintrag(id) {
     ${(e.schlagworte || []).length ? `<p>${e.schlagworte.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</p>` : ''}
     ${links ? `<h3>Verknüpfungen</h3>${links}` : ''}
     ${quellen ? `<h3>Quellen</h3>${quellen}` : ''}
-    ${backs}${verwandt}${ausQuelle}
+    ${backs}${verwandt}${auto}${ausQuelle}
     <div class="btns">
       ${e.geloescht ? `<button class="btn p" data-act="wiederher" data-id="${esc(id)}">♻️ Wiederherstellen</button>` : `
       <a class="btn p" href="#edit/${esc(id)}">✏️ Bearbeiten</a>
@@ -926,6 +942,9 @@ function zeigeEinstellungen() {
     <h3>Sicherung</h3>
     <p class="muted small">${meta.letzteSicherung ? 'Letzte Sicherung: ' + datum(meta.letzteSicherung) : 'Noch keine Sicherung.'} Bis der automatische Abgleich kommt, liegt alles nur auf diesem Gerät.</p>
     <div class="btns"><button class="btn" data-act="export">💾 Sicherung speichern</button><label class="btn" style="margin:0;color:var(--ink);font-size:16px">📂 Sicherung laden<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
+    <h3>Startpaket</h3>
+    <p class="muted small">Rund 90 Einträge Grundwissen: Begriffe mit Französisch und Englisch, Fehlerbilder, Arbeitsabläufe, Öle und Werkzeug. Alles als „ungeprüft“ markiert. Doppelt laden schadet nicht.</p>
+    <div class="btns"><button class="btn" data-act="startpaket">📦 Startpaket ${meta.startpaket ? 'erneut ' : ''}laden</button></div>
     <h3>Papierkorb</h3>
     <p><a href="#papierkorb">${papier} gelöschte Einträge ansehen</a></p>
     <h3>Über</h3>
@@ -949,7 +968,15 @@ async function exportieren() {
 async function importieren(ev) {
   const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
   let d; try { d = JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine Hemmungslos-Sicherung.'); return; }
-  if (d.app !== 'hemmungslos' || !Array.isArray(d.eintraege)) { toast('Die Datei ist keine Hemmungslos-Sicherung.'); return; }
+  await datenLaden(d, 'Sicherung geladen');
+}
+async function startpaketLaden() {
+  toast('Lade Startpaket …');
+  try { const r = await fetch('./startpaket.json?v=' + Date.now(), { cache: 'no-store' }); const d = await r.json(); await datenLaden(d, 'Startpaket geladen'); meta.startpaket = d.zeit; metaSave(); }
+  catch (e) { toast('Startpaket konnte nicht geladen werden. Netz da?'); }
+}
+async function datenLaden(d, was) {
+  if (!d || d.app !== 'hemmungslos' || !Array.isArray(d.eintraege)) { toast('Die Datei ist keine Hemmungslos-Sicherung.'); return; }
   let neu = 0, aktual = 0;
   for (const e of d.eintraege) {
     if (!e || !e.id || !ARTEN[e.art]) continue;
@@ -961,7 +988,7 @@ async function importieren(ev) {
   for (const v of d.versionen || []) if (v && v.eintragId && !vorhanden.has(v.eintragId + '/' + v.version + '/' + v.zeit)) await dbPut('versionen', v);
   for (const i of d.eingang || []) if (i && i.id && !Q.some(x => x.id === i.id)) { Q.push(i); await eingangSpeichern(i); }
   Q.sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
-  badge(); toast(`Sicherung geladen: ${neu} neu, ${aktual} aktualisiert ✓`, 4500); zeige();
+  badge(); toast(`${was}: ${neu} neu, ${aktual} aktualisiert ✓`, 4500); zeige();
 }
 function zeigePapierkorb() {
   kopf('Papierkorb', true);
@@ -1042,6 +1069,7 @@ const AKT = {
     catch (e) { toast('❌ Helfer nicht erreichbar. Adresse prüfen.', 5000); }
   },
   export: () => exportieren(),
+  startpaket: () => startpaketLaden(),
   design: b => { meta.design = b.dataset.d; metaSave(); document.documentElement.dataset.theme = meta.design; zeige(); },
   update: () => { location.href = './?u=' + Date.now(); },
   updatePruefen: async () => { const neu = await updateCheck(); if (!neu) toast('Du hast die neueste Version ✓'); },
