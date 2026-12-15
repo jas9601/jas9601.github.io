@@ -136,8 +136,11 @@ function insFull(ins) {
   if (i.deck == null) i.deck = 'raum';
   if (i.kompakt == null) i.kompakt = clamp(100 - i.width * 0.6, 20, 90);
   if (i.twh == null) i.twh = 50;
+  for (const k of RK_KEYS) if (i[k] == null) i[k] = 'auto'; /* Rotationsketten und Torwart-Optionen: auto = je nach Rotation und Rollen */
+  if (i.twLib == null) i.twLib = 'normal';
   return i;
 }
+const RK_KEYS = ['rkK', 'rkIv', 'rkAv', 'rkBox', 'rkSt', 'rkAcht', 'twLock', 'twChip'];
 // Vorlagen für die Mannschaftsanweisungen
 const INS_PRESETS = {
   walter: { n: 'Walter-Ball', d: 'Torwart spielt mit, IV fächern auf, Geduld, Dreiecke, hohe Linie, Gegenpressing', v: { stil: 'kippen', press: 80, line: 78, tempo: 35, width: 85, pass: 12, rot: 75, hart: 50, aufbau: 'kurz', geduld: 85, risiko: 40, fokus: 'gemischt', flanke: 'normal', dist: 30, frei: 85, pint: 82, falle: 'aggressiv', rest: 2, deck: 'raum', kompakt: 60, gew: 'aufbau', verl: 'gegenpress' } },

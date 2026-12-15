@@ -86,9 +86,9 @@ a{color:var(--acc)}
 .tok .tn{font-size:10.5px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
 .tok .tr{font-size:9px;color:rgba(255,255,255,.8);text-shadow:0 1px 2px #000;white-space:nowrap;max-width:80px;overflow:hidden;text-overflow:ellipsis}
 .sl{padding:6px 0 8px;border-bottom:1px solid var(--line)}.sl:last-of-type{border-bottom:0}
-input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;padding:0;border:0;height:28px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;padding:0;border:0;height:28px;pointer-events:none;touch-action:pan-y}
 input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:9px;background:var(--card2)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--acc);margin-top:-8px;border:3px solid var(--bg)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--acc);margin-top:-9px;border:3px solid var(--bg);pointer-events:auto;cursor:grab}input[type=range]::-moz-range-thumb{pointer-events:auto}
 input[type=range]:disabled::-webkit-slider-thumb{background:var(--tx3)}
 .lhead{position:sticky;top:0;z-index:15;background:var(--bg);padding:calc(env(safe-area-inset-top) + 4px) 0 8px;margin-top:calc(-10px - env(safe-area-inset-top));border-bottom:1px solid var(--line);margin-bottom:10px}
 .tk{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:flex-start}.tk:last-child{border:0}
@@ -108,49 +108,49 @@ nav button{font-size:10.5px}
 <div id="app"></div>
 <div id="go" class="go"></div>
 <nav id="nav"></nav>
-<script src="data.js?v=81"></script>
-<script src="engine.js?v=81"></script>
-<script src="economy.js?v=81"></script>
-<script src="youth.js?v=81"></script>
-<script src="umfeld.js?v=81"></script>
-<script src="medien.js?v=81"></script>
-<script src="vorstand.js?v=81"></script>
-<script src="cups.js?v=81"></script>
-<script src="erlebnis.js?v=81"></script>
-<script src="tiefe.js?v=81"></script>
-<script src="natcoach.js?v=81"></script>
-<script src="tactics.js?v=81"></script>
-<script src="movement.js?v=81"></script>
-<script src="brain.js?v=81"></script>
-<script src="match.js?v=81"></script>
-<script src="sim.js?v=81"></script>
-<script src="ticker.js?v=81"></script>
-<script src="tkplus.js?v=81"></script>
-<script src="konf.js?v=81"></script>
-<script src="vorsaison.js?v=81"></script>
-<script src="bericht.js?v=81"></script>
-<script src="kader.js?v=81"></script>
-<script src="verhandlung.js?v=81"></script>
-<script src="verhandlung_ui.js?v=81"></script>
-<script src="transferwelt.js?v=81"></script>
-<script src="transferwelt_ui.js?v=81"></script>
-<script src="statistik.js?v=81"></script>
-<script src="home.js?v=81"></script>
-<script src="livesave.js?v=81"></script>
-<script src="taktik_ui.js?v=81"></script>
-<script src="live.js?v=81"></script>
-<script src="lab.js?v=81"></script>
-<script src="transfer_ui.js?v=81"></script>
-<script src="youth_ui.js?v=81"></script>
-<script src="umfeld_ui.js?v=81"></script>
-<script src="medien_ui.js?v=81"></script>
-<script src="vorstand_ui.js?v=81"></script>
-<script src="cups_ui.js?v=81"></script>
-<script src="erlebnis_ui.js?v=81"></script>
-<script src="nav.js?v=81"></script>
-<script src="tiefe_ui.js?v=81"></script>
-<script src="natcoach_ui.js?v=81"></script>
-<script src="app.js?v=81"></script>
+<script src="data.js?v=82"></script>
+<script src="engine.js?v=82"></script>
+<script src="economy.js?v=82"></script>
+<script src="youth.js?v=82"></script>
+<script src="umfeld.js?v=82"></script>
+<script src="medien.js?v=82"></script>
+<script src="vorstand.js?v=82"></script>
+<script src="cups.js?v=82"></script>
+<script src="erlebnis.js?v=82"></script>
+<script src="tiefe.js?v=82"></script>
+<script src="natcoach.js?v=82"></script>
+<script src="tactics.js?v=82"></script>
+<script src="movement.js?v=82"></script>
+<script src="brain.js?v=82"></script>
+<script src="match.js?v=82"></script>
+<script src="sim.js?v=82"></script>
+<script src="ticker.js?v=82"></script>
+<script src="tkplus.js?v=82"></script>
+<script src="konf.js?v=82"></script>
+<script src="vorsaison.js?v=82"></script>
+<script src="bericht.js?v=82"></script>
+<script src="kader.js?v=82"></script>
+<script src="verhandlung.js?v=82"></script>
+<script src="verhandlung_ui.js?v=82"></script>
+<script src="transferwelt.js?v=82"></script>
+<script src="transferwelt_ui.js?v=82"></script>
+<script src="statistik.js?v=82"></script>
+<script src="home.js?v=82"></script>
+<script src="livesave.js?v=82"></script>
+<script src="taktik_ui.js?v=82"></script>
+<script src="live.js?v=82"></script>
+<script src="lab.js?v=82"></script>
+<script src="transfer_ui.js?v=82"></script>
+<script src="youth_ui.js?v=82"></script>
+<script src="umfeld_ui.js?v=82"></script>
+<script src="medien_ui.js?v=82"></script>
+<script src="vorstand_ui.js?v=82"></script>
+<script src="cups_ui.js?v=82"></script>
+<script src="erlebnis_ui.js?v=82"></script>
+<script src="nav.js?v=82"></script>
+<script src="tiefe_ui.js?v=82"></script>
+<script src="natcoach_ui.js?v=82"></script>
+<script src="app.js?v=82"></script>
 <script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>

@@ -118,6 +118,15 @@ const INS_SEG = {
   ecke: ['Ecken', [['mix', 'Gemischt'], ['nah', 'Erster Pfosten'], ['fern', 'Zweiter Pfosten'], ['kurz', 'Kurz'], ['rueck', 'Rückraum']]],
   fkv: ['Freistöße vor dem Tor', [['mix', 'Gemischt'], ['direkt', 'Direkt'], ['flanke', 'Flanke'], ['trick', 'Einstudiert']]],
   einwurf: ['Einwürfe im letzten Drittel', [['kurz', 'Kurz'], ['lang', 'Lang in den Strafraum']]],
+  rkK: ['Sechser kippt ab → IV auf den Flügel → AV auf die 6', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
+  rkIv: ['Innenverteidiger schiebt ins Mittelfeld (zwei bleiben mit dem Torwart hinten)', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
+  rkAv: ['Außenverteidiger rückt ein, wenn der Sechser gedeckt wird', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
+  rkBox: ['Außenverteidiger in den Strafraum, Flügel nach innen, Achter nach außen', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
+  rkSt: ['Stürmer lässt sich fallen, Achter geht in die Spitze', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
+  rkAcht: ['Achter lässt sich hinter die erste Pressinglinie fallen (Dritter Mann)', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
+  twLock: ['Torwart lockt das Pressing (wartet, bis einer anläuft)', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
+  twChip: ['Torwart chippt über das Pressing auf die Außen', [['aus', 'Aus'], ['auto', 'Auto'], ['an', 'Oft']]],
+  twLib: ['Torwart als Libero (Bälle hinter die Kette ablaufen)', [['vor', 'Vorsichtig'], ['normal', 'Normal'], ['mutig', 'Mutig wie Neuer']]],
 };
 function insHtml(tc, edit) {
   const I = insFull(tc.ins); const dis = edit ? '' : 'disabled';
@@ -131,6 +140,8 @@ function insHtml(tc, edit) {
   <div class="card"><b class="small">🛡️ Gegen den Ball</b>${INS_SL.gegen.map(sl).join('')}${sg('deck')}
 ${sg('falle')}<div class="tiny" style="margin-bottom:6px">Situativ: Kette rückt bei Rückpässen gemeinsam heraus. Aggressiv: schiebt dauernd hoch – viele Abseitsstellungen, aber ein Timingfehler und der Stürmer ist durch. Das Timing hängt an der Antizipation deiner Verteidiger.</div>
   <div class="tiny">Hohe Rotation und Freiheit kosten Kraft und klappen nur mit taktisch klugen Spielern und viel Taktiktraining.</div></div>
+  <div class="card"><b class="small">🔁 Rotationen</b><div class="tiny" style="margin:4px 0 2px">Jeder Raum bleibt besetzt – nur nicht immer vom selben Spieler. Auto: Häufigkeit nach Positionsrotation und Spielerrollen. Oft: die Kette wird bewusst gesucht. Aus: nie.</div>${['rkK', 'rkIv', 'rkAv', 'rkBox', 'rkSt', 'rkAcht'].map(sg).join('')}</div>
+  <div class="card"><b class="small">🧤 Torwart im Spiel</b>${['twLock', 'twChip', 'twLib'].map(sg).join('')}<div class="tiny" style="margin-top:6px">Die Torwart-Höhe (unter „Gegen den Ball“) bestimmt seine Startposition: Steht die Kette hoch, steht er mit – so ist er vor dem Stürmer am langen Ball. Mutig heißt mehr abgelaufene Bälle, aber auch mal ein Fehler mit Gegentor. Ob es klappt, hängt an Herauslaufen, Antizipation und Passspiel deines Torwarts.</div></div>
   <div class="card"><b class="small">🚩 Standards</b>${sg('ecke')}${sg('fkv')}${sg('einwurf')}<div class="tiny" style="margin-top:6px">Einstudiert: Der Schütze legt kurz ab, ein Mitspieler zieht ab. Lange Einwürfe übernimmt automatisch der wurfstärkste Spieler.</div></div>`;
 }
 function bindIns(tc) {
