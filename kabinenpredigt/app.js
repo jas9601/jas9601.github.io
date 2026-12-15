@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.43.0';
+const VERSION = '1.44.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -23,7 +23,7 @@ let saveT = null, saving = false;
 function save(now) {
   clearTimeout(saveT);
   const run = async () => {
-    if (!G || !SLOT || saving) return; saving = true;
+    if (!G || !SLOT) return; if (saving) { saveT = setTimeout(run, 300); return; } saving = true;
     try {
       G.rs = RS; await DB.put(SLOT, G);
       const c = myClub();
@@ -33,7 +33,7 @@ function save(now) {
   };
   if (now) return run(); saveT = setTimeout(run, 1200);
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (typeof lsSnap === 'function' && UI.live) lsSnap(); save(true); } });
 
 // ---------- Kleine Helfer ----------
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2400); }
@@ -104,7 +104,7 @@ async function importFile(f) {
 }
 async function loadSlot(k) {
   loading('Lade Spielstand …');
-  try { const g = await DB.get(k); if (!g) throw 0; setWorld(g); SLOT = k; UI.tab = 'buero'; UI.view = null; UI.liga = null; UI.hist = []; done(); render(); }
+  try { const g = await DB.get(k); if (!g) throw 0; setWorld(g); SLOT = k; UI.tab = 'buero'; UI.view = null; UI.liga = null; UI.hist = []; done(); render(); if (G.liveSave && typeof lsResume === 'function') lsResume(); }
   catch (e) { done(); toast('Spielstand nicht gefunden'); setMeta(k, null); renderMenu(); }
 }
 function loading(t) { done(); const d = document.createElement('div'); d.className = 'load'; d.id = 'load'; d.innerHTML = `<div><div class="spin"></div><div id="loadt" class="muted">${esc(t)}</div></div>`; document.body.appendChild(d); }

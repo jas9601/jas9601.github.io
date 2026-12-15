@@ -166,7 +166,7 @@ function renderLive(full) {
     const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ['conf', 'Konferenz'], ['ck', 'Konferenzticker'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
     const coach = myLiveSide(M) >= 0 && liveCoach(M); 
     $('#go').innerHTML = '';
-    app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button><span class="tiny sp" style="text-align:center">${L.lab ? '🧪 ' + esc(LAB[L.lab].n) : esc(lgName(M.fx.lid)) + ' · ' + timeTxt(M.fx.m[5]) + ' Uhr'}</span>${L.lab ? '<button class="btn sm" id="labre">🔁 Szene neu</button>' : '<span style="width:40px"></span>'}</div>
+    app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button>${!L.lab && !L.done && typeof lsSave === 'function' ? `<button class="btn sm" id="lsave" title="Spielstand speichern">💾</button>` : ''}<span class="tiny sp" style="text-align:center">${L.lab ? '🧪 ' + esc(LAB[L.lab].n) : esc(lgName(M.fx.lid)) + ' · ' + timeTxt(M.fx.m[5]) + ' Uhr'}</span>${L.lab ? '<button class="btn sm" id="labre">🔁 Szene neu</button>' : '<span style="width:40px"></span>'}</div>
     <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)}</b><div class="col" style="align-items:center"><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><span id="lmin" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc);font-size:13px">${st}</span></div><b class="small sp">${esc(A.name)}</b>${badge(A)}</div>
     <div class="seg" style="margin:8px 0 0"><button class="${L.mode === 'full' ? 'on' : ''}" data-mo="full">Ganzes Spiel</button><button class="${L.mode === 'hl' ? 'on' : ''}" data-mo="hl">Nur Highlights${L.mode === 'hl' && !L.inScene && L.playing ? ' ⏩' : ''}</button></div>
     <div class="row" style="margin-top:8px;gap:6px">${L.done ? `<button class="btn acc" id="lfin">Ergebnisse übernehmen ›</button>` : L.ht ? `<button class="btn acc" id="l2h">▶ 2. Halbzeit</button>` : `<button class="btn sm" id="lplay" style="min-width:46px">${L.playing ? '⏸' : '▶'}</button><div class="chips" style="margin:0;padding:0;flex:1">${(L.mode === 'hl' ? SPEEDS.slice(0, 4) : SPEEDS).map(([n, v]) => `<button class="chip ${(L.mode === 'hl' ? L.hlSpeed : L.speed) === v ? 'on' : ''}" data-sp="${v}">${n}</button>`).join('')}</div><button class="btn sm" id="lend">⏭</button>`}</div>
@@ -174,6 +174,7 @@ function renderLive(full) {
     <div id="lban"></div><div id="lbody"></div>
     ${myLiveSide(M) >= 0 && !['ticker', 'ck', 'conf'].includes(L.tab) ? `<button class="btn ${L.tab === 'team' ? 'acc' : ''}" id="lteam" style="width:100%;margin:10px 0 4px">${L.tab === 'team' ? '‹ Zurück zum Spiel' : coach ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}${L.ht && coach && L.tab !== 'team' ? ' (Halbzeit)' : ''}</button>` : ''}`;
     $('#lback').onclick = () => { L.playing = false; if (L.lab) { clearInterval(UI.liveTimer); labRestore(L); UI.live = null; UI.view = viewLab; return render(); } goBack(); };
+    if ($('#lsave')) $('#lsave').onclick = () => { L.playing = false; const ok = lsSave(true); toast(ok ? 'Gespeichert 💾 Du kannst die App schließen – es geht hier weiter.' : 'Speichern hat nicht geklappt'); renderLive(true); };
     if ($('#labre')) $('#labre').onclick = () => labRestart();
     if ($('#lteam')) $('#lteam').onclick = () => { L.tab = L.tab === 'team' ? '2d' : 'team'; renderLive(true); };
     if ($('#lplay')) $('#lplay').onclick = () => { L.playing = !L.playing; renderLive(true); };
@@ -299,6 +300,7 @@ function finishLive() {
   const out = { matches: [] }; let mineLid = null;
   for (const M of L.Ms) { if (M.phase !== 'ft') { runToEnd(M); } const res = finishMatch(M); if (M.fx.m[2] == null) recordResult(M.fx.lid, M.fx.ri, M.fx.m, res, out); if (isMine(M.fx.m)) mineLid = M.fx.lid; }
   if (mineLid) storeConf2(out, mineLid);
+  if (typeof lsClear === 'function') lsClear();
   UI.live = null; save();
   if (mineLid) { UI.view = viewMatch; } else { UI.view = viewHub; }
   render(); window.scrollTo(0, 0);
