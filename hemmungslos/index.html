@@ -95,6 +95,12 @@ table.f td:first-child{color:var(--muted);font-size:14px;width:40%}
 .lr2{display:grid;grid-template-columns:1fr 90px 36px;gap:6px;margin:6px 0}
 .x{border:1px solid var(--line);background:var(--card);color:var(--bad);border-radius:10px;font-size:18px;cursor:pointer}
 details summary{cursor:pointer;color:var(--muted);font-size:14px}
+.me{background:var(--accent2);border-radius:14px;padding:10px 12px;margin:10px 0 10px 34px}
+.me p{margin:3px 0}
+table.mt{width:100%;border-collapse:collapse;margin:6px 0}
+.mt th{font-size:12px;color:var(--muted);font-weight:600;padding:2px}
+.mt td{padding:2px;text-align:center;font-size:14px}
+.mt input{padding:7px 4px;text-align:center;border-radius:8px}
 .stat{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .stat span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:13px}
 </style>
@@ -112,12 +118,12 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
   <button data-nav="wissen">🔍<span>Wissen</span></button>
   <button data-nav="erfassen">➕<span>Erfassen</span></button>
   <button data-nav="eingang">📥<span>Eingang</span><b id="badge" hidden></b></button>
-  <button data-nav="fragen">💬<span>Fragen</span></button>
+  <button data-nav="fragen">🧑‍🔧<span>Meister</span></button>
 </nav>
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 3;
+const APP_V = 4;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -146,7 +152,8 @@ const ARTEN = {
     ['durchmesser_linien', 'Durchmesser (Linien)'], ['durchmesser_mm', 'Durchmesser (mm)', 'zahl'], ['hoehe_mm', 'Höhe (mm)', 'zahl'],
     ['tidenhoehe_mm', 'Tidenhöhe (mm)', 'zahl'], ['steine', 'Steine', 'zahl'], ['frequenz_ah', 'Frequenz (A/h)', 'zahl'],
     ['gangreserve_h', 'Gangreserve (h)', 'zahl'], ['hemmung', 'Hemmung'], ['stosssicherung', 'Stoßsicherung'],
-    ['funktionen', 'Funktionen'], ['bauzeit', 'Bauzeit'],
+    ['funktionen', 'Funktionen'], ['bauzeit', 'Bauzeit'], ['hebungswinkel', 'Hebungswinkel (°)', 'zahl'],
+    ['sollwerte', 'Sollwerte (Amplitude, Gang, Lagen) laut Hersteller oder Erfahrung', 'lang'],
     ['ersatzteile', 'Ersatzteile (Teil | Nummer | Bemerkung)', 'liste'], ['schwachstellen', 'Schwachstellen', 'liste'], ['eigenheiten', 'Eigenheiten', 'lang']] },
   ablauf: { name: 'Arbeitsablauf', mehr: 'Abläufe', icon: '🛠️', felder: [
     ['ziel', 'Ziel', 'lang'], ['schritte', 'Schritte', 'liste'], ['stolperfallen', 'Stolperfallen', 'liste'],
@@ -158,15 +165,18 @@ const ARTEN = {
     ['begriff', 'Begriff'], ['synonyme', 'Synonyme (Deutsch)'], ['franzoesisch', 'Französisch'], ['englisch', 'Englisch'], ['erklaerung', 'Erklärung', 'lang']] },
   material: { name: 'Werkzeug und Material', mehr: 'Werkzeug', icon: '🧰', felder: [
     ['typ', 'Art', 'wahl', ['', 'Werkzeug', 'Öl', 'Fett', 'Normteil', 'Sonstiges']], ['bezeichnung', 'Hersteller und Typ'], ['zweck', 'Zweck', 'lang'], ['alternativen', 'Alternativen', 'lang']] },
+  grundsatz: { name: 'Grundsatz', mehr: 'Grundsätze', icon: '📐', felder: [
+    ['aussage', 'Aussage (die Physik dahinter)', 'lang'], ['formel', 'Formel'], ['bedeutung', 'Was heißt das in der Praxis?', 'lang'],
+    ['beispiele', 'Beispiele aus der Werkstatt', 'liste'], ['grenzen', 'Wo gilt das nicht oder nur eingeschränkt?', 'lang']] },
   quelle: { name: 'Quelle', mehr: 'Quellen', icon: '📚', felder: [
     ['quellenart', 'Art der Quelle', 'wahl', ['', 'Buch', 'Person', 'Eigene Erfahrung', 'Herstellerunterlage', 'Webseite', 'Sonstiges']],
     ['autor', 'Autor oder Name'], ['jahr', 'Jahr'], ['verlag', 'Verlag oder Fundstelle'],
     ['einverstaendnis', 'Name darf genannt werden', 'wahl', ['', 'ja', 'nein']]] },
 };
-const ART_ALIAS = { arbeitsablauf: 'ablauf', ablaeufe: 'ablauf', fehlerbild: 'fehler', werkzeug: 'material', werkzeug_und_material: 'material', uhrwerk: 'kaliber' };
+const ART_ALIAS = { prinzip: 'grundsatz', physik: 'grundsatz', arbeitsablauf: 'ablauf', ablaeufe: 'ablauf', fehlerbild: 'fehler', werkzeug: 'material', werkzeug_und_material: 'material', uhrwerk: 'kaliber' };
 const STATUS = { ungeprueft: 'Ungeprüft', geprueft: 'Geprüft', umstritten: 'Umstritten', veraltet: 'Veraltet' };
 const LINKS = {
-  gilt_fuer: ['gilt für', 'Wissen dazu'], verwandt: ['verwandt mit', 'verwandt mit'], braucht: ['braucht', 'wird gebraucht von'],
+  gilt_fuer: ['gilt für', 'Wissen dazu'], begruendet: ['Physik dahinter', 'begründet'], verwandt: ['verwandt mit', 'verwandt mit'], braucht: ['braucht', 'wird gebraucht von'],
   loest: ['löst', 'wird gelöst durch'], erklaert: ['erklärt', 'erklärt durch'], widerspricht: ['widerspricht', 'widerspricht'], siehe_auch: ['siehe auch', 'siehe auch'],
 };
 const feldDef = (art, k) => (ARTEN[art]?.felder || []).find(f => f[0] === k);
@@ -192,16 +202,17 @@ function kaliberZeile(e) {
 let db;
 const E = new Map();   // alle Einträge
 let Q = [];            // Eingang
+let O = [];            // offene Fragen (Kollegen-Liste)
 const IDX = new Map(); // Suchindex
 function openDB() {
   return new Promise((res, rej) => {
-    const r = indexedDB.open('hemmungslos', 1);
+    const r = indexedDB.open('hemmungslos', 2);
     r.onupgradeneeded = () => {
-      const d = r.result;
-      d.createObjectStore('eintraege', { keyPath: 'id' });
-      const v = d.createObjectStore('versionen', { keyPath: 'vid', autoIncrement: true });
-      v.createIndex('eintrag', 'eintragId');
-      d.createObjectStore('eingang', { keyPath: 'id' });
+      const d = r.result, da = n => d.objectStoreNames.contains(n);
+      if (!da('eintraege')) d.createObjectStore('eintraege', { keyPath: 'id' });
+      if (!da('versionen')) { const v = d.createObjectStore('versionen', { keyPath: 'vid', autoIncrement: true }); v.createIndex('eintrag', 'eintragId'); }
+      if (!da('eingang')) d.createObjectStore('eingang', { keyPath: 'id' });
+      if (!da('offen')) d.createObjectStore('offen', { keyPath: 'id' });
     };
     r.onsuccess = () => { db = r.result; res(); };
     r.onerror = () => rej(r.error);
@@ -357,7 +368,8 @@ function zeige() {
   if (r === 'eingang') return zeigeEingang();
   if (r === 'v' && a) return zeigeVorschlag(a);
   if (r === 'vedit' && a) return zeigeVorschlagEditor(a, +b);
-  if (r === 'fragen') return zeigeFragen();
+  if (r === 'fragen') return zeigeMeister();
+  if (r === 'offen') return zeigeOffen();
   if (r === 'einst') return zeigeEinstellungen();
   if (r === 'papierkorb') return zeigePapierkorb();
   return zeigeWissen();
@@ -569,7 +581,7 @@ function zeigeErfassen() {
   kopf('Wissen erfassen', false);
   if (entwurf.quelle === null) entwurf.quelle = meta.letzteQuelle && E.get(meta.letzteQuelle) && !E.get(meta.letzteQuelle).geloescht ? meta.letzteQuelle : (eigeneErfahrung()?.id || '');
   view().innerHTML = `
-    <p class="muted small">Sprich, tipp oder fotografier eine Buchseite. Die KI macht daraus Einträge, und du entscheidest, was übernommen wird.</p>
+    ${entwurf.offenId ? `<div class="hint">🤝 Antwort auf eine offene Frage. Nach dem Übernehmen wird sie auf der Kollegen-Liste abgehakt. <a href="#" data-act="offenLoesen">Doch nicht</a></div>` : '<p class="muted small">Sprich, tipp oder fotografier eine Buchseite. Die KI macht daraus Einträge, und du entscheidest, was übernommen wird.</p>'}
     <div class="big3">
       <button class="btn" id="micBtn" data-act="mic"><i>🎙️</i>Sprechen</button>
       <label class="btn" style="margin:0;color:var(--ink);font-size:16px"><i style="font-style:normal;font-size:26px">📷</i>Foto<input id="foto" type="file" accept="image/*" capture="environment" multiple hidden></label>
@@ -630,7 +642,7 @@ async function einreichen() {
   const text = ($('#roh').value || '').trim();
   if (!text && !entwurf.bilder.length) { toast('Erst etwas sprechen, tippen oder fotografieren.'); return; }
   if (erkenner) erkenner.stop();
-  const it = { id: uid(), zeit: jetzt(), herkunft: entwurf.bilder.length ? 'Foto' : (entwurf.gesprochen ? 'Sprache' : 'getippt'), rohtext: text, bilder: entwurf.bilder.slice(), quelle: $('#eQuelle').value || '', seite: $('#eSeite').value.trim(), status: 'wartet', von: meta.name || '' };
+  const it = { id: uid(), zeit: jetzt(), herkunft: entwurf.bilder.length ? 'Foto' : (entwurf.gesprochen ? 'Sprache' : 'getippt'), rohtext: text, bilder: entwurf.bilder.slice(), quelle: $('#eQuelle').value || '', seite: $('#eSeite').value.trim(), status: 'wartet', von: meta.name || '', offenId: entwurf.offenId || '', bezug: entwurf.bezug || [] };
   meta.letzteQuelle = it.quelle; metaSave();
   Q.unshift(it); await eingangSpeichern(it);
   entwurf = { text: '', bilder: [], quelle: it.quelle, seite: it.seite };
@@ -674,7 +686,10 @@ Regeln:
 - Passt ein vorhandener Eintrag (Liste unten), ergänze ihn mit "aktion":"ergaenzen" und seiner "id", statt einen doppelten anzulegen.
 - Ein Eintrag pro Thema. Lieber 1 bis 5 gute Einträge als viele kleine. Technische Daten eines Uhrwerks gehören in einen Eintrag der Art "kaliber".
 - Widerspricht die Notiz einem vorhandenen Eintrag, lege sie trotzdem an und verknüpfe mit "widerspricht".
-- Ist unklar, worauf sich etwas bezieht (z. B. welches Kaliber), stelle in "rueckfrage" eine kurze Frage und liefere trotzdem, was sicher ist.
+- Denke wie ein Uhrmachermeister mit gutem Physikverständnis. Prüfe jede Aussage auf Plausibilität, anhand der Grundsätze unten und der Physik. Ist etwas unplausibel, widersprüchlich oder nur behauptet, schreib das kurz in "hinweis".
+- Hinterfrage: Stelle bis zu 3 Rückfragen in "rueckfragen". Typen: "warum" (physikalischer Grund fehlt), "genauer" (Wert, Menge, Temperatur, Kaliber, Werkzeug fehlt), "widerspruch" (passt nicht zu einem vorhandenen Eintrag), "luecke" (wichtiges Wissen fehlt). Keine Fragen, deren Antwort schon in der Notiz steht. Liefere trotzdem schon alles, was sicher ist.
+- Verknüpfe Abläufe, Fehlerbilder und Begriffe mit passenden Grundsätzen über "begruendet". Enthält die Notiz einen allgemeinen physikalischen Zusammenhang, lege ihn als Art "grundsatz" an.
+- Ist die Notiz ein Werkstattfall, ergänze vor allem das passende Fehlerbild um die tatsächliche Ursache und Lösung.
 - Zahlen und Einheiten so übernehmen, wie sie angegeben sind. Bei Kalibern "hersteller" und "kaliber" getrennt angeben (z. B. "ETA" und "2824-2").
 - "kurz" ist ein einziger Satz für die Trefferliste. "text" ist für alles Weitere, Aufzählungen mit "- ".
 - "schlagworte": 2 bis 6 Suchbegriffe, auch gängige Synonyme.
@@ -683,10 +698,10 @@ Regeln:
 Eintragsarten (feld "art") und ihre Felder:
 ${feldBeschreibung()}
 
-Verknüpfungen ("links"): "art" ist eins von gilt_fuer (Ablauf oder Fehlerbild → Kaliber), verwandt (Kaliber ↔ Kaliber, z. B. Klone), braucht (Ablauf → Werkzeug/Material), loest (Ablauf → Fehlerbild), erklaert (Begriff → Eintrag), widerspricht, siehe_auch. "ziel" ist die id eines vorhandenen Eintrags oder der genaue Titel eines Eintrags aus deiner Antwort oder eine Kaliberbezeichnung wie "ETA 2824-2".
+Verknüpfungen ("links"): "art" ist eins von gilt_fuer (Ablauf oder Fehlerbild → Kaliber), begruendet (Eintrag → Grundsatz, die Physik dahinter), verwandt (Kaliber ↔ Kaliber, z. B. Klone), braucht (Ablauf → Werkzeug/Material), loest (Ablauf → Fehlerbild), erklaert (Begriff → Eintrag), widerspricht, siehe_auch. "ziel" ist die id eines vorhandenen Eintrags oder der genaue Titel eines Eintrags aus deiner Antwort oder eine Kaliberbezeichnung wie "ETA 2824-2".
 
 Antworte ausschließlich mit JSON, ohne Erklärtext:
-{"eintraege":[{"aktion":"neu","art":"ablauf","titel":"...","kurz":"...","felder":{"ziel":"...","schritte":["...","..."]},"text":"...","schlagworte":["..."],"links":[{"art":"gilt_fuer","ziel":"ETA 2824-2"}]},{"aktion":"ergaenzen","id":"...","art":"kaliber","felder":{"steine":"25"}}],"rueckfrage":"","seite":""}`;
+{"eintraege":[{"aktion":"neu","art":"ablauf","titel":"...","kurz":"...","felder":{"ziel":"...","schritte":["...","..."]},"text":"...","schlagworte":["..."],"links":[{"art":"gilt_fuer","ziel":"ETA 2824-2"}]},{"aktion":"ergaenzen","id":"...","art":"kaliber","felder":{"steine":"25"}}],"rueckfragen":[{"frage":"...","typ":"warum"}],"hinweis":"","seite":""}`;
 
 function vorschlagAufbereiten(j) {
   const liste = Array.isArray(j?.eintraege) ? j.eintraege : [];
@@ -721,24 +736,30 @@ function vorschlagAufbereiten(j) {
     if (!v.titel && v.aktion === 'neu' && v.art !== 'kaliber' && v.art !== 'begriff') v.titel = kz(v.kurz || v.text, 60) || 'Ohne Titel';
     out.push(v);
   }
-  return { eintraege: out, rueckfrage: kz(j?.rueckfrage, 400), seite: kz(j?.seite, 20) };
+  const rf = (Array.isArray(j?.rueckfragen) ? j.rueckfragen : []).map(x => typeof x === 'string' ? { frage: x, typ: 'genauer' } : { frage: x?.frage, typ: x?.typ });
+  if (j?.rueckfrage) rf.push({ frage: j.rueckfrage, typ: 'genauer' });
+  const rueckfragen = rf.map(x => ({ frage: kz(x.frage, 300), typ: TYP[x.typ] ? x.typ : 'genauer' })).filter(x => x.frage).slice(0, 3);
+  return { eintraege: out, rueckfragen, hinweis: kz(j?.hinweis, 500), seite: kz(j?.seite, 20) };
 }
 let laeuft = new Set();
 async function einsortieren(it) {
   if (laeuft.has(it.id)) return; laeuft.add(it.id);
   it.status = 'arbeit'; it.fehler = ''; await eingangSpeichern(it); badge(); aktualisiereWennSichtbar(it.id);
   try {
-    const kand = kandidaten(`${it.rohtext} ${it.antwort || ''}`, 12);
+    const basis = `${it.rohtext} ${it.antwort || ''}`;
+    const kand = [...(it.bezug || []).map(id => E.get(id)).filter(e => e && !e.geloescht), ...kandidaten(basis, 14).filter(e => e.art !== 'grundsatz')].filter((e, i, a) => a.indexOf(e) === i).slice(0, 14);
+    const gs = grundsaetzeFuer(basis, 8);
     const q = it.quelle && E.get(it.quelle);
     const text = `Rohnotiz (${it.herkunft}):\n${it.rohtext || '(nur Foto)'}\n` +
-      (it.antwort ? `\nAntwort auf deine Rückfrage "${it.vorschlag?.rueckfrage || ''}": ${it.antwort}\n` : '') +
+      (it.antwort ? `\nAntworten des Uhrmachers auf deine Rückfragen:\n${it.antwort}\n` : '') +
       (q ? `\nQuelle: ${titelVon(q)}${it.seite ? ', Seite ' + it.seite : ''}\n` : '') +
-      `\nVorhandene Einträge, die passen könnten:\n${kand.length ? kand.map(e => `- id ${e.id} | ${e.art} | ${titelVon(e)}${e.kurz ? ' | ' + kz(e.kurz, 120) : ''}`).join('\n') : '(keine)'}`;
+      `\nVorhandene Einträge, die passen könnten:\n${kand.length ? kand.map(e => `- id ${e.id} | ${e.art} | ${titelVon(e)}${e.kurz ? ' | ' + kz(e.kurz, 120) : ''}`).join('\n') : '(keine)'}` +
+      `\n\nGrundsätze in der Datenbank (für "begruendet" und zur Plausibilitätsprüfung):\n${gs.length ? gs.map(e => `- id ${e.id} | ${titelVon(e)} | ${kz(e.felder?.aussage || e.kurz, 220)}`).join('\n') : '(noch keine)'}`;
     const bilder = it.bilder || [];
     const content = bilder.length ? [{ type: 'text', text }, ...bilder.map(u => ({ type: 'image_url', image_url: { url: u } }))] : text;
     const r = await kiPost(bilder.length ? KI_BILD : KI_TEXT, [{ role: 'system', content: SORT_PROMPT() }, { role: 'user', content }], 4000, 0.2);
     const v = vorschlagAufbereiten(jsonAus(r.text));
-    if (!v.eintraege.length && !v.rueckfrage) throw new Error('Die KI hat nichts Brauchbares gefunden. Formulier es etwas ausführlicher oder versuch es nochmal.');
+    if (!v.eintraege.length && !v.rueckfragen.length) throw new Error('Die KI hat nichts Brauchbares gefunden. Formulier es etwas ausführlicher oder versuch es nochmal.');
     if (v.seite && !it.seite) it.seite = v.seite;
     it.vorschlag = v; it.modell = r.modell; it.status = 'vorschlag';
   } catch (e) {
@@ -766,7 +787,9 @@ function zeigeEingang() {
   const alt = Q.filter(i => ['erledigt', 'verworfen'].includes(i.status)).slice(0, 30);
   const k = it => `<a class="card" href="#v/${esc(it.id)}"><div class="ct"><span class="ai">${EIN_ST[it.status]?.[0] || '•'}</span><b>${esc(kz(it.rohtext, 70) || (it.bilder?.length ? it.bilder.length + ' Foto(s)' : 'Notiz'))}</b></div><div class="ck">${esc(EIN_ST[it.status]?.[1] || '')} · ${esc(it.herkunft)} · ${datum(it.zeit)}${it.status === 'erledigt' && it.erzeugt ? ` · ${it.erzeugt.length} Einträge` : ''}</div>${it.fehler && it.status !== 'erledigt' ? `<div class="ck" style="color:var(--bad)">${esc(it.fehler)}</div>` : ''}</a>`;
   const warten = offen.filter(i => i.status === 'wartet' || i.status === 'fehler').length;
+  const nO = O.filter(o => o.status === 'offen').length;
   view().innerHTML = `
+    <a class="card" href="#offen"><div class="ct"><span class="ai">🤝</span><b>Frag deinen Kollegen</b><span class="stt st-ungeprueft">${nO} offen</span></div><div class="ck">Rückfragen und Wissenslücken zum Nachfragen in der Werkstatt</div></a>
     ${offen.length ? offen.map(k).join('') : '<div class="empty"><i>📥</i>Alles einsortiert. Nichts offen.</div>'}
     ${warten ? `<button class="btn p w" data-act="alleLos">🤖 Wartende jetzt einsortieren (${warten})</button>` : ''}
     ${alt.length ? `<details style="margin-top:16px"><summary>Erledigt (${alt.length})</summary>${alt.map(k).join('')}</details>` : ''}`;
@@ -778,7 +801,7 @@ function zeigeVorschlag(id) {
   if (!it) { geh('eingang'); return; }
   kopf('Vorschlag', true);
   const q = it.quelle && E.get(it.quelle);
-  const roh = `<details ${it.status === 'vorschlag' ? '' : 'open'}><summary>Deine Notiz${it.bilder?.length ? ` mit ${it.bilder.length} Foto(s)` : ''}${q ? ' · ' + esc(titelVon(q)) + (it.seite ? ', S. ' + esc(it.seite) : '') : ''}</summary><div class="box">${esc(it.rohtext || '(nur Foto)').replace(/\n/g, '<br>')}${it.antwort ? `<br><br><b>Deine Antwort:</b> ${esc(it.antwort)}` : ''}</div>${it.bilder?.length ? `<div class="thumbs">${it.bilder.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}</details>`;
+  const roh = `<details ${it.status === 'vorschlag' ? '' : 'open'}><summary>Deine Notiz${it.bilder?.length ? ` mit ${it.bilder.length} Foto(s)` : ''}${q ? ' · ' + esc(titelVon(q)) + (it.seite ? ', S. ' + esc(it.seite) : '') : ''}</summary><div class="box">${esc(it.rohtext || '(nur Foto)').replace(/\n/g, '<br>')}${it.antwort ? `<br><br><b>Deine Antworten:</b><br>${esc(it.antwort).replace(/\n/g, '<br>')}` : ''}</div>${it.bilder?.length ? `<div class="thumbs">${it.bilder.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}</details>`;
   let haupt = '';
   if (it.status === 'arbeit') haupt = `<div class="ans"><span class="spin"></span> Die KI liest und sortiert … Das dauert meist 10 bis 60 Sekunden. Du kannst die App solange weiter benutzen.</div>`;
   else if (it.status === 'wartet') haupt = `<div class="hint">⏳ Wartet auf die KI${navigator.onLine ? '' : ' (gerade kein Netz)'}.</div><button class="btn p w" data-act="nochmal" data-id="${esc(id)}">🤖 Jetzt einsortieren</button>`;
@@ -786,7 +809,10 @@ function zeigeVorschlag(id) {
   else if (it.status === 'erledigt' || it.status === 'verworfen') haupt = `<div class="hint">${it.status === 'erledigt' ? '✅ Übernommen.' : '🗑️ Verworfen.'}</div>${(it.erzeugt || []).filter(x => E.get(x)).map(x => karte(E.get(x))).join('')}`;
   else if (it.status === 'vorschlag') {
     const v = it.vorschlag || { eintraege: [] };
-    haupt = (v.rueckfrage ? `<div class="hint">❓ <b>Rückfrage der KI:</b> ${esc(v.rueckfrage)}<textarea id="antwort" rows="2" placeholder="Antwort (optional)" style="margin-top:8px;min-height:60px"></textarea><div class="btns"><button class="btn sm" data-act="antworten" data-id="${esc(id)}">Antworten und neu einsortieren</button></div></div>` : '') +
+    const rf = v.rueckfragen || (v.rueckfrage ? [{ frage: v.rueckfrage, typ: 'genauer' }] : []);
+    haupt = (v.hinweis ? `<div class="hint">🧐 <b>Plausibilität:</b> ${esc(v.hinweis)}</div>` : '') +
+      (rf.length ? `<div class="hint"><b>❓ Die KI hakt nach:</b>${rf.map((f, i) => `<label style="color:var(--ink);font-size:15px;font-weight:600">${TYP[f.typ] || ''} ${esc(f.frage)}</label><textarea class="rfA" data-i="${i}" rows="2" style="min-height:52px" placeholder="Antwort, falls du sie weißt"></textarea>`).join('')}
+        <div class="btns"><button class="btn sm" data-act="antworten" data-id="${esc(id)}">Antworten und neu einsortieren</button></div><p class="small muted">Beim Übernehmen werden deine Antworten mit eingetragen. Unbeantwortete Fragen landen auf der Kollegen-Liste 🤝.</p></div>` : '') +
       (v.eintraege.length ? `<p class="muted small">Haken weg bei allem, was nicht rein soll. Antippen zum Bearbeiten.</p>` : '<p>Keine Einträge vorgeschlagen.</p>') +
       v.eintraege.map((x, i) => {
         const ziel = x.aktion === 'ergaenzen' ? E.get(x.id) : null;
@@ -864,63 +890,214 @@ async function uebernehmen(id) {
     await eintragSpeichern(e, 'aus Eingang ergänzt'); fertig.push(e.id);
   }
   it.status = 'erledigt'; it.erzeugt = fertig; delete it.bilder; it.erledigt = jetzt();
+  if (it.offenId) { const o = O.find(x => x.id === it.offenId); if (o) { o.status = 'beantwortet'; o.erledigt = jetzt(); o.eintraege = fertig; await dbPut('offen', o); } }
   await eingangSpeichern(it); badge();
   toast(`${fertig.length} ${fertig.length === 1 ? 'Eintrag' : 'Einträge'} übernommen ✓`);
   if (fertig.length === 1) geh('e/' + fertig[0]); else zeige();
 }
 
-/* ================= Ansicht: Fragen ================= */
-let fragen = []; try { fragen = JSON.parse(localStorage.getItem('hm-fragen') || '[]'); } catch (e) { }
-let frageText = '', frageAllg = false, frageLaeuft = false;
-function zeigeFragen() {
-  kopf('Frag Hemmungslos', false);
+/* ================= Ansicht: Meister („Hier, mach mal“) ================= */
+let gespr = []; try { gespr = JSON.parse(localStorage.getItem('hm-gespraeche') || '[]'); } catch (e) { }
+let meisterText = '', meisterAllg = false, meisterLaeuft = false, messOffen = false;
+let messEntwurf = { kaliber: '', hebung: '', aufzug: 'voll', werte: {} };
+const gesprSave = () => { gespr = gespr.slice(0, 30); localStorage.setItem('hm-gespraeche', JSON.stringify(gespr)); };
+const aktG = () => gespr.find(g => g.offen) || null;
+const LAGEN = [['ZO', 'Zifferblatt oben'], ['ZU', 'Zifferblatt unten'], ['KU', 'Krone unten'], ['KO', 'Krone oben'], ['KL', 'Krone links'], ['KR', 'Krone rechts']];
+function neuerFall(titel) {
+  for (const g of gespr) g.offen = false;
+  const g = { id: uid(), titel: kz(titel, 70) || 'Neuer Fall', nachrichten: [], zeit: jetzt(), offen: true };
+  gespr.unshift(g); return g;
+}
+function zeigeMeister() {
+  kopf('Hier, mach mal', false);
+  const g = aktG();
+  const alt = gespr.filter(x => !x.offen).slice(0, 15);
   view().innerHTML = `
-    <textarea id="frage" rows="3" placeholder="z. B. „Uhr verliert nur in Lage Krone unten, was prüfe ich zuerst?“">${esc(frageText)}</textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" id="micF" data-act="micF" data-label="🎙️" style="flex:none">🎙️</button>
-    <label style="margin:0;display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><input type="checkbox" id="allg" ${frageAllg ? 'checked' : ''} style="width:20px;height:20px"> Auch allgemeines KI-Wissen</label></div>
-    <button class="btn p w" style="margin-top:10px" data-act="fragen" ${frageLaeuft ? 'disabled' : ''}>${frageLaeuft ? '<span class="spin"></span> Denkt nach …' : '💬 Fragen'}</button>
-    <p class="muted small">Die KI antwortet aus deinen Einträgen und zeigt, worauf sie sich stützt.</p>
-    <div id="antworten">${fragen.map(antwortKarte).join('')}</div>`;
-  $('#frage').addEventListener('input', e => { frageText = e.target.value; });
-  $('#allg').addEventListener('change', e => { frageAllg = e.target.checked; });
+    ${g ? `<div class="row"><b style="flex:1">${esc(g.titel)}</b><button class="btn sm" data-act="fallAbschluss" style="flex:none">✅ Fall abschließen</button></div>`
+      : `<p class="muted small">Beschreib dein Problem. Der Meister fragt nach, erklärt dir das Warum und sagt dir den nächsten Handgriff. Er stützt sich auf deine Datenbank. Zeitwaage-Werte kannst du mit 📊 eintragen.</p>`}
+    <div id="chat">${g ? g.nachrichten.map(blase).join('') : ''}${meisterLaeuft ? '<div class="ans"><span class="spin"></span> Der Meister überlegt …</div>' : ''}</div>
+    ${g && g.abschluss ? `<div class="ans"><b>Fall abschließen</b><label>Was war am Ende die Ursache, und was hat geholfen?</label><textarea id="fErg" rows="3"></textarea>
+      <div class="btns"><button class="btn p" data-act="fallSpeichern">📥 In die Datenbank</button><button class="btn" data-act="fallSchliessen">Ohne Speichern schließen</button></div>
+      <p class="small muted">Der Fall wird als Notiz einsortiert und ergänzt das passende Fehlerbild. So lernt die Datenbank aus jeder Uhr.</p></div>` : ''}
+    ${messOffen ? messForm() : ''}
+    <textarea id="mIn" rows="3" placeholder="${g ? 'Antwort oder neue Beobachtung …' : 'z. B. „Automatik, verliert 40 s am Tag, nachts liegt sie mit Krone unten“'}">${esc(meisterText)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="micM" data-act="micM" data-label="🎙️" style="flex:none">🎙️</button><button class="btn" data-act="messen" style="flex:none">📊 Messwerte</button><button class="btn p" data-act="meisterSenden" ${meisterLaeuft ? 'disabled' : ''}>Senden</button></div>
+    <label style="margin:10px 0 0;display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><input type="checkbox" id="allg" ${meisterAllg ? 'checked' : ''} style="width:20px;height:20px;flex:none"> Auch allgemeines KI-Wissen erlauben</label>
+    ${g ? `<div class="btns"><button class="btn sm" data-act="neuerFall">＋ Neues Problem</button></div>` : ''}
+    ${alt.length ? `<details style="margin-top:14px"><summary>Frühere Fälle (${alt.length})</summary>${alt.map(x => `<a class="card" href="#" data-act="fallOeffnen" data-id="${esc(x.id)}"><b>${esc(x.titel)}</b><div class="ck">${datum(x.zeit)}${x.gespeichert ? ' · in der Datenbank' : ''}</div></a>`).join('')}</details>` : ''}`;
+  $('#mIn').addEventListener('input', e => { meisterText = e.target.value; });
+  $('#allg').addEventListener('change', e => { meisterAllg = e.target.checked; });
+  if (messOffen) messBinden();
+  const c = $('#chat'); if (g && c.lastElementChild && g.nachrichten.length > 1) c.lastElementChild.scrollIntoView({ block: 'start' });
 }
-function antwortKarte(f, i) {
-  const bel = (f.quellen || []).filter(id => E.get(id));
-  return `<div class="ans"><p><b>${esc(f.frage)}</b></p><div class="md">${md(f.antwort)}</div>
-    ${f.allgemein ? '<p class="small" style="color:var(--warn)">⚠️ Enthält allgemeines KI-Wissen, nicht aus deiner Datenbank.</p>' : ''}
-    ${f.fehlt ? `<p class="small muted">Fehlt noch in der Datenbank: ${esc(f.fehlt)}</p>` : ''}
-    ${bel.length ? `<p class="small muted">Gestützt auf:</p>${bel.map(id => karte(E.get(id))).join('')}` : ''}
-    <div class="btns"><button class="btn sm" data-act="frageEingang" data-i="${i}">📥 Als Notiz in den Eingang</button><button class="btn sm" data-act="frageWeg" data-i="${i}">×</button></div>
-    <p class="small muted">${datum(f.zeit)}</p></div>`;
+function blase(n, i) {
+  if (n.rolle === 'ich') return `<div class="me">${n.messung ? messTabelle(n.messung) : ''}${n.text ? md(n.text) : ''}</div>`;
+  const bel = (n.quellen || []).filter(id => E.get(id));
+  return `<div class="ans"><div class="ct" style="margin-bottom:4px"><span class="tag b">🧑‍🔧 Meister</span></div><div class="md">${md(n.text)}</div>
+    ${n.schritt ? `<div class="box"><b>➡️ Nächster Schritt:</b> ${esc(n.schritt)}</div>` : ''}
+    ${n.frage ? `<p><b>❓ ${esc(n.frage)}</b></p>` : ''}
+    ${n.allgemein ? '<p class="small" style="color:var(--warn)">⚠️ Enthält allgemeines KI-Wissen, nicht aus deiner Datenbank.</p>' : ''}
+    ${n.luecke ? `<p class="small muted">Fehlt noch in der Datenbank: ${esc(n.luecke)}<br><a href="#" data-act="lueckeMerken" data-i="${i}">➕ Auf die Kollegen-Liste</a></p>` : ''}
+    ${bel.length ? `<p class="small">${bel.map(id => `<a class="tag" href="#e/${esc(id)}">${ARTEN[E.get(id).art]?.icon || ''} ${esc(titelVon(E.get(id)))}</a>`).join('')}</p>` : ''}</div>`;
 }
-const FRAGE_PROMPT = allg => `Du bist "Hemmungslos", der Assistent einer deutschen Uhrmacher-Wissensdatenbank. Beantworte die Frage eines Uhrmachers kurz, konkret und fachlich korrekt auf Deutsch, gern als kurze Liste mit "- ".
-${allg ? 'Stütze dich zuerst auf die Einträge unten. Wenn sie nicht reichen, darfst du allgemeines Fachwissen ergänzen. Dann setze "allgemein":true und kennzeichne diese Teile im Text mit "(allgemein)".' : 'Antworte NUR aus den Einträgen unten. Wenn sie die Frage nicht beantworten, sag das ehrlich in einem Satz und nenne in "fehlt", welches Wissen in der Datenbank fehlt. Erfinde nichts.'}
-Nenne in "quellen" die ids der Einträge, auf die du dich stützt.
-Antworte ausschließlich mit JSON: {"antwort":"...","quellen":["id"],"allgemein":false,"fehlt":""}`;
+function messForm() {
+  const kal = [...E.values()].filter(e => e.art === 'kaliber' && !e.geloescht).sort((a, b) => titelVon(a).localeCompare(titelVon(b)));
+  const m = messEntwurf;
+  return `<div class="ans" id="messForm"><b>📊 Zeitwaage-Werte</b>
+    <div class="row"><div><label>Kaliber</label><select id="mKal"><option value="">– unbekannt –</option>${kal.map(k => `<option value="${esc(k.id)}" ${m.kaliber === k.id ? 'selected' : ''}>${esc(titelVon(k))}</option>`).join('')}</select></div><div style="flex:0 0 96px"><label>Hebungsw. °</label><input id="mHeb" inputmode="decimal" value="${esc(m.hebung || '')}"></div></div>
+    <label>Aufzug</label><select id="mAuf"><option value="voll" ${m.aufzug === 'voll' ? 'selected' : ''}>Voll aufgezogen</option><option value="24h" ${m.aufzug === '24h' ? 'selected' : ''}>Nach 24 Stunden</option></select>
+    <table class="mt"><tr><th></th><th>Gang s/d</th><th>Ampl. °</th><th>Abfall ms</th></tr>${LAGEN.map(([k, l]) => `<tr><td title="${l}"><b>${k}</b></td>${[['g', ''], ['a', 'decimal'], ['b', 'decimal']].map(([f, im]) => `<td><input data-m="${k}.${f}" ${im ? `inputmode="${im}"` : ''} value="${esc(m.werte?.[k]?.[f] ?? '')}"></td>`).join('')}</tr>`).join('')}</table>
+    <p class="small muted">ZO/ZU = Zifferblatt oben/unten, KU/KO/KL/KR = Krone unten/oben/links/rechts. Gang mit Vorzeichen, z. B. -12. Leere Felder sind okay.</p>
+    <div class="btns"><button class="btn p" data-act="messAuswerten">Auswerten</button><button class="btn" data-act="messZu">Schließen</button></div></div>`;
+}
+function messBinden() {
+  const k = $('#mKal');
+  k.addEventListener('change', () => { messEntwurf.kaliber = k.value; const e = E.get(k.value); if (e?.felder?.hebungswinkel) { messEntwurf.hebung = e.felder.hebungswinkel; $('#mHeb').value = e.felder.hebungswinkel; } });
+  $('#mHeb').addEventListener('input', e => { messEntwurf.hebung = e.target.value; });
+  $('#mAuf').addEventListener('change', e => { messEntwurf.aufzug = e.target.value; });
+  $$('[data-m]').forEach(x => x.addEventListener('input', () => { const [l, f] = x.dataset.m.split('.'); (messEntwurf.werte[l] = messEntwurf.werte[l] || {})[f] = x.value.trim(); }));
+}
+function auswerten(m) {
+  const z = v => (v == null || String(v).trim() === '') ? null : zahlDe(String(v).replace(/^\+/, '').replace('−', '-'));
+  const W = {}; for (const [k] of LAGEN) { const w = m.werte?.[k] || {}; W[k] = { g: z(w.g), a: z(w.a), b: z(w.b) }; }
+  const sel = (ks, f) => ks.map(k => W[k][f]).filter(x => x != null);
+  const alle = LAGEN.map(x => x[0]), plan = ['ZO', 'ZU'], haenge = ['KU', 'KO', 'KL', 'KR'];
+  const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+  const spanne = a => a.length > 1 ? Math.max(...a) - Math.min(...a) : null;
+  const gs = sel(alle, 'g'), bs = sel(alle, 'b');
+  const r = { mittel: avg(gs), lagendiff: spanne(gs), ampPlan: avg(sel(plan, 'a')), ampHaenge: avg(sel(haenge, 'a')), haengeSpanne: spanne(sel(haenge, 'g')), abfallMax: bs.length ? Math.max(...bs.map(Math.abs)) : null };
+  const voll = m.aufzug !== '24h'; const B = [];
+  const ref = t => findeNachTitel(t)?.id || null;
+  if (gs.length && gs.every(g => g > 60)) B.push(['Alle Lagen stark im Vorgang. Typisch für Magnetisierung oder verklebte Spirale.', ref('Uhr geht stark vor')]);
+  if (gs.length && gs.every(g => g < -60)) B.push(['Alle Lagen stark im Nachgang. Kraft und Reibung prüfen.', ref('Uhr geht stark nach oder bleibt stehen')]);
+  if (r.ampPlan != null && r.ampPlan < (voll ? 230 : 190)) B.push([`Amplitude in den Planlagen nur ${fmt(r.ampPlan)}°${voll ? ' bei Vollaufzug' : ''}. Das ist niedrig.`, ref('Amplitude zu niedrig')]);
+  if (r.ampPlan != null && voll && r.ampPlan > 315) B.push([`Amplitude von ${fmt(r.ampPlan)}° ist sehr hoch. Auf Prellen achten.`, ref('Gang springt, Uhr klingt unruhig')]);
+  if (r.ampPlan != null && r.ampHaenge != null && r.ampPlan - r.ampHaenge > 60) B.push([`Die Amplitude fällt von Plan- zu Hängelage um ${fmt(r.ampPlan - r.ampHaenge)}°. Mehr als etwa 50 bis 60° deutet auf Zapfen- oder Lagerreibung.`, ref('Zapfenreibung in Plan- und Hängelage')]);
+  if (r.haengeSpanne != null && r.haengeSpanne > 20) B.push([`Die Hängelagen weichen untereinander um ${fmt(r.haengeSpanne)} s/d ab. Verdacht auf Unwucht.`, ref('Uhr verliert nur in einer Hängelage')]);
+  if (r.lagendiff != null && r.lagendiff > 30) B.push([`Lagendifferenz von ${fmt(r.lagendiff)} s/d ist groß.`, ref('Große Lagendifferenz')]);
+  if (r.abfallMax != null && r.abfallMax > 1.0) B.push([`Abfall bis ${fmt(r.abfallMax)} ms. Einstellen lohnt sich.`, ref('Abfall einstellen')]);
+  else if (r.abfallMax != null && r.abfallMax > 0.6) B.push([`Abfall von ${fmt(r.abfallMax)} ms ist leicht erhöht.`, ref('Abfall einstellen')]);
+  const k = m.kaliber && E.get(m.kaliber);
+  if (k?.felder?.sollwerte) B.push([`Sollwerte laut ${titelVon(k)}: ${k.felder.sollwerte}`, k.id]);
+  if (!B.length && gs.length) B.push(['Nach den Faustregeln nichts Auffälliges.', null]);
+  return { r, befunde: B.map(([t, id]) => ({ t, id })) };
+}
+function messText(m) {
+  const k = m.kaliber && E.get(m.kaliber);
+  const zeilen = LAGEN.filter(([l]) => m.werte?.[l] && Object.values(m.werte[l]).some(v => v)).map(([l, n]) => `${n}: Gang ${m.werte[l].g || '?'} s/d, Amplitude ${m.werte[l].a || '?'}°, Abfall ${m.werte[l].b || '?'} ms`);
+  const r = m.r || {};
+  return `Zeitwaage-Messung${k ? ' am ' + titelVon(k) : ''} (${m.aufzug === '24h' ? 'nach 24 h' : 'voll aufgezogen'}${m.hebung ? ', Hebungswinkel ' + m.hebung + '°' : ''}):\n` + zeilen.join('\n') +
+    `\nAuswertung: Mittel ${r.mittel != null ? fmt(r.mittel) + ' s/d' : '?'}, Lagendifferenz ${r.lagendiff != null ? fmt(r.lagendiff) + ' s/d' : '?'}, Amplitude Plan ${r.ampPlan != null ? fmt(r.ampPlan) + '°' : '?'}, Hänge ${r.ampHaenge != null ? fmt(r.ampHaenge) + '°' : '?'}` +
+    ((m.befunde || []).length ? '\nBefunde nach Faustregeln:\n' + m.befunde.map(b => '- ' + b.t).join('\n') : '');
+}
+function messTabelle(m) {
+  const r = m.r || {}; const k = m.kaliber && E.get(m.kaliber);
+  const rows = LAGEN.filter(([l]) => m.werte?.[l] && Object.values(m.werte[l]).some(v => v)).map(([l]) => `<tr><td><b>${l}</b></td><td>${esc(m.werte[l].g || '')}</td><td>${esc(m.werte[l].a || '')}</td><td>${esc(m.werte[l].b || '')}</td></tr>`).join('');
+  return `<p><b>📊 Messung${k ? ' · ' + esc(titelVon(k)) : ''}</b> <span class="muted small">${m.aufzug === '24h' ? 'nach 24 h' : 'Vollaufzug'}${m.hebung ? ' · ' + esc(m.hebung) + '°' : ''}</span></p>
+    <table class="mt"><tr><th></th><th>s/d</th><th>°</th><th>ms</th></tr>${rows}</table>
+    <p class="small">Mittel ${r.mittel != null ? fmt(r.mittel) : '–'} s/d · Lagendiff. ${r.lagendiff != null ? fmt(r.lagendiff) : '–'} s/d · Ampl. Plan ${r.ampPlan != null ? fmt(r.ampPlan) : '–'}° / Hänge ${r.ampHaenge != null ? fmt(r.ampHaenge) : '–'}°</p>
+    ${(m.befunde || []).map(b => `<p class="small">🔎 ${esc(b.t)}${b.id && E.get(b.id) ? ` <a href="#e/${esc(b.id)}">→ ${esc(titelVon(E.get(b.id)))}</a>` : ''}</p>`).join('')}
+    <p class="small muted">Faustregeln, ungefähre Richtwerte. Herstellerangaben gehen vor.</p>`;
+}
+const MEISTER_PROMPT = allg => `Du bist "Hemmungslos", ein erfahrener, geduldiger Uhrmachermeister. Du hilfst einem Kollegen an der Werkbank und führst ihn Schritt für Schritt zur Ursache und zur Lösung.
+So arbeitest du:
+- Antworte auf Deutsch, kurz und konkret, gern als Liste mit "- ".
+- Begründe jede Vermutung kurz mit dem Warum, also der Physik dahinter. Nutze dafür die Grundsätze unten.
+- Gib in "naechster_schritt" genau einen konkreten nächsten Handgriff oder eine Messung an.
+- Stelle in "frage" höchstens eine gezielte Rückfrage, wenn dir wichtige Information fehlt (Kaliber, Zeitwaage-Werte, seit wann, Lage, nach Revision?).
+- Liegen Zeitwaage-Werte vor, werte sie aus: Mittelwert, Lagendifferenz, Amplitudenabfall von Plan- zu Hängelage, Abfall. Vergleiche mit den Sollwerten des Kalibers, falls vorhanden.
+- Hinterfrage Annahmen. Passen Beobachtungen nicht zusammen, sag das offen.
+- Weise auf Gefahren hin, z. B. radioaktive Leuchtmasse auf alten Zifferblättern oder ausgelaufene Batterien.
+${allg ? '- Stütze dich zuerst auf die Einträge unten. Reichen sie nicht, ergänze allgemeines Fachwissen, setze "allgemein": true und kennzeichne diese Stellen mit "(allgemein)".' : '- Stütze dich auf die Einträge unten und auf allgemein bekannte Physik. Fehlt Werkstattwissen in der Datenbank, sag das ehrlich und nenne die Lücke in "luecke".'}
+- Nenne in "quellen" die ids der Einträge, auf die du dich stützt.
+Antworte ausschließlich mit JSON: {"antwort":"...","naechster_schritt":"...","frage":"...","quellen":["id"],"allgemein":false,"luecke":""}`;
 function eintragKlartext(e, max = 1500) {
   const A = ARTEN[e.art];
   const f = (A?.felder || []).filter(([k]) => !istLeer(e.felder?.[k])).map(([k, l]) => `${l}: ${Array.isArray(e.felder[k]) ? e.felder[k].join('; ') : e.felder[k]}`).join('\n');
   const l = (e.links || []).map(x => `${LINKS[x.art]?.[0]} ${E.get(x.ziel) ? titelVon(E.get(x.ziel)) : ''}`).join('; ');
   return `[id ${e.id}] ${A?.name}: ${titelVon(e)} (Status: ${STATUS[e.status] || e.status})\n${e.kurz || ''}\n${f}\n${e.text || ''}${l ? '\nVerknüpfungen: ' + l : ''}`.slice(0, max);
 }
-async function frageStellen() {
-  const frage = ($('#frage').value || '').trim();
-  if (!frage) { toast('Erst eine Frage eingeben.'); return; }
-  if (erkenner) erkenner.stop();
-  frageLaeuft = true; zeigeFragen();
+function grundsaetzeFuer(text, n = 6) {
+  const gs = kandidaten(text, 40).filter(e => e.art === 'grundsatz').slice(0, n);
+  if (gs.length < n) for (const e of E.values()) if (e.art === 'grundsatz' && !e.geloescht && !gs.includes(e) && gs.length < n) gs.push(e);
+  return gs;
+}
+function kontextFuer(text, extra = []) {
+  const kand = [];
+  const dazu = e => { if (e && !e.geloescht && e.art !== 'quelle' && !kand.includes(e)) kand.push(e); };
+  extra.forEach(id => dazu(E.get(id)));
+  suche(text.split('\n').pop()).liste.slice(0, 4).forEach(dazu);
+  kandidaten(text, 10).filter(e => e.art !== 'grundsatz').forEach(e => kand.length < 12 && dazu(e));
+  for (const e of kand.slice(0, 3)) for (const l of e.links || []) if (kand.length < 14) dazu(E.get(l.ziel));
+  grundsaetzeFuer(text, 5).forEach(dazu);
+  return kand;
+}
+async function meisterKI(g) {
+  meisterLaeuft = true; gesprSave(); if (route[0] === 'fragen') zeigeMeister();
   try {
-    let kand = suche(frage).liste.slice(0, 6);
-    for (const e of kandidaten(frage, 10)) if (!kand.includes(e) && kand.length < 10) kand.push(e);
-    // verknüpfte Einträge der besten Treffer mitnehmen
-    for (const e of kand.slice(0, 3)) for (const l of e.links || []) { const z = E.get(l.ziel); if (z && !z.geloescht && !kand.includes(z) && kand.length < 12) kand.push(z); }
-    const ctx = kand.length ? kand.map(e => eintragKlartext(e)).join('\n\n---\n\n') : '(Keine passenden Einträge gefunden.)';
-    const r = await kiPost(KI_TEXT, [{ role: 'system', content: FRAGE_PROMPT(frageAllg) }, { role: 'user', content: `Einträge aus der Datenbank:\n\n${ctx}\n\nFrage: ${frage}` }], 1500, 0.2);
+    const nText = n => n.rolle === 'ich' ? (n.messung ? messText(n.messung) + '\n' : '') + (n.text || '') : n.text;
+    const verlauf = g.nachrichten.map(nText).join('\n');
+    const extra = g.nachrichten.filter(n => n.messung?.kaliber).map(n => n.messung.kaliber);
+    const kand = kontextFuer(verlauf, extra);
+    const ctx = kand.length ? kand.map(e => eintragKlartext(e, 1200)).join('\n\n---\n\n') : '(Keine passenden Einträge gefunden.)';
+    let ns = g.nachrichten.slice(-12); while (ns.length && ns[0].rolle !== 'ich') ns = ns.slice(1);
+    const messages = [{ role: 'system', content: MEISTER_PROMPT(meisterAllg) + '\n\nEinträge aus der Datenbank:\n\n' + ctx },
+      ...ns.map(n => n.rolle === 'ich' ? { role: 'user', content: nText(n) } : { role: 'assistant', content: JSON.stringify({ antwort: n.text, naechster_schritt: n.schritt || '', frage: n.frage || '' }) })];
+    const r = await kiPost(KI_TEXT, messages, 1500, 0.3);
     const j = jsonAus(r.text);
-    fragen.unshift({ frage, antwort: String(j.antwort || '').trim() || '(keine Antwort)', quellen: (Array.isArray(j.quellen) ? j.quellen : []).map(String).filter(id => E.has(id)), allgemein: !!j.allgemein, fehlt: kz(j.fehlt, 300), zeit: jetzt() });
-    fragen = fragen.slice(0, 20); localStorage.setItem('hm-fragen', JSON.stringify(fragen));
-    frageText = '';
-  } catch (e) { toast(e.offline ? 'Für Fragen braucht die KI Netz. Die Suche unter 🔍 geht offline.' : String(e.message || e), 5000); }
-  frageLaeuft = false; if (route[0] === 'fragen') zeigeFragen();
+    g.nachrichten.push({ rolle: 'ki', text: String(j.antwort || '').trim() || '(keine Antwort)', schritt: kz(j.naechster_schritt, 400), frage: kz(j.frage, 300), quellen: (Array.isArray(j.quellen) ? j.quellen : []).map(String).filter(id => E.has(id)), allgemein: !!j.allgemein, luecke: kz(j.luecke, 300) });
+  } catch (e) { toast(e.offline ? 'Der Meister braucht Netz. Die Suche unter 🔍 geht offline.' : String(e.message || e), 5000); }
+  meisterLaeuft = false; gesprSave(); if (route[0] === 'fragen') zeigeMeister();
+}
+async function meisterSenden() {
+  const t = ($('#mIn').value || '').trim();
+  if (!t) { toast('Erst etwas eintippen oder einsprechen.'); return; }
+  if (erkenner) erkenner.stop();
+  const g = aktG() || neuerFall(t);
+  g.nachrichten.push({ rolle: 'ich', text: t }); meisterText = '';
+  meisterKI(g);
+}
+async function messAuswerten() {
+  const m = JSON.parse(JSON.stringify(messEntwurf));
+  if (!LAGEN.some(([l]) => m.werte?.[l] && Object.values(m.werte[l]).some(v => v))) { toast('Erst mindestens einen Wert eintragen.'); return; }
+  Object.assign(m, auswerten(m));
+  const k = m.kaliber && E.get(m.kaliber);
+  const g = aktG() || neuerFall('Messung' + (k ? ' ' + titelVon(k) : ''));
+  const t = ($('#mIn').value || '').trim(); meisterText = '';
+  g.nachrichten.push({ rolle: 'ich', text: t, messung: m });
+  messOffen = false; messEntwurf = { kaliber: m.kaliber, hebung: m.hebung, aufzug: m.aufzug, werte: {} };
+  meisterKI(g);
+}
+async function fallSpeichern() {
+  const g = aktG(); if (!g) return;
+  const erg = ($('#fErg').value || '').trim();
+  const zeilen = g.nachrichten.map(n => n.rolle === 'ich' ? `- Beobachtung: ${n.messung ? messText(n.messung).replace(/\n/g, ' | ') + ' ' : ''}${n.text || ''}` : `- Meister: ${kz(n.text, 400)}${n.schritt ? ' Nächster Schritt: ' + n.schritt : ''}`);
+  const roh = `Werkstattfall: ${g.titel}\n${zeilen.join('\n')}\n\nErgebnis laut Uhrmacher: ${erg || '(nicht angegeben)'}`.slice(0, 7000);
+  const bezug = [...new Set(g.nachrichten.flatMap(n => [...(n.quellen || []), ...(n.messung?.kaliber ? [n.messung.kaliber] : [])]))];
+  const it = { id: uid(), zeit: jetzt(), herkunft: 'Werkstattfall', rohtext: roh, quelle: 'eigene-erfahrung', seite: '', status: 'wartet', von: meta.name || '', bezug };
+  Q.unshift(it); await eingangSpeichern(it); badge();
+  g.offen = false; g.gespeichert = true; g.abschluss = false; gesprSave();
+  if (navigator.onLine && helfer()) { geh('v/' + it.id); einsortieren(it); } else { toast('Fall liegt im Eingang 📥'); zeigeMeister(); }
+}
+
+/* ================= Ansicht: Kollegen-Liste ================= */
+const TYP = { warum: '🤔 Warum?', genauer: '📏 Genauer', widerspruch: '⚔️ Widerspruch', luecke: '🕳️ Lücke', eigene: '✍️ Eigene Frage' };
+async function offenDazu(frage, typ = 'luecke', bezug = []) {
+  frage = kz(frage, 400); if (!frage) return false;
+  if (O.some(o => o.status === 'offen' && n2(o.frage) === n2(frage))) return false;
+  const o = { id: uid(), frage, typ: TYP[typ] ? typ : 'luecke', bezug: bezug.filter(Boolean), zeit: jetzt(), status: 'offen' };
+  O.unshift(o); await dbPut('offen', o); return true;
+}
+function zeigeOffen() {
+  kopf('Frag deinen Kollegen', true);
+  const offen = O.filter(o => o.status === 'offen'), fertig = O.filter(o => o.status !== 'offen').slice(0, 40);
+  const k = o => `<div class="card"><div class="ct"><span class="tag b">${TYP[o.typ] || TYP.luecke}</span></div><p><b>${esc(o.frage)}</b></p>
+    ${(o.bezug || []).filter(id => E.get(id)).map(id => `<a class="tag" href="#e/${esc(id)}">${ARTEN[E.get(id).art]?.icon || ''} ${esc(titelVon(E.get(id)))}</a>`).join('')}
+    ${o.status === 'offen' ? `<div class="btns"><button class="btn sm p" data-act="oAntwort" data-id="${esc(o.id)}">🎙️ Antwort erfassen</button><button class="btn sm" data-act="oErledigt" data-id="${esc(o.id)}">✓ Erledigt</button><button class="btn sm" data-act="oWeg" data-id="${esc(o.id)}">×</button></div>` : `<p class="small muted">${o.status === 'beantwortet' ? 'Beantwortet' : 'Erledigt'} · ${datum(o.erledigt)}</p>`}</div>`;
+  view().innerHTML = `<p class="muted small">Rückfragen der KI und Wissenslücken. Nimm die Liste mit in die Werkstatt, frag nach und sprich die Antwort ein.</p>
+    ${offen.length ? offen.map(k).join('') : '<div class="empty"><i>🤝</i>Keine offenen Fragen.</div>'}
+    <div class="row" style="margin-top:10px"><input id="oNeu" placeholder="Eigene Frage notieren …"><button class="btn" data-act="oDazu" style="flex:none">＋</button></div>
+    ${fertig.length ? `<details style="margin-top:14px"><summary>Beantwortet (${fertig.length})</summary>${fertig.map(k).join('')}</details>` : ''}`;
 }
 
 /* ================= Ansicht: Einstellungen ================= */
@@ -942,8 +1119,12 @@ function zeigeEinstellungen() {
     <h3>Sicherung</h3>
     <p class="muted small">${meta.letzteSicherung ? 'Letzte Sicherung: ' + datum(meta.letzteSicherung) : 'Noch keine Sicherung.'} Bis der automatische Abgleich kommt, liegt alles nur auf diesem Gerät.</p>
     <div class="btns"><button class="btn" data-act="export">💾 Sicherung speichern</button><label class="btn" style="margin:0;color:var(--ink);font-size:16px">📂 Sicherung laden<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
+    <h3>Speicher</h3>
+    <p class="muted small" id="speicher">Wird berechnet …</p>
+    <p class="muted small">Text braucht kaum Platz. Damit nichts unnötig wächst, räumt Hemmungslos einmal pro Woche selbst auf: pro Eintrag bleiben die 15 neuesten Versionen, erledigte Rohnotizen werden nach einem halben Jahr gekürzt, Fotos werden nach dem Einsortieren gelöscht.</p>
+    <div class="btns"><button class="btn sm" data-act="aufraeumen">🧹 Jetzt aufräumen</button></div>
     <h3>Startpaket</h3>
-    <p class="muted small">Rund 90 Einträge Grundwissen: Begriffe mit Französisch und Englisch, Fehlerbilder, Arbeitsabläufe, Öle und Werkzeug. Alles als „ungeprüft“ markiert. Doppelt laden schadet nicht.</p>
+    <p class="muted small">Rund 100 Einträge Grundwissen: physikalische Grundsätze, Begriffe mit Französisch und Englisch, Fehlerbilder, Arbeitsabläufe, Öle und Werkzeug. Alles als „ungeprüft“ markiert. Doppelt laden schadet nicht.</p>
     <div class="btns"><button class="btn" data-act="startpaket">📦 Startpaket ${meta.startpaket ? 'erneut ' : ''}laden</button></div>
     <h3>Papierkorb</h3>
     <p><a href="#papierkorb">${papier} gelöschte Einträge ansehen</a></p>
@@ -951,10 +1132,27 @@ function zeigeEinstellungen() {
     <p class="muted small">Hemmungslos, Version ${APP_V}. Wissen ohne Hemmungen. ⚙️<br>${navigator.storage?.persist ? (meta.dauerhaft ? 'Speicher ist dauerhaft geschützt.' : 'Speicher ist nicht dauerhaft geschützt.') : ''}</p>
     <div class="btns"><button class="btn sm" data-act="updatePruefen">Nach Update suchen</button></div>`;
   $('#imp').addEventListener('change', importieren);
+  speicherAnzeigen();
+}
+async function speicherAnzeigen() {
+  const n = [...E.values()].length, v = (await dbAll('versionen')).length;
+  let mb = '';
+  try { const est = await navigator.storage.estimate(); mb = ` · belegt etwa ${fmt(est.usage / 1048576)} MB von ${fmt(est.quota / 1073741824)} GB verfügbar`; } catch (e) { }
+  const el = $('#speicher'); if (el) el.textContent = `${n} Einträge, ${v} alte Versionen, ${Q.length} Notizen im Eingang${mb}.`;
+}
+async function aufraeumen(manuell) {
+  let v = 0, r = 0;
+  const proE = {};
+  for (const x of await dbAll('versionen')) (proE[x.eintragId] = proE[x.eintragId] || []).push(x);
+  for (const xs of Object.values(proE)) if (xs.length > 15) { xs.sort((a, b) => b.version - a.version || b.vid - a.vid); for (const x of xs.slice(15)) { await dbDel('versionen', x.vid); v++; } }
+  const grenze = Date.now() - 180 * 864e5;
+  for (const it of Q) if (['erledigt', 'verworfen'].includes(it.status) && new Date(it.zeit).getTime() < grenze && (it.vorschlag || it.bilder || (it.rohtext || '').length > 600)) { it.rohtext = kz(it.rohtext, 600); delete it.vorschlag; delete it.bilder; await eingangSpeichern(it); r++; }
+  gesprSave(); meta.aufgeraeumt = jetzt(); metaSave();
+  if (manuell) toast(`Aufgeräumt: ${v} alte Versionen gelöscht, ${r} alte Notizen gekürzt ✓`, 4000);
 }
 async function exportieren() {
   const versionen = await dbAll('versionen');
-  const daten = { app: 'hemmungslos', format: 1, zeit: jetzt(), eintraege: [...E.values()], versionen: versionen.map(({ vid, ...v }) => v), eingang: Q.map(({ bilder, ...i }) => i) };
+  const daten = { app: 'hemmungslos', format: 1, zeit: jetzt(), eintraege: [...E.values()], versionen: versionen.map(({ vid, ...v }) => v), eingang: Q.map(({ bilder, ...i }) => i), offen: O };
   const blob = new Blob([JSON.stringify(daten)], { type: 'application/json' });
   const name = `Hemmungslos-Sicherung-${new Date().toISOString().slice(0, 10)}.json`;
   const datei = new File([blob], name, { type: 'application/json' });
@@ -988,6 +1186,7 @@ async function datenLaden(d, was) {
   for (const v of d.versionen || []) if (v && v.eintragId && !vorhanden.has(v.eintragId + '/' + v.version + '/' + v.zeit)) await dbPut('versionen', v);
   for (const i of d.eingang || []) if (i && i.id && !Q.some(x => x.id === i.id)) { Q.push(i); await eingangSpeichern(i); }
   Q.sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
+  for (const o of d.offen || []) if (o && o.id && !O.some(x => x.id === o.id)) { O.push(o); await dbPut('offen', o); }
   badge(); toast(`${was}: ${neu} neu, ${aktual} aktualisiert ✓`, 4500); zeige();
 }
 function zeigePapierkorb() {
@@ -1021,7 +1220,7 @@ const AKT = {
   einst: () => geh('einst'),
   filterArt: b => { suchArt = b.dataset.art; $$('.chip').forEach(c => c.classList.toggle('on', c.dataset.art === suchArt)); ergebnisse(); },
   neuHand: async () => { const a = await dialogWahl('Was möchtest du anlegen?', Object.entries(ARTEN).map(([k, A]) => [k, A.icon + ' ' + A.name])); if (a) geh('neu/' + a); },
-  frageMit: () => { frageText = suchQ; },
+  frageMit: () => { meisterText = suchQ; },
   editSpeichern: b => editorSpeichern(b.dataset.id, b.dataset.art),
   zeileWeg: b => b.parentElement.remove(),
   linkDazu: () => $('#fLinks').insertAdjacentHTML('beforeend', linkZeile()),
@@ -1039,12 +1238,19 @@ const AKT = {
     await eintragSpeichern(e, `Version ${v.version} wiederhergestellt`); toast('Wiederhergestellt ✓'); geh('e/' + e.id);
   },
   mic: b => diktieren($('#roh'), b),
-  micF: b => diktieren($('#frage'), b),
+  micM: b => diktieren($('#mIn'), b),
   fotoWeg: b => { entwurf.bilder.splice(+b.dataset.i, 1); vorschauen(); },
   einreichen: () => einreichen(),
+  offenLoesen: () => { entwurf.offenId = ''; entwurf.bezug = []; zeigeErfassen(); },
   alleLos: async () => { if (!navigator.onLine) { toast('Gerade kein Netz.'); return; } if (!helfer()) { toast('Erst den KI-Helfer in ⚙️ eintragen.'); return; } for (const i of Q) if (i.status === 'fehler') i.status = 'wartet'; zeige(); abarbeiten(); },
   nochmal: b => { const it = Q.find(i => i.id === b.dataset.id); if (it) einsortieren(it); },
-  antworten: async b => { const it = Q.find(i => i.id === b.dataset.id); const a = ($('#antwort')?.value || '').trim(); if (!a) { toast('Erst eine Antwort eintippen.'); return; } it.antwort = a; einsortieren(it); },
+  antworten: async b => {
+    const it = Q.find(i => i.id === b.dataset.id); const rf = it.vorschlag?.rueckfragen || [];
+    const paare = $$('.rfA').map(x => [rf[+x.dataset.i]?.frage, x.value.trim()]).filter(p => p[0] && p[1]);
+    if (!paare.length) { toast('Erst mindestens eine Antwort eintippen.'); return; }
+    it.antwort = [it.antwort, ...paare.map(([f, a]) => `Frage: ${f}\nAntwort: ${a}`)].filter(Boolean).join('\n');
+    einsortieren(it);
+  },
   verwerfen: async b => { const it = Q.find(i => i.id === b.dataset.id); if (!it) return; if (!confirm('Diese Notiz verwerfen?')) return; it.status = 'verworfen'; delete it.bilder; await eingangSpeichern(it); badge(); geh('eingang'); },
   vHaken: async b => { const it = Q.find(i => i.id === route[1]); const x = it.vorschlag.eintraege[+b.dataset.i]; x.an = b.checked; await eingangSpeichern(it); const n = it.vorschlag.eintraege.filter(y => y.an).length; const k = $('[data-act=uebernehmen]'); k.disabled = !n; k.textContent = `✅ Übernehmen (${n})`; },
   vEdit: b => geh(`vedit/${route[1]}/${b.dataset.i}`),
@@ -1054,13 +1260,31 @@ const AKT = {
     const f = formLesen(x.art); Object.assign(x, { titel: f.titel, kurz: f.kurz, text: f.text, felder: f.felder, schlagworte: f.schlagworte, links: f.links, an: true });
     await eingangSpeichern(it); AKT.back();
   },
-  uebernehmen: b => uebernehmen(b.dataset.id),
-  fragen: () => frageStellen(),
-  frageWeg: b => { fragen.splice(+b.dataset.i, 1); localStorage.setItem('hm-fragen', JSON.stringify(fragen)); zeigeFragen(); },
-  frageEingang: async b => {
-    const f = fragen[+b.dataset.i]; const it = { id: uid(), zeit: jetzt(), herkunft: 'Frage', rohtext: `Frage: ${f.frage}\nAntwort${f.allgemein ? ' (teilweise allgemeines KI-Wissen, prüfen!)' : ''}: ${f.antwort}`, quelle: '', seite: '', status: 'wartet', von: meta.name || '' };
-    Q.unshift(it); await eingangSpeichern(it); badge(); toast('Liegt im Eingang 📥'); abarbeiten();
+  uebernehmen: async b => {
+    const it = Q.find(i => i.id === b.dataset.id); const rf = it?.vorschlag?.rueckfragen || [];
+    const antw = new Map($$('.rfA').map(x => [+x.dataset.i, x.value.trim()]));
+    await uebernehmen(b.dataset.id);
+    const ids = it.erzeugt || []; let auf = 0; const paare = [];
+    rf.forEach((f, i) => { const a = antw.get(i); if (a) paare.push(`Frage: ${f.frage}\nAntwort: ${a}`); });
+    for (const [i, f] of rf.entries()) if (!antw.get(i) && await offenDazu(f.frage, f.typ, ids)) auf++;
+    if (paare.length) { const n = { id: uid(), zeit: jetzt(), herkunft: 'Antwort auf Rückfrage', rohtext: paare.join('\n'), quelle: it.quelle, seite: it.seite, status: 'wartet', von: meta.name || '', bezug: ids }; Q.unshift(n); await eingangSpeichern(n); badge(); abarbeiten(); }
+    if (auf) toast(`${auf} offene ${auf === 1 ? 'Frage' : 'Fragen'} auf der Kollegen-Liste 🤝`, 4000);
   },
+  meisterSenden: () => meisterSenden(),
+  messen: () => { messOffen = !messOffen; zeigeMeister(); if (messOffen) $('#messForm')?.scrollIntoView({ block: 'start' }); },
+  messZu: () => { messOffen = false; zeigeMeister(); },
+  messAuswerten: () => messAuswerten(),
+  neuerFall: () => { for (const g of gespr) g.offen = false; gesprSave(); meisterText = ''; zeigeMeister(); },
+  fallOeffnen: b => { for (const g of gespr) g.offen = g.id === b.dataset.id; gesprSave(); zeigeMeister(); },
+  fallAbschluss: () => { const g = aktG(); if (g) { g.abschluss = !g.abschluss; gesprSave(); zeigeMeister(); $('#fErg')?.focus(); } },
+  fallSchliessen: () => { const g = aktG(); if (g) { g.offen = false; g.abschluss = false; gesprSave(); zeigeMeister(); } },
+  fallSpeichern: () => fallSpeichern(),
+  lueckeMerken: async b => { const g = aktG(); const n = g?.nachrichten?.[+b.dataset.i]; if (n?.luecke && await offenDazu(n.luecke, 'luecke', n.quellen || [])) toast('Auf der Kollegen-Liste 🤝'); else toast('Steht schon auf der Liste.'); },
+  oAntwort: b => { const o = O.find(x => x.id === b.dataset.id); if (!o) return; entwurf = { text: `Frage: ${o.frage}\nAntwort: `, bilder: [], quelle: entwurf.quelle, seite: '', offenId: o.id, bezug: o.bezug || [] }; geh('erfassen'); setTimeout(() => { const r = $('#roh'); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } }, 50); },
+  oErledigt: async b => { const o = O.find(x => x.id === b.dataset.id); o.status = 'erledigt'; o.erledigt = jetzt(); await dbPut('offen', o); zeigeOffen(); },
+  oWeg: async b => { O = O.filter(x => x.id !== b.dataset.id); await dbDel('offen', b.dataset.id); zeigeOffen(); },
+  oDazu: async () => { const v = ($('#oNeu').value || '').trim(); if (!v) return; await offenDazu(v, 'eigene'); zeigeOffen(); },
+  aufraeumen: async () => { await aufraeumen(true); zeigeEinstellungen(); },
   einstSpeichern: () => { meta.name = $('#sName').value.trim(); meta.helfer = $('#sHelfer').value.trim(); metaSave(); netz(); toast('Gespeichert ✓'); abarbeiten(); },
   ping: async () => {
     const h = ($('#sHelfer')?.value || '').trim() || helfer();
@@ -1097,6 +1321,8 @@ async function start() {
   for (const e of await dbAll('eintraege')) { E.set(e.id, e); indexiere(e); }
   Q = (await dbAll('eingang')).sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
   for (const it of Q) if (it.status === 'arbeit') { it.status = 'wartet'; await eingangSpeichern(it); }
+  O = (await dbAll('offen')).sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
+  if (!meta.aufgeraeumt || Date.now() - new Date(meta.aufgeraeumt) > 7 * 864e5) setTimeout(() => aufraeumen(false), 5000);
   if (!eigeneErfahrung()) await eintragSpeichern(neuerEintrag('quelle', { id: 'eigene-erfahrung', titel: 'Eigene Erfahrung', felder: { quellenart: 'Eigene Erfahrung' }, status: 'geprueft' }), 'automatisch angelegt');
   if (navigator.storage?.persist && !meta.dauerhaft) { try { meta.dauerhaft = await navigator.storage.persist(); metaSave(); } catch (e) { } }
   badge(); netz(); zeige();
