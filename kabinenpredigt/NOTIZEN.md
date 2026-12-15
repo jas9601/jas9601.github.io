@@ -117,3 +117,25 @@ Zahlen aus dem Video, zur Einordnung (Stand 2014, noch gegen die Simulation prü
   - Unbedrängter Chip auf den Außenverteidiger: kann jeder bessere Torwart (langer Pass ab etwa 60).
   - Der weite, präzise Chip über das Pressing hinweg in den Lauf: nur Weltklasse (langer Pass ab etwa 80, dazu Übersicht).
   - Darunter: mehr Fehlpässe bzw. der Ball landet beim Gegner oder im Aus.
+
+### Video 5 + 6: Paraden-Zusammenschnitte („Unmöglichste Paraden“, „100 Legendary Saves“)
+- **Doppelparaden** sind häufig: erst die Parade (oft am Boden oder per Fuß), dann blitzschnell aus dem Liegen hochkommen und die zweite Parade (z. B. De Gea, Alisson).
+- **Fingerspitzen-Parade in den Winkel:** voll gestreckter Hechtsprung, die obere Hand lenkt den Ball an die Latte, über die Latte oder um den Pfosten.
+- **Abgefälschte Schüsse:** Der Torwart muss im Flug umsteuern, oft per Fuß oder Bein.
+- **Auf der Linie:** Er kratzt den Ball von der Linie oder holt ihn zurück. Danach gibt es oft den Torlinien-Check, und der Schiri schaut auf die Uhr.
+- **Gewühl im Strafraum:** mehrere Paraden hintereinander, Blocks mit dem Körper.
+- **Schnitt nach der Parade:** Großaufnahme Torwart (Faust, Zeigefinger, Schrei), Schütze mit den Händen am Kopf, Fans mit den Händen am Kopf, dann die Zeitlupe von vorn bzw. von hinter dem Tor.
+
+### Video 7: Alisson im 1 gegen 1 (Technik-Analyse)
+- **Grundposition bei Steilpässen:** steht hoch, damit er schneller rauskommt.
+- **Rauskommen oder bleiben:**
+  - Steht ein Verteidiger zwischen ihm und dem Stürmer: bleiben, damit es keine Abstimmungsfehler gibt. Der Verteidiger drängt den Stürmer nach außen.
+  - Kommt der Stürmer von schräg außen: bleiben, das Tor ist schon klein, und sonst droht der Querpass in die Mitte.
+  - Kommt der Stürmer näher: jetzt raus und den Winkel verkürzen.
+- **Slide-Block:** Er rutscht kontrolliert quer in die Schussbahn, nicht in den Stürmer. Das vordere Bein ist das Schild, das hintere Bein angewinkelt, die Handflächen nach vorn, die Brust aufrecht.
+- **Stürmer will umspielen:** Der Torwart geht mit. Der Auslöser zum Zugreifen ist, dass der Stürmer den Ball nicht voll kontrolliert. Zu früh heißt vorbei, zu spät heißt Foul.
+- **Lesen:** Er achtet auf Hüfte, Standbein und Körperhaltung des Schützen (offene Hüfte heißt langes Eck). Er lässt das hintere Bein stehen, die Arme sind weit offen.
+- **Spreizblock frontal:** so groß wie möglich machen. Schwäche: Er ist fast im Sitzen, kommt schwer wieder hoch, ist leicht zu umkurven, und durch die Beine ist eine Lücke.
+- **Für die Simulation:**
+  - Bei Stürmern von schräg außen oder mit einem Verteidiger dazwischen bleibt er drin. Der zweite Fall ist schon so umgesetzt.
+  - Bei der Wahl zwischen Block und Spreizblock gilt: Gegen Dribbler ist das Umkurven wahrscheinlicher, gegen Schützen der Tunnel.
