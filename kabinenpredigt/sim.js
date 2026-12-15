@@ -555,7 +555,8 @@ function kiAttack(M, A, car) {
     const rc = clamp(34 + (cu - 34) * 0.25, 24, 44), rL = Math.max(6, restLine);
     const SH = { 1: [[0, 0]], 2: [[-10, 0], [10, 2.5]], 3: [[-12, 0], [12, 0], [0, 8]], 4: [[-14, 0], [14, 0], [-6, 9], [6, 9]], 5: [[-16, 0], [0, -2], [16, 0], [-7, 9], [7, 9]] };
     const gkH = onS(A).find(m => m.pos === 'TW'); const gkSpare = gkH && (gkH.role === 'atw' || (I.twh || 50) >= 70) && cv > 45 ? 1 : 0; // hoch stehender Torwart ist der freie Mann hinten
-    const sl = (SH[clamp(nRest - (nRest > 2 ? gkSpare : 0), 1, 5)] || SH[3]).map(([du, dv]) => ({ u: rc + du, v: rL + dv, mark: null, f: dv >= 8 ? 1 : 0 }));
+    const scr = kAbs === 2 ? clamp(cv - rL - 12, 0, 9) : 0; /* +2: die vorderen Absicherer stehen als Schirm kurz hinter dem Ball und fangen Konter früh ab */
+    const sl = (SH[clamp(nRest - (nRest > 2 ? gkSpare : 0), 1, 5)] || SH[3]).map(([du, dv]) => ({ u: rc + du * (dv >= 8 && scr ? 0.7 : 1), v: rL + dv + (dv >= 8 ? scr : 0), mark: null, f: dv >= 8 ? 1 : 0 }));
     for (const h of high) { let bi = -1, bd = 99; sl.forEach((q, i) => { if (q.mark) return; const d = Math.hypot(q.u - h.u, q.v - h.v); if (d < bd) { bd = d; bi = i; } }); if (bi < 0 || bd > 22) continue; const q = sl[bi];
       const nu = q.u + clamp(h.u - q.u, -6, 6), nv = Math.min(q.v + clamp(h.v - 2.2 - q.v, -4, 3), h.v - 2.2);
       if (!sl.some((o, i) => i !== bi && Math.hypot(o.u - nu, o.v - nv) < 9)) { q.u = nu; q.v = nv; } q.mark = h.o; }
@@ -588,6 +589,10 @@ function kiAttack(M, A, car) {
   if (cv > 38 && cv < 85) J('tiefe2', 34 - sgn * 11, Math.min(onLim - 2.5, cv + 22), 78, 'zwischen');
   // 7. Zwischen den Linien im ballnahen Halbraum
   if (cv > 30 && cv < 82) { const mids = oT.map(x => x.v).sort((a, b) => a - b); const ml = mids.length > 6 ? mids[Math.floor(mids.length / 2)] : cv + 10; const vB = clamp((ml + offV) / 2, cv + 6, onLim - 1); const uB = cu < 34 ? 24 : 44; if (freeAt(uB, vB) > 2.5) J('zwischen', uB, vB, 76, 'zwischen'); }
+  if (kAbs === 0 && cv > 45 && !(S.counter > M.clock)) { /* 1 gegen 1: wer nicht absichern muss, geht mit nach vorne */
+    J('tiefe', 34 + sgn * 13, onLim - 2.6, 84, 'tiefe');
+    if (cv > 62) J('rueck', 34 - sgn * 5, clamp(cv - 3, 72, 85), 83, 'rueck');
+    if (crossing) J('box', 34 - sgn * 3, 101, 88, 'box', { slot: 'kp' }); }
   jobs.sort((a, b) => b.pri - a.pri);
   // Verteilung: jede Aufgabe an den Spieler mit den geringsten Kosten (Weg, Eignung, bisherige Aufgabe)
   const free = new Set(mates.filter(m => !(m.run && m.run.until > M.clock)));
@@ -1151,10 +1156,10 @@ function startRuns(M) {
     if (m === car || m.pos === 'TW' || (m.run && m.run.until > M.clock)) continue;
     const r = PROLES[m.role]; const [u, v] = toT(side, m.x, m.y);
     // Positionslos: auch Verteidiger rücken mit auf, wenn es Raum öffnet – nur wenn hinten genug abgesichert ist
-    if ((m.pos === 'IV' || m.pos === 'LV' || m.pos === 'RV' || m.pos === 'ZDM') && T.ins.frei > 55 && cv > 40 && v < cv && rnd() < 0.006 * (T.ins.frei - 50) / 50 * (0.5 + attr(m, 'ant') / 100) * ((m.fam || 70) / 80)) {
+    if ((m.pos === 'IV' || m.pos === 'LV' || m.pos === 'RV' || m.pos === 'ZDM') && (T.ins.frei > 55 || restK(T.ins) === 0) && cv > 40 && v < cv && rnd() < 0.006 * (Math.max(T.ins.frei, restK(T.ins) === 0 ? 72 : 0) - 50) / 50 * (0.5 + attr(m, 'ant') / 100) * ((m.fam || 70) / 80)) {
       const opp = onS(M.T[1 - side]); const high = opp.filter(o => o.pos !== 'TW' && toT(side, o.x, o.y)[1] < cv - 8).length;
       const restN = onS(T).filter(q => q !== m && q.job && q.job.k === 'rest').length;
-      if (restN >= high + 1 && nearestOpp(M, side, m.x, m.y) > 6) { const [X, Y] = frT(side, clamp(u + (34 - u) * 0.3, 8, 60), Math.min(offV - 0.6, cv + 12 + rnd() * 8)); m.run = { x: X, y: Y, until: M.clock + 3.5, kind: 'tief', st: M.clock }; m.job = null; continue; }
+      if (restN >= high + (restK(T.ins) === 0 ? 0 : 1) && nearestOpp(M, side, m.x, m.y) > 6) { const [X, Y] = frT(side, clamp(u + (34 - u) * 0.3, 8, 60), Math.min(offV - 0.6, cv + 12 + rnd() * 8)); m.run = { x: X, y: Y, until: M.clock + 3.5, kind: 'tief', st: M.clock }; m.job = null; continue; }
     }
     const runner = r.sh > 0.55 || ['ms', 'kn', 'ist', 'rd', 'sst', 'pst', 'kst', 'fl', 'fv', 'kav', 'mez', 'auf', 'iav', 'oav'].includes(m.role);
     const ant = m.p.a[AI.ant], tak = m.p.a[AI.tak];
