@@ -163,3 +163,21 @@ Zahlen aus dem Video, zur Einordnung (Stand 2014, noch gegen die Simulation prü
 - **Torwart erwischt** (Tzavellas aus 73 m, „dank Neuer-Fehler“): Der Torwart steht weit vor dem Tor, rennt zurück, kommt nicht mehr ran. Danach Großaufnahme vom Torwart, der fassungslos zurückschaut. Das ist das Risiko des mitspielenden Torwarts.
 - **Schnittfolge nach einem Tor:** jubelnder Schütze (Großaufnahme), ratloser Torwart bzw. Trainerreaktion, dann Zeitlupe aus 2–3 Perspektiven (Totale, hinter dem Tor, Netzkamera).
 - **Noch ohne eigenes Video-Beispiel** (aus dem allgemeinen Fußballwissen): Fingerspitze dran, aber der Ball geht trotzdem rein. Dabei wird der Ball leicht abgelenkt, die Flugbahn ändert sich minimal, er trifft z. B. den Innenpfosten und geht rein. In der Simulation wäre das ein eigenes Ereignis („Torwart noch dran“, z. B. für Bericht und Ticker).
+
+### Videos 10 + 11: „Top-Tore der Bundesliga 2025/26 und 2023/24“ (ZDF-Sportstudio)
+- **Tor-Typen:**
+  - Fernschüsse in den Winkel
+  - Freistöße über die Mauer (z. B. Grimaldo; der Torwart fliegt zu spät, die Mauer springt hoch)
+  - Fallrückzieher bzw. Seitfallzieher nach einer Flanke
+  - Volleys aus dem Rückraum
+  - Lupfer über einen herauslaufenden Torwart
+  - Solos durch mehrere Gegner
+  - Hackentrick
+  - Kombinationstore mit Direktspiel
+- **Schöne Tore haben fast immer** eine besondere Schusstechnik (Volley, Drehschuss, Fallrückzieher, Schlenzer) oder einen besonderen Weg zum Tor (Solo, Doppelpass-Kette).
+- **Bildfolge:**
+  1. Totale bis zum Abschluss
+  2. Großaufnahme Schütze mit Namenseinblendung (Name, Spiel, Datum)
+  3. Jubel (Sprint zur Eckfahne bzw. Kurve, Mitspieler springen drauf)
+  4. Zeitlupe aus der Perspektive hinter dem Tor bzw. der Netzkamera, oft mit dem Ballflug in den Winkel
+- **Für die Simulation:** Schusstechnik als eigenes Merkmal (Volley, Fallrückzieher, Lupfer, Schlenzer, Vollspann) für Ticker, Bericht und 3D-Animation, abhängig von Ballhöhe, Lage und Technik des Schützen. Dazu ein „Tor des Monats“-Kandidat bei besonders schweren Toren (wenig xG, hohe Technik).
