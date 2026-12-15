@@ -123,7 +123,7 @@ table.mt{width:100%;border-collapse:collapse;margin:6px 0}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 9;
+const APP_V = 10;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -374,6 +374,7 @@ function zeige() {
   if (r === 'vedit' && a) return zeigeVorschlagEditor(a, +b);
   if (r === 'fragen') return zeigeMeister();
   if (r === 'offen') return zeigeOffen();
+  if (r === 'hilfe') return zeigeHilfe();
   if (r === 'einst') return zeigeEinstellungen();
   if (r === 'papierkorb') return zeigePapierkorb();
   return zeigeWissen();
@@ -1436,12 +1437,67 @@ function stapelUebersicht() {
   }).join('');
 }
 
+/* ================= Ansicht: So funktioniert Hemmungslos ================= */
+function zeigeHilfe() {
+  kopf('Erklärung', true);
+  const abschnitt = (titel, inhalt, offen = false) => `<details class="card" ${offen ? 'open' : ''}><summary style="font-size:16px;font-weight:700;color:var(--ink)">${titel}</summary><div class="md" style="margin-top:6px">${inhalt}</div></details>`;
+  view().innerHTML = `
+    <p class="muted">Hemmungslos ist deine Uhrmacher-Bibliothek: Wissen aus Büchern, von Kollegen und aus eigener Erfahrung, sauber einsortiert, miteinander verknüpft und offline durchsuchbar.</p>
+    ${abschnitt('🧭 Die vier Reiter', `
+      <p><b>🔍 Wissen</b> ist das Regal. Hier suchst und liest du alles, was eingeordnet ist. Die Knöpfe oben filtern nach Art, das Auswahlfeld nach Status. Die Suche funktioniert auch ohne Internet.</p>
+      <p><b>➕ Erfassen</b> ist der Briefkasten. Neues Wissen sprichst, tippst oder fotografierst du hier ein. Mit <b>📚 Stapel</b> kommen viele Buchseiten oder ganze PDFs auf einmal rein. Wähl dazu immer die passende Quelle und die Seitenzahl.</p>
+      <p><b>📥 Eingang</b> ist der Sortiertisch. Die KI macht aus jeder Notiz Vorschläge. Du hakst ab, was übernommen werden soll, oder tippst einen Vorschlag zum Bearbeiten an. Oben findest du außerdem die <b>🤝 Kollegen-Liste</b>.</p>
+      <p><b>🧑‍🔧 Meister</b> ist der Kollege an der Werkbank. Du beschreibst ein Problem, er fragt nach, erklärt das Warum und nennt dir den nächsten Handgriff. Mit <b>📊 Messwerte</b> trägst du Zeitwaage-Werte ein. Mit <b>✅ Fall abschließen</b> landet die Lösung in der Datenbank.</p>`, true)}
+    ${abschnitt('🗂️ Die Eintragsarten', `
+      <p>${Object.values(ARTEN).map(A => `<span class="tag b">${A.icon} ${A.name}</span>`).join(' ')}</p>
+      <ul><li><b>Kaliber:</b> technische Daten eines Werks, mit Sollwerten und Hebungswinkel für die Zeitwaage.</li>
+      <li><b>Arbeitsablauf:</b> wie etwas gemacht wird, Schritt für Schritt, mit Stolperfallen.</li>
+      <li><b>Fehlerbild:</b> Symptom, mögliche Ursachen, Prüfschritte und Lösung.</li>
+      <li><b>Begriff:</b> Fachwort mit Erklärung, auf Französisch und Englisch.</li>
+      <li><b>Werkzeug und Material:</b> Werkzeuge, Öle, Fette und Normteile.</li>
+      <li><b>Grundsatz:</b> die Physik dahinter, zum Beispiel warum eine kürzere Spirale die Uhr schneller macht.</li>
+      <li><b>Quelle:</b> woher ein Wissen stammt: Buch, Kollege, Datenblatt oder eigene Erfahrung.</li></ul>`)}
+    ${abschnitt('🔗 Wie das Wissen verzahnt wird', `
+      <ul><li><b>Verknüpfungen</b> wie „gilt für“, „löst“, „braucht“ und „Physik dahinter“ verbinden die Einträge. Jeder Eintrag zeigt auch, was auf ihn verweist.</li>
+      <li><b>Begriffe in diesem Eintrag</b> und <b>Könnte auch dazugehören</b> findet die App von selbst, ganz ohne KI.</li>
+      <li>Wissen zu einem Kaliber erscheint auch bei <b>verwandten Kalibern</b> (zum Beispiel Klonen), mit dem Hinweis „bitte prüfen“.</li>
+      <li>Gibt es ein Thema schon, wird der Eintrag <b>ergänzt</b> statt doppelt angelegt. Abweichende Angaben werden mit Quelle festgehalten.</li>
+      <li>Fehlt ein Ziel beim Verknüpfen, schlägt die App Ähnliches vor oder legt es neu an.</li>
+      <li><b>Tipp:</b> Werkstattausdrücke und Synonyme gehören in die Schlagworte, dann findet die Suche sie auch.</li></ul>`)}
+    ${abschnitt('✅ Prüfstatus', `
+      <ul><li><span class="stt st-ungeprueft">Ungeprüft</span> heißt: von der KI erstellt oder ergänzt, noch nicht kontrolliert.</li>
+      <li><span class="stt st-geprueft">Geprüft</span> heißt: von einem Uhrmacher bestätigt, mit Name und Datum.</li>
+      <li><span class="stt st-umstritten">Umstritten</span> heißt: Quellen widersprechen sich, alle Sichtweisen bleiben sichtbar.</li>
+      <li><span class="stt st-veraltet">Veraltet</span> heißt: durch neueres Wissen ersetzt.</li></ul>
+      <p>Bekommt ein geprüfter Eintrag neues Wissen dazu, wird er wieder „ungeprüft“. So siehst du immer, was sich geändert hat. Jede Änderung ist unter <b>🕓 Versionen</b> nachvollziehbar und lässt sich zurückholen.</p>`)}
+    ${abschnitt('🤝 Rückfragen und Kollegen-Liste', `
+      <p>Beim Einsortieren hakt die KI nach: <b>🤔 Warum?</b>, <b>📏 Genauer</b>, <b>⚔️ Widerspruch</b> oder <b>🕳️ Lücke</b>. Was du direkt beantwortest, wird mit eingetragen. Alles andere landet auf der Kollegen-Liste im Eingang. Dort tippst du in der Werkstatt auf <b>🎙️ Antwort erfassen</b> und sprichst die Antwort ein. Danach ist die Frage abgehakt.</p>`)}
+    ${abschnitt('🤖 KI: Cloudflare oder Ollama', `
+      <ul><li><b>☁️ Cloudflare</b> ist für das Handy gedacht: kostenlos, braucht Netz, nutzt denselben Helfer wie die Vorratskammer.</li>
+      <li><b>🖥️ Ollama</b> ist für den PC: läuft auf deiner Grafikkarte, offline und ohne Grenzen. Ideal für große Stapel.</li>
+      <li>Ohne Netz wartet eine Notiz im Eingang und wird einsortiert, sobald die KI erreichbar ist. Fotos werden nur auf dem Gerät einsortiert, auf dem sie gemacht wurden.</li>
+      <li>Die KI kann sich irren, deshalb ist alles erst mal „ungeprüft“.</li></ul>`)}
+    ${abschnitt('☁️ Abgleich und Sicherheit', `
+      <ul><li>Handy und PC gleichen sich automatisch ab, über deinen eigenen Cloudflare-Helfer. Oben zeigt ☁️✓, dass alles abgeglichen ist.</li>
+      <li>Alles wird <b>auf deinem Gerät verschlüsselt</b>, bevor es hochgeht. Cloudflare sieht nur Zeichensalat.</li>
+      <li><b>Zugangscode:</b> die Tür zum Server, für jedes Gerät einmal eingeben.</li>
+      <li><b>Passwort:</b> schließt deine Daten auf, um ein neues Gerät zu verbinden. Bleibt nur bei dir.</li>
+      <li><b>Notfallschlüssel:</b> Ersatz, falls du das Passwort vergisst. Gut aufheben!</li>
+      <li>Ältere Versionen bleiben nur auf dem jeweiligen Gerät, Meister-Gespräche ebenfalls.</li></ul>`)}
+    ${abschnitt('💾 Speicher und Sicherung', `
+      <p>Text braucht kaum Platz: 100 Einträge sind etwa 1 MB. Einmal pro Woche räumt die App selbst auf. Zusätzlich kannst du unter ⚙️ eine <b>Sicherungsdatei</b> speichern. Das schadet nie.</p>`)}
+    ${abschnitt('📦 Startpaket', `
+      <p>Rund 100 Einträge Grundwissen von Claude: Grundsätze, Begriffe, Fehlerbilder, Abläufe, Öle und Werkzeug. Alles ist „ungeprüft“ und hat die Quelle „Startpaket (Claude)“. Erneut laden schadet nicht: Deine eigenen Änderungen bleiben erhalten.</p>`)}
+    <p class="muted small" style="text-align:center;margin-top:16px">Hemmungslos, Version ${APP_V}. Wissen ohne Hemmungen. ⚙️</p>`;
+}
+
 /* ================= Ansicht: Einstellungen ================= */
 function zeigeEinstellungen() {
   kopf('Einstellungen', true);
   const n = {}; for (const e of E.values()) if (!e.geloescht) n[e.art] = (n[e.art] || 0) + 1;
   const papier = [...E.values()].filter(e => e.geloescht).length;
   view().innerHTML = `
+    <a class="card" href="#hilfe"><div class="ct"><span class="ai">❓</span><b>So funktioniert Hemmungslos</b></div><div class="ck">Reiter, Eintragsarten, Verknüpfungen, KI und Abgleich kurz erklärt</div></a>
     <label>Dein Name <span class="muted">(steht bei deinen Einträgen)</span></label><input id="sName" value="${esc(meta.name || '')}" placeholder="z. B. Jascha">
     <div class="btns"><button class="btn sm" data-act="nameSpeichern">Name speichern</button></div>
     <h3>🤖 KI</h3>
