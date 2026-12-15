@@ -532,7 +532,8 @@ function kiAttack(M, A, car) {
   const behind = oT.filter(x => x.v > Math.min(cv - 3, 66)).length; const low = behind >= 8 && cv > 58; // Gegner im tiefen Block (fast alle im letzten Drittel): einschnüren
   A.low = low ? M.clock : A.low;
   const nRest = low ? clamp(high.length + 1, 2, 3) : clamp(Math.max((I.rest || 3) - (cv > 72 ? 1 : 0), high.length + 1), 2, Math.min(5, mates.length - 4)); /* im letzten Drittel rückt einer mehr mit auf (echte Teams: rund fünf hinter dem Ball, nicht sieben) */
-  const restLine = low ? clamp(cv - 19, 50, 64) : clamp(15.5 + cv * 0.47 + (I.line - 50) * 0.1, 6, 54); /* Restverteidigung rückt mit auf: gemessen an echten Spielen */
+  const oMin = oT.length ? Math.min(...oT.map(x => x.v)) : 50; /* der vorderste Gegner bestimmt, wie weit die Absicherung aufrücken darf */
+  const restLine = low ? clamp(Math.min(cv - 17, oMin - 4), 50, 76) : clamp(15.5 + cv * 0.47 + (I.line - 50) * 0.1, 6, 54); /* Restverteidigung rückt mit auf: gemessen an echten Spielen */
   const crossing = (cv > 70 && Math.abs(cu - 34) > 15) || (cv > 86 && Math.abs(cu - 34) > 9);
   if (crossing) { /* Strafraumbesetzung zuerst: wenn die Hereingabe droht, gehören drei Mann in den Strafraum und einer in den Rückraum – nicht in den Ring davor */
     const fl = I.flanke; const late = (I.flanke === 'frueh') ? -2 : 0; const byl = cv > 88;
