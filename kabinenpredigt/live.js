@@ -118,7 +118,7 @@ function liveTick() {
 }
 // Wiederholungen: Tore, Großchancen, strittige Szenen – einzeln in den Einstellungen abschaltbar
 function rpCheck(L) {
-  const M = L.Ms[L.focus]; if (!M || !M.sim || !M.sf || L.mode !== 'full' || L.tab !== '2d' || L.lab) return; const S = G.settings;
+  const M = L.Ms[L.focus]; if (!M || !M.sim || !M.sf || L.mode !== 'full' || (L.tab !== '2d' && L.tab !== '3d') || L.lab) return; const S = G.settings;
   L.rpSeen = L.rpSeen || {}; let k = L.rpSeen[L.focus] || 0;
   while (k < M.ev.length && (M.ev[k].h < L.half || (M.ev[k].h === L.half && M.ev[k].c <= L.clock - 3))) { const e = M.ev[k]; k++;
     if (e.h !== L.half || L.clock - e.c > 12) continue;
@@ -163,7 +163,7 @@ function renderLive(full) {
   const minute = L.half === 1 && L.clock < 1 ? "0'" : minuteTxt(L.half, Math.min(L.clock, M.clock + 0.1));
   const st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : clockTxt(L.half, L.half === 1 && L.clock < 1 ? 0 : Math.min(L.clock, M.clock + 0.1));
   if (full || !$('#lhead')) {
-    const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ['conf', 'Konferenz'], ['ck', 'Konferenzticker'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
+    const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ...(M.sim ? [['3d', '📺 3D']] : []), ['conf', 'Konferenz'], ['ck', 'Konferenzticker'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
     const coach = myLiveSide(M) >= 0 && liveCoach(M); 
     $('#go').innerHTML = '';
     app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button>${!L.lab && !L.done && typeof lsSave === 'function' ? `<button class="btn sm" id="lsave" title="Spielstand speichern">💾</button>` : ''}<span class="tiny sp" style="text-align:center">${L.lab ? '🧪 ' + esc(LAB[L.lab].n) : esc(lgName(M.fx.lid)) + ' · ' + timeTxt(M.fx.m[5]) + ' Uhr'}</span>${L.lab ? '<button class="btn sm" id="labre">🔁 Szene neu</button>' : '<span style="width:40px"></span>'}</div>
@@ -183,7 +183,7 @@ function renderLive(full) {
     if ($('#lfin')) $('#lfin').onclick = finishLive;
     app.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (L.mode === 'hl') { L.hlSpeed = +b.dataset.sp; CS().hlSpeed = L.hlSpeed; } else { L.speed = +b.dataset.sp; CS().speed = L.speed; } renderLive(true); });
     app.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { L.mode = b.dataset.mo; CS().hl = L.mode === 'hl'; if (L.mode === 'hl' && L.tab === 'conf') L.tab = '2d'; renderLive(true); });
-    app.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { L.tab = b.dataset.lt; if (L.tab === 'conf') L.unread = 0; renderLive(true); });
+    app.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { if (b.dataset.lt === '3d') return go3D(); L.tab = b.dataset.lt; if (L.tab === 'conf') L.unread = 0; renderLive(true); });
     renderLiveBody(true);
   } else {
     $('#lmin').textContent = st; $('#lsc').textContent = `${sc[0]}:${sc[1]}`;
@@ -211,6 +211,9 @@ function renderLiveBody(full) {
     body.innerHTML = tbtn + talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''} ${l.t === 'pre' ? 'pre' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${l.hd ? `<b class="tkh">${esc(l.hd)}</b>${l.sub ? `<span class="tks">${esc(l.sub)}</span>` : ''}` : ''}${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
   } else if (L.tab === '2d') {
     if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div id="momb" style="height:34px;margin-top:6px"></div><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button><button class="chip" id="camt" style="padding:5px 10px">🎥 ${({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam || 'tot']}</button>${G.settings.dev ? `<button class="chip ${L.ana ? 'on' : ''}" id="anat" style="padding:5px 10px">🧠 Denkblasen</button><button class="chip ${L.lanes ? 'on' : ''}" id="lant" style="padding:5px 10px">▦ Räume</button>` : ''}</div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; const cb = $('#camt'); if (cb) cb.onclick = () => { const o = ['tot', 'tv', 'nah', 'regie']; G.settings.cam = o[(o.indexOf(G.settings.cam || 'tot') + 1) % 4]; save(); cb.textContent = '🎥 ' + ({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam]; }; const cvx = $('#cv'); if (cvx) cvx.addEventListener('click', () => { if (L.rp) { L.rp = null; L.tickT = performance.now(); } }); const ab = $('#anat'); if (ab) ab.onclick = () => { L.ana = !L.ana; for (const m of L.Ms) m.ana = L.ana; ab.classList.toggle('on', L.ana); }; const lb = $('#lant'); if (lb) lb.onclick = () => { L.lanes = !L.lanes; lb.classList.toggle('on', L.lanes); }; }
+  } else if (L.tab === '3d') {
+    if (full || !$('#go3d')) { body.innerHTML = `<div class="card" style="text-align:center;padding:22px 14px"><div style="font-size:34px">📺</div><b>3D-Übertragung läuft im Vollbild</b><div class="tiny" style="margin:6px 0 12px">Handy quer halten. Tippen aufs Bild blendet das Menü ein und aus.</div><button class="btn acc" id="go3d">3D öffnen</button></div>`; $('#go3d').onclick = () => go3D(); }
+    if (!window.KP3D_R && !L._3dTry) { L._3dTry = 1; open3DMod(); }
   } else if (L.tab === 'conf') {
     const rk = (L.kf ? L.kf.seg.length : 0) + '|' + L.Ms.map(m => liveScoreTxt(m, L).join(':')).join(','); if (!full && L._kfr === rk) return; L._kfr = rk;
     const sh = c => esc(((c && c.short) || '???').slice(0, 4).toUpperCase());
@@ -310,6 +313,17 @@ function finishLive() {
 // Spielfeld 68 × 105 m. Bewegungen werden in Metern gerechnet, damit Tempo und Beschleunigung echten Werten entsprechen:
 // Traben 2–4 m/s, Laufen 5–6 m/s, Sprint bis gut 8 m/s, Beschleunigung etwa 4 m/s².
 const MX = 0.68, MY = 1.05;
+// 3D-Übertragung: wird erst beim ersten Antippen geladen (Vollbild + Querformat brauchen den Tipp des Nutzers)
+function go3D() {
+  const L = UI.live; if (!L) return; L.tab = '3d'; L._3dTry = 1;
+  try { const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { }
+  renderLive(true); open3DMod();
+}
+function open3DMod() {
+  if (window.KP3D) { window.KP3D.open3D(); return; }
+  const s = document.querySelector('script[src*="live.js"]'); const q = s && s.src.includes('?') ? s.src.slice(s.src.indexOf('?')) : '';
+  import('./l3d.js' + q).then(m => { if (UI.live && UI.live.tab === '3d') m.open3D(); }).catch(() => { toast('3D konnte nicht geladen werden'); if (UI.live) { UI.live.tab = '2d'; renderLive(true); } });
+}
 function shirtNo(T, m) { if (T.c && T.c.nos && m.p && T.c.nos[m.p.id]) return T.c.nos[m.p.id]; if (m.p && m.p.no && !(T.c && T.c.nt)) return m.p.no; const i = T.pl.indexOf(m); const base = [1, 2, 4, 5, 3, 6, 8, 7, 10, 11, 9]; return i >= 0 && i < 11 ? base[i] : 12 + i; }
 function start2D() {
   const cv = $('#cv'); if (!cv) return;
