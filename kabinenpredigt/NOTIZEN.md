@@ -248,3 +248,35 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
   - Aus der Kamera hinter dem Tor schön zu sehen: Er springt erst, wenn der Ball unterwegs ist.
 - **Danach:** Jubel mit Faust bzw. Schrei, Mitspieler stürmen auf ihn zu.
 - **Für die Simulation:** Merkmal „Elfmeterkiller“ bzw. Elfmeter-Parade abhängig von Reflexen, Antizipation und Nerven. Zusätzlich ein psychologischer Effekt: Der Schütze wird nervöser, die Fehlschussquote steigt leicht, z. B. abhängig vom Charisma bzw. der Ausstrahlung des Torwarts.
+
+## Schritt 4: Torjubel (6 Videos: ZDF Top 10 Bundesliga, Premier League ikonisch, kultige Torjubel, verrückteste Jubel, größte Signature-Jubel, 100+ Signature-Jubel)
+### Grundtypen (für jeden Spieler würfelbar, abhängig von Charakter und Torart)
+1. **Sprint zur Kurve, Arme ausgebreitet** („Flugzeug“), Mitspieler hinterher, Jubeltraube an der Eckfahne bzw. vor den Fans.
+2. **Knierutscher** auf dem Rasen, Arme hoch bzw. Fäuste.
+3. **Jubeltraube:** Alle springen auf den Torschützen, teils liegt er unten.
+4. **Zeigen:** auf den Vorbereiter, auf das Wappen, auf den Namen bzw. die Nummer am Rücken, in den Himmel (Widmung).
+5. **Faust bzw. Schrei,** Trikot küssen (Wappen), Daumen lutschen (Baby-Jubel), Herz mit den Händen.
+6. **Salto bzw. Flickflack** (z. B. Sanogo, Aubameyang, Klose), riskant und selten.
+7. **Trikot ausziehen** oder über den Kopf ziehen. Folge: Gelbe Karte (Regel!).
+8. **Zum Trainer bzw. zur Bank** laufen und mit Ersatzspielern und Staff jubeln.
+9. **Eckfahne:** treten, „ausboxen“ oder als Mikrofon nehmen (Cahill, Crouch-Roboter).
+10. **Gruppenchoreo:** mehrere Spieler im Sitzen „rudern“, „angeln“, Fotos machen u. Ä.
+11. **Signature-Jubel bekannter Spieler** (nur als Vorbild für eigene fiktive Jubel, nicht kopieren): Haaland-Meditation, Ronaldo-„Siu“, Salah-Gebet bzw. Niederwerfen, Bale-Herz, Mbappé verschränkte Arme, Fernandes Hände vorm Ohr, Balotelli „Why always me“, Rashford Zeigefinger an der Schläfe, Grealish Schulterzucken, Palmer Zittern, Hulk-Muskel, Haaland bzw. Lewandowski Faust.
+12. **Kein Jubel:** Tor gegen den Ex-Verein, Hände entschuldigend hoch. Außerdem bei hoher Führung bzw. Ergebnistor nur kurz abklatschen, schnell den Ball holen und zurück zur Mittellinie (bei Rückstand: „Ball holen, weiter!“).
+13. **Fans:** Spieler springt auf die Werbebande, klettert zum Zaun, Fan-Bad. Folge: Gelbe Karte, wenn er die Ränge bzw. den Zaun betritt.
+
+### Ablauf und Kameras nach einem Tor
+- Tor → Torschütze dreht ab und sprintet (Kamera folgt ihm mit Halbtotale bzw. Steadicam) → Jubel bzw. Traube → Gegner enttäuscht (Torwart am Boden, Hände in die Hüften) → Trainer bzw. Bank feiern → Fans jubeln → Zeitlupe aus 2–3 Perspektiven → Rückweg zur Mittellinie, Anstoß.
+- Dauer insgesamt etwa 45–75 s Sendezeit bis zum Wiederanpfiff (passt zu unserer Nettospielzeit).
+- Einblendung: Torschütze mit Name und Minute, danach Spielstand.
+
+### Für Simulation und 3D
+- **Jubel-Repertoire pro Spieler:** 1–2 Standardjubel, wenige mit fester „Signature“ (Persönlichkeit bzw. Ego).
+- **Auswahl:**
+  - Spielstand: Ausgleich in der Nachspielzeit gibt Ekstase und Sprint zur Kurve.
+  - Ergebnistor bei klarer Führung: kurz.
+  - Ex-Verein: kein Jubel.
+  - Derby: emotionaler.
+  - Erstes Tor für den Verein: zum Wappen zeigen.
+- **Regelfolgen:** Trikot ausziehen bzw. auf den Zaun klettern bedeutet Gelb.
+- **Mitspieler** laufen zum Torschützen (die Nächsten zuerst). Der Torwart jubelt an der eigenen Strafraumgrenze bzw. läuft ein Stück mit.
