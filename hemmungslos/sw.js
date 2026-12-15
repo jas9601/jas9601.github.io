@@ -1,6 +1,6 @@
 // Hemmungslos – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen.
-const CACHE = 'hemmungslos-v7';
+const CACHE = 'hemmungslos-v8';
 const FILES = ['./', './index.html', './manifest.json', './icon-192-v2.png', './icon-512-v2.png', './icon-maskable-512-v2.png'];
 
 async function appShell() {
@@ -17,7 +17,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // KI-Helfer: immer online
-  if (e.request.mode === 'navigate') {
+  if (e.request.mode === 'navigate' && /\/hemmungslos\/(index\.html)?$/.test(url.pathname)) {
     // Gespeicherte App sofort zeigen, neue Fassung im Hintergrund holen. Mit ?u=… zuerst online schauen.
     e.respondWith((async () => {
       const cached = await appShell();
