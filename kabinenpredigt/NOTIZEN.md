@@ -317,3 +317,26 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
   - Schiri schreitet ab bzw. sprüht (3D)
   - Torwart dirigiert die Mauer
 - **Schiri-Position bei Ecken** (Nutzer, mit Standbild aus Man Utd – Liverpool): am Rand des Strafraums, etwa auf Höhe der Strafraumlinie, im freien Raum ohne Spieler, mit guter Sicht auf alle Duelle. Immer in seiner Diagonalhälfte (linker Halbraum, auf beiden Seiten des Feldes); die rechte Seite deckt der Assistent an der Linie ab. Daraus folgt für die Simulation: ein echtes Diagonalsystem für den Schiri, und bei Standards vor dem Tor steht er an der Strafraumgrenze auf seiner Diagonalseite.
+
+## Schritt 6: Einlaufen und Rituale (Pokalfinale 2012, WM-HF 2014, Fan-Video Bayern – BVB 2023, Erklärung des Nutzers)
+### Normales Ligaspiel (Bundesliga, so wie der Nutzer es beschreibt und wie es die Intros zeigen)
+1. **Tunnel:** Beide Teams stehen nebeneinander, Großaufnahmen der Gesichter, die Einlaufkinder an der Hand, vorn der Schiri.
+2. **Einlaufen:** nebeneinander hinter dem Schiri-Gespann aufs Feld, dazu Einlaufmusik bzw. Vereinshymne, Fahnen, Rauch bzw. Choreo auf der Tribüne.
+3. **Aufstellen** in einer Reihe an der Mittellinie bzw. vor der Haupttribüne, **einmal nach vorne winken, einmal nach hinten**.
+4. **Die Einlaufkinder rennen weg.**
+5. **Abklatschen:** Ein Team läuft an der Reihe des anderen und an den Schiris vorbei, alle klatschen sich ab.
+6. **Platzwahl:** die Kapitäne mit dem Schiri und den Assistenten am Mittelkreis, Münzwurf, Wimpeltausch, Foto.
+7. **Teamkreis:** jede Mannschaft noch einmal im Kreis, kurze Ansprache, dann auf die Positionen.
+8. **Anpfiff.**
+- **Einblendungen dazwischen:** Aufstellung beider Teams (Formation bzw. Liste mit Nummern und Namen), Trainer, Schiri-Gespann.
+- **Großaufnahmen:** Kapitän, Torwart, Stars, Trainer an der Seitenlinie, Fans bzw. Choreo.
+
+### Nur bei besonderen Spielen (Finale, WM, EM, Länderspiel) – nicht in der Liga
+- Pokal wird hereingetragen und auf ein Podest gestellt (DFB-Pokal 2012: Schauspielerin mit Pokal, Ballons in Vereinsfarben, Mittelkreis-Banner mit beiden Wappen).
+- Nationalhymnen (Spieler in der Reihe, Großaufnahme jedes Gesichts von links nach rechts).
+- Ehrengäste begrüßen die Spieler.
+- Riesen-Banner im Mittelkreis, Vereins- bzw. Turnierlogos, Feuerwerk, Pyro-Choreo.
+
+### Für 3D bzw. Simulation
+- Ablauf 1–8 als Vorspann bei jedem Spiel (überspringbar). Je nach Wettbewerb: Liga mit Einlaufkindern, Pokalfinale bzw. Turnier mit Pokal, Hymnen und Ehrengästen.
+- Kapitän macht die Platzwahl, das Ergebnis bestimmt Seite und Anstoß.
