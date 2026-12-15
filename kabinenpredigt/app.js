@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.42.0';
+const VERSION = '1.43.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -253,9 +253,9 @@ function renderBuero() {
   if (G.last && (G.last.h === my.id || G.last.a === my.id)) { const L = G.last; last = `<h2>Letztes Spiel</h2><button class="card tap" id="lastm" style="width:100%;text-align:left"><div class="row">${badge(club(L.h), 'sm')}<span class="sp small">${esc(club(L.h) ? club(L.h).name : '')}</span><b>${L.hg}:${L.ag}</b><span class="sp small" style="text-align:right">${esc(club(L.a) ? club(L.a).name : '')}</span>${badge(club(L.a), 'sm')}</div><div class="tiny" style="margin-top:6px">${fmtDate(L.d)} · Details ansehen ›</div></button>`; }
   app.innerHTML = `<div class="top">${badge(my, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(my.name)}</h1><span class="small muted">${esc(lgName(my.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
   <div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:6px"><span class="pill">${fmtDate(G.day, true)}</span><span class="pill acc">${role.icon} ${role.name}</span><span class="pill">${esc(G.manager.name)} · ${G.manager.years + 1}. Dienstjahr</span></div>
+  ${typeof homeFeedHtml === 'function' ? homeFeedHtml(my) : `<h2>Nächstes Spiel</h2><div class="card">${next}</div>${typeof moodCard === 'function' ? moodCard() : ''}`}
   ${typeof tasksHtml === 'function' ? tasksHtml() : ''}
-  <h2>Nächstes Spiel</h2><div class="card">${next}</div>${last}
-  ${typeof moodCard === 'function' ? moodCard() : ''}
+  ${last}
   ${typeof natCard === 'function' ? natCard() : ''}
   ${typeof prepCard === 'function' ? prepCard() : ''}
   ${my && !my.nlz && my.league && my.land === 'DE' && typeof canManage === 'function' && canManage() ? `<button class="card tap" id="nlzf" style="width:100%;text-align:left"><b class="small">🌱 Nachwuchsleistungszentrum gründen</b><div class="tiny">Eigene U19 und U17, Talente aus der Region – einmalig ${money(nlzFoundCost(my))}</div></button>` : ''}
@@ -266,6 +266,7 @@ function renderBuero() {
   <h2>Saisonziel</h2><div class="card row"><div class="sp col"><b>${expectation(my)}</b><span class="tiny">Vorgabe des Vorstands</span></div>${pl ? `<span class="pill">aktuell ${ord(pl)}</span>` : ''}</div>
   ${typeof newsBueroHtml === 'function' ? newsBueroHtml() : newsHtml()}`;
   if (typeof bindTasks === 'function') bindTasks();
+  if (typeof bindHome === 'function') bindHome();
   if (typeof bindNewsTaps === 'function') bindNewsTaps();
   if ($('#allnews')) $('#allnews').onclick = () => go(() => { UI.view = viewNews; });
   if ($('#lastm')) $('#lastm').onclick = () => go(() => { UI.view = viewMatch; });
