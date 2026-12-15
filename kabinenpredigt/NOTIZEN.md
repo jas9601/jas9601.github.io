@@ -385,5 +385,5 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
    - Realismus vor allem über Licht und Atmosphäre: Flutlicht mit Mehrfachschatten, Abendstimmung, Dunst, Rasen mit Glanz und Mähstreifen, Kamera-Optik (leichte Unschärfe, Handkamera-Wackeln).
 4. **Ton:**
    - Dynamischer Stadionsound nach Gefahr der Szene (Raunen, Aufschrei, Torexplosion), Fangesänge, Pfiffe, Schiri-Pfeife.
-   - Kommentar per Sprachausgabe nur optional (klingt künstlich).
+   - Kein Kommentar (Entscheidung des Nutzers): nur Stadionatmosphäre.
 - **Stärken ausspielen:** echte TV-Regie, mitspielende Torhüter und Torwartfehler, realistischer Spielfluss bzw. Taktik, jede Szene entsteht aus der Simulation (keine vorgefertigten Zwischensequenzen).
