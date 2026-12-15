@@ -370,3 +370,20 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
 - Ziel für die PC-Stufe „Ultra“: WQHD mit 60 fps, physikalisch basierte Materialien (PBR), Echtzeit-Schatten, Umgebungsverdeckung (Ambient Occlusion), Bloom, Tiefenunschärfe in Zeitlupen, volle Tribünen mit animierten Zuschauern (Instancing), hochaufgelöste Texturen für Rasen, Trikots und Haut, Spieler mit detaillierten Modellen
 - Voreinstellungen: A23 = „Mittel/Niedrig“, PC = „Ultra“, dazu manuell regelbar
 - Grundbewegungen (Ballannahme, Pass, Schuss, Laufstil) aus den Lizenzpaketen nach den gesichteten Spielen nachfeilen (Wunsch des Nutzers)
+
+## Leitlinie 3D: Abstand zu großen Konsolenspielen klein halten
+1. **Bewegungen:**
+   - Berechnete Bewegung: Fuß trifft den Ball, Standbein, Kurvenlage, Kopf zum Ball (inverse Kinematik).
+   - Saubere Übergänge zwischen den Bewegungen.
+   - Die meiste Mühe in Nahaufnahmen, Zeitlupen, Paraden und Jubel stecken.
+2. **Gesichter und Optik:**
+   - Spieler aus Bausteinen (Kopf, Hautton, Frisur, Bart) plus Größe und Statur.
+   - Großaufnahmen kurz und geschickt gewählt (von hinten mit Name, Profil, halbnah).
+   - Am PC leichte Stoff- bzw. Haarbewegung.
+3. **Technik:**
+   - PC-Version (.exe) mit WebGPU.
+   - Realismus vor allem über Licht und Atmosphäre: Flutlicht mit Mehrfachschatten, Abendstimmung, Dunst, Rasen mit Glanz und Mähstreifen, Kamera-Optik (leichte Unschärfe, Handkamera-Wackeln).
+4. **Ton:**
+   - Dynamischer Stadionsound nach Gefahr der Szene (Raunen, Aufschrei, Torexplosion), Fangesänge, Pfiffe, Schiri-Pfeife.
+   - Kommentar per Sprachausgabe nur optional (klingt künstlich).
+- **Stärken ausspielen:** echte TV-Regie, mitspielende Torhüter und Torwartfehler, realistischer Spielfluss bzw. Taktik, jede Szene entsteht aus der Simulation (keine vorgefertigten Zwischensequenzen).
