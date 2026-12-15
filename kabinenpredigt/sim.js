@@ -362,6 +362,7 @@ function attackShape(M, A) {
     const sk = (attr(gk2, 'her') - 60) * 0.1 + (attr(gk2, 'spa') - 60) * 0.06 + 3;
     let vv = clamp(4 + (bv - 30) * (0.34 + (I.twh != null ? I.twh : 50) / 250) + ((I.twh != null ? I.twh : 50) - 50) * 0.12 + sk, 4, (I.twh || 50) >= 80 && I.geduld > 60 ? 47 : 40); // bei viel Ballbesitz bis fast zur Mittellinie
     if (atw) vv = Math.max(vv, clamp(bv - 17, 14, 44)); /* bleibt als Anspielstation hinter dem Ball */
+    { const oF = Math.min(105, ...onS(M.T[1 - side]).filter(o => o.pos !== 'TW').map(o => toT(side, o.x, o.y)[1])); if (oF < vv + 16) vv = Math.min(vv, Math.max(6, oF - 12)); } /* lauert ein Stürmer an der Mittellinie, steht der Torwart einen Tick tiefer – er muss bei einem Ballverlust vor ihm am Ball sein */
     vv = Math.min(vv, ivMin - (atw ? 1.5 : 4));
     placeT(gk2, 34 + (bu - 34) * (atw ? 0.3 : 0.15), Math.max(4, vv)); gk2.gkPlay = M.clock + 0.6;
   }
@@ -995,7 +996,7 @@ function gkOppCap(T, m) { const tw = T.ins.twh != null ? T.ins.twh : 50, lib = T
 function keeperTarget(M, m, T) {
   const S = M.S; const b = S.b;
   if (b.st === 'air' && b.to === m) return [b.x1, b.y1, 1]; // Zuspiel auf den Torwart: dem Ball entgegen
-  if (m.gkPlay > M.clock && S.pos === T.side && b.st !== 'loose') return [m.bx, m.by, m.role === 'atw' ? 0.7 : 0.4];
+  if (m.gkPlay > M.clock && S.pos === T.side && !(S.car && S.car._side !== T.side) && b.st !== 'loose') return [m.bx, m.by, m.role === 'atw' ? 0.7 : 0.4];
   // Ball hinter die Kette: Jeder Torwart läuft heraus, wenn er vor dem Angreifer am Ball ist
   if ((b.st === 'air' && b.from && b.from._side !== T.side && b.kind !== 'cross') || b.st === 'loose') {
     const Lx = b.st === 'air' ? b.x1 : b.x + b.vx * 0.7, Ly = b.st === 'air' ? b.y1 : b.y + b.vy * 0.7;
@@ -1036,6 +1037,7 @@ function keeperTarget(M, m, T) {
     const [lu, lv] = b.st === 'air' ? toT(T.side, b.x1, b.y1) : [bu, bv]; const [LX, LY] = frT(T.side, lu, lv);
     const tG = Math.hypot(m.x - LX, m.y - LY) / sprintOf(m); let tD = 99; for (const q of onS(T)) { if (q === m) continue; tD = Math.min(tD, Math.hypot(q.x - LX, q.y - LY) / sprintOf(q)); }
     if (lv < 16 && (lv < 6 || tD > tG - 0.25)) { u = lu; v = lv; urg = 1; } }
+  if (urg < 1 && (S.car ? S.car._side !== T.side : S.pos !== T.side)) { const cap = gkOppCap(T, m); if (v > cap) { const k = cap / Math.max(v, 0.1); u = gu + (u - gu) * k; v = cap; } } /* letzte Sicherung: Gegner am Ball – egal was vorher galt, der Torwart steht nicht weiter vor als erlaubt */
   // Ballverlust, Torwart steht weit vor seinem Tor: Jetzt wird gesprintet, nicht getrabt
   m._gkb = false;
   { const [, mv] = toT(T.side, m.x, m.y); const back = mv - Math.max(0.3, v); const lost = (S.car && S.car._side !== T.side) || (S.pos !== T.side && b.st !== 'air');
