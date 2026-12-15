@@ -51,7 +51,8 @@ function setPos(M, side, m, how) {
       // Konter? Lage lesen: Wie viele können mitgehen, wie viele Gegner stehen noch torseitig, wie viel Raum ist da?
       const T = M.T[side]; const L0 = counterEval(M, side, m); const kon = T.ins.gew === 'konter' && (T.ins.stil === 'vertikal' || T.ins.tempo >= 65 || T.ins.press <= 40); /* echte Umschaltteams – nicht jede Mannschaft, die nach Ballgewinn nach vorn schaut */
       const deepC = v < 42 && L0.space > 30 && L0.out >= 1 && L0.nDf <= Math.min(L0.nAf + (kon && T.ins.press <= 42 ? 2 : 1), 4) && rnd() < (kon && T.ins.press <= 42 ? 0.5 : 0.07); /* der Konter aus der Tiefe ist die Waffe der Teams, die wirklich tief stehen und auf Konter spielen */ /* Konter aus der Tiefe: Ball am eigenen Strafraum erobert, der Gegner ist aufgerückt, vorn wartet ein Zielspieler gegen zwei, drei Absicherer */
-      if (deepC || (v < 72 && L0.space > 16 && L0.nOut >= (kon ? 5 : 6) && L0.nD <= Math.min(L0.nA, 4) + (kon ? 0 : -1) && (kon || rnd() < 0.36))) { S.counter = M.clock + 11; S.cn = { side, t0: M.clock, nA: L0.nA, nD: L0.nD }; ev(M, 'counter', side, { p: m.id, nA: L0.nA, nD: L0.nD }); counterRuns(M, side, m); if (M.T[1 - side].ins.verl === 'gegenpress') S.tacF = { t: M.clock + 0.8 + rnd(), side }; } else S.counter = 0;
+      const kL = restK(M.T[1 - side].ins); /* Absicherung des Gegners: 1 gegen 1 öffnet Räume für Konter, +2 erstickt sie */
+      if (deepC || (v < 72 && L0.space > 16 && L0.nOut >= (kon ? 5 : 6) - (kL === 0 ? 1 : 0) && L0.nD <= Math.min(L0.nA, 4) + (kon ? 0 : -1) + (kL === 0 ? 1 : 0) - (kL === 2 ? 1 : 0) && (kon || rnd() < [0.6, 0.36, 0.2][kL]))) { S.counter = M.clock + 11; S.cn = { side, t0: M.clock, nA: L0.nA, nD: L0.nD }; ev(M, 'counter', side, { p: m.id, nA: L0.nA, nD: L0.nD }); counterRuns(M, side, m); if (M.T[1 - side].ins.verl === 'gegenpress') S.tacF = { t: M.clock + 0.8 + rnd(), side }; } else S.counter = 0;
     } else S.counter = 0;
     if (S.dbg) { (S.dbg.seqs = S.dbg.seqs || []).push(S.dbg.cur || 0); S.dbg.cur = 0; }
     if (prev != null && S.tw) { S.tw.to[prev]++; if (m) { const [, wv] = toT(side, m.x, m.y); if (wv > 60) S.tw.hi[side]++; } if (how === 'win' && wasCnt && m) scene(M, prev, 'cstop', { o: m.id }); }
@@ -594,6 +595,12 @@ function kiAttack(M, A, car) {
     if (cv > 62) J('rueck', 34 - sgn * 5, clamp(cv - 3, 72, 85), 83, 'rueck');
     if (crossing) J('box', 34 - sgn * 3, 101, 88, 'box', { slot: 'kp' }); }
   jobs.sort((a, b) => b.pri - a.pri);
+  if (cv > 50) { /* Raumaufteilung: auch bei Positionsfreiheit klumpt niemand am Ball – zu enge Ziele werden in den freien Korridor geschoben */
+    const placed = [[cu, cv, 'ball']];
+    for (const j of jobs) { if (j.k === 'rest' || j.k === 'box') { placed.push([j.u, j.v, j.k]); continue; }
+      for (let it = 0; it < 3; it++) { let near = null, nd = 99; for (const q of placed) { const d = Math.hypot(q[0] - j.u, q[1] - j.v); const lim = q[2] === 'ball' ? 6.5 : 7; if (d < lim && d < nd) { nd = d; near = q; } } if (!near) break;
+        const dir = j.u === near[0] ? (j.u < 34 ? 1 : -1) : Math.sign(j.u - near[0]); const lim = near[2] === 'ball' ? 6.5 : 7; j.u = clamp(j.u + dir * (lim - nd + 1.5), 3, 65); }
+      placed.push([j.u, j.v, j.k]); } }
   // Verteilung: jede Aufgabe an den Spieler mit den geringsten Kosten (Weg, Eignung, bisherige Aufgabe)
   const free = new Set(mates.filter(m => !(m.run && m.run.until > M.clock)));
   const asg = new Map();
