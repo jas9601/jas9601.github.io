@@ -87,3 +87,12 @@
   - Erst spät geht er runter, mit dem Spreizsprung bzw. dem Block auf ein Knie: ein Bein ausgestreckt, die Arme weit, der Oberkörper aufrecht.
 - **Libero:** Oft steht er weit vor dem Strafraum und klärt mit dem Fuß, per Kopf oder mit Grätsche.
 - **Nach der Parade:** schnell wieder auf den Beinen, dirigiert die Abwehr, gestikuliert, spielt manchmal sofort ab.
+
+### Video 2: „Was Manuel Neuer 2014 gemacht hat …“ (Analyse mit Statistik, WM 2014)
+Zahlen aus dem Video, als Zielwerte für die Torwart-Balance (noch gegen die Simulation prüfen):
+- Fangquote: Neuer hielt 79 von 83 Schüssen aufs Tor (95 %), das war Spitze bei dieser WM.
+- Abgedeckte Fläche (Heatmap): Die meisten Torhüter decken 15–20 % des Spielfelds ab, Buffon 23 %, Neuer 30 %.
+- Klärungen außerhalb des Strafraums: normale Torhüter 0–2 im ganzen Turnier, Neuer ein Vielfaches (allein gegen Algerien mehr als die anderen insgesamt).
+- Lange Bälle: Ein normaler Torwart spielt 80–120 pro Turnier, rund 12–17 pro Spiel, davon kommen 45–55 % an. Neuer spielte 187 bei 68 % Quote.
+- Kurzpässe: Neuer gehörte zu den genauesten 5 % aller Spieler.
+- Folgen für die Mannschaft: Die Abwehr steht höher, das Mittelfeld schiebt nach vorn, der Gegner schließt aus schlechteren Positionen ab.
