@@ -1222,7 +1222,7 @@ function fkPlan(M) {
   if (shortOpt[0]) put(shortOpt[0], bu - sgn * 8, bv - 2);
   if (shortOpt[1]) put(shortOpt[1], bu + (34 - bu) * 0.45, bv - 12);
   rest = rest.slice(2).sort((a, c) => (KI_FIT.rest[a.pos] || 3) - (KI_FIT.rest[c.pos] || 3));
-  const rv = clamp(bv - 42, 30, 52); rest.forEach((m, i) => put(m, [22, 46, 34, 10, 58][i % 5], rv + (i === 2 ? -6 : 0)));
+  const rv = clamp(bv - 13, 48, 62); rest.forEach((m, i) => put(m, [24, 44, 34, 12, 56][i % 5], rv - (i === 2 ? 3 : 0) + (i >= 3 ? 6 : 0))); /* Restverteidigung an der Mittellinie oder höher, nicht tief in der eigenen Hälfte */
   // Verteidiger: Mauer nur bei Schussgefahr, einer gegen den kurzen Ball, Manndeckung an der Linie, Raumdeckung, Konterspieler
   const dl = onS(D).filter(m => m.pos !== 'TW'); const used = new Set();
   const dGoal = Math.hypot(bu - 34, 105 - bv); const nWall = dGoal < 34 && Math.abs(bu - 34) < 22 ? 2 : 1;
@@ -1231,9 +1231,12 @@ function fkPlan(M) {
   for (let i = 0; i < nWall && near[i]; i++) { const off = (i - (nWall - 1) / 2) * 0.7; used.add(near[i]); put(near[i], bu + toGoal[0] * 9.3 - toGoal[1] * off, bv + toGoal[1] * 9.3 + toGoal[0] * off); }
   const dHead = m => attr(m, 'kop') + attr(m, 'zwk') * 0.5 + (m.pos === 'IV' ? 20 : 0);
   for (const a of box) { let best = null, bs = -1e9; for (const m of dl) { if (used.has(m)) continue; const sc = dHead(m) - Math.hypot(m.x - a.x, m.y - a.y) * 0.8; if (sc > bs) { bs = sc; best = m; } } if (!best) break; used.add(best); const [au, av] = toT(as, map.get(a)[0], map.get(a)[1]); put(best, au + (34 - au) * 0.08, Math.max(line + 0.6, av + 1.2)); }
-  const zones = [[34 + sgn * 5, 101], [34, line - 5], [34 - sgn * 6, 98]]; let zi = 0;
-  const rem = dl.filter(m => !used.has(m)).sort((a, c) => (a.pos === 'ST' ? 1 : 0) - (c.pos === 'ST' ? 1 : 0));
-  for (const m of rem) { if (zi < zones.length && !(m.pos === 'ST' && rem.filter(q => q.pos === 'ST').indexOf(m) === 0)) { put(m, zones[zi][0], zones[zi][1]); zi++; } else put(m, 34 + (m.id % 2 ? -8 : 8), clamp(bv - 46, 30, 50)); }
+  // Alle übrigen halten die Abwehrlinie (keiner bleibt tiefer stehen und hebt das Abseits auf), einer davor gegen den zweiten Ball, ein bis zwei Konterspieler
+  const rem = dl.filter(m => !used.has(m)).sort((a, c) => (c.pos === 'ST' ? 1 : 0) - (a.pos === 'ST' ? 1 : 0) || (KI_FIT.rest[c.pos] || 3) - (KI_FIT.rest[a.pos] || 3));
+  const nCtr = Math.min(rem.length, bv < 72 && rem.length >= 4 ? 2 : 1); const ctr = rem.slice(0, nCtr);
+  ctr.forEach((m, i) => put(m, 34 + (i ? sgn * 14 : -sgn * 4), rv + 2.5 + i * 4)); /* bleibt auf Höhe der Restverteidigung, nicht im Abseits */
+  const zones = [[34, line - 6], [34 + sgn * 11, line + 0.6], [34 - sgn * 11, line + 0.6], [34 + sgn * 17, line + 0.6], [34 - sgn * 17, line + 0.6], [34 + sgn * 4, line - 10]];
+  rem.slice(nCtr).forEach((m, i) => { const z = zones[i % zones.length]; put(m, z[0], z[1]); });
   S.fkP = { t0: rs.t0, map, cross, box }; return S.fkP;
 }
 // Der Kern des Positionsspiels: Wird ein Verteidiger aus der Kette gelockt (oder klafft die Kette auseinander), startet ein Spieler aus der zweiten Reihe genau in diese Lücke.

@@ -69,11 +69,8 @@ function pitchTex(size, aniso, night) {
 function adTex(words, cols) {
   return canvasTex(1024, 64, (g, w, h) => {
     let x = 0, i = 0;
-    while (x < w * 2) { const c = cols[i % cols.length]; g.fillStyle = c[0]; g.fillRect(x, 0, 256, h); g.fillStyle = c[1]; g.font = '900 40px system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(words[i % words.length], x + 128, h / 2 + 2); x += 256; i++; }
+    while (x < w * 2) { const c = cols[i % cols.length]; g.fillStyle = c[0]; g.fillRect(x, 0, 256, h); g.fillStyle = c[1]; let fs = 40; const wd = words[i % words.length]; do { g.font = `900 ${fs}px system-ui, sans-serif`; fs -= 2; } while (fs > 14 && g.measureText(wd).width > 236); g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(wd, x + 128, h / 2 + 2); x += 256; i++; }
   }, { repeat: true });
-}
-function numTex(no, shirt, fg) {
-  return canvasTex(128, 128, (g, w, h) => { g.fillStyle = shirt; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = '900 78px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(no), w / 2, h / 2 + 8); });
 }
 function ballTex() {
   return canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b1b1f';
@@ -87,6 +84,29 @@ function skyTex(night) {
   return canvasTex(16, 256, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h);
     if (night) { gr.addColorStop(0, '#05070d'); gr.addColorStop(0.55, '#0d1424'); gr.addColorStop(1, '#2a3346'); } else { gr.addColorStop(0, '#5b8fd1'); gr.addColorStop(0.6, '#a9c7e8'); gr.addColorStop(1, '#dfe8ef'); }
     g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+}
+
+// ---------- Heimtrikots im Stil der Vereine (nur Farben und Muster, keine Logos) ----------
+// s = Trikot, h = Hose, st = Stutzen, n = Rückennummer, pat = Muster (ring = Brustring, hoops = Querstreifen, stripes = Längsstreifen), pc = Musterfarbe
+const KITSTYLE = {
+  'VfB Stuttgart': { s: '#ffffff', h: '#ffffff', st: '#ffffff', n: '#111111', pat: 'ring', pc: '#e32219' },
+  'VfB Stuttgart II': { s: '#ffffff', h: '#ffffff', st: '#ffffff', n: '#111111', pat: 'ring', pc: '#e32219' },
+  '1. FC Köln': { s: '#ffffff', h: '#ffffff', st: '#ffffff', n: '#ed1c24' },
+  'FC Bayern München': { s: '#dc052d', h: '#dc052d', st: '#dc052d', n: '#ffffff' },
+  'Borussia Dortmund': { s: '#fde100', h: '#111111', st: '#fde100', n: '#111111' },
+  'FC Schalke 04': { s: '#004d9d', h: '#ffffff', st: '#004d9d', n: '#ffffff' },
+  'FC St. Pauli': { s: '#6b4c3b', h: '#6b4c3b', st: '#6b4c3b', n: '#ffffff' },
+};
+// Trikot-Flächen: Brust vorne, Rücken mit Nummer, Seiten
+function shirtTex(col, pat, pc, no, nc, face) {
+  return canvasTex(128, 160, (g, w, h) => {
+    g.fillStyle = col; g.fillRect(0, 0, w, h);
+    if (pat === 'ring') { g.fillStyle = pc; g.fillRect(0, h * 0.3, w, h * 0.17); }
+    else if (pat === 'hoops') { g.fillStyle = pc; for (let y = 0; y < h; y += h / 6) g.fillRect(0, y, w, h / 12); }
+    else if (pat === 'stripes') { g.fillStyle = pc; for (let x = w / 10; x < w; x += w / 5) g.fillRect(x, 0, w / 10, h); }
+    if (face === 'back' && no != null) { g.fillStyle = nc; g.font = '900 80px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 5; if (pat === 'ring') { g.strokeStyle = col; g.strokeText(String(no), w / 2, h * 0.47); } g.fillText(String(no), w / 2, h * 0.47); }
+    if (face === 'front' && no != null) { g.fillStyle = nc; g.font = '900 26px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(String(no), w * 0.5, h * 0.8); }
+  });
 }
 
 // ---------- Zustand ----------
@@ -242,9 +262,8 @@ export function open3D() {
   // ---------- Spieler ----------
   const K = M.kit || { h: H && H.c1 || '#c00', a: A && A.c2 || '#03a', gh: '#f6c453', ga: '#b58cff', ref: '#111111' };
   const shortsOf = (shirt, C) => { if (!C) return '#ffffff'; const s = (shirt || '').toLowerCase(); if (s === (C.c1 || '').toLowerCase()) return C.c2; if (s === (C.c2 || '').toLowerCase()) return C.c1; return lumHex(shirt) > 0.6 ? '#1a1a1a' : '#f2f2f2'; };
-  const KIT = [
-    { shirt: K.h, shorts: shortsOf(K.h, H), socks: K.h, gk: K.gh },
-    { shirt: K.a, shorts: shortsOf(K.a, A), socks: K.a, gk: K.ga }];
+  const kitOf = (shirt, C, gkc) => { const ks = C && KITSTYLE[C.name]; if (ks && (shirt || '').toLowerCase() === (C.c1 || '').toLowerCase()) return { shirt: ks.s, shorts: ks.h, socks: ks.st, gk: gkc, ks }; return { shirt, shorts: shortsOf(shirt, C), socks: shirt, gk: gkc }; };
+  const KIT = [kitOf(K.h, H, K.gh), kitOf(K.a, A, K.ga)];
   const SKIN = ['#f1c9a5', '#e0ac85', '#c68a62', '#a8704b', '#8a5636', '#5f3a25', '#f6d7bd'];
   const HAIR = ['#1b1410', '#3a2618', '#6b4426', '#a87a46', '#d8b77a', '#111111', '#55402f'];
   const geoCache = {};
@@ -260,7 +279,10 @@ export function open3D() {
     const hips = new THREE.Group(); hips.position.y = legL + 0.02; root.add(hips);
     const shorts = new THREE.Mesh(new THREE.BoxGeometry(0.36 * s, 0.2 * s, 0.22 * s), mat(o.shorts)); shorts.position.y = 0.02; hips.add(shorts);
     const torso = new THREE.Group(); torso.position.y = 0.1 * s; hips.add(torso);
-    const shirtMats = [mat(o.shirt), mat(o.shirt), mat(o.shirt), mat(o.shirt), mat(o.shirt), o.numTex ? MAT(0xffffff, { map: o.numTex }) : mat(o.shirt)];
+    const side_ = o.pat ? MAT(0xffffff, { map: shirtTex(o.shirt, o.pat, o.pc, null, null, 'side') }) : mat(o.shirt);
+    const front_ = o.pat || o.num != null ? MAT(0xffffff, { map: shirtTex(o.shirt, o.pat, o.pc, o.num, o.nc || '#fff', 'front') }) : mat(o.shirt);
+    const back_ = o.num != null ? MAT(0xffffff, { map: shirtTex(o.shirt, o.pat, o.pc, o.num, o.nc || '#fff', 'back') }) : o.pat ? side_ : mat(o.shirt);
+    const shirtMats = [side_, side_, mat(o.shirt), mat(o.shirt), front_, back_];
     const chest = new THREE.Mesh(new THREE.BoxGeometry(0.42 * s, 0.56 * s, 0.24 * s), shirtMats); chest.position.y = 0.28 * s; torso.add(chest);
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * s, 0.055 * s, 0.1 * s, 6), mat(o.skin)); neck.position.y = 0.6 * s; torso.add(neck);
     const head = new THREE.Group(); head.position.y = 0.73 * s; torso.add(head);
@@ -291,15 +313,22 @@ export function open3D() {
   const mkPlayer = (m, side, idx) => {
     const T0 = M.T[side]; const seed = (m.p && m.p.id) || m.id; const kit = KIT[side]; const gk = m.pos === 'TW';
     const no = typeof shirtNo === 'function' ? shirtNo(T0, m) : (idx + 1);
-    const shirt = gk ? kit.gk : kit.shirt; const fg = lumHex(shirt) > 0.6 ? '#111111' : '#ffffff';
+    const shirt = gk ? kit.gk : kit.shirt; const ks = !gk && kit.ks; const fg = ks ? ks.n : lumHex(shirt) > 0.6 ? '#111111' : '#ffffff';
     const skin = SKIN[hsh(seed + 's') % SKIN.length]; const hair = rnd01(seed, 'b') < 0.06 ? null : HAIR[hsh(seed + 'hc') % HAIR.length];
-    const f = makeFigure({ shirt, shorts: gk ? shirt : kit.shorts, socks: gk ? shirt : kit.socks, skin, hair, hairLen: 0.35 + rnd01(seed, 'hl') * 0.25, num: no, numTex: numTex(no, shirt, fg), h: heightFor(m.pos, seed), gk, glove: gk ? '#f0f0f0' : null, boot: ['#111111', '#f2f2f2', '#ff4f2e', '#1fb6ff', '#ffd400'][hsh(seed + 'bt') % 5] });
+    const f = makeFigure({ shirt, shorts: gk ? shirt : kit.shorts, socks: gk ? shirt : kit.socks, skin, hair, hairLen: 0.35 + rnd01(seed, 'hl') * 0.25, num: no, nc: fg, pat: ks && ks.pat, pc: ks && ks.pc, h: heightFor(m.pos, seed), gk, glove: gk ? '#f0f0f0' : null, boot: ['#111111', '#f2f2f2', '#ff4f2e', '#1fb6ff', '#ffd400'][hsh(seed + 'bt') % 5] });
     f.gk = gk; f.side = side; f.m = m; scene.add(f.root); return f;
   };
   const refs = [makeFigure({ shirt: K.ref || '#111111', shorts: '#111111', socks: '#111111', skin: SKIN[2], hair: HAIR[0], h: 1.82, ref: true }),
     makeFigure({ shirt: K.ref || '#111111', shorts: '#111111', socks: '#111111', skin: SKIN[0], hair: HAIR[2], h: 1.78, ref: true, flag: 0xffd400 }),
     makeFigure({ shirt: K.ref || '#111111', shorts: '#111111', socks: '#111111', skin: SKIN[4], hair: HAIR[5], h: 1.8, ref: true, flag: 0xffd400 })];
   refs.forEach(r => scene.add(r.root));
+  // Mehrballsystem: Hütchen mit Ersatzbällen an den Seitenlinien und hinter den Toren, dazu Balljungen und -mädchen an der Bande
+  { const coneG = new THREE.CylinderGeometry(0.06, 0.17, 0.32, 10), coneM = MAT('#ff6a00'), spare = new THREE.SphereGeometry(0.11, 14, 10), spareM = MAT(0xffffff, { map: ballTex(), roughness: 0.45 });
+    const spots = []; for (const x of [-36, -18, 0, 18, 36]) for (const z of [WZ(0) - 2.4, WZ(PW) + 2.4]) spots.push([x, z]);
+    for (const x of [WX(0) - 3, WX(PL) + 3]) for (const z of [-13, 13]) spots.push([x, z]);
+    for (const [x, z] of spots) { const c = new THREE.Mesh(coneG, coneM); c.position.set(x, 0.16, z); c.castShadow = true; scene.add(c); const bb = new THREE.Mesh(spare, spareM); bb.position.set(x, 0.39, z); bb.castShadow = true; scene.add(bb); }
+    const kidCols = ['#2b3a55', '#2b3a55']; const kids = [[-27, WZ(0) - 3.6], [27, WZ(0) - 3.6], [-27, WZ(PW) + 3.6], [27, WZ(PW) + 3.6], [WX(0) - 4.2, -22], [WX(0) - 4.2, 22], [WX(PL) + 4.2, -22], [WX(PL) + 4.2, 22]];
+    kids.forEach(([x, z], i) => { const k = makeFigure({ shirt: kidCols[0], shorts: kidCols[1], socks: '#111111', skin: SKIN[i % SKIN.length], hair: HAIR[i % HAIR.length], h: 1.45 }); k.root.position.set(x, 0, z); k.root.rotation.y = Math.atan2(-x, -z); k.legs.forEach(L => { L.hip.rotation.x = -1.45; L.kn.rotation.x = 1.5; }); k.hips.position.y = 0.42; k.arms.forEach(A2 => { A2.sh.rotation.x = -0.5; }); scene.add(k.root); }); }
 
   // Ball
   const ballT = ballTex(); const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 12), MAT(0xffffff, { map: ballT, roughness: 0.45 })); ball.castShadow = true; scene.add(ball);
