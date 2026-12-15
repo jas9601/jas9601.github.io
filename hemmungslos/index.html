@@ -5,18 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hemmungslos</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f3a5f">
+<meta name="theme-color" content="#111215">
+<script>document.documentElement.dataset.theme=(JSON.parse(localStorage.getItem('hm-meta')||'{}').design)||'auto'</script>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#f5f2ea;--card:#fff;--ink:#1d2230;--muted:#6b6f7a;--line:#e2ddd0;--accent:#1f3a5f;--accent2:#e8eef6;--brass:#a27c33;--brass2:#f5ecd9;--good:#2f7a46;--warn:#b26b00;--bad:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2029;--ink:#e8e6e1;--muted:#9aa0ab;--line:#2c3340;--accent:#8fb3e0;--accent2:#1f2a3a;--brass:#d2a85a;--brass2:#2e2617;--good:#6cc18a;--warn:#e0a54a;--bad:#ef7d74}}
+:root{--bg:#f4f1ea;--card:#fffdf8;--ink:#17181c;--muted:#6d6a62;--line:#e4ddcc;--accent:#8a6a1f;--accent2:#f3ead6;--on:#fff;--brass:#b8923f;--brass2:#f5ecd6;--head:#111215;--headink:#d9b46a;--good:#2f7a46;--warn:#a86400;--bad:#b3261e}
+html[data-theme=dunkel]{--bg:#0f1013;--card:#1a1b20;--ink:#ece8df;--muted:#9b978d;--line:#2b2c33;--accent:#d9b46a;--accent2:#2a2418;--on:#141310;--brass:#d9b46a;--brass2:#2a2418;--head:#08090b;--headink:#d9b46a;--good:#7cc795;--warn:#e3ad55;--bad:#f08379}
+@media (prefers-color-scheme:dark){html[data-theme=auto]{--bg:#0f1013;--card:#1a1b20;--ink:#ece8df;--muted:#9b978d;--line:#2b2c33;--accent:#d9b46a;--accent2:#2a2418;--on:#141310;--brass:#d9b46a;--brass2:#2a2418;--head:#08090b;--headink:#d9b46a;--good:#7cc795;--warn:#e3ad55;--bad:#f08379}}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
-header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:env(safe-area-inset-top) 0 0}
-@media (prefers-color-scheme:dark){header{background:#1b2a40}}
+header{position:sticky;top:0;z-index:5;background:var(--head);color:var(--headink);padding:env(safe-area-inset-top) 0 0;border-bottom:1px solid #2b2620}
 header .in{max-width:720px;margin:auto;display:flex;align-items:center;gap:6px;padding:8px 10px;min-height:52px}
-header h1{flex:1 1 0;min-width:0;margin:0;font-size:20px;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header h1{flex:1 1 0;min-width:0;margin:0;font:600 21px/1.2 Georgia,"Times New Roman",serif;letter-spacing:.6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ib{border:0;background:transparent;color:inherit;font-size:22px;min-width:40px;min-height:40px;border-radius:10px;cursor:pointer}
 .ib:active{background:rgba(255,255,255,.15)}
 .net{font-size:12px;opacity:.85;white-space:nowrap}
@@ -25,8 +26,8 @@ nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);bord
 nav button{flex:1;max-width:180px;border:0;background:none;color:var(--muted);font-size:22px;padding:6px 0 8px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;cursor:pointer}
 nav button span{font-size:12px;font-weight:600}
 nav button.on{color:var(--accent)}
-nav b{position:absolute;top:2px;left:calc(50% + 6px);background:var(--brass);color:#fff;font-size:11px;border-radius:9px;padding:0 6px;min-width:18px;line-height:18px}
-h2{font-size:22px;margin:4px 0 6px;line-height:1.2}
+nav b{position:absolute;top:2px;left:calc(50% + 6px);background:var(--brass);color:var(--on);font-size:11px;border-radius:9px;padding:0 6px;min-width:18px;line-height:18px}
+h2{font:600 23px/1.2 Georgia,"Times New Roman",serif;margin:6px 0 6px}
 h3{font-size:17px;margin:18px 0 6px}
 h4{font-size:15px;margin:12px 0 4px}
 p{margin:6px 0}
@@ -47,8 +48,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10p
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1;min-width:0}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;text-decoration:none}
-.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
-@media (prefers-color-scheme:dark){.btn.p{color:#0f1622}}
+.btn.p{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .btn.b{background:var(--brass);border-color:var(--brass);color:#fff}
 .btn.w{width:100%}
 .btn.sm{min-height:34px;padding:5px 10px;font-size:14px;border-radius:10px}
@@ -56,8 +56,7 @@ label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10p
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
-.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
-@media (prefers-color-scheme:dark){.chip.on{color:#0f1622}}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on)}
 .search{position:relative}
 .search input{padding-left:38px;font-size:17px}
 .search:before{content:"🔍";position:absolute;left:12px;top:11px;font-size:16px;opacity:.6}
@@ -89,7 +88,7 @@ table.f td:first-child{color:var(--muted);font-size:14px;width:40%}
 @keyframes sp{to{transform:rotate(360deg)}}
 #toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:6px;width:min(92vw,520px);pointer-events:none}
 #toast div{background:#222a36;color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.25);pointer-events:auto}
-#upd{background:var(--brass);color:#fff;text-align:center;padding:8px;font-weight:600;cursor:pointer}
+#upd{background:var(--brass);color:var(--on);text-align:center;padding:8px;font-weight:600;cursor:pointer}
 .empty{text-align:center;color:var(--muted);padding:30px 10px}
 .empty i{font-style:normal;font-size:44px;display:block;margin-bottom:6px}
 .lr{display:grid;grid-template-columns:120px 1fr 36px;gap:6px;margin:6px 0}
@@ -118,7 +117,7 @@ details summary{cursor:pointer;color:var(--muted);font-size:14px}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 1;
+const APP_V = 2;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -919,6 +918,9 @@ function zeigeEinstellungen() {
     <label>KI-Helfer (Cloudflare)</label><input id="sHelfer" value="${esc(meta.helfer || '')}" placeholder="${esc(auto ? auto : 'https://….workers.dev')}">
     <p class="muted small">${auto ? '✅ Leer lassen: Hemmungslos nimmt automatisch denselben Helfer wie die Vorratskammer.' : 'Dieselbe Adresse wie bei der Vorratskammer.'}</p>
     <div class="btns"><button class="btn p" data-act="einstSpeichern">Speichern</button><button class="btn" data-act="ping">🔌 Helfer prüfen</button></div>
+    <h3>Design</h3>
+    <div class="chips">${[['auto', '🌗 Automatisch'], ['hell', '☀️ Hell'], ['dunkel', '🌙 Dunkel']].map(([k, t]) => `<button class="chip ${(meta.design || 'auto') === k ? 'on' : ''}" data-act="design" data-d="${k}">${t}</button>`).join('')}</div>
+    <p class="muted small">Automatisch folgt dem Handy: tagsüber hell, abends dunkel.</p>
     <h3>Bestand</h3>
     <div class="stat">${Object.entries(ARTEN).map(([k, A]) => `<span>${A.icon} ${A.mehr}: ${n[k] || 0}</span>`).join('')}</div>
     <h3>Sicherung</h3>
@@ -1040,6 +1042,7 @@ const AKT = {
     catch (e) { toast('❌ Helfer nicht erreichbar. Adresse prüfen.', 5000); }
   },
   export: () => exportieren(),
+  design: b => { meta.design = b.dataset.d; metaSave(); document.documentElement.dataset.theme = meta.design; zeige(); },
   update: () => { location.href = './?u=' + Date.now(); },
   updatePruefen: async () => { const neu = await updateCheck(); if (!neu) toast('Du hast die neueste Version ✓'); },
 };
