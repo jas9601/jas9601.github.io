@@ -1,4 +1,4 @@
-// Abgleich-Helfer für Hemmungslos (Cloudflare Worker, kostenlos) – Version 1
+// Abgleich-Helfer für Hemmungslos (Cloudflare Worker, kostenlos) – Version 2
 //
 // Speichert die VERSCHLÜSSELTEN Einträge in einer D1-Datenbank und verteilt sie an deine Geräte.
 // Der Helfer selbst kann nichts lesen: Ver- und Entschlüsselt wird nur auf deinen Geräten.
@@ -14,7 +14,7 @@
 //   GET  /aenderungen?seit=<rev>    alles, was sich seit <rev> geändert hat
 //   POST /hochladen                 verschlüsselte Objekte speichern
 
-const VERSION = 1;
+const VERSION = 2;
 const ERLAUBT = ['https://jas9601.github.io'];
 
 export default {
@@ -39,7 +39,7 @@ export default {
 
     if (!env || !env.DB) return antwort({ error: 'Beim Abgleich-Helfer fehlt die Datenbank (Settings → Bindings → D1, Name: DB).' }, 500);
     if (!env.ZUGANG) return antwort({ error: 'Beim Abgleich-Helfer fehlt der Zugangscode (Settings → Variables and Secrets → ZUGANG).' }, 500);
-    if (!gleich(request.headers.get('X-Zugang') || '', env.ZUGANG)) return antwort({ error: 'Falscher Zugangscode.' }, 401);
+    if (!zugangOk(request.headers.get('X-Zugang') || '', env.ZUGANG)) return antwort({ error: 'Falscher Zugangscode.' }, 401);
 
     try {
       await tabellen(env.DB);
@@ -96,6 +96,14 @@ async function tabellen(DB) {
   await DB.prepare('CREATE INDEX IF NOT EXISTS objekte_rev ON objekte (rev)').run();
   await DB.prepare('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)').run();
   fertig = true;
+}
+
+// Zugangscode prüfen: Leerzeichen und Zeilenumbrüche am Rand zählen nicht, Umlaute kommen kodiert an
+function zugangOk(kopf, geheim) {
+  const soll = String(geheim).trim().normalize('NFC');
+  let dekodiert = kopf;
+  try { dekodiert = decodeURIComponent(kopf); } catch (e) { }
+  return gleich(kopf.trim().normalize('NFC'), soll) || gleich(dekodiert.trim().normalize('NFC'), soll);
 }
 
 // Vergleich in konstanter Zeit, damit der Zugangscode nicht erraten werden kann
