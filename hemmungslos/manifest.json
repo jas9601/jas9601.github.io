@@ -1,0 +1,17 @@
+{
+  "name": "Hemmungslos",
+  "short_name": "Hemmungslos",
+  "description": "Uhrmacher-Wissensdatenbank: Kaliber, Abläufe, Fehlerbilder und Begriffe – offline durchsuchbar, mit KI zum Einsortieren",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f2ea",
+  "theme_color": "#1f3a5f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

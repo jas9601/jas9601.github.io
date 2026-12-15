@@ -1,0 +1,1081 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hemmungslos</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f3a5f">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f5f2ea;--card:#fff;--ink:#1d2230;--muted:#6b6f7a;--line:#e2ddd0;--accent:#1f3a5f;--accent2:#e8eef6;--brass:#a27c33;--brass2:#f5ecd9;--good:#2f7a46;--warn:#b26b00;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#12151c;--card:#1b2029;--ink:#e8e6e1;--muted:#9aa0ab;--line:#2c3340;--accent:#8fb3e0;--accent2:#1f2a3a;--brass:#d2a85a;--brass2:#2e2617;--good:#6cc18a;--warn:#e0a54a;--bad:#ef7d74}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:5;background:var(--accent);color:#fff;padding:env(safe-area-inset-top) 0 0}
+@media (prefers-color-scheme:dark){header{background:#1b2a40}}
+header .in{max-width:720px;margin:auto;display:flex;align-items:center;gap:6px;padding:8px 10px;min-height:52px}
+header h1{flex:1 1 0;min-width:0;margin:0;font-size:20px;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:0;background:transparent;color:inherit;font-size:22px;min-width:40px;min-height:40px;border-radius:10px;cursor:pointer}
+.ib:active{background:rgba(255,255,255,.15)}
+.net{font-size:12px;opacity:.85;white-space:nowrap}
+main{max-width:720px;margin:auto;padding:12px 12px calc(90px + env(safe-area-inset-bottom))}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:180px;border:0;background:none;color:var(--muted);font-size:22px;padding:6px 0 8px;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative;cursor:pointer}
+nav button span{font-size:12px;font-weight:600}
+nav button.on{color:var(--accent)}
+nav b{position:absolute;top:2px;left:calc(50% + 6px);background:var(--brass);color:#fff;font-size:11px;border-radius:9px;padding:0 6px;min-width:18px;line-height:18px}
+h2{font-size:22px;margin:4px 0 6px;line-height:1.2}
+h3{font-size:17px;margin:18px 0 6px}
+h4{font-size:15px;margin:12px 0 4px}
+p{margin:6px 0}
+a{color:var(--accent)}
+.muted{color:var(--muted)}.small{font-size:13px}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;color:inherit;text-decoration:none}
+a.card:active{background:var(--accent2)}
+.ct{display:flex;align-items:center;gap:8px}
+.ct b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ck{color:var(--muted);font-size:14px;margin-top:2px}
+.ai{font-size:18px}
+.stt{font-size:11px;font-weight:700;border-radius:8px;padding:1px 7px;white-space:nowrap;border:1px solid currentColor}
+.st-ungeprueft{color:var(--warn)}.st-geprueft{color:var(--good)}.st-umstritten{color:var(--bad)}.st-veraltet{color:var(--muted)}.st-roh{color:var(--muted)}
+input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px}
+label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 3px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;border-radius:12px;padding:10px 14px;min-height:44px;cursor:pointer;text-decoration:none}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.btn.p{color:#0f1622}}
+.btn.b{background:var(--brass);border-color:var(--brass);color:#fff}
+.btn.w{width:100%}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px;border-radius:10px}
+.btn:disabled{opacity:.5}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:18px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.chip.on{color:#0f1622}}
+.search{position:relative}
+.search input{padding-left:38px;font-size:17px}
+.search:before{content:"🔍";position:absolute;left:12px;top:11px;font-size:16px;opacity:.6}
+table.f{width:100%;border-collapse:collapse;margin:6px 0}
+table.f td{border-top:1px solid var(--line);padding:7px 4px;vertical-align:top}
+table.f td:first-child{color:var(--muted);font-size:14px;width:40%}
+.md ul,.md ol,td ul,td ol{margin:4px 0;padding-left:22px}
+.md li,td li{margin:2px 0}
+.big3{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 4px}
+.big3 .btn{min-height:64px;font-size:16px;flex-direction:column;gap:2px}
+.big3 .btn i{font-style:normal;font-size:26px}
+.rec{background:var(--bad)!important;border-color:var(--bad)!important;color:#fff!important}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.thumbs div{position:relative}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.thumbs button{position:absolute;top:-6px;right:-6px;border:0;border-radius:50%;width:24px;height:24px;background:var(--bad);color:#fff;font-weight:700}
+.hint{background:var(--brass2);border-radius:12px;padding:10px 12px;font-size:14px;margin:10px 0}
+.box{background:var(--accent2);border-radius:12px;padding:10px 12px;margin:10px 0}
+.vs{border:1px solid var(--line);border-radius:14px;background:var(--card);margin:10px 0;overflow:hidden}
+.vs .vh{display:flex;gap:10px;align-items:flex-start;padding:10px 12px}
+.vs .vh input{width:22px;height:22px;flex:none;margin-top:2px}
+.vs .vb{padding:0 12px 10px 44px;font-size:14px}
+.tag{display:inline-block;font-size:12px;border-radius:8px;padding:0 7px;background:var(--accent2);color:var(--accent);margin:2px 4px 2px 0;font-weight:600}
+.tag.b{background:var(--brass2);color:var(--brass)}
+.lnk{margin:3px 0}
+.meta{font-size:13px;color:var(--muted);border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+.ans{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;flex-direction:column;gap:6px;width:min(92vw,520px);pointer-events:none}
+#toast div{background:#222a36;color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;box-shadow:0 4px 18px rgba(0,0,0,.25);pointer-events:auto}
+#upd{background:var(--brass);color:#fff;text-align:center;padding:8px;font-weight:600;cursor:pointer}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+.empty i{font-style:normal;font-size:44px;display:block;margin-bottom:6px}
+.lr{display:grid;grid-template-columns:120px 1fr 36px;gap:6px;margin:6px 0}
+.lr2{display:grid;grid-template-columns:1fr 90px 36px;gap:6px;margin:6px 0}
+.x{border:1px solid var(--line);background:var(--card);color:var(--bad);border-radius:10px;font-size:18px;cursor:pointer}
+details summary{cursor:pointer;color:var(--muted);font-size:14px}
+.stat{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.stat span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <button id="backBtn" class="ib" data-act="back" aria-label="Zurück" hidden>‹</button>
+  <h1 id="ttl">Hemmungslos</h1>
+  <span id="net" class="net"></span>
+  <button class="ib" data-act="einst" aria-label="Einstellungen">⚙️</button>
+</div></header>
+<div id="upd" hidden data-act="update">Neue Version ist da – antippen zum Laden</div>
+<main id="view"></main>
+<nav>
+  <button data-nav="wissen">🔍<span>Wissen</span></button>
+  <button data-nav="erfassen">➕<span>Erfassen</span></button>
+  <button data-nav="eingang">📥<span>Eingang</span><b id="badge" hidden></b></button>
+  <button data-nav="fragen">💬<span>Fragen</span></button>
+</nav>
+<div id="toast"></div>
+<script>
+'use strict';
+const APP_V = 1;
+const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
+const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
+
+/* ================= Grundlagen ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const jetzt = () => new Date().toISOString();
+const datum = iso => { if (!iso) return ''; const d = new Date(iso); return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ', ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
+const kz = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+const norm = s => String(s ?? '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const n2 = s => norm(s).replace(/ /g, '');
+const istLeer = v => v == null || (Array.isArray(v) ? !v.length : String(v).trim() === '');
+
+function toast(msg, ms = 3200) {
+  const d = document.createElement('div'); d.textContent = msg; $('#toast').appendChild(d);
+  setTimeout(() => d.remove(), ms);
+}
+
+/* ================= Eintragsarten ================= */
+const ARTEN = {
+  kaliber: { name: 'Kaliber', mehr: 'Kaliber', icon: '⚙️', felder: [
+    ['hersteller', 'Hersteller'], ['kaliber', 'Kaliber'],
+    ['werktyp', 'Werktyp', 'wahl', ['', 'Handaufzug', 'Automatik', 'Quarz', 'Chronograph Handaufzug', 'Chronograph Automatik', 'Sonstiges']],
+    ['durchmesser_linien', 'Durchmesser (Linien)'], ['durchmesser_mm', 'Durchmesser (mm)', 'zahl'], ['hoehe_mm', 'Höhe (mm)', 'zahl'],
+    ['tidenhoehe_mm', 'Tidenhöhe (mm)', 'zahl'], ['steine', 'Steine', 'zahl'], ['frequenz_ah', 'Frequenz (A/h)', 'zahl'],
+    ['gangreserve_h', 'Gangreserve (h)', 'zahl'], ['hemmung', 'Hemmung'], ['stosssicherung', 'Stoßsicherung'],
+    ['funktionen', 'Funktionen'], ['bauzeit', 'Bauzeit'],
+    ['ersatzteile', 'Ersatzteile (Teil | Nummer | Bemerkung)', 'liste'], ['schwachstellen', 'Schwachstellen', 'liste'], ['eigenheiten', 'Eigenheiten', 'lang']] },
+  ablauf: { name: 'Arbeitsablauf', mehr: 'Abläufe', icon: '🛠️', felder: [
+    ['ziel', 'Ziel', 'lang'], ['schritte', 'Schritte', 'liste'], ['stolperfallen', 'Stolperfallen', 'liste'],
+    ['schwierigkeit', 'Schwierigkeit', 'wahl', ['', 'Anfänger', 'Geselle', 'Meister']]] },
+  fehler: { name: 'Fehlerbild', mehr: 'Fehlerbilder', icon: '🩺', felder: [
+    ['symptom', 'Symptom', 'lang'], ['bedingungen', 'Bedingungen (Lage, Aufzug, Temperatur)', 'lang'],
+    ['ursachen', 'Mögliche Ursachen (häufigste zuerst)', 'liste'], ['pruefschritte', 'Prüfschritte', 'liste'], ['loesung', 'Lösung', 'lang']] },
+  begriff: { name: 'Begriff', mehr: 'Begriffe', icon: '📖', felder: [
+    ['begriff', 'Begriff'], ['synonyme', 'Synonyme (Deutsch)'], ['franzoesisch', 'Französisch'], ['englisch', 'Englisch'], ['erklaerung', 'Erklärung', 'lang']] },
+  material: { name: 'Werkzeug und Material', mehr: 'Werkzeug', icon: '🧰', felder: [
+    ['typ', 'Art', 'wahl', ['', 'Werkzeug', 'Öl', 'Fett', 'Normteil', 'Sonstiges']], ['bezeichnung', 'Hersteller und Typ'], ['zweck', 'Zweck', 'lang'], ['alternativen', 'Alternativen', 'lang']] },
+  quelle: { name: 'Quelle', mehr: 'Quellen', icon: '📚', felder: [
+    ['quellenart', 'Art der Quelle', 'wahl', ['', 'Buch', 'Person', 'Eigene Erfahrung', 'Herstellerunterlage', 'Webseite', 'Sonstiges']],
+    ['autor', 'Autor oder Name'], ['jahr', 'Jahr'], ['verlag', 'Verlag oder Fundstelle'],
+    ['einverstaendnis', 'Name darf genannt werden', 'wahl', ['', 'ja', 'nein']]] },
+};
+const ART_ALIAS = { arbeitsablauf: 'ablauf', ablaeufe: 'ablauf', fehlerbild: 'fehler', werkzeug: 'material', werkzeug_und_material: 'material', uhrwerk: 'kaliber' };
+const STATUS = { ungeprueft: 'Ungeprüft', geprueft: 'Geprüft', umstritten: 'Umstritten', veraltet: 'Veraltet' };
+const LINKS = {
+  gilt_fuer: ['gilt für', 'Wissen dazu'], verwandt: ['verwandt mit', 'verwandt mit'], braucht: ['braucht', 'wird gebraucht von'],
+  loest: ['löst', 'wird gelöst durch'], erklaert: ['erklärt', 'erklärt durch'], widerspricht: ['widerspricht', 'widerspricht'], siehe_auch: ['siehe auch', 'siehe auch'],
+};
+const feldDef = (art, k) => (ARTEN[art]?.felder || []).find(f => f[0] === k);
+const zahlDe = s => { let t = String(s ?? '').trim().replace(/\s/g, ''); if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, ''); t = t.replace(',', '.'); const n = parseFloat(t); return isFinite(n) ? n : null; };
+const linien = v => String(v ?? '').replace(/\s*1\/2/, '½').replace(/\s*1\/4/, '¼').replace(/\s*3\/4/, '¾');
+const fmt = n => String(Math.round(n * 100) / 100).replace('.', ',');
+
+function titelVon(e) {
+  if (e.art === 'kaliber' && istLeer(e.titel)) return kz(`${e.felder?.hersteller || ''} ${e.felder?.kaliber || ''}`, 120) || 'Kaliber ohne Namen';
+  if (e.art === 'begriff' && istLeer(e.titel)) return e.felder?.begriff || 'Begriff';
+  return e.titel || '(ohne Titel)';
+}
+function kaliberZeile(e) {
+  const f = e.felder || {}; const z = [];
+  if (f.werktyp) z.push(f.werktyp);
+  if (f.durchmesser_linien) z.push(linien(f.durchmesser_linien) + (/'/.test(f.durchmesser_linien) ? '' : "'''")); else if (f.durchmesser_mm) z.push(f.durchmesser_mm + ' mm');
+  if (f.steine) z.push(f.steine + ' Steine');
+  if (f.frequenz_ah) z.push(f.frequenz_ah + ' A/h');
+  return z.join(' · ');
+}
+
+/* ================= Speicher (IndexedDB) ================= */
+let db;
+const E = new Map();   // alle Einträge
+let Q = [];            // Eingang
+const IDX = new Map(); // Suchindex
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('hemmungslos', 1);
+    r.onupgradeneeded = () => {
+      const d = r.result;
+      d.createObjectStore('eintraege', { keyPath: 'id' });
+      const v = d.createObjectStore('versionen', { keyPath: 'vid', autoIncrement: true });
+      v.createIndex('eintrag', 'eintragId');
+      d.createObjectStore('eingang', { keyPath: 'id' });
+    };
+    r.onsuccess = () => { db = r.result; res(); };
+    r.onerror = () => rej(r.error);
+  });
+}
+const os = (s, m = 'readonly') => db.transaction(s, m).objectStore(s);
+const rq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const dbAll = s => rq(os(s).getAll());
+const dbPut = (s, v) => rq(os(s, 'readwrite').put(v));
+const dbDel = (s, k) => rq(os(s, 'readwrite').delete(k));
+
+let meta = {};
+try { meta = JSON.parse(localStorage.getItem('hm-meta') || '{}'); } catch (e) { meta = {}; }
+const metaSave = () => localStorage.setItem('hm-meta', JSON.stringify(meta));
+function helfer() {
+  if (meta.helfer) return meta.helfer.trim();
+  try { return (JSON.parse(localStorage.getItem('vk-meta') || '{}').helper || '').trim(); } catch (e) { return ''; }
+}
+
+function indexiere(e) {
+  const werte = Object.values(e.felder || {}).map(v => Array.isArray(v) ? v.join(' ') : v).join(' ');
+  IDX.set(e.id, { t: norm(titelVon(e)), k: norm((e.schlagworte || []).join(' ')), a: norm([titelVon(e), e.kurz, (e.schlagworte || []).join(' '), werte, e.text].join(' ')) });
+}
+async function eintragSpeichern(e, grund) {
+  const alt = E.get(e.id);
+  if (alt) {
+    await dbPut('versionen', { eintragId: alt.id, version: alt.version || 1, daten: alt, zeit: jetzt(), grund: grund || 'geändert', von: meta.name || '' });
+    e.version = (alt.version || 1) + 1;
+  } else { e.version = e.version || 1; e.erstellt = e.erstellt || jetzt(); }
+  e.geaendert = jetzt(); e.geaendertVon = meta.name || '';
+  e.titel = titelVon(e);
+  await dbPut('eintraege', e); E.set(e.id, e); indexiere(e);
+  return e;
+}
+const eingangSpeichern = it => dbPut('eingang', it);
+
+function neuerEintrag(art, teil = {}) {
+  return Object.assign({ id: uid(), art, titel: '', kurz: '', text: '', felder: {}, schlagworte: [], quellen: [], links: [], status: 'ungeprueft', autor: meta.name || '', herkunft: 'getippt', erstellt: jetzt(), version: 0, geloescht: false }, teil);
+}
+
+/* ================= Suche ================= */
+function suche(q, { art = '', status = '' } = {}) {
+  const toks = [...new Set(norm(q).split(' ').filter(Boolean))];
+  let liste = [...E.values()].filter(e => !e.geloescht && (!art || e.art === art) && (!status || e.status === status));
+  if (!toks.length) return { liste: liste.sort((a, b) => (b.geaendert || '').localeCompare(a.geaendert || '')), modus: 'alle' };
+  const bewerte = (e, streng) => {
+    const x = IDX.get(e.id); if (!x) return 0; let s = 0, treffer = 0;
+    for (const t of toks) {
+      let w = 0;
+      if (x.t.includes(t)) w += (` ${x.t} `.includes(` ${t} `) ? 8 : 5);
+      if (x.k.includes(t)) w += 3;
+      if (x.a.includes(t)) w += 1;
+      if (w) treffer++; s += w;
+    }
+    if (streng && treffer < toks.length) return 0;
+    if (!streng && treffer < Math.max(1, Math.ceil(toks.length / 2))) return 0;
+    return s;
+  };
+  let modus = 'alle Wörter';
+  let r = liste.map(e => [e, bewerte(e, true)]).filter(x => x[1] > 0);
+  if (!r.length) { modus = 'ähnliche Treffer'; r = liste.map(e => [e, bewerte(e, false)]).filter(x => x[1] > 0); }
+  r.sort((a, b) => b[1] - a[1] || (b[0].geaendert || '').localeCompare(a[0].geaendert || ''));
+  return { liste: r.map(x => x[0]), modus };
+}
+// Für die KI: passende vorhandene Einträge zu einem längeren Text
+function kandidaten(text, n = 10, ohneQuellen = true) {
+  const toks = [...new Set(norm(text).split(' ').filter(t => t.length >= 3 || /\d/.test(t)))].slice(0, 60);
+  if (!toks.length) return [];
+  const r = [];
+  for (const e of E.values()) {
+    if (e.geloescht || (ohneQuellen && e.art === 'quelle')) continue;
+    const x = IDX.get(e.id); if (!x) continue; let s = 0;
+    for (const t of toks) { if (x.t.includes(t)) s += 4; else if (x.a.includes(t)) s += 1; }
+    if (s >= 2) r.push([e, s]);
+  }
+  return r.sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]);
+}
+function findeNachTitel(z) {
+  if (!z) return null;
+  if (E.has(z) && !E.get(z).geloescht) return E.get(z);
+  const k = n2(z); if (!k) return null;
+  for (const e of E.values()) {
+    if (e.geloescht) continue;
+    if (n2(e.titel) === k) return e;
+    if (e.art === 'kaliber' && e.felder && (n2(e.felder.kaliber) === k || n2(`${e.felder.hersteller || ''}${e.felder.kaliber || ''}`) === k)) return e;
+  }
+  return null;
+}
+
+/* ================= Text-Darstellung ================= */
+function md(t) {
+  const zeilen = String(t || '').split('\n'); let html = '', liste = '';
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const zu = () => { if (liste) { html += `</${liste}>`; liste = ''; } };
+  for (const z of zeilen) {
+    let m;
+    if ((m = z.match(/^\s*[-•*]\s+(.*)/))) { if (liste !== 'ul') { zu(); html += '<ul>'; liste = 'ul'; } html += `<li>${inline(m[1])}</li>`; }
+    else if ((m = z.match(/^\s*\d+[.)]\s+(.*)/))) { if (liste !== 'ol') { zu(); html += '<ol>'; liste = 'ol'; } html += `<li>${inline(m[1])}</li>`; }
+    else if ((m = z.match(/^#{1,4}\s+(.*)/))) { zu(); html += `<h4>${inline(m[1])}</h4>`; }
+    else if (z.trim()) { zu(); html += `<p>${inline(z)}</p>`; }
+    else zu();
+  }
+  zu(); return html;
+}
+const stBadge = s => s ? `<span class="stt st-${esc(s)}">${esc(STATUS[s] || 'Rohnotiz')}</span>` : '';
+function karte(e, extra = '') {
+  const unter = e.art === 'kaliber' ? (kaliberZeile(e) || e.kurz) : (e.kurz || kz(e.text, 110));
+  return `<a class="card" href="#e/${esc(e.id)}"><div class="ct"><span class="ai">${ARTEN[e.art]?.icon || '•'}</span><b>${esc(titelVon(e))}</b>${stBadge(e.status)}</div>${unter ? `<div class="ck">${esc(unter)}</div>` : ''}${extra}</a>`;
+}
+function feldWert(art, k, v) {
+  const d = feldDef(art, k);
+  if (Array.isArray(v)) {
+    const tag = (d && /schritte|pruefschritte/.test(k)) ? 'ol' : 'ul';
+    return `<${tag}>${v.map(x => `<li>${esc(x)}</li>`).join('')}</${tag}>`;
+  }
+  let s = esc(v);
+  const einheit = d && d[2] === 'zahl' && (d[1].match(/\(([^)]+)\)$/) || [])[1];
+  if (einheit && /^[\d.,\s~ca-]+$/.test(String(v))) s += ' ' + esc(einheit);
+  if (k === 'frequenz_ah') { const n = zahlDe(v); if (n) s += ` <span class="muted">(${fmt(n / 7200)} Hz)</span>`; }
+  if (k === 'durchmesser_linien') { s = esc(linien(v)); if (!/'/.test(v)) s += "'''"; }
+  return d && d[2] === 'lang' ? md(v) : s;
+}
+
+/* ================= Navigation ================= */
+let route = [];
+window.addEventListener('hashchange', zeige);
+function geh(h) { if (location.hash === '#' + h) zeige(); else location.hash = h; }
+const view = () => $('#view');
+function kopf(titel, zurueck) {
+  $('#ttl').textContent = titel; $('#backBtn').hidden = !zurueck;
+  const haupt = route[0] || 'wissen';
+  $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.nav === haupt));
+}
+function zeige() {
+  route = location.hash.replace(/^#/, '').split('/').map(decodeURIComponent);
+  const [r, a, b] = route;
+  window.scrollTo(0, 0);
+  if (r === 'e' && a) return zeigeEintrag(a);
+  if (r === 'edit' && a) return zeigeEditor(a);
+  if (r === 'neu' && a) return zeigeEditor(null, a);
+  if (r === 'ver' && a) return zeigeVersionen(a);
+  if (r === 'erfassen') return zeigeErfassen();
+  if (r === 'eingang') return zeigeEingang();
+  if (r === 'v' && a) return zeigeVorschlag(a);
+  if (r === 'vedit' && a) return zeigeVorschlagEditor(a, +b);
+  if (r === 'fragen') return zeigeFragen();
+  if (r === 'einst') return zeigeEinstellungen();
+  if (r === 'papierkorb') return zeigePapierkorb();
+  return zeigeWissen();
+}
+function badge() {
+  const n = Q.filter(i => ['wartet', 'arbeit', 'vorschlag', 'fehler'].includes(i.status)).length;
+  const b = $('#badge'); b.hidden = !n; b.textContent = n;
+}
+function netz() {
+  const on = navigator.onLine;
+  $('#net').textContent = on ? (helfer() ? '' : 'KI nicht eingerichtet') : '📴 offline';
+}
+
+/* ================= Ansicht: Wissen ================= */
+let suchQ = '', suchArt = '', suchSt = '';
+function zeigeWissen() {
+  kopf('Hemmungslos', false);
+  const n = [...E.values()].filter(e => !e.geloescht && e.art !== 'quelle').length;
+  view().innerHTML = `
+    <div class="search"><input id="q" type="search" placeholder="Suchen: Kaliber, Fehler, Begriff …" value="${esc(suchQ)}" autocomplete="off" enterkeyhint="search"></div>
+    <div class="chips">${[['', 'Alle'], ...Object.entries(ARTEN).map(([k, v]) => [k, v.icon + ' ' + v.mehr])].map(([k, t]) => `<button class="chip ${suchArt === k ? 'on' : ''}" data-act="filterArt" data-art="${k}">${esc(t)}</button>`).join('')}</div>
+    <div class="row"><select id="st"><option value="">Jeder Status</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${suchSt === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <button class="btn" data-act="neuHand" style="flex:none">＋ Von Hand</button></div>
+    <div id="res"></div>
+    ${backupHinweis()}`;
+  const q = $('#q');
+  q.addEventListener('input', () => { suchQ = q.value; ergebnisse(); });
+  $('#st').addEventListener('change', e => { suchSt = e.target.value; ergebnisse(); });
+  ergebnisse(n);
+}
+function ergebnisse() {
+  const { liste, modus } = suche(suchQ, { art: suchArt, status: suchSt });
+  const res = $('#res'); if (!res) return;
+  const gesamt = [...E.values()].filter(e => !e.geloescht).length;
+  if (!gesamt) {
+    res.innerHTML = `<div class="empty"><i>⚙️</i><b>Noch leer hier.</b><br>Tipp unten auf <b>➕ Erfassen</b> und sprich, tipp oder fotografier dein erstes Wissen rein.<br><br>Oder leg einen Eintrag <a href="#" data-act="neuHand">von Hand</a> an.</div>`;
+    return;
+  }
+  if (!liste.length) { res.innerHTML = `<div class="empty"><i>🧐</i>Nichts gefunden.<br><a href="#fragen" data-act="frageMit">„${esc(suchQ)}“ als Frage stellen</a></div>`; return; }
+  const kopfzeile = suchQ.trim() ? `${liste.length} Treffer${modus === 'ähnliche Treffer' ? ' (nicht alle Wörter gefunden)' : ''}` : (suchArt || suchSt ? `${liste.length} Einträge` : `Zuletzt geändert · ${gesamt} Einträge insgesamt`);
+  res.innerHTML = `<p class="muted small">${esc(kopfzeile)}</p>` + liste.slice(0, 150).map(e => karte(e)).join('') + (liste.length > 150 ? `<p class="muted small">… und ${liste.length - 150} weitere. Suche genauer eingrenzen.</p>` : '');
+}
+function backupHinweis() {
+  const n = [...E.values()].filter(e => !e.geloescht && e.art !== 'quelle').length;
+  if (n < 5) return '';
+  const tage = meta.letzteSicherung ? (Date.now() - new Date(meta.letzteSicherung)) / 864e5 : 999;
+  if (tage < 7) return '';
+  return `<div class="hint">💾 ${meta.letzteSicherung ? `Letzte Sicherung vor ${Math.floor(tage)} Tagen.` : 'Noch keine Sicherung gemacht.'} Bis der automatische Abgleich kommt, liegt alles nur auf diesem Gerät. <a href="#" data-act="export">Jetzt sichern</a></div>`;
+}
+
+/* ================= Ansicht: Eintrag ================= */
+function linkZiel(z) { const e = E.get(z); return e ? `<a href="#e/${esc(e.id)}">${ARTEN[e.art]?.icon || ''} ${esc(titelVon(e))}</a>${e.geloescht ? ' <span class="muted">(gelöscht)</span>' : ''}` : `<span class="muted">${esc(z)} (nicht vorhanden)</span>`; }
+function rueckLinks(id) {
+  const r = [];
+  for (const e of E.values()) if (!e.geloescht) for (const l of e.links || []) if (l.ziel === id) r.push([l.art, e]);
+  return r;
+}
+function zeigeEintrag(id) {
+  const e = E.get(id);
+  if (!e) { kopf('Nicht gefunden', true); view().innerHTML = '<div class="empty"><i>🤷</i>Diesen Eintrag gibt es nicht (mehr).</div>'; return; }
+  const A = ARTEN[e.art] || { name: e.art, felder: [] };
+  kopf(A.name, true);
+  const felder = A.felder.filter(([k]) => !istLeer(e.felder?.[k])).map(([k, l]) => `<tr><td>${esc(l.replace(/ \(.*\)$/, ''))}</td><td>${feldWert(e.art, k, e.felder[k])}</td></tr>`).join('');
+  const raus = {}; for (const l of e.links || []) (raus[l.art] = raus[l.art] || []).push(l.ziel);
+  const rein = {}; for (const [art, x] of rueckLinks(id)) (rein[art] = rein[art] || []).push(x);
+  let links = '';
+  for (const [art, zs] of Object.entries(raus)) links += `<div class="lnk"><span class="tag">${esc(LINKS[art]?.[0] || art)}</span> ${zs.map(linkZiel).join(', ')}</div>`;
+  let backs = '';
+  for (const [art, xs] of Object.entries(rein)) backs += `<h4>${esc(LINKS[art]?.[1] || art)}</h4>` + xs.map(x => karte(x)).join('');
+  // Kaliber: Wissen von verwandten Kalibern
+  let verwandt = '';
+  if (e.art === 'kaliber') {
+    const vk = new Set([...(raus.verwandt || []), ...(rein.verwandt || []).map(x => x.id)]);
+    const schon = new Set((rein.gilt_fuer || []).map(x => x.id));
+    const xs = [];
+    for (const k of vk) for (const [art, x] of rueckLinks(k)) if (art === 'gilt_fuer' && !schon.has(x.id)) { schon.add(x.id); xs.push([x, E.get(k)]); }
+    if (xs.length) verwandt = `<h4>Gilt vermutlich auch, bitte prüfen</h4>` + xs.map(([x, k]) => karte(x, `<div class="ck">über ${esc(titelVon(k))}</div>`)).join('');
+  }
+  let ausQuelle = '';
+  if (e.art === 'quelle') {
+    const xs = [...E.values()].filter(x => !x.geloescht && (x.quellen || []).some(q => q.q === id));
+    ausQuelle = `<h3>Wissen aus dieser Quelle (${xs.length})</h3>` + (xs.length ? xs.map(x => karte(x)).join('') : '<p class="muted">Noch nichts.</p>');
+  }
+  const quellen = (e.quellen || []).map(q => { const qe = E.get(q.q); return `<div class="lnk">📚 ${qe ? `<a href="#e/${esc(qe.id)}">${esc(titelVon(qe))}</a>` : '<span class="muted">unbekannte Quelle</span>'}${q.seite ? `, S. ${esc(q.seite)}` : ''}</div>`; }).join('');
+  view().innerHTML = `
+    <div class="ct"><span class="tag b">${A.icon} ${esc(A.name)}</span>${stBadge(e.status)}${e.geloescht ? '<span class="stt st-umstritten">im Papierkorb</span>' : ''}</div>
+    <h2>${esc(titelVon(e))}</h2>
+    ${e.kurz ? `<p class="muted">${esc(e.kurz)}</p>` : ''}
+    ${felder ? `<table class="f">${felder}</table>` : ''}
+    ${e.text ? `<div class="md">${md(e.text)}</div>` : ''}
+    ${(e.schlagworte || []).length ? `<p>${e.schlagworte.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</p>` : ''}
+    ${links ? `<h3>Verknüpfungen</h3>${links}` : ''}
+    ${quellen ? `<h3>Quellen</h3>${quellen}` : ''}
+    ${backs}${verwandt}${ausQuelle}
+    <div class="btns">
+      ${e.geloescht ? `<button class="btn p" data-act="wiederher" data-id="${esc(id)}">♻️ Wiederherstellen</button>` : `
+      <a class="btn p" href="#edit/${esc(id)}">✏️ Bearbeiten</a>
+      ${e.status !== 'geprueft' ? `<button class="btn" data-act="pruefen" data-id="${esc(id)}">✅ Geprüft</button>` : ''}
+      <button class="btn" data-act="statusMenu" data-id="${esc(id)}">Status …</button>`}
+      <a class="btn" href="#ver/${esc(id)}">🕓 Versionen</a>
+      ${e.geloescht ? '' : `<button class="btn" data-act="loeschen" data-id="${esc(id)}">🗑️</button>`}
+    </div>
+    <div class="meta">
+      ${e.autor ? `Angelegt von ${esc(e.autor)} · ` : ''}${datum(e.erstellt)}<br>
+      Version ${e.version || 1}, zuletzt geändert ${datum(e.geaendert)}${e.geaendertVon ? ` von ${esc(e.geaendertVon)}` : ''}
+      ${e.geprueftVon ? `<br>Geprüft von ${esc(e.geprueftVon)} am ${datum(e.geprueftAm)}` : ''}
+      ${e.herkunft ? `<br>Herkunft: ${esc(e.herkunft)}` : ''}
+    </div>`;
+}
+
+/* ================= Formular (Eintrag und Vorschlag) ================= */
+function quelleOptionen(gewaehlt) {
+  const qs = [...E.values()].filter(e => e.art === 'quelle' && !e.geloescht).sort((a, b) => titelVon(a).localeCompare(titelVon(b)));
+  return `<option value="">– keine –</option>` + qs.map(q => `<option value="${esc(q.id)}" ${q.id === gewaehlt ? 'selected' : ''}>${esc(titelVon(q))}</option>`).join('');
+}
+function titelListe() {
+  return `<datalist id="alleTitel">${[...E.values()].filter(e => !e.geloescht && e.art !== 'quelle').map(e => `<option value="${esc(titelVon(e))}">${esc(ARTEN[e.art]?.name || '')}</option>`).join('')}</datalist>`;
+}
+function linkZeile(l = {}) {
+  const ziel = l.ziel && E.get(l.ziel) ? titelVon(E.get(l.ziel)) : (l.ziel || '');
+  return `<div class="lr"><select class="la">${Object.entries(LINKS).map(([k, v]) => `<option value="${k}" ${l.art === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select><input class="lz" list="alleTitel" value="${esc(ziel)}" placeholder="Eintrag suchen …"><button class="x" data-act="zeileWeg" type="button">×</button></div>`;
+}
+function quellZeile(q = {}) {
+  return `<div class="lr2"><select class="qq">${quelleOptionen(q.q)}</select><input class="qs" value="${esc(q.seite || '')}" placeholder="Seite"><button class="x" data-act="zeileWeg" type="button">×</button></div>`;
+}
+function formular(o, mitStatus = true) {
+  const A = ARTEN[o.art];
+  const feld = ([k, l, typ, opts]) => {
+    const v = o.felder?.[k];
+    if (typ === 'wahl') return `<label>${esc(l)}</label><select data-f="${k}">${opts.map(x => `<option ${x === (v || '') ? 'selected' : ''}>${esc(x)}</option>`).join('')}${v && !opts.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>`;
+    if (typ === 'liste') return `<label>${esc(l)} <span class="muted">(eins pro Zeile)</span></label><textarea data-f="${k}" data-liste="1" rows="4">${esc((Array.isArray(v) ? v : (v ? [v] : [])).join('\n'))}</textarea>`;
+    if (typ === 'lang') return `<label>${esc(l)}</label><textarea data-f="${k}" rows="3">${esc(v || '')}</textarea>`;
+    return `<label>${esc(l)}</label><input data-f="${k}" value="${esc(v || '')}" ${typ === 'zahl' ? 'inputmode="decimal"' : ''}>`;
+  };
+  return `
+    ${titelListe()}
+    <label>Titel${o.art === 'kaliber' ? ' <span class="muted">(leer = Hersteller + Kaliber)</span>' : ''}</label><input id="fTitel" value="${esc(o.art === 'kaliber' && o.titel === titelVon({ ...o, titel: '' }) ? '' : o.titel || '')}">
+    <label>Kurzfassung <span class="muted">(ein Satz)</span></label><input id="fKurz" value="${esc(o.kurz || '')}">
+    ${A.felder.map(feld).join('')}
+    <label>Text</label><textarea id="fText" rows="6" placeholder="Alles Weitere. Mit - für Aufzählungen.">${esc(o.text || '')}</textarea>
+    <label>Schlagworte <span class="muted">(mit Komma getrennt)</span></label><input id="fTags" value="${esc((o.schlagworte || []).join(', '))}">
+    ${mitStatus ? `<label>Status</label><select id="fStatus">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : ''}
+    ${o.art !== 'quelle' ? `<h3>Quellen</h3><div id="fQuellen">${(o.quellen || []).map(quellZeile).join('')}</div>
+    <div class="btns"><button class="btn sm" type="button" data-act="quelleDazu">＋ Quelle</button><button class="btn sm" type="button" data-act="quelleNeu">＋ Neue Quelle anlegen</button></div>` : ''}
+    <h3>Verknüpfungen</h3><div id="fLinks">${(o.links || []).map(linkZeile).join('')}</div>
+    <div class="btns"><button class="btn sm" type="button" data-act="linkDazu">＋ Verknüpfung</button></div>`;
+}
+function formLesen(art) {
+  const felder = {};
+  $$('[data-f]').forEach(x => {
+    const k = x.dataset.f; let v = x.value.trim();
+    if (x.dataset.liste) v = v.split('\n').map(s => s.trim()).filter(Boolean);
+    if (!istLeer(v)) felder[k] = v;
+  });
+  const quellen = $$('#fQuellen .lr2').map(r => ({ q: r.querySelector('.qq').value, seite: r.querySelector('.qs').value.trim() })).filter(q => q.q);
+  const links = $$('#fLinks .lr').map(r => ({ art: r.querySelector('.la').value, ziel: r.querySelector('.lz').value.trim() })).filter(l => l.ziel);
+  return {
+    art, titel: $('#fTitel').value.trim(), kurz: $('#fKurz').value.trim(), text: $('#fText').value.trim(), felder,
+    schlagworte: $('#fTags').value.split(',').map(s => s.trim()).filter(Boolean),
+    status: $('#fStatus') ? $('#fStatus').value : undefined, quellen, links,
+  };
+}
+
+/* ================= Ansicht: Editor ================= */
+function zeigeEditor(id, art) {
+  const e = id ? E.get(id) : neuerEintrag(art);
+  if (!e || !ARTEN[e.art]) { geh('wissen'); return; }
+  kopf(id ? 'Bearbeiten' : 'Neu: ' + ARTEN[e.art].name, true);
+  view().innerHTML = `<h2>${id ? esc(titelVon(e)) : ARTEN[e.art].icon + ' ' + esc(ARTEN[e.art].name)}</h2>${formular(e)}
+    <div class="btns"><button class="btn p" data-act="editSpeichern" data-id="${esc(id || '')}" data-art="${esc(e.art)}">💾 Speichern</button><button class="btn" data-act="back">Abbrechen</button></div>`;
+}
+async function editorSpeichern(id, art) {
+  const f = formLesen(art);
+  const offen = [];
+  f.links = f.links.map(l => { const z = findeNachTitel(l.ziel); if (!z) offen.push(l.ziel); return z ? { art: l.art, ziel: z.id } : null; }).filter(Boolean);
+  if (offen.length) { toast('Nicht gefunden: ' + offen.join(', ') + '. Bitte einen vorhandenen Eintrag wählen.', 5000); return; }
+  if (art !== 'kaliber' && art !== 'begriff' && !f.titel) { toast('Bitte einen Titel eingeben.'); return; }
+  const alt = id ? E.get(id) : null;
+  const e = alt ? { ...alt } : neuerEintrag(art);
+  Object.assign(e, f);
+  if (id && f.links.some(l => l.ziel === id)) e.links = f.links.filter(l => l.ziel !== id);
+  if (e.status === 'geprueft' && (!alt || alt.status !== 'geprueft')) { e.geprueftVon = meta.name || ''; e.geprueftAm = jetzt(); }
+  await eintragSpeichern(e, alt ? 'von Hand bearbeitet' : 'von Hand angelegt');
+  toast('Gespeichert ✓');
+  history.replaceState(null, '', '#e/' + e.id); zeige();
+}
+
+/* ================= Ansicht: Versionen ================= */
+async function zeigeVersionen(id) {
+  const e = E.get(id); kopf('Versionen', true);
+  const vs = (await rq(os('versionen').index('eintrag').getAll(id))).sort((a, b) => b.version - a.version);
+  view().innerHTML = `<h2>${esc(e ? titelVon(e) : '')}</h2>
+    <div class="card"><b>Version ${e?.version || 1} (aktuell)</b><div class="ck">${datum(e?.geaendert)}${e?.geaendertVon ? ' · ' + esc(e.geaendertVon) : ''}</div></div>
+    ${vs.length ? vs.map(v => `<div class="card"><b>Version ${v.version}</b><div class="ck">bis ${datum(v.zeit)} · danach: ${esc(v.grund)}${v.von ? ' (' + esc(v.von) + ')' : ''}</div>
+      <details><summary>Ansehen</summary><p><b>${esc(titelVon(v.daten))}</b></p>${v.daten.kurz ? `<p class="muted">${esc(v.daten.kurz)}</p>` : ''}<table class="f">${(ARTEN[v.daten.art]?.felder || []).filter(([k]) => !istLeer(v.daten.felder?.[k])).map(([k, l]) => `<tr><td>${esc(l)}</td><td>${feldWert(v.daten.art, k, v.daten.felder[k])}</td></tr>`).join('')}</table><div class="md">${md(v.daten.text)}</div></details>
+      <div class="btns"><button class="btn sm" data-act="versionZurueck" data-vid="${v.vid}">↩️ Diese Version wiederherstellen</button></div></div>`).join('') : '<p class="muted">Noch keine älteren Versionen.</p>'}`;
+}
+
+/* ================= Ansicht: Erfassen ================= */
+let entwurf = { text: '', bilder: [], quelle: null, seite: '' };
+let erkenner = null;
+function zeigeErfassen() {
+  kopf('Wissen erfassen', false);
+  if (entwurf.quelle === null) entwurf.quelle = meta.letzteQuelle && E.get(meta.letzteQuelle) && !E.get(meta.letzteQuelle).geloescht ? meta.letzteQuelle : (eigeneErfahrung()?.id || '');
+  view().innerHTML = `
+    <p class="muted small">Sprich, tipp oder fotografier eine Buchseite. Die KI macht daraus Einträge, und du entscheidest, was übernommen wird.</p>
+    <div class="big3">
+      <button class="btn" id="micBtn" data-act="mic"><i>🎙️</i>Sprechen</button>
+      <label class="btn" style="margin:0;color:var(--ink);font-size:16px"><i style="font-style:normal;font-size:26px">📷</i>Foto<input id="foto" type="file" accept="image/*" capture="environment" multiple hidden></label>
+    </div>
+    <textarea id="roh" rows="7" placeholder="z. B. „Beim 2824 immer erst die Automatik abnehmen, sonst kommt man nicht an die Brücke. Die Schraube hat Linksgewinde.“">${esc(entwurf.text)}</textarea>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="row"><div><label>Quelle</label><select id="eQuelle">${quelleOptionen(entwurf.quelle)}</select></div><div style="flex:0 0 96px"><label>Seite</label><input id="eSeite" value="${esc(entwurf.seite)}" inputmode="numeric"></div></div>
+    <div class="btns"><button class="btn sm" data-act="quelleNeuErfassen">＋ Neue Quelle (z. B. Buch)</button></div>
+    <button class="btn p w" data-act="einreichen">✨ Einsortieren lassen</button>
+    <p class="muted small">${navigator.onLine && helfer() ? 'Die Fotos werden gelöscht, sobald du die Vorschläge übernommen oder verworfen hast.' : 'Gerade ohne KI: Deine Notiz wartet im Eingang und wird einsortiert, sobald Netz da ist.'}</p>`;
+  $('#roh').addEventListener('input', e => { entwurf.text = e.target.value; });
+  $('#eQuelle').addEventListener('change', e => { entwurf.quelle = e.target.value; });
+  $('#eSeite').addEventListener('input', e => { entwurf.seite = e.target.value; });
+  $('#foto').addEventListener('change', async ev => {
+    const files = [...ev.target.files]; ev.target.value = '';
+    for (const f of files) {
+      if (entwurf.bilder.length >= 4) { toast('Höchstens 4 Fotos pro Notiz.'); break; }
+      try { entwurf.bilder.push(await verkleinern(f)); } catch (e) { toast('Foto konnte nicht gelesen werden.'); }
+    }
+    vorschauen();
+  });
+  vorschauen();
+}
+function vorschauen() {
+  const t = $('#thumbs'); if (!t) return;
+  t.innerHTML = entwurf.bilder.map((u, i) => `<div><img src="${u}" alt="Foto ${i + 1}"><button data-act="fotoWeg" data-i="${i}" aria-label="Foto entfernen">×</button></div>`).join('');
+}
+async function verkleinern(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const max = 1600, s = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  } finally { URL.revokeObjectURL(url); }
+}
+function diktieren(feld, knopf) {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Spracheingabe geht in diesem Browser nicht. Das Mikro auf der Tastatur klappt aber.'); return; }
+  if (erkenner) { erkenner.stop(); return; }
+  if (feld.id === 'roh') entwurf.gesprochen = true;
+  const r = new SR(); erkenner = r; r.lang = 'de-DE'; r.continuous = true; r.interimResults = true;
+  const basis = feld.value ? feld.value.replace(/\s*$/, ' ') : '';
+  let fest = '';
+  knopf.classList.add('rec'); knopf.innerHTML = '<i>⏹️</i>Stopp';
+  r.onresult = ev => {
+    let zwischen = '';
+    for (let i = ev.resultIndex; i < ev.results.length; i++) { const t = ev.results[i][0].transcript; if (ev.results[i].isFinal) fest += t + ' '; else zwischen += t; }
+    feld.value = basis + fest + zwischen; feld.dispatchEvent(new Event('input'));
+  };
+  r.onerror = ev => { if (ev.error !== 'no-speech' && ev.error !== 'aborted') toast('Spracheingabe: ' + ev.error); };
+  r.onend = () => { erkenner = null; knopf.classList.remove('rec'); knopf.innerHTML = knopf.dataset.label || '<i>🎙️</i>Sprechen'; };
+  try { r.start(); } catch (e) { erkenner = null; }
+}
+const eigeneErfahrung = () => [...E.values()].find(e => e.art === 'quelle' && !e.geloescht && e.felder?.quellenart === 'Eigene Erfahrung');
+async function einreichen() {
+  const text = ($('#roh').value || '').trim();
+  if (!text && !entwurf.bilder.length) { toast('Erst etwas sprechen, tippen oder fotografieren.'); return; }
+  if (erkenner) erkenner.stop();
+  const it = { id: uid(), zeit: jetzt(), herkunft: entwurf.bilder.length ? 'Foto' : (entwurf.gesprochen ? 'Sprache' : 'getippt'), rohtext: text, bilder: entwurf.bilder.slice(), quelle: $('#eQuelle').value || '', seite: $('#eSeite').value.trim(), status: 'wartet', von: meta.name || '' };
+  meta.letzteQuelle = it.quelle; metaSave();
+  Q.unshift(it); await eingangSpeichern(it);
+  entwurf = { text: '', bilder: [], quelle: it.quelle, seite: it.seite };
+  badge();
+  if (navigator.onLine && helfer()) { geh('v/' + it.id); einsortieren(it); }
+  else { toast(helfer() ? 'Ohne Netz: Notiz wartet im Eingang 📥' : 'Notiz liegt im Eingang. Für die KI fehlt noch der Helfer (⚙️).', 4500); geh('eingang'); }
+}
+
+/* ================= KI ================= */
+async function kiPost(modelle, messages, max, temp) {
+  const h = helfer();
+  if (!h) throw new Error('Kein KI-Helfer eingetragen (⚙️ Einstellungen).');
+  if (!navigator.onLine) { const e = new Error('Gerade kein Netz.'); e.offline = true; throw e; }
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 150000);
+  try {
+    const r = await fetch(h.replace(/\/+$/, '') + '/ki', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelle, messages, max_tokens: max, temperature: temp }), signal: c.signal });
+    let j = {}; try { j = await r.json(); } catch (e) { }
+    if (!r.ok || j.error) throw new Error(j.error || ('Der Helfer antwortet mit Fehler ' + r.status));
+    return { text: String(j.text || ''), modell: j.modell || '' };
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Die KI hat zu lange gebraucht.');
+    if (e instanceof TypeError) { const x = new Error('Helfer nicht erreichbar.'); x.offline = !navigator.onLine; throw x; }
+    throw e;
+  } finally { clearTimeout(t); }
+}
+function jsonAus(t) {
+  t = String(t || '').replace(/```(?:json)?/gi, '').trim();
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('Die KI hat kein verwertbares Ergebnis geliefert.');
+  let s = t.slice(a, b + 1);
+  try { return JSON.parse(s); } catch (e) { s = s.replace(/,\s*([}\]])/g, '$1').replace(/[“”]/g, '"'); return JSON.parse(s); }
+}
+function feldBeschreibung() {
+  return Object.entries(ARTEN).filter(([k]) => k !== 'quelle').map(([k, A]) => `- "${k}" (${A.name}): felder ${A.felder.map(([f, l, typ, o]) => `"${f}" = ${l}${typ === 'liste' ? ' [Liste von Texten]' : ''}${typ === 'wahl' ? ' [eins von: ' + o.filter(Boolean).join(', ') + ']' : ''}`).join('; ')}`).join('\n');
+}
+const SORT_PROMPT = () => `Du bist der Assistent der deutschen Uhrmacher-Wissensdatenbank "Hemmungslos". Du bekommst eine Rohnotiz: diktiert, getippt oder als Foto einer Buchseite oder eines Datenblatts. Daraus machst du saubere Einträge.
+
+Regeln:
+- Schreibe auf Deutsch, sachlich und in eigenen Worten. Übernimm keine Sätze aus Büchern wörtlich, sondern gib das Wissen neu formuliert wieder. Fachbegriffe bleiben erhalten.
+- Erfinde nichts. Nimm nur auf, was in der Notiz oder auf dem Foto steht. Unbekannte Felder lässt du weg.
+- Passt ein vorhandener Eintrag (Liste unten), ergänze ihn mit "aktion":"ergaenzen" und seiner "id", statt einen doppelten anzulegen.
+- Ein Eintrag pro Thema. Lieber 1 bis 5 gute Einträge als viele kleine. Technische Daten eines Uhrwerks gehören in einen Eintrag der Art "kaliber".
+- Widerspricht die Notiz einem vorhandenen Eintrag, lege sie trotzdem an und verknüpfe mit "widerspricht".
+- Ist unklar, worauf sich etwas bezieht (z. B. welches Kaliber), stelle in "rueckfrage" eine kurze Frage und liefere trotzdem, was sicher ist.
+- Zahlen und Einheiten so übernehmen, wie sie angegeben sind. Bei Kalibern "hersteller" und "kaliber" getrennt angeben (z. B. "ETA" und "2824-2").
+- "kurz" ist ein einziger Satz für die Trefferliste. "text" ist für alles Weitere, Aufzählungen mit "- ".
+- "schlagworte": 2 bis 6 Suchbegriffe, auch gängige Synonyme.
+- Ist auf einem Foto eine Seitenzahl zu sehen, gib sie in "seite" an.
+
+Eintragsarten (feld "art") und ihre Felder:
+${feldBeschreibung()}
+
+Verknüpfungen ("links"): "art" ist eins von gilt_fuer (Ablauf oder Fehlerbild → Kaliber), verwandt (Kaliber ↔ Kaliber, z. B. Klone), braucht (Ablauf → Werkzeug/Material), loest (Ablauf → Fehlerbild), erklaert (Begriff → Eintrag), widerspricht, siehe_auch. "ziel" ist die id eines vorhandenen Eintrags oder der genaue Titel eines Eintrags aus deiner Antwort oder eine Kaliberbezeichnung wie "ETA 2824-2".
+
+Antworte ausschließlich mit JSON, ohne Erklärtext:
+{"eintraege":[{"aktion":"neu","art":"ablauf","titel":"...","kurz":"...","felder":{"ziel":"...","schritte":["...","..."]},"text":"...","schlagworte":["..."],"links":[{"art":"gilt_fuer","ziel":"ETA 2824-2"}]},{"aktion":"ergaenzen","id":"...","art":"kaliber","felder":{"steine":"25"}}],"rueckfrage":"","seite":""}`;
+
+function vorschlagAufbereiten(j) {
+  const liste = Array.isArray(j?.eintraege) ? j.eintraege : [];
+  const out = [];
+  for (const x of liste.slice(0, 12)) {
+    if (!x || typeof x !== 'object') continue;
+    let art = String(x.art || '').toLowerCase().replace(/[^a-z_]/g, ''); art = ART_ALIAS[art] || art;
+    let ziel = x.id && E.get(String(x.id)) && !E.get(String(x.id)).geloescht ? E.get(String(x.id)) : null;
+    if (!ARTEN[art]) art = ziel ? ziel.art : 'ablauf';
+    if (art === 'quelle') continue;
+    const felder = {};
+    for (const [k, , typ] of ARTEN[art].felder) {
+      let v = x.felder?.[k] ?? x[k];
+      if (v == null) continue;
+      if (typ === 'liste') v = (Array.isArray(v) ? v : String(v).split('\n')).map(s => kz(typeof s === 'object' ? Object.values(s).join(' | ') : s, 400).replace(/^[-•*\d.)\s]+/, '')).filter(Boolean).slice(0, 40);
+      else v = Array.isArray(v) ? v.join(', ') : String(v).trim();
+      if (!istLeer(v)) felder[k] = v;
+    }
+    const v = {
+      aktion: ziel && String(x.aktion || '').startsWith('erg') ? 'ergaenzen' : 'neu', id: ziel && String(x.aktion || '').startsWith('erg') ? ziel.id : '',
+      art, titel: kz(x.titel, 140), kurz: kz(x.kurz, 300), text: String(x.text || '').trim().slice(0, 6000), felder,
+      schlagworte: (Array.isArray(x.schlagworte) ? x.schlagworte : String(x.schlagworte || '').split(',')).map(s => kz(s, 40)).filter(Boolean).slice(0, 10),
+      links: (Array.isArray(x.links) ? x.links : []).filter(l => l && LINKS[l.art] && l.ziel).map(l => ({ art: l.art, ziel: kz(l.ziel, 140) })).slice(0, 12),
+      an: true,
+    };
+    if (v.aktion === 'ergaenzen') v.art = ziel.art;
+    if (v.aktion === 'neu') { // Doppelte erkennen
+      const t = titelVon({ ...v });
+      const dop = [...E.values()].find(e => !e.geloescht && e.art === v.art && n2(titelVon(e)) === n2(t));
+      if (dop) { v.aktion = 'ergaenzen'; v.id = dop.id; v.auto = true; }
+    }
+    if (!v.titel && v.aktion === 'neu' && v.art !== 'kaliber' && v.art !== 'begriff') v.titel = kz(v.kurz || v.text, 60) || 'Ohne Titel';
+    out.push(v);
+  }
+  return { eintraege: out, rueckfrage: kz(j?.rueckfrage, 400), seite: kz(j?.seite, 20) };
+}
+let laeuft = new Set();
+async function einsortieren(it) {
+  if (laeuft.has(it.id)) return; laeuft.add(it.id);
+  it.status = 'arbeit'; it.fehler = ''; await eingangSpeichern(it); badge(); aktualisiereWennSichtbar(it.id);
+  try {
+    const kand = kandidaten(`${it.rohtext} ${it.antwort || ''}`, 12);
+    const q = it.quelle && E.get(it.quelle);
+    const text = `Rohnotiz (${it.herkunft}):\n${it.rohtext || '(nur Foto)'}\n` +
+      (it.antwort ? `\nAntwort auf deine Rückfrage "${it.vorschlag?.rueckfrage || ''}": ${it.antwort}\n` : '') +
+      (q ? `\nQuelle: ${titelVon(q)}${it.seite ? ', Seite ' + it.seite : ''}\n` : '') +
+      `\nVorhandene Einträge, die passen könnten:\n${kand.length ? kand.map(e => `- id ${e.id} | ${e.art} | ${titelVon(e)}${e.kurz ? ' | ' + kz(e.kurz, 120) : ''}`).join('\n') : '(keine)'}`;
+    const bilder = it.bilder || [];
+    const content = bilder.length ? [{ type: 'text', text }, ...bilder.map(u => ({ type: 'image_url', image_url: { url: u } }))] : text;
+    const r = await kiPost(bilder.length ? KI_BILD : KI_TEXT, [{ role: 'system', content: SORT_PROMPT() }, { role: 'user', content }], 4000, 0.2);
+    const v = vorschlagAufbereiten(jsonAus(r.text));
+    if (!v.eintraege.length && !v.rueckfrage) throw new Error('Die KI hat nichts Brauchbares gefunden. Formulier es etwas ausführlicher oder versuch es nochmal.');
+    if (v.seite && !it.seite) it.seite = v.seite;
+    it.vorschlag = v; it.modell = r.modell; it.status = 'vorschlag';
+  } catch (e) {
+    it.status = e.offline ? 'wartet' : 'fehler'; it.fehler = String(e.message || e);
+  }
+  laeuft.delete(it.id);
+  await eingangSpeichern(it); badge(); aktualisiereWennSichtbar(it.id);
+}
+function aktualisiereWennSichtbar(id) {
+  if ((route[0] === 'v' && route[1] === id) || route[0] === 'eingang') zeige();
+}
+let abarbeitenLaeuft = false;
+async function abarbeiten() {
+  if (abarbeitenLaeuft || !navigator.onLine || !helfer()) return;
+  abarbeitenLaeuft = true;
+  try { for (const it of Q.filter(i => i.status === 'wartet')) { if (!navigator.onLine) break; await einsortieren(it); } }
+  finally { abarbeitenLaeuft = false; }
+}
+
+/* ================= Ansicht: Eingang ================= */
+const EIN_ST = { wartet: ['⏳', 'Wartet auf die KI'], arbeit: ['🤖', 'KI sortiert gerade'], vorschlag: ['✨', 'Vorschlag bereit'], fehler: ['⚠️', 'Hat nicht geklappt'], erledigt: ['✅', 'Erledigt'], verworfen: ['🗑️', 'Verworfen'] };
+function zeigeEingang() {
+  kopf('Eingang', false);
+  const offen = Q.filter(i => !['erledigt', 'verworfen'].includes(i.status));
+  const alt = Q.filter(i => ['erledigt', 'verworfen'].includes(i.status)).slice(0, 30);
+  const k = it => `<a class="card" href="#v/${esc(it.id)}"><div class="ct"><span class="ai">${EIN_ST[it.status]?.[0] || '•'}</span><b>${esc(kz(it.rohtext, 70) || (it.bilder?.length ? it.bilder.length + ' Foto(s)' : 'Notiz'))}</b></div><div class="ck">${esc(EIN_ST[it.status]?.[1] || '')} · ${esc(it.herkunft)} · ${datum(it.zeit)}${it.status === 'erledigt' && it.erzeugt ? ` · ${it.erzeugt.length} Einträge` : ''}</div>${it.fehler && it.status !== 'erledigt' ? `<div class="ck" style="color:var(--bad)">${esc(it.fehler)}</div>` : ''}</a>`;
+  const warten = offen.filter(i => i.status === 'wartet' || i.status === 'fehler').length;
+  view().innerHTML = `
+    ${offen.length ? offen.map(k).join('') : '<div class="empty"><i>📥</i>Alles einsortiert. Nichts offen.</div>'}
+    ${warten ? `<button class="btn p w" data-act="alleLos">🤖 Wartende jetzt einsortieren (${warten})</button>` : ''}
+    ${alt.length ? `<details style="margin-top:16px"><summary>Erledigt (${alt.length})</summary>${alt.map(k).join('')}</details>` : ''}`;
+}
+
+/* ================= Ansicht: Vorschlag ================= */
+function zeigeVorschlag(id) {
+  const it = Q.find(i => i.id === id);
+  if (!it) { geh('eingang'); return; }
+  kopf('Vorschlag', true);
+  const q = it.quelle && E.get(it.quelle);
+  const roh = `<details ${it.status === 'vorschlag' ? '' : 'open'}><summary>Deine Notiz${it.bilder?.length ? ` mit ${it.bilder.length} Foto(s)` : ''}${q ? ' · ' + esc(titelVon(q)) + (it.seite ? ', S. ' + esc(it.seite) : '') : ''}</summary><div class="box">${esc(it.rohtext || '(nur Foto)').replace(/\n/g, '<br>')}${it.antwort ? `<br><br><b>Deine Antwort:</b> ${esc(it.antwort)}` : ''}</div>${it.bilder?.length ? `<div class="thumbs">${it.bilder.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}</details>`;
+  let haupt = '';
+  if (it.status === 'arbeit') haupt = `<div class="ans"><span class="spin"></span> Die KI liest und sortiert … Das dauert meist 10 bis 60 Sekunden. Du kannst die App solange weiter benutzen.</div>`;
+  else if (it.status === 'wartet') haupt = `<div class="hint">⏳ Wartet auf die KI${navigator.onLine ? '' : ' (gerade kein Netz)'}.</div><button class="btn p w" data-act="nochmal" data-id="${esc(id)}">🤖 Jetzt einsortieren</button>`;
+  else if (it.status === 'fehler') haupt = `<div class="hint">⚠️ ${esc(it.fehler)}</div><button class="btn p w" data-act="nochmal" data-id="${esc(id)}">🔁 Nochmal versuchen</button>`;
+  else if (it.status === 'erledigt' || it.status === 'verworfen') haupt = `<div class="hint">${it.status === 'erledigt' ? '✅ Übernommen.' : '🗑️ Verworfen.'}</div>${(it.erzeugt || []).filter(x => E.get(x)).map(x => karte(E.get(x))).join('')}`;
+  else if (it.status === 'vorschlag') {
+    const v = it.vorschlag || { eintraege: [] };
+    haupt = (v.rueckfrage ? `<div class="hint">❓ <b>Rückfrage der KI:</b> ${esc(v.rueckfrage)}<textarea id="antwort" rows="2" placeholder="Antwort (optional)" style="margin-top:8px;min-height:60px"></textarea><div class="btns"><button class="btn sm" data-act="antworten" data-id="${esc(id)}">Antworten und neu einsortieren</button></div></div>` : '') +
+      (v.eintraege.length ? `<p class="muted small">Haken weg bei allem, was nicht rein soll. Antippen zum Bearbeiten.</p>` : '<p>Keine Einträge vorgeschlagen.</p>') +
+      v.eintraege.map((x, i) => {
+        const ziel = x.aktion === 'ergaenzen' ? E.get(x.id) : null;
+        const fz = Object.entries(x.felder || {}).map(([k, w]) => `<b>${esc((feldDef(x.art, k)?.[1] || k).replace(/ \(.*\)$/, ''))}:</b> ${esc(Array.isArray(w) ? w.join(' · ') : w)}`).join('<br>');
+        return `<div class="vs"><div class="vh"><input type="checkbox" data-act="vHaken" data-i="${i}" ${x.an ? 'checked' : ''} aria-label="übernehmen"><div style="flex:1;min-width:0" data-act="vEdit" data-i="${i}">
+          <div class="ct"><span class="tag ${ziel ? 'b' : ''}">${ziel ? '➕ ergänzt' : '🆕 neu'}</span><span class="ai">${ARTEN[x.art]?.icon || ''}</span><b>${esc(ziel ? titelVon(ziel) : titelVon({ ...x }))}</b></div>
+          ${x.kurz ? `<div class="ck">${esc(x.kurz)}</div>` : ''}${x.auto ? '<div class="ck">Gab es schon, wird deshalb ergänzt.</div>' : ''}${ziel && ziel.status === 'geprueft' ? '<div class="ck" style="color:var(--warn)">Geprüfter Eintrag wird danach wieder „ungeprüft“.</div>' : ''}
+        </div></div><div class="vb">${fz ? `<p>${fz}</p>` : ''}${x.text ? `<div class="md">${md(x.text)}</div>` : ''}${x.links?.length ? `<p>${x.links.map(l => `<span class="tag">${esc(LINKS[l.art]?.[0])}</span> ${esc(E.get(l.ziel) ? titelVon(E.get(l.ziel)) : l.ziel)}`).join('<br>')}</p>` : ''}${x.schlagworte?.length ? `<p>${x.schlagworte.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</p>` : ''}</div></div>`;
+      }).join('') +
+      `<div class="btns"><button class="btn p" data-act="uebernehmen" data-id="${esc(id)}" ${v.eintraege.some(x => x.an) ? '' : 'disabled'}>✅ Übernehmen (${v.eintraege.filter(x => x.an).length})</button><button class="btn" data-act="nochmal" data-id="${esc(id)}">🔁 Neu einsortieren</button><button class="btn" data-act="verwerfen" data-id="${esc(id)}">Verwerfen</button></div>
+      ${it.modell ? `<p class="muted small">KI: ${esc(it.modell.split('/').pop())}</p>` : ''}`;
+  }
+  view().innerHTML = roh + haupt + (['wartet', 'fehler'].includes(it.status) ? `<div class="btns"><button class="btn sm" data-act="verwerfen" data-id="${esc(id)}">Notiz löschen</button></div>` : '');
+}
+function zeigeVorschlagEditor(id, i) {
+  const it = Q.find(x => x.id === id); const x = it?.vorschlag?.eintraege?.[i];
+  if (!x) { geh('v/' + id); return; }
+  const ziel = x.aktion === 'ergaenzen' ? E.get(x.id) : null;
+  kopf('Vorschlag bearbeiten', true);
+  view().innerHTML = `${ziel ? `<div class="hint">Wird an <b>${esc(titelVon(ziel))}</b> angehängt. Leere Felder dort werden gefüllt, abweichende Angaben landen im Text.</div>` : ''}
+    ${!ziel ? `<label>Art</label><select id="vArt">${Object.entries(ARTEN).filter(([k]) => k !== 'quelle').map(([k, A]) => `<option value="${k}" ${k === x.art ? 'selected' : ''}>${A.icon} ${A.name}</option>`).join('')}</select>` : ''}
+    <div id="vForm">${formular({ ...x, quellen: [] }, false)}</div>
+    <div class="btns"><button class="btn p" data-act="vSpeichern" data-id="${esc(id)}" data-i="${i}">Fertig</button><button class="btn" data-act="back">Abbrechen</button></div>`;
+  $('#vForm').querySelectorAll('h3')[0]?.remove(); $('#fQuellen')?.remove(); $$('#vForm [data-act=quelleDazu],[data-act=quelleNeu]').forEach(b => b.parentElement.remove());
+  const sel = $('#vArt');
+  if (sel) sel.addEventListener('change', () => { const f = formLesen(x.art); x.art = sel.value; Object.assign(x, { titel: f.titel, kurz: f.kurz, text: f.text, schlagworte: f.schlagworte, links: f.links }); zeigeVorschlagEditor(id, i); });
+}
+async function uebernehmen(id) {
+  const it = Q.find(i => i.id === id); if (!it?.vorschlag) return;
+  const gewaehlt = it.vorschlag.eintraege.filter(x => x.an);
+  const quellen = it.quelle ? [{ q: it.quelle, seite: it.seite || '' }] : [];
+  const herkunft = it.herkunft;
+  const fertig = []; const neuNachTitel = new Map();
+  // 1. Neue Einträge anlegen (IDs vergeben, damit Verknüpfungen untereinander klappen)
+  const neue = gewaehlt.filter(x => x.aktion === 'neu').map(x => {
+    const e = neuerEintrag(x.art, { titel: x.titel, kurz: x.kurz, text: x.text, felder: { ...x.felder }, schlagworte: x.schlagworte, quellen: quellen.slice(), herkunft, _links: x.links });
+    neuNachTitel.set(n2(titelVon(e)), e.id); return e;
+  });
+  const loese = (z, eigeneId) => {
+    if (E.has(z) && !E.get(z).geloescht) return z;
+    const k = n2(z); if (neuNachTitel.has(k)) return neuNachTitel.get(k);
+    for (const e of neue) if (e.art === 'kaliber' && (n2(e.felder.kaliber) === k || n2((e.felder.hersteller || '') + (e.felder.kaliber || '')) === k)) return e.id;
+    const f = findeNachTitel(z); return f && f.id !== eigeneId ? f.id : null;
+  };
+  const linksDazu = (e, ls) => {
+    for (const l of ls || []) {
+      const z = loese(l.ziel, e.id);
+      if (z && z !== e.id) { if (!(e.links || []).some(x => x.art === l.art && x.ziel === z)) (e.links = e.links || []).push({ art: l.art, ziel: z }); }
+      else if (!z && !e.schlagworte.some(s => n2(s) === n2(l.ziel))) e.schlagworte.push(l.ziel);
+    }
+  };
+  for (const e of neue) { linksDazu(e, e._links); delete e._links; await eintragSpeichern(e, 'aus Eingang angelegt'); fertig.push(e.id); }
+  // 2. Ergänzungen
+  for (const x of gewaehlt.filter(x => x.aktion === 'ergaenzen')) {
+    const alt = E.get(x.id); if (!alt) continue;
+    const e = JSON.parse(JSON.stringify(alt)); e.felder = e.felder || {}; e.schlagworte = e.schlagworte || [];
+    const q = it.quelle && E.get(it.quelle); const qText = q ? ` (laut ${titelVon(q)}${it.seite ? ', S. ' + it.seite : ''})` : '';
+    const abw = [];
+    for (const [k, v] of Object.entries(x.felder || {})) {
+      const d = feldDef(e.art, k); const a = e.felder[k];
+      if (istLeer(a)) e.felder[k] = v;
+      else if (d && d[2] === 'liste') { const has = new Set((Array.isArray(a) ? a : [a]).map(n2)); e.felder[k] = [...(Array.isArray(a) ? a : [a]), ...(Array.isArray(v) ? v : [v]).filter(s => !has.has(n2(s)))]; }
+      else if (n2(a) !== n2(v)) abw.push(`- ${(d?.[1] || k).replace(/ \(.*\)$/, '')}: ${Array.isArray(v) ? v.join(', ') : v}${qText}`);
+    }
+    let zusatz = '';
+    if (x.text && !n2(e.text).includes(n2(x.text).slice(0, 80))) zusatz += x.text;
+    if (abw.length) zusatz += (zusatz ? '\n\n' : '') + '**Abweichende Angaben:**\n' + abw.join('\n');
+    if (zusatz) e.text = (e.text ? e.text + '\n\n' : '') + `## Ergänzung vom ${new Date().toLocaleDateString('de-DE')}\n` + zusatz;
+    if (!e.kurz && x.kurz) e.kurz = x.kurz;
+    for (const s of x.schlagworte || []) if (!e.schlagworte.some(t => n2(t) === n2(s))) e.schlagworte.push(s);
+    for (const qq of quellen) if (!(e.quellen || []).some(z => z.q === qq.q && z.seite === qq.seite)) (e.quellen = e.quellen || []).push(qq);
+    linksDazu(e, x.links);
+    if (e.status === 'geprueft') e.status = 'ungeprueft';
+    if (abw.length && e.status !== 'veraltet') e.status = 'umstritten';
+    await eintragSpeichern(e, 'aus Eingang ergänzt'); fertig.push(e.id);
+  }
+  it.status = 'erledigt'; it.erzeugt = fertig; delete it.bilder; it.erledigt = jetzt();
+  await eingangSpeichern(it); badge();
+  toast(`${fertig.length} ${fertig.length === 1 ? 'Eintrag' : 'Einträge'} übernommen ✓`);
+  if (fertig.length === 1) geh('e/' + fertig[0]); else zeige();
+}
+
+/* ================= Ansicht: Fragen ================= */
+let fragen = []; try { fragen = JSON.parse(localStorage.getItem('hm-fragen') || '[]'); } catch (e) { }
+let frageText = '', frageAllg = false, frageLaeuft = false;
+function zeigeFragen() {
+  kopf('Frag Hemmungslos', false);
+  view().innerHTML = `
+    <textarea id="frage" rows="3" placeholder="z. B. „Uhr verliert nur in Lage Krone unten, was prüfe ich zuerst?“">${esc(frageText)}</textarea>
+    <div class="row" style="margin-top:8px"><button class="btn" id="micF" data-act="micF" data-label="🎙️" style="flex:none">🎙️</button>
+    <label style="margin:0;display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><input type="checkbox" id="allg" ${frageAllg ? 'checked' : ''} style="width:20px;height:20px"> Auch allgemeines KI-Wissen</label></div>
+    <button class="btn p w" style="margin-top:10px" data-act="fragen" ${frageLaeuft ? 'disabled' : ''}>${frageLaeuft ? '<span class="spin"></span> Denkt nach …' : '💬 Fragen'}</button>
+    <p class="muted small">Die KI antwortet aus deinen Einträgen und zeigt, worauf sie sich stützt.</p>
+    <div id="antworten">${fragen.map(antwortKarte).join('')}</div>`;
+  $('#frage').addEventListener('input', e => { frageText = e.target.value; });
+  $('#allg').addEventListener('change', e => { frageAllg = e.target.checked; });
+}
+function antwortKarte(f, i) {
+  const bel = (f.quellen || []).filter(id => E.get(id));
+  return `<div class="ans"><p><b>${esc(f.frage)}</b></p><div class="md">${md(f.antwort)}</div>
+    ${f.allgemein ? '<p class="small" style="color:var(--warn)">⚠️ Enthält allgemeines KI-Wissen, nicht aus deiner Datenbank.</p>' : ''}
+    ${f.fehlt ? `<p class="small muted">Fehlt noch in der Datenbank: ${esc(f.fehlt)}</p>` : ''}
+    ${bel.length ? `<p class="small muted">Gestützt auf:</p>${bel.map(id => karte(E.get(id))).join('')}` : ''}
+    <div class="btns"><button class="btn sm" data-act="frageEingang" data-i="${i}">📥 Als Notiz in den Eingang</button><button class="btn sm" data-act="frageWeg" data-i="${i}">×</button></div>
+    <p class="small muted">${datum(f.zeit)}</p></div>`;
+}
+const FRAGE_PROMPT = allg => `Du bist "Hemmungslos", der Assistent einer deutschen Uhrmacher-Wissensdatenbank. Beantworte die Frage eines Uhrmachers kurz, konkret und fachlich korrekt auf Deutsch, gern als kurze Liste mit "- ".
+${allg ? 'Stütze dich zuerst auf die Einträge unten. Wenn sie nicht reichen, darfst du allgemeines Fachwissen ergänzen. Dann setze "allgemein":true und kennzeichne diese Teile im Text mit "(allgemein)".' : 'Antworte NUR aus den Einträgen unten. Wenn sie die Frage nicht beantworten, sag das ehrlich in einem Satz und nenne in "fehlt", welches Wissen in der Datenbank fehlt. Erfinde nichts.'}
+Nenne in "quellen" die ids der Einträge, auf die du dich stützt.
+Antworte ausschließlich mit JSON: {"antwort":"...","quellen":["id"],"allgemein":false,"fehlt":""}`;
+function eintragKlartext(e, max = 1500) {
+  const A = ARTEN[e.art];
+  const f = (A?.felder || []).filter(([k]) => !istLeer(e.felder?.[k])).map(([k, l]) => `${l}: ${Array.isArray(e.felder[k]) ? e.felder[k].join('; ') : e.felder[k]}`).join('\n');
+  const l = (e.links || []).map(x => `${LINKS[x.art]?.[0]} ${E.get(x.ziel) ? titelVon(E.get(x.ziel)) : ''}`).join('; ');
+  return `[id ${e.id}] ${A?.name}: ${titelVon(e)} (Status: ${STATUS[e.status] || e.status})\n${e.kurz || ''}\n${f}\n${e.text || ''}${l ? '\nVerknüpfungen: ' + l : ''}`.slice(0, max);
+}
+async function frageStellen() {
+  const frage = ($('#frage').value || '').trim();
+  if (!frage) { toast('Erst eine Frage eingeben.'); return; }
+  if (erkenner) erkenner.stop();
+  frageLaeuft = true; zeigeFragen();
+  try {
+    let kand = suche(frage).liste.slice(0, 6);
+    for (const e of kandidaten(frage, 10)) if (!kand.includes(e) && kand.length < 10) kand.push(e);
+    // verknüpfte Einträge der besten Treffer mitnehmen
+    for (const e of kand.slice(0, 3)) for (const l of e.links || []) { const z = E.get(l.ziel); if (z && !z.geloescht && !kand.includes(z) && kand.length < 12) kand.push(z); }
+    const ctx = kand.length ? kand.map(e => eintragKlartext(e)).join('\n\n---\n\n') : '(Keine passenden Einträge gefunden.)';
+    const r = await kiPost(KI_TEXT, [{ role: 'system', content: FRAGE_PROMPT(frageAllg) }, { role: 'user', content: `Einträge aus der Datenbank:\n\n${ctx}\n\nFrage: ${frage}` }], 1500, 0.2);
+    const j = jsonAus(r.text);
+    fragen.unshift({ frage, antwort: String(j.antwort || '').trim() || '(keine Antwort)', quellen: (Array.isArray(j.quellen) ? j.quellen : []).map(String).filter(id => E.has(id)), allgemein: !!j.allgemein, fehlt: kz(j.fehlt, 300), zeit: jetzt() });
+    fragen = fragen.slice(0, 20); localStorage.setItem('hm-fragen', JSON.stringify(fragen));
+    frageText = '';
+  } catch (e) { toast(e.offline ? 'Für Fragen braucht die KI Netz. Die Suche unter 🔍 geht offline.' : String(e.message || e), 5000); }
+  frageLaeuft = false; if (route[0] === 'fragen') zeigeFragen();
+}
+
+/* ================= Ansicht: Einstellungen ================= */
+function zeigeEinstellungen() {
+  kopf('Einstellungen', true);
+  const n = {}; for (const e of E.values()) if (!e.geloescht) n[e.art] = (n[e.art] || 0) + 1;
+  const papier = [...E.values()].filter(e => e.geloescht).length;
+  const auto = !meta.helfer && helfer();
+  view().innerHTML = `
+    <label>Dein Name <span class="muted">(steht bei deinen Einträgen)</span></label><input id="sName" value="${esc(meta.name || '')}" placeholder="z. B. Jascha">
+    <label>KI-Helfer (Cloudflare)</label><input id="sHelfer" value="${esc(meta.helfer || '')}" placeholder="${esc(auto ? auto : 'https://….workers.dev')}">
+    <p class="muted small">${auto ? '✅ Leer lassen: Hemmungslos nimmt automatisch denselben Helfer wie die Vorratskammer.' : 'Dieselbe Adresse wie bei der Vorratskammer.'}</p>
+    <div class="btns"><button class="btn p" data-act="einstSpeichern">Speichern</button><button class="btn" data-act="ping">🔌 Helfer prüfen</button></div>
+    <h3>Bestand</h3>
+    <div class="stat">${Object.entries(ARTEN).map(([k, A]) => `<span>${A.icon} ${A.mehr}: ${n[k] || 0}</span>`).join('')}</div>
+    <h3>Sicherung</h3>
+    <p class="muted small">${meta.letzteSicherung ? 'Letzte Sicherung: ' + datum(meta.letzteSicherung) : 'Noch keine Sicherung.'} Bis der automatische Abgleich kommt, liegt alles nur auf diesem Gerät.</p>
+    <div class="btns"><button class="btn" data-act="export">💾 Sicherung speichern</button><label class="btn" style="margin:0;color:var(--ink);font-size:16px">📂 Sicherung laden<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
+    <h3>Papierkorb</h3>
+    <p><a href="#papierkorb">${papier} gelöschte Einträge ansehen</a></p>
+    <h3>Über</h3>
+    <p class="muted small">Hemmungslos, Version ${APP_V}. Wissen ohne Hemmungen. ⚙️<br>${navigator.storage?.persist ? (meta.dauerhaft ? 'Speicher ist dauerhaft geschützt.' : 'Speicher ist nicht dauerhaft geschützt.') : ''}</p>
+    <div class="btns"><button class="btn sm" data-act="updatePruefen">Nach Update suchen</button></div>`;
+  $('#imp').addEventListener('change', importieren);
+}
+async function exportieren() {
+  const versionen = await dbAll('versionen');
+  const daten = { app: 'hemmungslos', format: 1, zeit: jetzt(), eintraege: [...E.values()], versionen: versionen.map(({ vid, ...v }) => v), eingang: Q.map(({ bilder, ...i }) => i) };
+  const blob = new Blob([JSON.stringify(daten)], { type: 'application/json' });
+  const name = `Hemmungslos-Sicherung-${new Date().toISOString().slice(0, 10)}.json`;
+  const datei = new File([blob], name, { type: 'application/json' });
+  if (navigator.canShare && navigator.canShare({ files: [datei] }) && /Android|iPhone|iPad/i.test(navigator.userAgent)) {
+    try { await navigator.share({ files: [datei], title: name }); meta.letzteSicherung = jetzt(); metaSave(); toast('Sicherung geteilt ✓'); zeige(); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  meta.letzteSicherung = jetzt(); metaSave(); toast('Sicherung gespeichert ✓'); zeige();
+}
+async function importieren(ev) {
+  const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+  let d; try { d = JSON.parse(await f.text()); } catch (e) { toast('Die Datei ist keine Hemmungslos-Sicherung.'); return; }
+  if (d.app !== 'hemmungslos' || !Array.isArray(d.eintraege)) { toast('Die Datei ist keine Hemmungslos-Sicherung.'); return; }
+  let neu = 0, aktual = 0;
+  for (const e of d.eintraege) {
+    if (!e || !e.id || !ARTEN[e.art]) continue;
+    const alt = E.get(e.id);
+    if (!alt) { await dbPut('eintraege', e); E.set(e.id, e); indexiere(e); neu++; }
+    else if ((e.geaendert || '') > (alt.geaendert || '')) { await dbPut('versionen', { eintragId: alt.id, version: alt.version || 1, daten: alt, zeit: jetzt(), grund: 'durch Sicherung ersetzt', von: meta.name || '' }); await dbPut('eintraege', e); E.set(e.id, e); indexiere(e); aktual++; }
+  }
+  const vorhanden = new Set((await dbAll('versionen')).map(v => v.eintragId + '/' + v.version + '/' + v.zeit));
+  for (const v of d.versionen || []) if (v && v.eintragId && !vorhanden.has(v.eintragId + '/' + v.version + '/' + v.zeit)) await dbPut('versionen', v);
+  for (const i of d.eingang || []) if (i && i.id && !Q.some(x => x.id === i.id)) { Q.push(i); await eingangSpeichern(i); }
+  Q.sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
+  badge(); toast(`Sicherung geladen: ${neu} neu, ${aktual} aktualisiert ✓`, 4500); zeige();
+}
+function zeigePapierkorb() {
+  kopf('Papierkorb', true);
+  const xs = [...E.values()].filter(e => e.geloescht).sort((a, b) => (b.geaendert || '').localeCompare(a.geaendert || ''));
+  view().innerHTML = xs.length ? `<p class="muted small">Antippen und „Wiederherstellen“ wählen.</p>` + xs.map(e => karte(e)).join('') : '<div class="empty"><i>🗑️</i>Papierkorb ist leer.</div>';
+}
+
+/* ================= Aktionen ================= */
+function dialogWahl(titel, optionen) {
+  return new Promise(res => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30;display:flex;align-items:flex-end;justify-content:center';
+    d.innerHTML = `<div style="background:var(--card);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));width:min(720px,100%);max-height:80vh;overflow:auto"><h3 style="margin:4px 0 10px">${esc(titel)}</h3>${optionen.map(([k, t]) => `<button class="btn w" style="margin:5px 0;justify-content:flex-start" data-k="${esc(k)}">${esc(t)}</button>`).join('')}<button class="btn w" style="margin-top:8px" data-k="">Abbrechen</button></div>`;
+    d.addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b || e.target === d) { d.remove(); res(b ? b.dataset.k : ''); } });
+    document.body.appendChild(d);
+  });
+}
+async function quelleSchnell() {
+  const titel = prompt('Titel der Quelle (z. B. Buchtitel oder Name des Kollegen):'); if (!titel || !titel.trim()) return null;
+  const art = await dialogWahl('Was für eine Quelle?', [['Buch', '📕 Buch'], ['Person', '🧑‍🔧 Person (Kollege, Meister)'], ['Herstellerunterlage', '📄 Herstellerunterlage, Datenblatt'], ['Webseite', '🌐 Webseite'], ['Eigene Erfahrung', '🖐️ Eigene Erfahrung'], ['Sonstiges', 'Sonstiges']]);
+  if (!art) return null;
+  const felder = { quellenart: art };
+  if (art === 'Person') { const ok = await dialogWahl('Darf der Name als Quelle genannt werden?', [['ja', 'Ja'], ['nein', 'Nein, lieber anonym']]); if (ok) felder.einverstaendnis = ok; }
+  const e = neuerEintrag('quelle', { titel: titel.trim(), felder, status: 'geprueft' });
+  await eintragSpeichern(e, 'Quelle angelegt'); toast('Quelle angelegt ✓');
+  return e;
+}
+const AKT = {
+  back: () => history.length > 1 ? history.back() : geh('wissen'),
+  einst: () => geh('einst'),
+  filterArt: b => { suchArt = b.dataset.art; $$('.chip').forEach(c => c.classList.toggle('on', c.dataset.art === suchArt)); ergebnisse(); },
+  neuHand: async () => { const a = await dialogWahl('Was möchtest du anlegen?', Object.entries(ARTEN).map(([k, A]) => [k, A.icon + ' ' + A.name])); if (a) geh('neu/' + a); },
+  frageMit: () => { frageText = suchQ; },
+  editSpeichern: b => editorSpeichern(b.dataset.id, b.dataset.art),
+  zeileWeg: b => b.parentElement.remove(),
+  linkDazu: () => $('#fLinks').insertAdjacentHTML('beforeend', linkZeile()),
+  quelleDazu: () => $('#fQuellen').insertAdjacentHTML('beforeend', quellZeile()),
+  quelleNeu: async () => { const q = await quelleSchnell(); if (q) $('#fQuellen').insertAdjacentHTML('beforeend', quellZeile({ q: q.id })); $$('.qq').forEach(s => { const v = s.value; s.innerHTML = quelleOptionen(v); }); },
+  quelleNeuErfassen: async () => { const q = await quelleSchnell(); if (q) { entwurf.quelle = q.id; entwurf.seite = ''; entwurf.text = $('#roh').value; zeigeErfassen(); } },
+  pruefen: async b => { const e = { ...E.get(b.dataset.id), status: 'geprueft', geprueftVon: meta.name || '', geprueftAm: jetzt() }; await eintragSpeichern(e, 'als geprüft markiert'); toast('Als geprüft markiert ✓'); zeige(); },
+  statusMenu: async b => { const s = await dialogWahl('Status setzen', Object.entries(STATUS)); if (!s) return; const e = { ...E.get(b.dataset.id), status: s }; if (s === 'geprueft') { e.geprueftVon = meta.name || ''; e.geprueftAm = jetzt(); } await eintragSpeichern(e, 'Status: ' + STATUS[s]); zeige(); },
+  loeschen: async b => { if (!confirm('In den Papierkorb legen? Du kannst es dort wiederherstellen.')) return; const e = { ...E.get(b.dataset.id), geloescht: true }; await eintragSpeichern(e, 'gelöscht'); toast('Im Papierkorb 🗑️'); AKT.back(); },
+  wiederher: async b => { const e = { ...E.get(b.dataset.id), geloescht: false }; await eintragSpeichern(e, 'wiederhergestellt'); toast('Wiederhergestellt ♻️'); zeige(); },
+  versionZurueck: async b => {
+    const v = await rq(os('versionen').get(+b.dataset.vid)); if (!v) return;
+    if (!confirm(`Version ${v.version} wiederherstellen? Der jetzige Stand bleibt als Version erhalten.`)) return;
+    const akt = E.get(v.eintragId); const e = { ...v.daten, version: akt?.version || v.daten.version };
+    await eintragSpeichern(e, `Version ${v.version} wiederhergestellt`); toast('Wiederhergestellt ✓'); geh('e/' + e.id);
+  },
+  mic: b => diktieren($('#roh'), b),
+  micF: b => diktieren($('#frage'), b),
+  fotoWeg: b => { entwurf.bilder.splice(+b.dataset.i, 1); vorschauen(); },
+  einreichen: () => einreichen(),
+  alleLos: async () => { if (!navigator.onLine) { toast('Gerade kein Netz.'); return; } if (!helfer()) { toast('Erst den KI-Helfer in ⚙️ eintragen.'); return; } for (const i of Q) if (i.status === 'fehler') i.status = 'wartet'; zeige(); abarbeiten(); },
+  nochmal: b => { const it = Q.find(i => i.id === b.dataset.id); if (it) einsortieren(it); },
+  antworten: async b => { const it = Q.find(i => i.id === b.dataset.id); const a = ($('#antwort')?.value || '').trim(); if (!a) { toast('Erst eine Antwort eintippen.'); return; } it.antwort = a; einsortieren(it); },
+  verwerfen: async b => { const it = Q.find(i => i.id === b.dataset.id); if (!it) return; if (!confirm('Diese Notiz verwerfen?')) return; it.status = 'verworfen'; delete it.bilder; await eingangSpeichern(it); badge(); geh('eingang'); },
+  vHaken: async b => { const it = Q.find(i => i.id === route[1]); const x = it.vorschlag.eintraege[+b.dataset.i]; x.an = b.checked; await eingangSpeichern(it); const n = it.vorschlag.eintraege.filter(y => y.an).length; const k = $('[data-act=uebernehmen]'); k.disabled = !n; k.textContent = `✅ Übernehmen (${n})`; },
+  vEdit: b => geh(`vedit/${route[1]}/${b.dataset.i}`),
+  vSpeichern: async b => {
+    const it = Q.find(i => i.id === b.dataset.id); const x = it.vorschlag.eintraege[+b.dataset.i];
+    if ($('#vArt')) x.art = $('#vArt').value;
+    const f = formLesen(x.art); Object.assign(x, { titel: f.titel, kurz: f.kurz, text: f.text, felder: f.felder, schlagworte: f.schlagworte, links: f.links, an: true });
+    await eingangSpeichern(it); AKT.back();
+  },
+  uebernehmen: b => uebernehmen(b.dataset.id),
+  fragen: () => frageStellen(),
+  frageWeg: b => { fragen.splice(+b.dataset.i, 1); localStorage.setItem('hm-fragen', JSON.stringify(fragen)); zeigeFragen(); },
+  frageEingang: async b => {
+    const f = fragen[+b.dataset.i]; const it = { id: uid(), zeit: jetzt(), herkunft: 'Frage', rohtext: `Frage: ${f.frage}\nAntwort${f.allgemein ? ' (teilweise allgemeines KI-Wissen, prüfen!)' : ''}: ${f.antwort}`, quelle: '', seite: '', status: 'wartet', von: meta.name || '' };
+    Q.unshift(it); await eingangSpeichern(it); badge(); toast('Liegt im Eingang 📥'); abarbeiten();
+  },
+  einstSpeichern: () => { meta.name = $('#sName').value.trim(); meta.helfer = $('#sHelfer').value.trim(); metaSave(); netz(); toast('Gespeichert ✓'); abarbeiten(); },
+  ping: async () => {
+    const h = ($('#sHelfer')?.value || '').trim() || helfer();
+    if (!h) { toast('Erst eine Helfer-Adresse eintragen.'); return; }
+    try { const r = await fetch(h.replace(/\/+$/, '') + '/ping'); const j = await r.json(); toast(j.ok ? (j.ki ? `✅ Helfer läuft, KI verbunden (Version ${j.version})` : '⚠️ Helfer läuft, aber die KI-Bindung fehlt') : '⚠️ Helfer antwortet komisch', 5000); }
+    catch (e) { toast('❌ Helfer nicht erreichbar. Adresse prüfen.', 5000); }
+  },
+  export: () => exportieren(),
+  update: () => { location.href = './?u=' + Date.now(); },
+  updatePruefen: async () => { const neu = await updateCheck(); if (!neu) toast('Du hast die neueste Version ✓'); },
+};
+document.addEventListener('click', e => {
+  const nav = e.target.closest('[data-nav]'); if (nav) { geh(nav.dataset.nav); return; }
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const f = AKT[b.dataset.act]; if (!f) return;
+  if (b.tagName === 'A' && b.dataset.act !== 'frageMit') e.preventDefault();
+  if (b.type === 'checkbox') { f(b, e); return; }
+  f(b, e);
+});
+
+/* ================= Update und Start ================= */
+async function updateCheck() {
+  try {
+    const r = await fetch('./index.html?v=' + Date.now(), { cache: 'no-store' }); const t = await r.text();
+    const m = t.match(/const APP_V = (\d+);/);
+    if (m && +m[1] > APP_V) { $('#upd').hidden = false; return true; }
+  } catch (e) { }
+  return false;
+}
+async function start() {
+  try { await openDB(); } catch (e) { view().innerHTML = '<div class="empty"><i>⚠️</i>Der Speicher dieses Browsers lässt sich nicht öffnen. Im privaten Modus geht Hemmungslos leider nicht.</div>'; return; }
+  for (const e of await dbAll('eintraege')) { E.set(e.id, e); indexiere(e); }
+  Q = (await dbAll('eingang')).sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
+  for (const it of Q) if (it.status === 'arbeit') { it.status = 'wartet'; await eingangSpeichern(it); }
+  if (!eigeneErfahrung()) await eintragSpeichern(neuerEintrag('quelle', { id: 'eigene-erfahrung', titel: 'Eigene Erfahrung', felder: { quellenart: 'Eigene Erfahrung' }, status: 'geprueft' }), 'automatisch angelegt');
+  if (navigator.storage?.persist && !meta.dauerhaft) { try { meta.dauerhaft = await navigator.storage.persist(); metaSave(); } catch (e) { } }
+  badge(); netz(); zeige();
+  window.addEventListener('online', () => { netz(); abarbeiten(); });
+  window.addEventListener('offline', netz);
+  setTimeout(abarbeiten, 1500);
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => { });
+  if (navigator.onLine) setTimeout(updateCheck, 4000);
+}
+start();
+</script>
+</body>
+</html>
