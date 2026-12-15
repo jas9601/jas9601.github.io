@@ -362,3 +362,11 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
 4. Torhüter: alle Paradentypen, Fangen und Fausten, Fehler.
 5. Momente: Jubel, Standards mit Nahaufnahmen, Elfmeter und Elfmeterschießen, Einlaufen, VAR mit Abseitslinie.
 6. PC: .exe, Spielstand-Austausch per Datei (WhatsApp).
+
+## PC des Nutzers („Marke-Eigenbau“)
+- Prozessor: Intel Core i5-13600K (14 Kerne / 20 Threads), 32 GB RAM, Windows 11 Pro
+- Grafikkarte: NVIDIA GeForce RTX 3060 mit 12 GB VRAM, DirectX 12 Ultimate
+- Monitor: 2560×1440 (WQHD)
+- Ziel für die PC-Stufe „Ultra“: WQHD mit 60 fps, physikalisch basierte Materialien (PBR), Echtzeit-Schatten, Umgebungsverdeckung (Ambient Occlusion), Bloom, Tiefenunschärfe in Zeitlupen, volle Tribünen mit animierten Zuschauern (Instancing), hochaufgelöste Texturen für Rasen, Trikots und Haut, Spieler mit detaillierten Modellen
+- Voreinstellungen: A23 = „Mittel/Niedrig“, PC = „Ultra“, dazu manuell regelbar
+- Grundbewegungen (Ballannahme, Pass, Schuss, Laufstil) aus den Lizenzpaketen nach den gesichteten Spielen nachfeilen (Wunsch des Nutzers)
