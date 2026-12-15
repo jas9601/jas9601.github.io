@@ -105,3 +105,15 @@ Zahlen aus dem Video, zur Einordnung (Stand 2014, noch gegen die Simulation prü
 - **Schuss aus 1–3 m:** mit kleinen Schritten folgen, dann ein Block mit Bein und Körper, damit kein Tunnel möglich ist.
 - **Stürmer will umspielen:** mit kleinen Schritten mitgehen und auf den richtigen Moment zum Zugreifen warten.
 - **Zu langer Steilpass:** Wenn er sicher zuerst am Ball ist, sprintet er raus und nimmt den Ball sicher auf bzw. wirft sich drauf.
+
+### Video 4: ter Stegen – Pässe (Zusammenschnitt 2024, Taktikkamera, 10 min)
+- Die Pässe kommen meist von der Strafraumkante oder davor, aus dem laufenden Spiel und nicht vom Abstoß.
+- Typen:
+  - flacher, scharfer Pass durch die erste Pressinglinie ins Mittelfeld
+  - gechippter Diagonalball über das Pressing auf den ballfernen Flügel oder den Stürmer, 40–60 m, kommt genau in den Lauf
+  - kurzes Klatschenlassen unter Druck
+- Flugzeit langer Chip: grob 2–3 s, flache Kurve, der Ball wird direkt verarbeitet.
+- Regel des Nutzers für die Simulation:
+  - Unbedrängter Chip auf den Außenverteidiger: kann jeder bessere Torwart (langer Pass ab etwa 60).
+  - Der weite, präzise Chip über das Pressing hinweg in den Lauf: nur Weltklasse (langer Pass ab etwa 80, dazu Übersicht).
+  - Darunter: mehr Fehlpässe bzw. der Ball landet beim Gegner oder im Aus.
