@@ -817,14 +817,14 @@ function simAgents(M) {
     for (const m of onS(T)) {
       if (m === S.car) continue;
       let tx = m.bx != null ? m.bx : m.x, ty = m.by != null ? m.by : m.y, urg = 0, tag = '';
-      if (dead && S.rs && m === S.rs.taker && !(S.rs.kind === 'gk' && S.outV && !S.outV.got)) { tx = b.x; ty = b.y; urg = 0.7; }
+      if (dead && S.rs && m === S.rs.taker && !(S.rs.kind === 'gk' && S.outV && !S.outV.got)) { tx = b.x; ty = b.y; urg = 0.7; const t = deadLife(M, m, att, tx, ty, urg); tx = t[0]; ty = t[1]; urg = t[2]; }
       else if (dead) { if (S.rs && S.rs.kind === 'ko') {
           const C = S.celeb; tx = m.koX != null ? m.koX : m.tx; ty = m.koY != null ? m.koY : m.ty; urg = M.clock > S.dead - 60 ? 0.35 : 0;
           if (C && M.clock < C.until) {
             if (m._side === C.side && m.pos !== 'TW') { const i = (m.id % 7) / 7 * 6.28; const r = m === C.sc ? 0 : 1.6 + (m.id % 3) * 0.5; tx = C.pt[0] + Math.cos(i) * r; ty = C.pt[1] + Math.sin(i) * r; urg = m === C.sc ? 0.9 : 0.75; }
             else urg = 0; // die anderen trotten zurück
           } else if (C) urg = 0.4;
-        } else { const t = deadTarget(M, m, att); tx = t[0]; ty = t[1]; urg = t[2] || 0; } }
+        } else { let t = deadTarget(M, m, att); t = deadLife(M, m, att, t[0], t[1], t[2] || 0); tx = t[0]; ty = t[1]; urg = t[2]; } }
       else if (m.pos === 'TW') { const t = keeperTarget(M, m, T); tx = t[0]; ty = t[1]; urg = t[2]; tag = urg >= 1 ? 'raus' : m._wk === M.clock ? 'Winkel' : 'Tor'; }
       else if (m.recv && b.st === 'air' && b.to === m) { tx = b.x1; ty = b.y1; urg = 1; tag = 'Ball'; }
       else if (airT.has(m)) { const c = airT.get(m); tx = c[0]; ty = c[1]; urg = 1; tag = b.h ? 'Duell' : 'abfangen'; }
@@ -966,6 +966,40 @@ function keeperTarget(M, m, T) {
   { const [, mv] = toT(T.side, m.x, m.y); const back = mv - Math.max(0.3, v); const lost = (S.car && S.car._side !== T.side) || (S.pos !== T.side && b.st !== 'air');
     if (lost && back > 5 && urg < 1) { urg = back > 9 ? 1 : 0.9; if (back > 9) m._gkb = true; } }
   const [X, Y] = frT(T.side, u, Math.max(0.3, v)); return [X, Y, urg];
+}
+// Leben in der Unterbrechung: Die Pause dauert gleich lang, aber niemand steht wie eingefroren herum.
+// Der Schütze legt sich den Ball zurecht und nimmt Anlauf, im Strafraum wird geschoben und gehalten, Verteidiger kleben an ihren Gegenspielern,
+// der Torwart dirigiert auf der Linie, alle anderen traben gemächlich auf ihre Positionen. In der letzten Sekunde steht jeder wieder exakt da, wo die Simulation ihn braucht.
+function deadLife(M, m, att, tx, ty, urg) {
+  const S = M.S, rs = S.rs; if (!rs || rs.kind === 'ko' || (S.treat && M.clock < S.treat.until && S.treat.m === m) || (S.drink && M.clock < S.drink.until)) return [tx, ty, urg];
+  const tot = S.dead - rs.t0, rem = S.dead - M.clock; if (tot < 7 || rem < 0) return [tx, ty, urg];
+  const b = S.b, fade = clamp((rem - 1) / 3, 0, 1), ph = m.id * 1.37, c = M.clock;
+  const setPiece = rs.kind === 'corner' || rs.kind === 'fkd' || (rs.kind === 'fk' && toT(rs.side, b.x, b.y)[1] > 60);
+  if (m === rs.taker) {
+    const d = Math.hypot(m.x - b.x, m.y - b.y);
+    if (d > 2.5) return [tx, ty, rem > 9 ? Math.min(urg, 0.35) : urg]; // gemächlich zum Ball (zur Eckfahne)
+    if (['corner', 'fk', 'fkd', 'gk'].includes(rs.kind) && rem < 5.5 && rem > 0.7) { // Ball liegt – ein paar Schritte zurück für den Anlauf
+      const [gx, gy] = frT(rs.side, 34, rs.kind === 'gk' ? 40 : 94); const L = Math.hypot(gx - b.x, gy - b.y) || 1;
+      return [b.x - (gx - b.x) / L * 1.7 + Math.sin(ph) * 0.4, b.y - (gy - b.y) / L * 1.7, 0.25]; }
+    return [b.x + Math.sin(c * 0.8 + ph) * 0.25 * fade, b.y + Math.cos(c * 0.6 + ph) * 0.2 * fade, 0.25]; // Ball zurechtlegen, Rasen glattklopfen
+  }
+  const d = Math.hypot(m.x - tx, m.y - ty);
+  if (d > 3) { if (rs.kind === 'ti' || (rs.kind === 'fk' && !setPiece)) return [tx, ty, urg]; const need = d / Math.max(1, rem - 2); return [tx, ty, need < 2.2 ? Math.min(urg || 0.25, 0.25) : need < 4 ? Math.max(urg, 0.45) : Math.max(urg, 0.7)]; } // je nach Restzeit gehen, traben oder laufen
+  if (m.pos === 'TW') { // Torwart dirigiert: kleine Schritte auf der Linie, Blick zu den Vorderleuten
+    if (!att && setPiece) return [tx + Math.sin(c * 0.45 + ph) * 1.1 * fade, ty, 0.25];
+    return [tx + Math.sin(c * 0.3 + ph) * 0.6 * fade, ty + Math.cos(c * 0.25 + ph) * 0.4 * fade, 0.15];
+  }
+  if (setPiece) {
+    const [, v] = toT(rs.side, tx, ty); const inBox = v > 86;
+    if (!att && inBox && !(S.wall && S.wall.ids.includes(m.id))) { // Verteidiger kleben am Gegenspieler, torseitig
+      let best = null, bd = 3.8; for (const a of onS(M.T[rs.side])) { if (a === rs.taker || a.pos === 'TW') continue; const dd = Math.hypot(a.x - tx, a.y - ty); if (dd < bd) { bd = dd; best = a; } }
+      if (best && fade > 0) { const [gx, gy] = frT(rs.side, 34, 105); const L = Math.hypot(gx - best.x, gy - best.y) || 1; const mx = best.x + (gx - best.x) / L * 0.9, my = best.y + (gy - best.y) / L * 0.9; return [tx + (mx - tx) * 0.7 * fade, ty + (my - ty) * 0.7 * fade, 0.35]; }
+    }
+    if (S.wall && S.wall.ids.includes(m.id)) return [tx + Math.sin(c * 1.1 + ph) * 0.22 * fade, ty, 0.2]; // Mauer ruckelt sich zurecht
+    const A = (inBox ? 1.1 : 0.6) * fade; // Gerangel im Strafraum, Positionswechsel, kurze Antritte
+    return [tx + Math.sin(c * 0.9 + ph) * A, ty + Math.cos(c * 0.7 + ph * 0.6) * A * 0.75, inBox ? 0.4 : 0.2];
+  }
+  const A = 0.5 * fade; return [tx + Math.sin(c * 0.4 + ph) * A, ty + Math.cos(c * 0.35 + ph) * A, Math.min(urg || 0.15, 0.2)]; // locker auf der Stelle, Arme schütteln, Stutzen hochziehen
 }
 function deadTarget(M, m, att) {
   const S = M.S; const rs = S.rs; const b = S.b; const T = M.T[m._side];
