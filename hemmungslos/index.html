@@ -123,7 +123,7 @@ table.mt{width:100%;border-collapse:collapse;margin:6px 0}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 6;
+const APP_V = 7;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -552,11 +552,39 @@ function zeigeEditor(id, art) {
   view().innerHTML = `<h2>${id ? esc(titelVon(e)) : ARTEN[e.art].icon + ' ' + esc(ARTEN[e.art].name)}</h2>${formular(e)}
     <div class="btns"><button class="btn p" data-act="editSpeichern" data-id="${esc(id || '')}" data-art="${esc(e.art)}">💾 Speichern</button><button class="btn" data-act="back">Abbrechen</button></div>`;
 }
+// Verknüpfungsziel gibt es nicht: ähnliche vorschlagen oder neu anlegen
+const ZIEL_ART = { gilt_fuer: 'kaliber', verwandt: 'kaliber', braucht: 'material', loest: 'fehler', erklaert: 'begriff', begruendet: 'grundsatz', widerspricht: 'ablauf', siehe_auch: 'ablauf' };
+async function zielKlaeren(l, eigeneId) {
+  const aehnlich = suche(l.ziel).liste.filter(e => e.art !== 'quelle' && e.id !== eigeneId).slice(0, 3);
+  const vorschlagArt = ZIEL_ART[l.art] || 'fehler';
+  const wahl = await dialogWahl(`„${l.ziel}“ gibt es noch nicht`, [
+    ...aehnlich.map(e => ['id:' + e.id, `↪️ Meintest du: ${ARTEN[e.art]?.icon || ''} ${titelVon(e)}`]),
+    ['neu:' + vorschlagArt, `🆕 Als neues ${ARTEN[vorschlagArt].name} anlegen`],
+    ['andere', '🆕 Neu anlegen als …'],
+    ['weg', '✖️ Diese Verknüpfung weglassen']]);
+  if (!wahl) return null;
+  if (wahl === 'weg') return '';
+  if (wahl.startsWith('id:')) return wahl.slice(3);
+  let art = wahl === 'andere' ? await dialogWahl('Was ist es?', Object.entries(ARTEN).filter(([k]) => k !== 'quelle').map(([k, A]) => [k, A.icon + ' ' + A.name])) : wahl.slice(4);
+  if (!art) return null;
+  const felder = art === 'kaliber' ? {} : art === 'begriff' ? { begriff: l.ziel } : {};
+  const neu = neuerEintrag(art, { titel: l.ziel, felder, kurz: '', status: 'ungeprueft', herkunft: 'beim Verknüpfen angelegt' });
+  await eintragSpeichern(neu, 'beim Verknüpfen angelegt');
+  await offenDazu(`Was gehört zu „${l.ziel}“? Der Eintrag ist noch leer.`, 'luecke', [neu.id, eigeneId].filter(Boolean));
+  toast(`🆕 „${l.ziel}“ angelegt, steht zum Füllen auf der Kollegen-Liste`, 4000);
+  return neu.id;
+}
 async function editorSpeichern(id, art) {
   const f = formLesen(art);
-  const offen = [];
-  f.links = f.links.map(l => { const z = findeNachTitel(l.ziel); if (!z) offen.push(l.ziel); return z ? { art: l.art, ziel: z.id } : null; }).filter(Boolean);
-  if (offen.length) { toast('Nicht gefunden: ' + offen.join(', ') + '. Bitte einen vorhandenen Eintrag wählen.', 5000); return; }
+  const links = [];
+  for (const l of f.links) {
+    const z = findeNachTitel(l.ziel);
+    if (z) { links.push({ art: l.art, ziel: z.id }); continue; }
+    const ziel = await zielKlaeren(l, id);
+    if (ziel === null) return; // abgebrochen, Formular bleibt offen
+    if (ziel) links.push({ art: l.art, ziel });
+  }
+  f.links = links;
   if (art !== 'kaliber' && art !== 'begriff' && !f.titel) { toast('Bitte einen Titel eingeben.'); return; }
   const alt = id ? E.get(id) : null;
   const e = alt ? { ...alt } : neuerEintrag(art);
