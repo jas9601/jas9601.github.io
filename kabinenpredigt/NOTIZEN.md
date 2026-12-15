@@ -139,3 +139,27 @@ Zahlen aus dem Video, zur Einordnung (Stand 2014, noch gegen die Simulation prü
 - **Für die Simulation:**
   - Bei Stürmern von schräg außen oder mit einem Verteidiger dazwischen bleibt er drin. Der zweite Fall ist schon so umgesetzt.
   - Bei der Wahl zwischen Block und Spreizblock gilt: Gegen Dribbler ist das Umkurven wahrscheinlicher, gegen Schützen der Tunnel.
+
+### Video 8: „How to Catch Crosses“ (Pickford, Onana, Maignan; Spielszenen mit Erklärung)
+- **Ball im Zentrum:** Je weiter der Ball weg ist, desto höher steht der Torwart, er rückt mit der Abwehr auf.
+- **Ball auf dem Flügel:**
+  - Bei einer reingedrehten Flanke steht er näher an der Linie.
+  - Bei einer rausgedrehten weiter draußen.
+  - Grundregel: auf Höhe des Elfmeterpunkts, dann sind die Wege nach vorn und hinten gleich lang.
+  - Stehen viele am langen Pfosten, steht er eher hinten.
+- **Haltung:** Ist der Ball nah, steht er tief und sprungbereit für einen Schuss. Kann nicht geschossen werden, steht er groß und aufrecht, das soll Präsenz zeigen. Der Körper steht im 45°-Winkel, also weder zur Eckfahne noch zum Mittelkreis gedreht.
+- **Entscheidung, sobald die Flanke den höchsten Punkt erreicht:**
+  - Landet sie im Fünfmeterraum: immer kommen.
+  - Außerhalb, aber höchstens 3 Schritte entfernt: kommen.
+  - Sonst: zurück ins Tor (außer er ist sehr sicher).
+- **Weg:** auf direktem Weg mit Kreuz- oder Seitschritten, mit Schwung absprengen (einbeinig), Arme hochreißen, den Ball am höchsten Punkt nehmen.
+- **Fangen:** wenn er mit beiden Händen rankommt. Danach geht es schnell weiter: rollen, werfen oder Dropkick, oft als Konterstart.
+- **Faust einhändig:** wenn er nur noch eine Hand an den Ball bekommt (Gedränge, falsch eingeschätzt, Ball zu weit).
+- **Faust beidhändig:** in Reichweite, aber unsicher (Nässe, Gedränge). Der Ball muss weit weg und nicht zum Gegner gefaustet werden.
+- **Nach dem Fangen:** Großaufnahme vom Torwart mit Ball, er schaut sich um und beruhigt das Spiel oder leitet sofort ein.
+
+### Video 9: „Top 10 Fernschuss-Tore der Bundesliga-Geschichte“ (ZDF)
+- **Torwart chancenlos bei Fernschüssen in den Winkel:** Er streckt sich, aber der Ball ist vorbei. Aufprall und Ballflug sieht man oft in der Zeitlupe von hinter dem Netz (Netzkamera).
+- **Torwart erwischt** (Tzavellas aus 73 m, „dank Neuer-Fehler“): Der Torwart steht weit vor dem Tor, rennt zurück, kommt nicht mehr ran. Danach Großaufnahme vom Torwart, der fassungslos zurückschaut. Das ist das Risiko des mitspielenden Torwarts.
+- **Schnittfolge nach einem Tor:** jubelnder Schütze (Großaufnahme), ratloser Torwart bzw. Trainerreaktion, dann Zeitlupe aus 2–3 Perspektiven (Totale, hinter dem Tor, Netzkamera).
+- **Noch ohne eigenes Video-Beispiel** (aus dem allgemeinen Fußballwissen): Fingerspitze dran, aber der Ball geht trotzdem rein. Dabei wird der Ball leicht abgelenkt, die Flugbahn ändert sich minimal, er trifft z. B. den Innenpfosten und geht rein. In der Simulation wäre das ein eigenes Ereignis („Torwart noch dran“, z. B. für Bericht und Ticker).
