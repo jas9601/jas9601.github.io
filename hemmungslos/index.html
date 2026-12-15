@@ -123,7 +123,7 @@ table.mt{width:100%;border-collapse:collapse;margin:6px 0}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 10;
+const APP_V = 11;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -427,7 +427,7 @@ function backupHinweis() {
 }
 
 /* ================= Ansicht: Eintrag ================= */
-function linkZiel(z) { const e = E.get(z); return e ? `<a href="#e/${esc(e.id)}">${ARTEN[e.art]?.icon || ''} ${esc(titelVon(e))}</a>${e.geloescht ? ' <span class="muted">(gelöscht)</span>' : ''}` : `<span class="muted">${esc(z)} (nicht vorhanden)</span>`; }
+function linkZiel(z) { const e = E.get(z); if (e?.endgueltig) return '<span class="muted">(gelöscht)</span>'; return e ? `<a href="#e/${esc(e.id)}">${ARTEN[e.art]?.icon || ''} ${esc(titelVon(e))}</a>${e.geloescht ? ' <span class="muted">(gelöscht)</span>' : ''}` : `<span class="muted">${esc(z)} (nicht vorhanden)</span>`; }
 function rueckLinks(id) {
   const r = [];
   for (const e of E.values()) if (!e.geloescht) for (const l of e.links || []) if (l.ziel === id) r.push([l.art, e]);
@@ -435,7 +435,7 @@ function rueckLinks(id) {
 }
 function zeigeEintrag(id) {
   const e = E.get(id);
-  if (!e) { kopf('Nicht gefunden', true); view().innerHTML = '<div class="empty"><i>🤷</i>Diesen Eintrag gibt es nicht (mehr).</div>'; return; }
+  if (!e || e.endgueltig) { kopf('Nicht gefunden', true); view().innerHTML = '<div class="empty"><i>🤷</i>Diesen Eintrag gibt es nicht (mehr).</div>'; return; }
   const A = ARTEN[e.art] || { name: e.art, felder: [] };
   kopf(A.name, true);
   const felder = A.felder.filter(([k]) => !istLeer(e.felder?.[k])).map(([k, l]) => `<tr><td>${esc(l.replace(/ \(.*\)$/, ''))}</td><td>${feldWert(e.art, k, e.felder[k])}</td></tr>`).join('');
@@ -482,7 +482,7 @@ function zeigeEintrag(id) {
       ${e.status !== 'geprueft' ? `<button class="btn" data-act="pruefen" data-id="${esc(id)}">✅ Geprüft</button>` : ''}
       <button class="btn" data-act="statusMenu" data-id="${esc(id)}">Status …</button>`}
       <a class="btn" href="#ver/${esc(id)}">🕓 Versionen</a>
-      ${e.geloescht ? '' : `<button class="btn" data-act="loeschen" data-id="${esc(id)}">🗑️</button>`}
+      ${e.geloescht ? `<button class="btn" data-act="endgueltig" data-id="${esc(id)}">Endgültig löschen</button>` : `<button class="btn" data-act="loeschen" data-id="${esc(id)}">🗑️</button>`}
     </div>
     <div class="meta">
       ${e.autor ? `Angelegt von ${esc(e.autor)} · ` : ''}${datum(e.erstellt)}<br>
@@ -1186,7 +1186,8 @@ async function anwenden(art, d) {
   if (art === 'e') {
     const alt = E.get(d.id);
     if (alt && Date.parse(d.geaendert || 0) <= Date.parse(alt.geaendert || 0)) return false;
-    if (alt) await dbPut('versionen', { eintragId: alt.id, version: alt.version || 1, daten: alt, zeit: jetzt(), grund: 'durch Abgleich ersetzt', von: d.geaendertVon || '' });
+    if (d.endgueltig) await versionenWeg(d.id);
+    else if (alt) await dbPut('versionen', { eintragId: alt.id, version: alt.version || 1, daten: alt, zeit: jetzt(), grund: 'durch Abgleich ersetzt', von: d.geaendertVon || '' });
     await dbPut('eintraege', d); E.set(d.id, d); indexiere(d); return true;
   }
   if (art === 'q') {
@@ -1484,6 +1485,8 @@ function zeigeHilfe() {
       <li><b>Passwort:</b> schließt deine Daten auf, um ein neues Gerät zu verbinden. Bleibt nur bei dir.</li>
       <li><b>Notfallschlüssel:</b> Ersatz, falls du das Passwort vergisst. Gut aufheben!</li>
       <li>Ältere Versionen bleiben nur auf dem jeweiligen Gerät, Meister-Gespräche ebenfalls.</li></ul>`)}
+    ${abschnitt('🗑️ Papierkorb', `
+      <p>Gelöschte Einträge landen zuerst im Papierkorb unter ⚙️ Einstellungen. Dort kannst du sie <b>${PAPIERKORB_TAGE} Tage lang wiederherstellen</b>. Danach werden sie automatisch endgültig gelöscht, mit allen alten Versionen und auf allen Geräten. Mit <b>„Papierkorb leeren“</b> oder <b>„Endgültig löschen“</b> geht das auch sofort.</p>`)}
     ${abschnitt('💾 Speicher und Sicherung', `
       <p>Text braucht kaum Platz: 100 Einträge sind etwa 1 MB. Einmal pro Woche räumt die App selbst auf. Zusätzlich kannst du unter ⚙️ eine <b>Sicherungsdatei</b> speichern. Das schadet nie.</p>`)}
     ${abschnitt('📦 Startpaket', `
@@ -1495,7 +1498,7 @@ function zeigeHilfe() {
 function zeigeEinstellungen() {
   kopf('Einstellungen', true);
   const n = {}; for (const e of E.values()) if (!e.geloescht) n[e.art] = (n[e.art] || 0) + 1;
-  const papier = [...E.values()].filter(e => e.geloescht).length;
+  const papier = imPapierkorb().length;
   view().innerHTML = `
     <a class="card" href="#hilfe"><div class="ct"><span class="ai">❓</span><b>So funktioniert Hemmungslos</b></div><div class="ck">Reiter, Eintragsarten, Verknüpfungen, KI und Abgleich kurz erklärt</div></a>
     <label>Dein Name <span class="muted">(steht bei deinen Einträgen)</span></label><input id="sName" value="${esc(meta.name || '')}" placeholder="z. B. Jascha">
@@ -1521,6 +1524,7 @@ function zeigeEinstellungen() {
     <div class="btns"><button class="btn" data-act="startpaket">📦 Startpaket ${meta.startpaket ? 'erneut ' : ''}laden</button></div>
     <h3>Papierkorb</h3>
     <p><a href="#papierkorb">${papier} gelöschte Einträge ansehen</a></p>
+    <p class="muted small">Gelöschtes bleibt ${PAPIERKORB_TAGE} Tage im Papierkorb und wird danach automatisch endgültig entfernt.</p>
     <h3>Über</h3>
     <p class="muted small">Hemmungslos, Version ${APP_V}. Wissen ohne Hemmungen. ⚙️<br>${navigator.storage?.persist ? (meta.dauerhaft ? 'Speicher ist dauerhaft geschützt.' : 'Speicher ist nicht dauerhaft geschützt.') : ''}</p>
     <div class="btns"><button class="btn sm" data-act="updatePruefen">Nach Update suchen</button></div>`;
@@ -1540,8 +1544,10 @@ async function aufraeumen(manuell) {
   for (const xs of Object.values(proE)) if (xs.length > 15) { xs.sort((a, b) => b.version - a.version || b.vid - a.vid); for (const x of xs.slice(15)) { await dbDel('versionen', x.vid); v++; } }
   const grenze = Date.now() - 180 * 864e5;
   for (const it of Q) if (['erledigt', 'verworfen'].includes(it.status) && new Date(it.zeit).getTime() < grenze && (it.vorschlag || it.bilder || (it.rohtext || '').length > 600)) { it.rohtext = kz(it.rohtext, 600); delete it.vorschlag; delete it.bilder; await eingangSpeichern(it); r++; }
+  let pk = 0;
+  for (const e of imPapierkorb()) if (Date.now() - geloeschtSeit(e) > PAPIERKORB_TAGE * 864e5) { await endgueltigLoeschen(e); pk++; }
   gesprSave(); meta.aufgeraeumt = jetzt(); metaSave();
-  if (manuell) toast(`Aufgeräumt: ${v} alte Versionen gelöscht, ${r} alte Notizen gekürzt ✓`, 4000);
+  if (manuell) toast(`Aufgeräumt: ${v} alte Versionen gelöscht, ${r} alte Notizen gekürzt, ${pk} Einträge aus dem Papierkorb entfernt ✓`, 4500);
 }
 async function exportieren() {
   const versionen = await dbAll('versionen');
@@ -1583,10 +1589,26 @@ async function datenLaden(d, was) {
   for (const o of d.offen || []) if (o && o.id && !O.some(x => x.id === o.id)) { O.push(o); await offenSpeichern(o); }
   badge(); toast(`${was}: ${neu} neu, ${aktual} aktualisiert ✓`, 4500); zeige();
 }
+const PAPIERKORB_TAGE = 90;
+const imPapierkorb = () => [...E.values()].filter(e => e.geloescht && !e.endgueltig);
+const geloeschtSeit = e => Date.parse(e.geloeschtAm || e.geaendert || '') || Date.now();
 function zeigePapierkorb() {
   kopf('Papierkorb', true);
-  const xs = [...E.values()].filter(e => e.geloescht).sort((a, b) => (b.geaendert || '').localeCompare(a.geaendert || ''));
-  view().innerHTML = xs.length ? `<p class="muted small">Antippen und „Wiederherstellen“ wählen.</p>` + xs.map(e => karte(e)).join('') : '<div class="empty"><i>🗑️</i>Papierkorb ist leer.</div>';
+  const xs = imPapierkorb().sort((a, b) => geloeschtSeit(b) - geloeschtSeit(a));
+  const rest = e => Math.max(0, Math.ceil(PAPIERKORB_TAGE - (Date.now() - geloeschtSeit(e)) / 864e5));
+  view().innerHTML = xs.length ? `<p class="muted small">Antippen, um einen Eintrag anzusehen und wiederherzustellen. Nach ${PAPIERKORB_TAGE} Tagen wird er automatisch endgültig gelöscht, auf allen Geräten.</p>
+    <div class="btns"><button class="btn" data-act="papierkorbLeeren">🗑️ Papierkorb leeren (${xs.length})</button></div>` +
+    xs.map(e => karte(e, `<div class="ck">Gelöscht am ${datum(new Date(geloeschtSeit(e)).toISOString())} · noch ${rest(e)} Tage</div>`)).join('')
+    : '<div class="empty"><i>🗑️</i>Papierkorb ist leer.</div>';
+}
+// Endgültig löschen: nur ein leerer Platzhalter bleibt, damit auch die anderen Geräte den Eintrag entfernen
+async function endgueltigLoeschen(e) {
+  const t = { id: e.id, art: e.art, titel: '', kurz: '', text: '', felder: {}, schlagworte: [], quellen: [], links: [], status: e.status, geloescht: true, endgueltig: true, version: (e.version || 1) + 1, erstellt: e.erstellt, geaendert: spaeter(e.geaendert) };
+  await dbPut('eintraege', t); E.set(t.id, t); indexiere(t); dirtyAdd('e', t.id);
+  await versionenWeg(t.id);
+}
+async function versionenWeg(id) {
+  for (const v of await rq(os('versionen').index('eintrag').getAll(id))) await dbDel('versionen', v.vid);
 }
 
 /* ================= Aktionen ================= */
@@ -1623,8 +1645,10 @@ const AKT = {
   quelleNeuErfassen: async () => { const q = await quelleSchnell(); if (q) { entwurf.quelle = q.id; entwurf.seite = ''; entwurf.text = $('#roh').value; zeigeErfassen(); } },
   pruefen: async b => { const e = { ...E.get(b.dataset.id), status: 'geprueft', geprueftVon: meta.name || '', geprueftAm: jetzt() }; await eintragSpeichern(e, 'als geprüft markiert'); toast('Als geprüft markiert ✓'); zeige(); },
   statusMenu: async b => { const s = await dialogWahl('Status setzen', Object.entries(STATUS)); if (!s) return; const e = { ...E.get(b.dataset.id), status: s }; if (s === 'geprueft') { e.geprueftVon = meta.name || ''; e.geprueftAm = jetzt(); } await eintragSpeichern(e, 'Status: ' + STATUS[s]); zeige(); },
-  loeschen: async b => { if (!confirm('In den Papierkorb legen? Du kannst es dort wiederherstellen.')) return; const e = { ...E.get(b.dataset.id), geloescht: true }; await eintragSpeichern(e, 'gelöscht'); toast('Im Papierkorb 🗑️'); AKT.back(); },
-  wiederher: async b => { const e = { ...E.get(b.dataset.id), geloescht: false }; await eintragSpeichern(e, 'wiederhergestellt'); toast('Wiederhergestellt ♻️'); zeige(); },
+  loeschen: async b => { if (!confirm(`In den Papierkorb legen? Du kannst es dort ${PAPIERKORB_TAGE} Tage lang wiederherstellen.`)) return; const e = { ...E.get(b.dataset.id), geloescht: true, geloeschtAm: jetzt() }; await eintragSpeichern(e, 'gelöscht'); toast('Im Papierkorb 🗑️'); AKT.back(); },
+  papierkorbLeeren: async () => { const xs = imPapierkorb(); if (!xs.length) return; if (!confirm(`${xs.length} ${xs.length === 1 ? 'Eintrag' : 'Einträge'} endgültig löschen, auch alle alten Versionen und auf allen Geräten? Das lässt sich nicht rückgängig machen.`)) return; for (const e of xs) await endgueltigLoeschen(e); toast('Papierkorb geleert ✓'); zeige(); },
+  endgueltig: async b => { const e = E.get(b.dataset.id); if (!e || !confirm(`„${titelVon(e)}“ endgültig löschen, auch alle alten Versionen und auf allen Geräten? Das lässt sich nicht rückgängig machen.`)) return; await endgueltigLoeschen(e); toast('Endgültig gelöscht ✓'); geh('papierkorb'); },
+  wiederher: async b => { const e = { ...E.get(b.dataset.id), geloescht: false, geloeschtAm: '' }; await eintragSpeichern(e, 'wiederhergestellt'); toast('Wiederhergestellt ♻️'); zeige(); },
   versionZurueck: async b => {
     const v = await rq(os('versionen').get(+b.dataset.vid)); if (!v) return;
     if (!confirm(`Version ${v.version} wiederherstellen? Der jetzige Stand bleibt als Version erhalten.`)) return;
