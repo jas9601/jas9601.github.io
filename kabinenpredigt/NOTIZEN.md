@@ -280,3 +280,39 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
   - Erstes Tor für den Verein: zum Wappen zeigen.
 - **Regelfolgen:** Trikot ausziehen bzw. auf den Zaun klettern bedeutet Gelb.
 - **Mitspieler** laufen zum Torschützen (die Nächsten zuerst). Der Torwart jubelt an der eigenen Strafraumgrenze bzw. läuft ein Stück mit.
+
+## Schritt 5: Standards mit Nahaufnahmen (aus Man Utd – Liverpool, FA Cup 2024, Bild für Bild)
+### Ecke (Ablauf ca. 15–30 s vom Aus bis zur Ausführung)
+1. Ball geht ins Aus: Totale, dann Großaufnahme des Spielers, der die Ecke rausgeholt hat bzw. des Verteidigers, Zeitlupe mit Logo-Wischer.
+2. Der Schütze trabt zur Eckfahne, Großaufnahme: legt den Ball in den Viertelkreis und richtet ihn aus (Kamera tief neben der Eckfahne), geht ein paar Schritte zurück.
+3. Der Schütze hebt einen Arm (Signal bzw. Variante ansagen).
+4. Halbnah im Strafraum: Angreifer und Verteidiger Mann gegen Mann, enges Stehen, Schieben, Blocken.
+5. Großaufnahme der Duellpaare, z. B. Van Dijk gegen Lindelöf, Blicke, Hände am Gegner.
+6. Torwart: steht auf der Linie, dirigiert, ein Angreifer stellt sich direkt vor ihn.
+7. Ausführung aus der Führungskamera bzw. Totale. Häufig eine **kurze Ecke**: Der Ball wird zum nahen Mitspieler gespielt, dann folgt die Flanke aus einem anderen Winkel oder der Ball läuft zurück in den Aufbau.
+- Nach einer Parade zur Ecke: Der Torwart steht auf, holt sich den Ball bzw. organisiert die Deckung, Großaufnahme.
+
+### Direkter Freistoß vor dem Strafraum (Ablauf ca. 45–75 s)
+1. Foul, Pfiff, der Schiri zeigt die Richtung. Großaufnahme Gefoulter und Foulspieler.
+2. Schiri bei den Schützen: Er legt den Ball zurecht, sprüht ggf. Ball- und Mauerposition und schreitet die 9,15 m ab.
+3. Zwei Schützen stehen am Ball und besprechen sich, die Hand vor dem Mund (Großaufnahme).
+4. **Mauer:** Verteidiger Schulter an Schulter, Hände vor dem Unterleib bzw. hinter dem Rücken. **Angreifer stellen sich in bzw. neben die Mauer** und schieben (Großaufnahme Gerangel).
+5. **„Krokodil“:** Ein Spieler liegt quer hinter der Mauer gegen den Schuss unten durch (sehr moderne Variante).
+6. Torwart: stellt die Mauer mit Handzeichen, steht im freien Eck.
+7. Ausführung aus der Kamera hinter dem Schützen bzw. von der Seite. Die Mauer springt hoch.
+8. Danach: Schütze bei Fehlschuss Hände am Kopf, Großaufnahme, Zeitlupe aus 2–3 Perspektiven (Seite, hinter dem Tor, Kamera über bzw. hinter der Mauer).
+
+### Schnitt und Nahaufnahmen (gegen den 30-Sekunden-Stillstand)
+- Während jeder Standardvorbereitung 3–6 Großaufnahmen: Schütze, Duellpaare, Torwart, Trainer bzw. Bank, Fans, Zeitlupe der Szene davor.
+- Erst kurz vor der Ausführung zurück zur Totale bzw. Führungskamera.
+
+### Für die Simulation
+- Bereits vorhanden: Leben in der Unterbrechung (Schieben, Anlauf), Mauer, Freistoß-Aufstellung, Ecken-Varianten (Taktik).
+- Neu bzw. verbessern:
+  - Angreifer in der Mauer
+  - „Krokodil“ hinter der Mauer
+  - Spieler vor dem Torwart bei Ecken
+  - kurze Ecke häufiger (realistisch etwa jede 4.–5. Ecke)
+  - Schütze hebt den Arm
+  - Schiri schreitet ab bzw. sprüht (3D)
+  - Torwart dirigiert die Mauer
