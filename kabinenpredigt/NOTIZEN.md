@@ -340,3 +340,25 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
 ### Für 3D bzw. Simulation
 - Ablauf 1–8 als Vorspann bei jedem Spiel (überspringbar). Je nach Wettbewerb: Liga mit Einlaufkindern, Pokalfinale bzw. Turnier mit Pokal, Hymnen und Ehrengästen.
 - Kapitän macht die Platzwahl, das Ergebnis bestimmt Seite und Anstoß.
+
+## 3D-Entscheidungen (16.12.2026)
+1. **Optik:**
+   - Handy (A23): stilisiert-realistisch, also so gut, wie das A23 flüssig schafft. Echte Proportionen, Trikots in Vereinsfarben mit Nummern und Namen.
+   - PC: so fotorealistisch, wie der aktuelle Rechner des Nutzers es kann (Specs erfragen).
+   - Grafikeinstellungen wie im Football Manager: Detailgrad, Schatten, Zuschauer, Kantenglättung, Auflösung, Bildrate, also hoch- und runterstellbar je nach Gerät. Sinnvolle Voreinstellung pro Gerät.
+2. **Animationen:**
+   - Freie Animationspakete mit erlaubter Lizenz: ja.
+   - Torwartparaden, Jubel, Schiri- und Assistentengesten, Standards usw. baue ich selbst nach den gesichteten Videos, mit maximaler Sorgfalt und Realismus.
+3. **Integration:**
+   - Umschalter 2D/3D im Live-Spiel, der Spielstand bleibt gleich.
+   - 3D schaltet auf Querformat. Ein Tipp auf den Bildschirm blendet das Menü ein oder aus.
+   - Ohne Menü: reines TV-Bild, nur Zeit und Spielstand plus Einblendungen (Tor, Karte, Wechsel, Nachspielzeit).
+   - Mit Menü: zurück zu 2D, Kamera, Tempo, Taktik usw.
+
+## 3D-Etappen
+1. Fundament: Stadion, Netzphysik, Spieler spielen die Simulation 1:1 nach, TV-Hauptkamera, Querformat-TV-Modus, Grafikstufen.
+2. Spieler lebendig: Animationen, Körpergröße und Statur (mit spielerischer Wirkung), Schiri-Diagonale, Assistenten-Fahnen.
+3. TV-Regie: Schnittlogik (ca. 78 % Führungskamera), Großaufnahmen, Zeitlupen mit Wischer, Einblendungen.
+4. Torhüter: alle Paradentypen, Fangen und Fausten, Fehler.
+5. Momente: Jubel, Standards mit Nahaufnahmen, Elfmeter und Elfmeterschießen, Einlaufen, VAR mit Abseitslinie.
+6. PC: .exe, Spielstand-Austausch per Datei (WhatsApp).
