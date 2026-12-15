@@ -194,3 +194,45 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
 - **Ins eigene Tor abgelenkt,** z. B. vom Pfosten an den Rücken.
 - **Bildfolge danach:** Großaufnahme Torwart (Kopf hängen, Hände vors Gesicht), Mitspieler trösten ihn bzw. klatschen ab, Zeitlupe aus mehreren Perspektiven, oft in Superzeitlupe.
 - **Für die Simulation:** Ein Teil davon existiert schon (Fehleinschätzung beim Ablaufen, Abpraller). Neu wären Durchrutscher, Fehlpass im Aufbau unter Druck, Rückpass-Patzer und Flankenfehler, alles selten und abhängig von den Werten. Im Ticker und Bericht würde es als „Torwartfehler“ erscheinen.
+
+## Schritt 3: Elfmeter und Elfmeterschießen
+### Regeln (Nutzer, deckt sich mit IFAB-Regel 14)
+- **Torwart:** Bis der Ball getreten ist, steht er auf der Linie zwischen den Pfosten, mit mindestens einem Fuß auf oder über der Linie, also nicht davor. Er darf sich auf der Linie bewegen.
+  - Steht er davor und der Ball geht nicht rein: Wiederholung.
+  - Geht der Ball trotzdem rein: Tor zählt.
+- **Alle anderen Spieler:** außerhalb des Strafraums und des Teilkreises, hinter dem Ball, bis der Ball gespielt ist.
+  - Verteidiger läuft zu früh rein und klärt bzw. verhindert das Tor: Wiederholung.
+  - Angreifer läuft zu früh rein und trifft im Nachschuss (nur bei Elfmetern im Spiel): Tor zählt nicht, indirekter Freistoß für die Verteidiger.
+  - Im Elfmeterschießen gibt es keine Nachschüsse.
+- **Stand der Simulation:**
+  - Beim Elfmeter im Spiel stehen bereits alle am Strafraumrand.
+  - Zu frühes Reinlaufen und Torwartvergehen fehlen noch. Das wird selten, ist aber möglich, abhängig von Disziplin und Nerven.
+  - Im Elfmeterschießen kommen bisher nur Treffer, Parade, Pfosten und vorbei vor. Wiederholungen fehlen.
+
+### Elfmeterschießen: Ablauf aus 3 Videos (WM 2026 PAR–GER Sportschau, CL ATM–RMA DAZN, EM 2016 GER–ITA)
+1. **Nach dem Abpfiff der Verlängerung:** Mannschaftskreise um Trainer und Stab, Ansprache, Wasser, Massage, Krämpfe (EM 2016: Kreis auf dem Rasen aus der Vogelperspektive).
+2. **Schiri mit beiden Kapitänen:** Münzwurf für das Tor (welche Kurve) und für die Reihenfolge, dabei die Assistenten.
+3. **Mannschaften am Mittelkreis:** Arm in Arm in einer Linie, die Torhüter getrennt (der eine am Strafraum, der andere wartet), der Schiri an der Strafraumgrenze bzw. am Elfmeterpunkt, ein Assistent auf der Torlinie am Pfosten (prüft, ob der Ball drin ist und ob der Torwart zu früh von der Linie geht).
+4. **Pro Schuss** (etwa 30–60 s Sendezeit):
+   - Schütze geht allein vom Mittelkreis zum Punkt (Totale bzw. von hinten).
+   - Schiri gibt ihm den Ball bzw. der Schütze nimmt ihn, legt ihn hin und richtet ihn aus (Großaufnahme Hände und Ball).
+   - Torwart auf der Linie: hüpft, streckt sich, Arme breit, wischt mit dem Fuß über die Linie, manchmal Psychospielchen (Großaufnahme).
+   - Schütze geht ein paar Schritte zurück, nimmt Anlauf (Großaufnahme Gesicht, durchatmen).
+   - Pfiff, Schuss aus der Kamera hinter dem Schützen (Torwart, Tor und Ball im Bild) bzw. hinter dem Tor.
+   - Reaktion: Jubel des Schützen zur Kurve oder zu den Mitspielern bzw. Enttäuschung (Hände vors Gesicht, Trikot übers Gesicht). Der Torwart jubelt nach einer Parade mit Faust und Schrei.
+   - Zeitlupe aus 1–2 Perspektiven.
+   - Weitere Schnitte: Trainer, Bank und Fans (beten, Hände gefaltet, Hände vorm Mund), Mitspieler am Mittelkreis.
+5. **Einblendung:** Elfmeter-Tabelle unten links mit Flaggen bzw. Wappen, Spielstand und pro Schütze einem Kreis (Treffer grün bzw. Haken, Fehlschuss rotes X, offene Schüsse als Nummern 1–5), dazu ein „Penalties“-Banner.
+6. **Nach dem entscheidenden Schuss:** Die Sieger sprinten zum Schützen bzw. Torwart (Jubeltraube), die Verlierer sinken zu Boden und werden von Gegnern getröstet. Danach Hände schütteln, die Sieger laufen zur Kurve, die Fans werden gezeigt.
+7. **Kameras:** Totale von der Seite (Mittelkreis und Tor), hinter dem Schützen erhöht, hinter dem Tor, Großaufnahmen Schütze, Torwart und Trainer, Fans, Netzkamera.
+8. **Schnittdauer:** Median rund 6 s, also schneller als im Spiel, weil viel Emotion und Großaufnahmen gezeigt werden.
+
+### Für Simulation und 3D
+- Ablauf und Wartezeiten wie oben, im 3D-Modus mit Mittelkreis-Formation.
+- Torwart: auf der Linie hampeln, Sprung früh oder spät (Reflexe, Ausstrahlung), manchmal bleibt er stehen (Mitte).
+- Schütze:
+  - Ecke flach, Ecke hoch, Mitte, Panenka (selten, braucht Nerven und Technik)
+  - Anlauf mit Stopp (verzögert, bei guten Nerven)
+  - Fehlschuss: Parade, Pfosten, Latte, drüber, vorbei
+- Druck steigt: ab Schuss 4 und 5 bzw. im K.-o.-Modus zählt der Nervenwert stärker (z. B. „muss treffen“-Situationen).
+- Seltene Sonderfälle: Torwart zu früh von der Linie und gehalten, also Wiederholung (VAR prüft das).
