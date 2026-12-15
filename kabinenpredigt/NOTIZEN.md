@@ -236,3 +236,15 @@ Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentra
   - Fehlschuss: Parade, Pfosten, Latte, drüber, vorbei
 - Druck steigt: ab Schuss 4 und 5 bzw. im K.-o.-Modus zählt der Nervenwert stärker (z. B. „muss treffen“-Situationen).
 - Seltene Sonderfälle: Torwart zu früh von der Linie und gehalten, also Wiederholung (VAR prüft das).
+
+### Video: Bounou – Elfmeterkiller (Short, mehrere gehaltene Elfmeter, u. a. WM 2022 gegen Spanien)
+- **Vor dem Schuss:**
+  - Lächelt den Schützen an, bleibt locker, schaut ihm in die Augen (Großaufnahme Bounou lächelnd, danach Schütze angespannt).
+  - Hüpft auf der Linie hin und her, Arme breit, zeigt ggf. in eine Ecke, wischt über die Linie und hält den Schützen hin.
+  - Psychospielchen sind erlaubt, solange er auf der Linie bleibt.
+- **Beim Schuss:**
+  - Bleibt bis zum letzten Moment stehen und schiebt das Gewicht erst beim Ballkontakt.
+  - Explosiver Seitsprung flach ins Eck, oft mit beiden Händen oder Unterarm, der Ball wird zur Seite abgewehrt.
+  - Aus der Kamera hinter dem Tor schön zu sehen: Er springt erst, wenn der Ball unterwegs ist.
+- **Danach:** Jubel mit Faust bzw. Schrei, Mitspieler stürmen auf ihn zu.
+- **Für die Simulation:** Merkmal „Elfmeterkiller“ bzw. Elfmeter-Parade abhängig von Reflexen, Antizipation und Nerven. Zusätzlich ein psychologischer Effekt: Der Schütze wird nervöser, die Fehlschussquote steigt leicht, z. B. abhängig vom Charisma bzw. der Ausstrahlung des Torwarts.
