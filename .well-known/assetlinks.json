@@ -94,5 +94,17 @@
         "6D:93:4D:4A:FC:B7:74:38:7F:C8:22:77:FF:66:66:D8:C5:DF:C0:27:FE:FE:AE:ED:26:81:6A:42:D6:95:D2:1B"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jas9601.hemmungslos",
+      "sha256_cert_fingerprints": [
+        "7F:13:C2:40:54:FE:24:32:B7:CE:48:CF:63:8F:E9:B8:7B:0A:37:12:6C:18:D8:5A:57:1C:18:E1:37:36:74:E6"
+      ]
+    }
   }
 ]
