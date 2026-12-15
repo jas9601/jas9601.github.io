@@ -301,7 +301,7 @@ function backLine(M, D, Ds, bu2, bv2) {
   if (S.counter > M.clock && S.pos !== Ds) tgt = Math.min(tgt, bv2 - 13); /* Konter gegen uns: nicht herausrücken, sondern fallen, Tiefe sichern und verzögern, bis die Mitspieler zurück sind */
   if (bv2 > 26 && !(bb.st === 'air' && bb.from && bb.from._side !== Ds) && !(S.counter > M.clock && S.pos !== Ds)) tgt = Math.max(tgt, Math.min(base, 15.5)); /* Ball noch vor dem Strafraum: die Kette bleibt an der Strafraumgrenze stehen */
   if (bv2 < 22) tgt = Math.min(tgt, bv2 - 4.5); /* Ball im oder am eigenen Strafraum: keine Abseitslinie mehr halten, sondern zwischen Ball und Tor kommen */
-  tgt = clamp(tgt, bv2 < 16 ? 3.5 : 7, 62); // die Kette verteidigt den Strafraum und lässt sich nicht bis an den Fünfer drücken
+  tgt = clamp(tgt, bv2 < 16 ? 3.5 : 7, 51); // die Kette verteidigt den Strafraum und lässt sich nicht bis an den Fünfer drücken – und steht nie jenseits der Mittellinie (dort gibt es kein Abseits)
   if (D.lineDrop && D.lineDrop[1] > M.clock) tgt = Math.min(tgt, D.lineDrop[0]); // ein Läufer hinter die Kette: die ganze Linie fällt mit
   const sp = 0.18 + (backs.reduce((a, m) => a + m.p.a[AI.ant] + m.p.a[AI.tak], 0) / backs.length - 100) / 900; // gut organisierte Ketten reagieren schneller
   D.lineS = D.lineS == null ? tgt : D.lineS + (tgt - D.lineS) * clamp(sp * (tgt < D.lineS ? 1.7 : 1), 0.08, 0.5); // zurückfallen geht schneller als herausschieben
@@ -1026,6 +1026,10 @@ function deadTarget(M, m, att) {
     }
     const sp = S.tiOpt.map.get(m); if (sp) return [sp[0], sp[1], 0.6];
   }
+  if (rs && rs.kind === 'gk' && !att && m.pos !== 'TW') { // Abstoß des Gegners: kein Abseits – die Abwehr nimmt die Offensivspieler auf, um lange Bälle abzufangen
+    const P = S.gkMark && S.gkMark.t0 === rs.t0 ? S.gkMark : (S.gkMark = gkMarkPlan(M, rs)); const o = P.map.get(m);
+    if (o) { const [ou, ov] = toT(m._side, o.bx != null ? o.bx : o.x, o.by != null ? o.by : o.y); const [mu, mv] = toT(m._side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y); /* nie höher als die eigene Grundposition – nur seitlich anlehnen und torseitig absichern */ const [X, Y] = frT(m._side, clamp(mu + (ou - mu) * 0.6, 2, 66), clamp(Math.min(mv, ov - 2.5), 7, 51)); return [X, Y, 0.5]; }
+  }
   if (rs && rs.kind === 'gk' && !att) { // Abstoß: Gegner außerhalb des Strafraums
     const [u, v] = toT(rs.side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y);
     if (v < 18.5 && Math.abs(u - 34) < 22) { const [X, Y] = frT(rs.side, u, 18.5); return [X, Y, 0.5]; }
@@ -1063,6 +1067,13 @@ function deadTarget(M, m, att) {
     }
   }
   return [m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y, 0];
+}
+function gkMarkPlan(M, rs) {
+  const D = M.T[1 - rs.side], A = M.T[rs.side]; const map = new Map();
+  const fw = onS(A).filter(o => ['ST', 'LA', 'RA', 'ZOM', 'HS'].includes(o.pos)).map(o => { const [u, v] = toT(D.side, o.bx != null ? o.bx : o.x, o.by != null ? o.by : o.y); return [o, u, v]; }).filter(x => x[2] < 62).sort((a, b) => a[2] - b[2]);
+  const defs = onS(D).filter(m => ['IV', 'LV', 'RV', 'ZDM'].includes(m.pos));
+  for (const [o, u, v] of fw) { let best = null, bd = 1e9; for (const m of defs) { if ([...map.keys()].includes(m)) continue; const [mu, mv] = toT(D.side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y); const d = Math.hypot(mu - u, mv - v) + (m.pos === 'ZDM' ? 6 : 0); if (d < bd) { bd = d; best = m; } } if (best) map.set(best, o); }
+  return { t0: rs.t0, map };
 }
 function fkPlan(M) {
   const S = M.S, rs = S.rs, b = S.b; if (S.fkP && S.fkP.t0 === rs.t0) return S.fkP;
