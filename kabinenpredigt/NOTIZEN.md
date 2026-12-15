@@ -74,3 +74,16 @@
   - Rechteck in die Luft zeichnen: Review am Monitor.
   - Nach einem Tor: Pfiff und Arm zur Mittellinie.
 - **Laufweg Schiedsrichter:** Diagonalsystem, rund 15–25 m vom Ball. Bei Ecken steht er an der Strafraumkante bzw. am langen Pfosten, bei Freistößen an der Mauer.
+
+## Schritt 2: Torhüterparaden (laufend)
+### Video 1: „Die Wand – Prime Manuel Neuer“ (Zusammenschnitt, 6:39)
+- **Grundstellung beim Schuss:** kleiner Stellschritt, Gewicht nach vorn, Hände auf Hüfthöhe, steht auf der Winkelhalbierenden.
+- **Hoher Ball:** Abdruck mit dem Bein auf der Ballseite, Körper waagerecht gestreckt, die obere Hand lenkt ab (oft einhändig über oder neben das Tor).
+- **Kopfball aus kurzer Distanz:** Reflexsprung nach oben, einhändig gefaustet oder abgelenkt, danach landet er auf der Seite.
+- **Flacher Ball:** schnelles Abtauchen zur Seite, Hände zuerst, der Ball wird nach außen abgewehrt.
+- **Nah am Pfosten:** Bein oder Fuß als Block (Fußabwehr), Körper als Wand.
+- **1 gegen 1 (z. B. gegen Barça):**
+  - Er kommt raus, bleibt lange aufrecht und macht sich breit.
+  - Erst spät geht er runter, mit dem Spreizsprung bzw. dem Block auf ein Knie: ein Bein ausgestreckt, die Arme weit, der Oberkörper aufrecht.
+- **Libero:** Oft steht er weit vor dem Strafraum und klärt mit dem Fuß, per Kopf oder mit Grätsche.
+- **Nach der Parade:** schnell wieder auf den Beinen, dirigiert die Abwehr, gestikuliert, spielt manchmal sofort ab.
