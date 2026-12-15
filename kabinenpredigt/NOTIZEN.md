@@ -181,3 +181,16 @@ Zahlen aus dem Video, zur Einordnung (Stand 2014, noch gegen die Simulation prü
   3. Jubel (Sprint zur Eckfahne bzw. Kurve, Mitspieler springen drauf)
   4. Zeitlupe aus der Perspektive hinter dem Tor bzw. der Netzkamera, oft mit dem Ballflug in den Winkel
 - **Für die Simulation:** Schusstechnik als eigenes Merkmal (Volley, Fallrückzieher, Lupfer, Schlenzer, Vollspann) für Ticker, Bericht und 3D-Animation, abhängig von Ballhöhe, Lage und Technik des Schützen. Dazu ein „Tor des Monats“-Kandidat bei besonders schweren Toren (wenig xG, hohe Technik).
+
+### Video 12: „Unglaubliche Torwartfehler“ (Zusammenschnitt, 9 min)
+Fehlertypen (selten, aber sie gehören dazu; die Häufigkeit hängt an Konzentration, Nerven, Ballsicherheit und Fitness, dazu Wetter und Druck):
+- **Ball rutscht durch:** Der Torwart ist schon unten, der leichte Schuss geht unter dem Körper oder durch die Hände (Tunnel) ins Tor. Danach liegt er auf den Knien, Hände am Kopf.
+- **Fangfehler:** Der Ball springt ihm aus den Händen vor die Füße des Stürmers (Abpraller, z. B. Karius im CL-Finale).
+- **Fehlpass oder Abschlag zum Gegner:** Ein kurzer Pass im Aufbau landet beim Stürmer, oder der Abschlag trifft einen Gegenspieler bzw. es wird geblockt (Lloris).
+- **Zu weit draußen und überlupft** bzw. aus der Distanz erwischt (Tzavellas gegen Neuer).
+- **Herauslaufen verschätzt:** Er kommt raus, der Stürmer ist zuerst dran, das Tor ist leer.
+- **Rückpass unterschätzt:** Der Ball verspringt oder die Annahme ist zu lang, der Stürmer spritzt dazwischen.
+- **Flanke verfehlt:** Er greift oder faustet ins Leere, der Ball fällt hinter ihm runter.
+- **Ins eigene Tor abgelenkt,** z. B. vom Pfosten an den Rücken.
+- **Bildfolge danach:** Großaufnahme Torwart (Kopf hängen, Hände vors Gesicht), Mitspieler trösten ihn bzw. klatschen ab, Zeitlupe aus mehreren Perspektiven, oft in Superzeitlupe.
+- **Für die Simulation:** Ein Teil davon existiert schon (Fehleinschätzung beim Ablaufen, Abpraller). Neu wären Durchrutscher, Fehlpass im Aufbau unter Druck, Rückpass-Patzer und Flankenfehler, alles selten und abhängig von den Werten. Im Ticker und Bericht würde es als „Torwartfehler“ erscheinen.
