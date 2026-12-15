@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.41.2';
+const VERSION = '1.42.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -339,21 +339,46 @@ function playerSheet(id) {
   box.innerHTML = `<div class="box"><div class="grab"></div>
   <div class="row"><span class="pos ${posCls(p.pos)}" style="width:48px;font-size:13px;padding:8px 0">${p.pos}</span><div class="sp col"><b style="font-size:18px">${esc(fullname(p))}</b><span class="small muted">${flag(cc)} ${esc(NAT_NAME[cc] || cc)} · ${age(p, G.season)} Jahre · ${p.ft === 'L' ? 'Linksfuß' : 'Rechtsfuß'}</span></div><span class="ovr" style="font-size:22px;padding:8px 10px;background:var(--card2)">${fz ? '~' : ''}${o}</span></div>
   <div class="row" style="margin:10px 0 4px;flex-wrap:wrap;gap:6px">${c ? `<span class="pill">${esc(c.name)}</span>` : '<span class="pill">vereinslos</span>'}${p.no ? `<span class="pill">#${p.no}</span>` : ''}<span class="pill">${esc(POS_NAME[p.pos])}</span>${p.caps ? `<span class="pill">🌍 ${p.caps} Länderspiele${p.intG ? ', ' + p.intG + ' Tore' : ''}</span>` : ''}${p.yc >= 5 ? `<span class="pill">${p.yc} Jahre im Verein</span>` : ''}${p.injD > 0 ? `<span class="pill red">🚑 ${esc(p.injT)} · ${p.injD} Tage</span>` : ''}${p.sus > 0 ? `<span class="pill red">🟥 gesperrt</span>` : ''}</div>
+  <div class="seg" style="margin-top:10px">${[['profil', 'Profil'], ['attr', 'Fähigkeiten'], ['karr', 'Karriere'], ['trans', 'Transfers']].map(([k, n]) => `<button class="${(UI.pTab || 'profil') === k ? 'on' : ''}" data-ptab="${k}">${n}</button>`).join('')}</div>
+  <div data-ps="profil">
   <div class="card" style="margin-top:10px"><div class="grid2"><div><div class="tiny">Marktwert</div><b>${money(marketValue(p))}</b></div><div><div class="tiny">Gehalt pro Jahr</div><b>${money(p.wage)}</b></div><div><div class="tiny">Vertrag bis</div><b>30.06.${p.ctr + 1}</b></div><div><div class="tiny">Potenzial</div>${potTxt}</div></div></div>
   ${own ? `<div class="card"><div class="att"><span>Fitness</span><div class="bar"><i style="width:${p.fit}%;background:${barCol(p.fit)}"></i></div><b>${Math.round(p.fit)}</b></div><div class="att"><span>Form</span><div class="bar"><i style="width:${p.form}%;background:${barCol(p.form)}"></i></div><b>${Math.round(p.form)}</b></div>${typeof hapHtml === 'function' && G.um ? hapHtml(p) : ''}</div>` : ''}
+  </div><div data-ps="attr">
   <h2>Stärke nach Position</h2><div class="card row" style="justify-content:space-around">${posRatings.map(([ps, v]) => `<div class="col" style="align-items:center;gap:6px"><span class="pos ${posCls(ps)}">${ps}</span>${ovrBox(v)}</div>`).join('')}</div>
   ${Object.entries(groups).map(([g, list]) => `<h2>${g}</h2><div class="card">${list.map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar">${v.exact ? '' : `<i style="position:absolute;left:0;top:0;width:${v.hi}%;background:${barCol(v.e)};opacity:.25"></i>`}<i style="width:${v.exact ? v.e : v.lo}%;background:${barCol(v.e)}"></i></div><b style="${v.exact ? '' : 'width:52px;font-weight:600;color:var(--tx2)'}">${v.exact ? v.e : v.lo + '–' + v.hi}</b></div>`).join('')}</div>`).join('')}${fz ? `<div class="tiny" style="margin:-4px 4px 10px">Werte geschätzt (Kenntnis ${knOf(p)} %). Ein Scout macht sie genau.</div>` : ''}
   ${hidden}
+  </div><div data-ps="profil">
   ${ed && typeof viewEditPlayer === 'function' ? '<button class="btn" id="pedit" style="width:100%;margin-bottom:8px">✏️ Spieler bearbeiten</button>' : ''}
   ${typeof trBlock === 'function' ? trBlock(p) : ''}
   <h2>Saison ${G.season}/${String(G.season + 1).slice(2)}</h2><div class="card"><table><tr><th class="l">Spiele</th><th>Min.</th><th>Tore</th><th>Vorl.</th><th>Ø Bew.</th><th>🟨</th><th>🟥</th></tr><tr><td class="l">${st.ap}</td><td>${st.mn}</td><td>${st.g}</td><td>${st.as}</td><td>${avgN}</td><td>${st.y}</td><td>${st.r}</td></tr></table></div>
-  ${p.hist.length ? `<h2>Letzte Saisons</h2><div class="card"><table><tr><th class="l">Saison</th><th class="l">Verein</th><th>Sp.</th><th>Tore</th><th>Vorl.</th><th>Ø</th></tr>${p.hist.map(h => `<tr><td class="l">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</td><td class="l">${esc(h.c)}</td><td>${h.ap}</td><td>${h.g}</td><td>${h.as}</td><td>${h.rn ? (h.rt / h.rn).toFixed(1).replace('.', ',') : '–'}</td></tr>`).join('')}</table></div>` : ''}
+  </div>${pCareerHtml(p)}
   <button class="btn" id="cls" style="margin-top:8px">Schließen</button></div>`;
   document.body.appendChild(box);
   box.onclick = e => { if (e.target === box) box.remove(); };
   box.querySelector('#cls').onclick = () => box.remove();
   if (box.querySelector('#pedit')) box.querySelector('#pedit').onclick = () => { box.remove(); go(() => { UI.edP = p.id; UI.view = viewEditPlayer; }); };
   if (typeof bindTr === 'function') bindTr(box, p);
+  const showT = k => { UI.pTab = k; box.querySelectorAll('[data-ps]').forEach(d => d.style.display = d.dataset.ps === k ? '' : 'none'); box.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === k)); };
+  box.querySelectorAll('[data-ptab]').forEach(b => b.onclick = () => showT(b.dataset.ptab)); showT(UI.pTab || 'profil');
+  box.querySelectorAll('[data-pc]').forEach(b => b.onclick = () => { box.remove(); go(() => { UI.clubView = b.dataset.pc; UI.view = viewClub; }); });
+}
+// Karriere und Transferhistorie (wie bei Transfermarkt / Football Manager)
+function pCareerHtml(p) {
+  const nt = v => typeof mdNote === 'function' ? mdNote(v).toLocaleString('de-DE', { minimumFractionDigits: 1 }) : v.toFixed(1);
+  const cur = { s: G.season, c: p.club && G.clubs[p.club] ? G.clubs[p.club].short : '–', ...p.st, mv: Math.round(marketValue(p) / 1e4), now: true };
+  const rows = (p.st.ap || p.st.mn ? [cur] : []).concat(p.hist);
+  const tot = rows.reduce((t, h) => { t.ap += h.ap || 0; t.mn += h.mn || 0; t.g += h.g || 0; t.as += h.as || 0; t.rt += h.rt || 0; t.rn += h.rn || 0; t.y += h.y || 0; t.r += h.r || 0; return t; }, { ap: 0, mn: 0, g: 0, as: 0, rt: 0, rn: 0, y: 0, r: 0 });
+  const mvT = v => v ? money(v * 1e4).replace(' Mio. €', ' Mio.').replace(' Tsd. €', ' Tsd.') : '–';
+  const karr = rows.length ? `<h2>Leistungsdaten</h2><div class="card" style="padding:6px 8px;overflow-x:auto"><table style="font-size:12px"><tr><th class="l">Saison</th><th class="l">Verein</th><th>Sp</th><th>Min</th><th>T</th><th>V</th><th>Note</th><th>🟨</th><th>🟥</th><th>MW</th></tr>${rows.map(h => `<tr${h.now ? ' style="font-weight:700"' : ''}><td class="l">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</td><td class="l">${esc(h.c)}</td><td>${h.ap || 0}</td><td>${h.mn || 0}</td><td>${h.g || 0}</td><td>${h.as || 0}</td><td>${h.rn ? nt(h.rt / h.rn) : '–'}</td><td>${h.y || 0}</td><td>${h.r || 0}</td><td>${mvT(h.mv)}</td></tr>`).join('')}
+    <tr style="border-top:1px solid var(--line);font-weight:700"><td class="l" colspan="2">Gesamt</td><td>${tot.ap}</td><td>${tot.mn}</td><td>${tot.g}</td><td>${tot.as}</td><td>${tot.rn ? nt(tot.rt / tot.rn) : '–'}</td><td>${tot.y}</td><td>${tot.r}</td><td></td></tr></table></div>
+    <div class="tiny muted" style="margin:4px">Note im Stil der Fachpresse (1 = sehr gut, 6 = ungenügend). Ältere Saisons werden ab fünf Jahren zusammengefasst.</div>` : '<div class="empty">Noch keine Pflichtspiele.</div>';
+  const intl = p.caps ? `<h2>Nationalmannschaft</h2><div class="card small">${flag(natOf(p))} ${p.caps} Länderspiele, ${p.intG || 0} Tore</div>` : '';
+  const T = p.trh || [];
+  const kd = k => k === 'Leihe' ? 'Leihe' : k === 'Rückkauf' ? 'Rückkauf' : k === 'Tausch' ? 'Tausch' : k === 'vereinslos' ? 'ablösefrei' : '';
+  const trans = `<h2>Transferhistorie</h2><div class="card list">${T.length ? T.map(t => { const [s, d, fid, fs, tid, ts, fee, k, mv] = t; return `<div class="it" style="display:block"><div class="row"><span class="tiny" style="width:58px">${typeof fmtDate === 'function' ? fmtDate(d).replace(/^\S+ /, '') : s}<br>${String(s).slice(2)}/${String(s + 1).slice(2)}</span>
+      <div class="sp col"><span class="small">${fid && G.clubs[fid] ? `<button data-pc="${fid}" style="background:none;border:0;color:inherit;padding:0;font:inherit;text-decoration:underline dotted">${esc(fs)}</button>` : esc(fs || 'vereinslos')} → ${tid && G.clubs[tid] ? `<button data-pc="${tid}" style="background:none;border:0;color:inherit;padding:0;font:inherit;text-decoration:underline dotted"><b>${esc(ts)}</b></button>` : `<b>${esc(ts || 'vereinslos')}</b>`}</span><span class="tiny muted">MW damals ${mvT(mv)}</span></div>
+      <b class="small" style="text-align:right">${fee ? money(fee) : kd(k) || 'ablösefrei'}${fee && kd(k) ? `<div class="tiny">${kd(k)}</div>` : ''}</b></div></div>`; }).join('') : `<div class="empty small">${p.club && G.clubs[p.club] ? 'Seit jeher bei ' + esc(G.clubs[p.club].name) + ' – oder die Wechsel liegen vor Spielbeginn.' : 'Keine Transfers bekannt.'}</div>`}</div>`;
+  return `<div data-ps="karr">${karr}${intl}</div><div data-ps="trans">${trans}</div>`;
 }
 
 // ---------- Liga ----------

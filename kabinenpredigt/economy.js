@@ -257,6 +257,7 @@ function askingFee(p, buyer) {
 function addLog(p, from, to, fee, kind) {
   const e = { d: G.day, s: G.season, pid: p.id, n: `${p.fn} ${p.ln}`, pos: p.pos, ag: age(p, G.season), o: ovr(p), f: from ? from.id : null, fn: from ? from.name : 'vereinslos', t: to ? to.id : null, tn: to ? to.name : 'vereinslos', fee, k: kind || '' };
   G.tlog.unshift(e); if (G.tlog.length > 1500) G.tlog.length = 1500;
+  if (kind !== 'frei') { p.trh = p.trh || []; p.trh.unshift([G.season, G.day, from ? from.id : null, from ? from.name : '', to ? to.id : null, to ? to.name : '', fee || 0, kind || '', Math.round(marketValue(p) / 1e4)]); if (p.trh.length > 8) p.trh.length = 8; }
   if (typeof trRecord === 'function') trRecord(e);
   return e;
 }

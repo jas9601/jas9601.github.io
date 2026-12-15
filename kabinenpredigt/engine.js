@@ -736,7 +736,7 @@ function newSeason(out) {
   // Statistiken archivieren (nur 5 Saisons), Verträge, Karriereende
   for (const id in G.players) {
     const p = G.players[id];
-    if (p.st.ap || p.st.mn) p.hist.unshift({ s: s - 1, c: p.club && G.clubs[p.club] ? G.clubs[p.club].short : '–', ...p.st });
+    if (p.st.ap || p.st.mn) p.hist.unshift({ s: s - 1, c: p.club && G.clubs[p.club] ? G.clubs[p.club].short : '–', ...p.st, mv: Math.round(marketValue(p) / 1e4) });
     if (p.hist.length > (p.mh ? 30 : 5)) p.hist.length = p.mh ? 30 : 5;
     p.st = newStats(); p.yel = 0; p.sus = 0; p.stp = 0;
   }
