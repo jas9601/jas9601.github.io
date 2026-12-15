@@ -123,7 +123,7 @@ table.mt{width:100%;border-collapse:collapse;margin:6px 0}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 4;
+const APP_V = 6;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -242,12 +242,16 @@ async function eintragSpeichern(e, grund) {
     await dbPut('versionen', { eintragId: alt.id, version: alt.version || 1, daten: alt, zeit: jetzt(), grund: grund || 'geändert', von: meta.name || '' });
     e.version = (alt.version || 1) + 1;
   } else { e.version = e.version || 1; e.erstellt = e.erstellt || jetzt(); }
-  e.geaendert = jetzt(); e.geaendertVon = meta.name || '';
+  e.geaendert = spaeter(alt ? alt.geaendert : e.geaendert); e.geaendertVon = meta.name || '';
   e.titel = titelVon(e);
-  await dbPut('eintraege', e); E.set(e.id, e); indexiere(e);
+  await dbPut('eintraege', e); E.set(e.id, e); indexiere(e); dirtyAdd('e', e.id);
   return e;
 }
-const eingangSpeichern = it => dbPut('eingang', it);
+// Zeitstempel immer vorwärts, auch wenn die Uhr eines Geräts nachgeht
+const zeitNorm = t => { const d = Date.parse(t); return isFinite(d) ? new Date(d).toISOString() : ''; };
+const spaeter = vorher => { const n = Date.now(), v = Date.parse(vorher || '') || 0; return new Date(v >= n ? v + 1 : n).toISOString(); };
+const eingangSpeichern = async it => { it.geaendert = spaeter(it.geaendert); await dbPut('eingang', it); dirtyAdd('q', it.id); };
+const offenSpeichern = async o => { o.geaendert = spaeter(o.geaendert); await dbPut('offen', o); dirtyAdd('o', o.id); };
 
 function neuerEintrag(art, teil = {}) {
   return Object.assign({ id: uid(), art, titel: '', kurz: '', text: '', felder: {}, schlagworte: [], quellen: [], links: [], status: 'ungeprueft', autor: meta.name || '', herkunft: 'getippt', erstellt: jetzt(), version: 0, geloescht: false }, teil);
@@ -380,7 +384,8 @@ function badge() {
 }
 function netz() {
   const on = navigator.onLine;
-  $('#net').textContent = on ? (helfer() ? '' : 'KI nicht eingerichtet') : '📴 offline';
+  const wolke = meta.sync?.aktiv ? ' ☁️' + (syncStatus || '') : '';
+  $('#net').textContent = on ? (kiBereit() ? '' : 'KI nicht eingerichtet') + wolke : '📴 offline';
 }
 
 /* ================= Ansicht: Wissen ================= */
@@ -414,7 +419,7 @@ function ergebnisse() {
 }
 function backupHinweis() {
   const n = [...E.values()].filter(e => !e.geloescht && e.art !== 'quelle').length;
-  if (n < 5) return '';
+  if (n < 5 || meta.sync?.aktiv) return '';
   const tage = meta.letzteSicherung ? (Date.now() - new Date(meta.letzteSicherung)) / 864e5 : 999;
   if (tage < 7) return '';
   return `<div class="hint">💾 ${meta.letzteSicherung ? `Letzte Sicherung vor ${Math.floor(tage)} Tagen.` : 'Noch keine Sicherung gemacht.'} Bis der automatische Abgleich kommt, liegt alles nur auf diesem Gerät. <a href="#" data-act="export">Jetzt sichern</a></div>`;
@@ -586,13 +591,16 @@ function zeigeErfassen() {
       <button class="btn" id="micBtn" data-act="mic"><i>🎙️</i>Sprechen</button>
       <label class="btn" style="margin:0;color:var(--ink);font-size:16px"><i style="font-style:normal;font-size:26px">📷</i>Foto<input id="foto" type="file" accept="image/*" capture="environment" multiple hidden></label>
     </div>
+    <label class="btn w" style="margin:0 0 8px;color:var(--ink);font-size:15px;min-height:44px">📚 Stapel: viele Seiten oder PDFs auf einmal<input id="stapelIn" type="file" accept="image/*,application/pdf,.pdf" multiple hidden></label>
+    ${stapelBereich()}
     <textarea id="roh" rows="7" placeholder="z. B. „Beim 2824 immer erst die Automatik abnehmen, sonst kommt man nicht an die Brücke. Die Schraube hat Linksgewinde.“">${esc(entwurf.text)}</textarea>
     <div class="thumbs" id="thumbs"></div>
     <div class="row"><div><label>Quelle</label><select id="eQuelle">${quelleOptionen(entwurf.quelle)}</select></div><div style="flex:0 0 96px"><label>Seite</label><input id="eSeite" value="${esc(entwurf.seite)}" inputmode="numeric"></div></div>
     <div class="btns"><button class="btn sm" data-act="quelleNeuErfassen">＋ Neue Quelle (z. B. Buch)</button></div>
     <button class="btn p w" data-act="einreichen">✨ Einsortieren lassen</button>
-    <p class="muted small">${navigator.onLine && helfer() ? 'Die Fotos werden gelöscht, sobald du die Vorschläge übernommen oder verworfen hast.' : 'Gerade ohne KI: Deine Notiz wartet im Eingang und wird einsortiert, sobald Netz da ist.'}</p>`;
+    <p class="muted small">${kiOnline() ? 'Die Fotos werden gelöscht, sobald du die Vorschläge übernommen oder verworfen hast.' : 'Gerade ohne KI: Deine Notiz wartet im Eingang und wird einsortiert, sobald Netz da ist.'}</p>`;
   $('#roh').addEventListener('input', e => { entwurf.text = e.target.value; });
+  $('#stapelIn').addEventListener('change', ev => { const f = [...ev.target.files]; ev.target.value = ''; if (!f.length) return; stapel = { dateien: f, start: entwurf.seite || '', auto: true }; zeigeErfassen(); $('#stapelBox')?.scrollIntoView({ block: 'center' }); });
   $('#eQuelle').addEventListener('change', e => { entwurf.quelle = e.target.value; });
   $('#eSeite').addEventListener('input', e => { entwurf.seite = e.target.value; });
   $('#foto').addEventListener('change', async ev => {
@@ -647,12 +655,13 @@ async function einreichen() {
   Q.unshift(it); await eingangSpeichern(it);
   entwurf = { text: '', bilder: [], quelle: it.quelle, seite: it.seite };
   badge();
-  if (navigator.onLine && helfer()) { geh('v/' + it.id); einsortieren(it); }
-  else { toast(helfer() ? 'Ohne Netz: Notiz wartet im Eingang 📥' : 'Notiz liegt im Eingang. Für die KI fehlt noch der Helfer (⚙️).', 4500); geh('eingang'); }
+  if (kiOnline()) { geh('v/' + it.id); einsortieren(it); }
+  else { toast(kiBereit() ? 'Ohne Netz: Notiz wartet im Eingang 📥' : 'Notiz liegt im Eingang. Für die KI fehlt noch der Helfer (⚙️).', 4500); geh('eingang'); }
 }
 
 /* ================= KI ================= */
 async function kiPost(modelle, messages, max, temp) {
+  if (kiOllama()) return ollamaPost(messages, max, temp);
   const h = helfer();
   if (!h) throw new Error('Kein KI-Helfer eingetragen (⚙️ Einstellungen).');
   if (!navigator.onLine) { const e = new Error('Gerade kein Netz.'); e.offline = true; throw e; }
@@ -743,8 +752,10 @@ function vorschlagAufbereiten(j) {
 }
 let laeuft = new Set();
 async function einsortieren(it) {
-  if (laeuft.has(it.id)) return; laeuft.add(it.id);
-  it.status = 'arbeit'; it.fehler = ''; await eingangSpeichern(it); badge(); aktualisiereWennSichtbar(it.id);
+  if (laeuft.has(it.id)) return;
+  if (it.fotoAnzahl && !(it.bilder || []).length) { toast('Die Fotos dieser Notiz liegen auf dem anderen Gerät. Dort wird sie einsortiert.', 5000); return; }
+  laeuft.add(it.id);
+  it.status = 'arbeit'; it.fehler = ''; it.geraet = meta.geraet; await eingangSpeichern(it); badge(); aktualisiereWennSichtbar(it.id);
   try {
     const basis = `${it.rohtext} ${it.antwort || ''}`;
     const kand = [...(it.bezug || []).map(id => E.get(id)).filter(e => e && !e.geloescht), ...kandidaten(basis, 14).filter(e => e.art !== 'grundsatz')].filter((e, i, a) => a.indexOf(e) === i).slice(0, 14);
@@ -766,16 +777,21 @@ async function einsortieren(it) {
     it.status = e.offline ? 'wartet' : 'fehler'; it.fehler = String(e.message || e);
   }
   laeuft.delete(it.id);
-  await eingangSpeichern(it); badge(); aktualisiereWennSichtbar(it.id);
+  await eingangSpeichern(it);
+  if (it.auto && it.status === 'vorschlag') { try { await uebernehmen(it.id, true); } catch (e) { } }
+  badge(); aktualisiereWennSichtbar(it.id);
 }
 function aktualisiereWennSichtbar(id) {
   if ((route[0] === 'v' && route[1] === id) || route[0] === 'eingang') zeige();
 }
 let abarbeitenLaeuft = false;
 async function abarbeiten() {
-  if (abarbeitenLaeuft || !navigator.onLine || !helfer()) return;
+  if (abarbeitenLaeuft || !kiOnline()) return;
   abarbeitenLaeuft = true;
-  try { for (const it of Q.filter(i => i.status === 'wartet')) { if (!navigator.onLine) break; await einsortieren(it); } }
+  try {
+    const liste = () => Q.filter(i => i.status === 'wartet' && !(i.fotoAnzahl && !(i.bilder || []).length)).sort((a, b) => (a.zeit || '').localeCompare(b.zeit || '') || (+a.seite || 0) - (+b.seite || 0));
+    let it; while ((it = liste()[0]) && kiOnline()) await einsortieren(it);
+  }
   finally { abarbeitenLaeuft = false; }
 }
 
@@ -789,6 +805,7 @@ function zeigeEingang() {
   const warten = offen.filter(i => i.status === 'wartet' || i.status === 'fehler').length;
   const nO = O.filter(o => o.status === 'offen').length;
   view().innerHTML = `
+    ${stapelUebersicht()}
     <a class="card" href="#offen"><div class="ct"><span class="ai">🤝</span><b>Frag deinen Kollegen</b><span class="stt st-ungeprueft">${nO} offen</span></div><div class="ck">Rückfragen und Wissenslücken zum Nachfragen in der Werkstatt</div></a>
     ${offen.length ? offen.map(k).join('') : '<div class="empty"><i>📥</i>Alles einsortiert. Nichts offen.</div>'}
     ${warten ? `<button class="btn p w" data-act="alleLos">🤖 Wartende jetzt einsortieren (${warten})</button>` : ''}
@@ -804,7 +821,8 @@ function zeigeVorschlag(id) {
   const roh = `<details ${it.status === 'vorschlag' ? '' : 'open'}><summary>Deine Notiz${it.bilder?.length ? ` mit ${it.bilder.length} Foto(s)` : ''}${q ? ' · ' + esc(titelVon(q)) + (it.seite ? ', S. ' + esc(it.seite) : '') : ''}</summary><div class="box">${esc(it.rohtext || '(nur Foto)').replace(/\n/g, '<br>')}${it.antwort ? `<br><br><b>Deine Antworten:</b><br>${esc(it.antwort).replace(/\n/g, '<br>')}` : ''}</div>${it.bilder?.length ? `<div class="thumbs">${it.bilder.map(u => `<img src="${u}" alt="">`).join('')}</div>` : ''}</details>`;
   let haupt = '';
   if (it.status === 'arbeit') haupt = `<div class="ans"><span class="spin"></span> Die KI liest und sortiert … Das dauert meist 10 bis 60 Sekunden. Du kannst die App solange weiter benutzen.</div>`;
-  else if (it.status === 'wartet') haupt = `<div class="hint">⏳ Wartet auf die KI${navigator.onLine ? '' : ' (gerade kein Netz)'}.</div><button class="btn p w" data-act="nochmal" data-id="${esc(id)}">🤖 Jetzt einsortieren</button>`;
+  else if (it.status === 'wartet' && it.fotoAnzahl && !(it.bilder || []).length) haupt = `<div class="hint">📷 Die ${it.fotoAnzahl} Foto(s) dieser Notiz liegen auf dem anderen Gerät. Dort wird sie einsortiert.</div>`;
+  else if (it.status === 'wartet') haupt = `<div class="hint">⏳ Wartet auf die KI${kiOnline() ? '' : ' (gerade nicht erreichbar)'}.</div><button class="btn p w" data-act="nochmal" data-id="${esc(id)}">🤖 Jetzt einsortieren</button>`;
   else if (it.status === 'fehler') haupt = `<div class="hint">⚠️ ${esc(it.fehler)}</div><button class="btn p w" data-act="nochmal" data-id="${esc(id)}">🔁 Nochmal versuchen</button>`;
   else if (it.status === 'erledigt' || it.status === 'verworfen') haupt = `<div class="hint">${it.status === 'erledigt' ? '✅ Übernommen.' : '🗑️ Verworfen.'}</div>${(it.erzeugt || []).filter(x => E.get(x)).map(x => karte(E.get(x))).join('')}`;
   else if (it.status === 'vorschlag') {
@@ -840,7 +858,7 @@ function zeigeVorschlagEditor(id, i) {
   const sel = $('#vArt');
   if (sel) sel.addEventListener('change', () => { const f = formLesen(x.art); x.art = sel.value; Object.assign(x, { titel: f.titel, kurz: f.kurz, text: f.text, schlagworte: f.schlagworte, links: f.links }); zeigeVorschlagEditor(id, i); });
 }
-async function uebernehmen(id) {
+async function uebernehmen(id, still = false) {
   const it = Q.find(i => i.id === id); if (!it?.vorschlag) return;
   const gewaehlt = it.vorschlag.eintraege.filter(x => x.an);
   const quellen = it.quelle ? [{ q: it.quelle, seite: it.seite || '' }] : [];
@@ -890,8 +908,9 @@ async function uebernehmen(id) {
     await eintragSpeichern(e, 'aus Eingang ergänzt'); fertig.push(e.id);
   }
   it.status = 'erledigt'; it.erzeugt = fertig; delete it.bilder; it.erledigt = jetzt();
-  if (it.offenId) { const o = O.find(x => x.id === it.offenId); if (o) { o.status = 'beantwortet'; o.erledigt = jetzt(); o.eintraege = fertig; await dbPut('offen', o); } }
+  if (it.offenId) { const o = O.find(x => x.id === it.offenId); if (o) { o.status = 'beantwortet'; o.erledigt = jetzt(); o.eintraege = fertig; await offenSpeichern(o); } }
   await eingangSpeichern(it); badge();
+  if (still) { for (const f of it.vorschlag.rueckfragen || []) await offenDazu(f.frage, f.typ, fertig); return; }
   toast(`${fertig.length} ${fertig.length === 1 ? 'Eintrag' : 'Einträge'} übernommen ✓`);
   if (fertig.length === 1) geh('e/' + fertig[0]); else zeige();
 }
@@ -1077,7 +1096,7 @@ async function fallSpeichern() {
   const it = { id: uid(), zeit: jetzt(), herkunft: 'Werkstattfall', rohtext: roh, quelle: 'eigene-erfahrung', seite: '', status: 'wartet', von: meta.name || '', bezug };
   Q.unshift(it); await eingangSpeichern(it); badge();
   g.offen = false; g.gespeichert = true; g.abschluss = false; gesprSave();
-  if (navigator.onLine && helfer()) { geh('v/' + it.id); einsortieren(it); } else { toast('Fall liegt im Eingang 📥'); zeigeMeister(); }
+  if (kiOnline()) { geh('v/' + it.id); einsortieren(it); } else { toast('Fall liegt im Eingang 📥'); zeigeMeister(); }
 }
 
 /* ================= Ansicht: Kollegen-Liste ================= */
@@ -1086,11 +1105,11 @@ async function offenDazu(frage, typ = 'luecke', bezug = []) {
   frage = kz(frage, 400); if (!frage) return false;
   if (O.some(o => o.status === 'offen' && n2(o.frage) === n2(frage))) return false;
   const o = { id: uid(), frage, typ: TYP[typ] ? typ : 'luecke', bezug: bezug.filter(Boolean), zeit: jetzt(), status: 'offen' };
-  O.unshift(o); await dbPut('offen', o); return true;
+  O.unshift(o); await offenSpeichern(o); return true;
 }
 function zeigeOffen() {
   kopf('Frag deinen Kollegen', true);
-  const offen = O.filter(o => o.status === 'offen'), fertig = O.filter(o => o.status !== 'offen').slice(0, 40);
+  const offen = O.filter(o => o.status === 'offen'), fertig = O.filter(o => o.status === 'beantwortet' || o.status === 'erledigt').slice(0, 40);
   const k = o => `<div class="card"><div class="ct"><span class="tag b">${TYP[o.typ] || TYP.luecke}</span></div><p><b>${esc(o.frage)}</b></p>
     ${(o.bezug || []).filter(id => E.get(id)).map(id => `<a class="tag" href="#e/${esc(id)}">${ARTEN[E.get(id).art]?.icon || ''} ${esc(titelVon(E.get(id)))}</a>`).join('')}
     ${o.status === 'offen' ? `<div class="btns"><button class="btn sm p" data-act="oAntwort" data-id="${esc(o.id)}">🎙️ Antwort erfassen</button><button class="btn sm" data-act="oErledigt" data-id="${esc(o.id)}">✓ Erledigt</button><button class="btn sm" data-act="oWeg" data-id="${esc(o.id)}">×</button></div>` : `<p class="small muted">${o.status === 'beantwortet' ? 'Beantwortet' : 'Erledigt'} · ${datum(o.erledigt)}</p>`}</div>`;
@@ -1100,24 +1119,313 @@ function zeigeOffen() {
     ${fertig.length ? `<details style="margin-top:14px"><summary>Beantwortet (${fertig.length})</summary>${fertig.map(k).join('')}</details>` : ''}`;
 }
 
+/* ================= Abgleich (Stufe 2): verschlüsselt über den eigenen Cloudflare-Helfer ================= */
+function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+let datenKey = null, syncLaeuft = false, syncStatus = '', syncTimer = null, syncNochmal = false;
+let dirty = new Set(); try { dirty = new Set(JSON.parse(localStorage.getItem('hm-dirty') || '[]')); } catch (e) { }
+const dirtySave = () => localStorage.setItem('hm-dirty', JSON.stringify([...dirty]));
+function dirtyAdd(art, id) { if (!meta.sync?.aktiv) return; dirty.add(art + ':' + id); dirtySave(); clearTimeout(syncTimer); syncTimer = setTimeout(() => syncen(), 4000); }
+const keyAusRoh = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+async function kek(passwort, salt, iter) {
+  const basis = await crypto.subtle.importKey('raw', new TextEncoder().encode(passwort), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, basis, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function verschl(obj, key = datenKey) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  const out = new Uint8Array(12 + ct.byteLength); out.set(iv); out.set(new Uint8Array(ct), 12); return b64(out);
+}
+async function entschl(s, key = datenKey) {
+  const u = unb64(s);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12))));
+}
+const notfallText = raw => b64(raw).replace(/=+$/, '').match(/.{1,4}/g).join('-');
+function notfallRoh(s) { let t = String(s).replace(/[\s-]/g, ''); if (!/^[A-Za-z0-9+/]{43}$/.test(t)) return null; t += '='; const u = unb64(t); return u.length === 32 ? u : null; }
+const syncUrl = () => meta.sync.url.replace(/\/+$/, '');
+const syncKopf = () => ({ 'Content-Type': 'application/json', 'X-Zugang': meta.sync.zugang });
+function setSync(x) { syncStatus = x; netz(); }
+function objektFuer(art, id) {
+  if (art === 'e') return E.get(id);
+  if (art === 'q') { const it = Q.find(x => x.id === id); if (!it) return null; const { bilder, ...rest } = it; return { ...rest, fotoAnzahl: (bilder || []).length || it.fotoAnzahl || 0, fotoGeraet: (bilder || []).length ? meta.geraet : it.fotoGeraet }; }
+  if (art === 'o') return O.find(x => x.id === id);
+  return null;
+}
+async function anwenden(art, d) {
+  if (!d || !d.id) return false;
+  d.geaendert = zeitNorm(d.geaendert);
+  if (art === 'e') {
+    const alt = E.get(d.id);
+    if (alt && Date.parse(d.geaendert || 0) <= Date.parse(alt.geaendert || 0)) return false;
+    if (alt) await dbPut('versionen', { eintragId: alt.id, version: alt.version || 1, daten: alt, zeit: jetzt(), grund: 'durch Abgleich ersetzt', von: d.geaendertVon || '' });
+    await dbPut('eintraege', d); E.set(d.id, d); indexiere(d); return true;
+  }
+  if (art === 'q') {
+    const i = Q.findIndex(x => x.id === d.id); const alt = Q[i];
+    if (alt && Date.parse(d.geaendert || 0) <= Date.parse(alt.geaendert || 0)) return false;
+    if (alt?.bilder) d.bilder = alt.bilder;
+    if (alt) Q[i] = d; else { Q.push(d); Q.sort((a, b) => (b.zeit || '').localeCompare(a.zeit || '')); }
+    await dbPut('eingang', d); return true;
+  }
+  if (art === 'o') {
+    const i = O.findIndex(x => x.id === d.id); const alt = O[i];
+    if (alt && Date.parse(d.geaendert || 0) <= Date.parse(alt.geaendert || 0)) return false;
+    if (alt) O[i] = d; else O.unshift(d);
+    await dbPut('offen', d); return true;
+  }
+  return false;
+}
+async function syncen(laut = false) {
+  const s = meta.sync;
+  if (!s?.aktiv || !datenKey) return;
+  if (syncLaeuft) { syncNochmal = true; return; }
+  if (!navigator.onLine) { if (laut) toast('Gerade kein Netz.'); return; }
+  syncLaeuft = true; setSync('…');
+  try {
+    const keys = [...dirty];
+    for (let i = 0; i < keys.length; i += 40) {
+      const stueck = keys.slice(i, i + 40); const objekte = [];
+      for (const k of stueck) {
+        const [art, ...r] = k.split(':'); const o = objektFuer(art, r.join(':'));
+        if (o) objekte.push({ id: k, art, geaendert: o.geaendert || '', daten: await verschl(o) });
+      }
+      if (objekte.length) {
+        const r = await fetch(syncUrl() + '/hochladen', { method: 'POST', headers: syncKopf(), body: JSON.stringify({ objekte }) });
+        let j = {}; try { j = await r.json(); } catch (e) { }
+        if (!r.ok || j.error) throw new Error(j.error || 'Hochladen fehlgeschlagen (' + r.status + ')');
+      }
+      stueck.forEach(k => dirty.delete(k)); dirtySave();
+    }
+    let mehr = true, geholt = 0;
+    while (mehr) {
+      const r = await fetch(syncUrl() + '/aenderungen?seit=' + (s.rev || 0), { headers: syncKopf() });
+      let j = {}; try { j = await r.json(); } catch (e) { }
+      if (!r.ok || j.error) throw new Error(j.error || 'Abruf fehlgeschlagen (' + r.status + ')');
+      for (const o of j.objekte || []) {
+        try { if (await anwenden(o.art, await entschl(o.daten))) geholt++; } catch (e) { console.warn('Nicht lesbar:', o.id); }
+      }
+      s.rev = j.bis || s.rev; mehr = !!j.mehr; metaSave();
+    }
+    s.letzte = jetzt(); s.fehler = ''; metaSave(); setSync('✓');
+    if (geholt) { badge(); if (['', 'wissen', 'e', 'eingang', 'offen', 'einst', 'papierkorb'].includes(route[0] || '')) zeige(); }
+    if (laut) toast(geholt ? `Abgleich: ${geholt} Änderungen geholt ✓` : 'Abgleich: alles aktuell ✓');
+  } catch (e) {
+    s.fehler = String(e.message || e); metaSave(); setSync('⚠️');
+    if (laut) toast('Abgleich: ' + s.fehler, 5000);
+  }
+  syncLaeuft = false;
+  if (syncNochmal || (dirty.size && !s.fehler)) { syncNochmal = false; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncen(), 1500); }
+}
+function allesVormerken() {
+  for (const e of E.values()) dirty.add('e:' + e.id);
+  for (const i of Q) dirty.add('q:' + i.id);
+  for (const o of O) dirty.add('o:' + o.id);
+  dirtySave();
+}
+async function syncAktivieren(url, zugang, raw) {
+  datenKey = await keyAusRoh(raw);
+  meta.sync = { url, zugang, rev: 0, roh: b64(raw), aktiv: true, letzte: '' }; metaSave();
+  allesVormerken();
+  await syncen(true);
+}
+function zeigeNotfall() {
+  const raw = unb64(meta.sync.roh); const t = notfallText(raw);
+  const d = document.createElement('div');
+  d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = `<div style="background:var(--card);border-radius:18px;padding:16px;width:min(560px,100%)"><h3 style="margin-top:0">🔑 Dein Notfallschlüssel</h3>
+    <p class="small">Damit kommst du an deine Daten, falls du dein Passwort vergisst oder ein Gerät neu einrichtest. <b>Schreib ihn ab, druck ihn aus oder speicher ihn bei deinen anderen App-Schlüsseln, und leg eine zweite Kopie auf den USB-Stick.</b> Wer ihn hat, kann deine Daten lesen.</p>
+    <div class="box" style="font-family:ui-monospace,Consolas,monospace;font-size:15px;word-break:break-all;user-select:all">${esc(t)}</div>
+    <div class="btns"><button class="btn" data-k="kopie">📋 Kopieren</button>${navigator.share ? '<button class="btn" data-k="teilen">📤 Teilen</button>' : ''}<button class="btn p" data-k="zu">Gesichert, schließen</button></div></div>`;
+  d.addEventListener('click', async e => {
+    const k = e.target.closest('[data-k]')?.dataset.k;
+    if (k === 'kopie') { try { await navigator.clipboard.writeText(t); toast('Kopiert ✓'); } catch (x) { toast('Kopieren ging nicht, bitte abschreiben.'); } }
+    if (k === 'teilen') { try { await navigator.share({ title: 'Hemmungslos Notfallschlüssel', text: t }); } catch (x) { } }
+    if (k === 'zu') d.remove();
+  });
+  document.body.appendChild(d);
+}
+function syncBereich() {
+  const s = meta.sync;
+  if (s?.aktiv) return `<p class="small">✅ Verbunden mit <b>${esc(new URL(s.url).host)}</b><br>Letzter Abgleich: ${s.letzte ? datum(s.letzte) : 'noch nie'}${dirty.size ? ` · ${dirty.size} Änderungen warten` : ''}${s.fehler ? `<br><span style="color:var(--bad)">⚠️ ${esc(s.fehler)}</span>` : ''}</p>
+    <div class="btns"><button class="btn" data-act="syncJetzt">🔄 Jetzt abgleichen</button><button class="btn" data-act="notfallZeigen">🔑 Notfallschlüssel</button><button class="btn sm" data-act="syncTrennen">Trennen</button></div>`;
+  return `<p class="muted small">Gleicht Handy und PC automatisch ab, Ende-zu-Ende-verschlüsselt über deinen eigenen Cloudflare-Helfer. Die Einrichtungsanleitung steht in der Datei <a href="abgleich-helfer.js" target="_blank">abgleich-helfer.js</a> ganz oben.</p>
+    <label>Adresse des Abgleich-Helfers</label><input id="sUrl" placeholder="https://hemmungslos-abgleich.….workers.dev" value="${esc(meta.syncEntwurf?.url || '')}">
+    <label>Zugangscode <span class="muted">(den du bei Cloudflare als ZUGANG eingetragen hast)</span></label><input id="sZug" type="password" value="${esc(meta.syncEntwurf?.zugang || '')}">
+    <div class="btns"><button class="btn p" data-act="syncVerbinden">Verbinden</button></div><div id="syncSchritt"></div>`;
+}
+async function syncVerbinden() {
+  const url = ($('#sUrl').value || '').trim().replace(/\/+$/, ''), zugang = ($('#sZug').value || '').trim();
+  if (!/^https:\/\//.test(url) || !zugang) { toast('Bitte Adresse (mit https://) und Zugangscode eintragen.'); return; }
+  meta.syncEntwurf = { url, zugang }; metaSave();
+  const ziel = $('#syncSchritt'); ziel.innerHTML = '<p><span class="spin"></span> Verbinde …</p>';
+  try {
+    const p = await (await fetch(url + '/ping')).json();
+    if (p.app !== 'hemmungslos-abgleich') throw new Error('Unter dieser Adresse läuft kein Abgleich-Helfer.');
+    if (!p.db) throw new Error('Beim Helfer fehlt noch die Datenbank (Bindings → D1, Name: DB).');
+    if (!p.zugang) throw new Error('Beim Helfer fehlt noch der Zugangscode (Secret ZUGANG).');
+    const r = await fetch(url + '/schluessel', { headers: { 'X-Zugang': zugang } }); const j = await r.json();
+    if (!r.ok || j.error) throw new Error(j.error || 'Fehler ' + r.status);
+    if (!j.schluessel) ziel.innerHTML = `<div class="hint"><b>Erste Einrichtung.</b> Leg ein Passwort fest. Damit entsperrst du später weitere Geräte. Es verlässt nie dein Gerät.
+      <label>Passwort (mind. 8 Zeichen)</label><input id="pw1" type="password"><label>Nochmal</label><input id="pw2" type="password">
+      <div class="btns"><button class="btn p" data-act="syncNeu">🔐 Einrichten</button></div></div>`;
+    else ziel.innerHTML = `<div class="hint"><b>Abgleich gefunden.</b> Gib dein Passwort oder deinen Notfallschlüssel ein, um dieses Gerät zu verbinden.
+      <label>Passwort oder Notfallschlüssel</label><input id="pw1" type="password">
+      <div class="btns"><button class="btn p" data-act="syncEntsperren">🔓 Verbinden</button></div><p class="small muted">Deine Einträge auf diesem Gerät bleiben erhalten und werden zusammengeführt.</p></div>`;
+  } catch (e) { ziel.innerHTML = `<div class="hint">❌ ${esc(e instanceof TypeError ? 'Helfer nicht erreichbar. Adresse prüfen.' : e.message)}</div>`; }
+}
+async function syncNeu() {
+  const a = $('#pw1').value, b = $('#pw2').value;
+  if (a.length < 8) { toast('Mindestens 8 Zeichen.'); return; }
+  if (a !== b) { toast('Die Passwörter sind nicht gleich.'); return; }
+  const { url, zugang } = meta.syncEntwurf;
+  const raw = crypto.getRandomValues(new Uint8Array(32)), salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const k = await kek(a, salt, 310000);
+  const verpackt = b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, raw));
+  const pruef = await verschl({ ok: 'hemmungslos' }, await keyAusRoh(raw));
+  const r = await fetch(url + '/schluessel', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Zugang': zugang }, body: JSON.stringify({ salt: b64(salt), iv: b64(iv), verpackt, iter: 310000, pruef }) });
+  const j = await r.json(); if (!r.ok || j.error) { toast(j.error || 'Einrichten fehlgeschlagen'); return; }
+  delete meta.syncEntwurf;
+  await syncAktivieren(url, zugang, raw);
+  zeige(); zeigeNotfall();
+}
+async function syncEntsperren() {
+  const eingabe = ($('#pw1').value || '').trim(); if (!eingabe) return;
+  const { url, zugang } = meta.syncEntwurf;
+  const j = await (await fetch(url + '/schluessel', { headers: { 'X-Zugang': zugang } })).json();
+  const s = j.schluessel; let raw = null;
+  try { const k = await kek(eingabe, unb64(s.salt), s.iter || 310000); raw = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(s.iv) }, k, unb64(s.verpackt))); } catch (e) { raw = null; }
+  if (!raw) { const n = notfallRoh(eingabe); if (n && s.pruef) { try { const x = await entschl(s.pruef, await keyAusRoh(n)); if (x.ok === 'hemmungslos') raw = n; } catch (e) { } } }
+  if (!raw) { toast('Passwort oder Notfallschlüssel stimmt nicht.'); return; }
+  delete meta.syncEntwurf;
+  await syncAktivieren(url, zugang, raw);
+  zeige();
+}
+
+/* ================= Werkbank (Stufe 3): Ollama lokal und Stapel-Import ================= */
+const kiOllama = () => meta.ki === 'ollama';
+const kiBereit = () => kiOllama() || !!helfer();
+const kiOnline = () => kiOllama() || (navigator.onLine && !!helfer());
+const ollamaUrl = () => (meta.ollama?.url || 'http://localhost:11434').replace(/\/+$/, '');
+const ollamaModell = () => meta.ollama?.modell || 'gemma3:12b';
+async function ollamaPost(messages, max, temp) {
+  const msgs = messages.map(m => {
+    if (typeof m.content === 'string') return { role: m.role, content: m.content };
+    const content = m.content.filter(t => t.type === 'text').map(t => t.text).join('\n');
+    const images = m.content.filter(t => t.type === 'image_url').map(t => t.image_url.url.replace(/^data:image\/\w+;base64,/, ''));
+    return images.length ? { role: m.role, content, images } : { role: m.role, content };
+  });
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 600000);
+  try {
+    const r = await fetch(ollamaUrl() + '/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: c.signal,
+      body: JSON.stringify({ model: ollamaModell(), messages: msgs, stream: false, format: 'json', keep_alive: '30m', options: { temperature: temp, num_predict: max, num_ctx: 8192 } }) });
+    let j = {}; try { j = await r.json(); } catch (e) { }
+    if (!r.ok || j.error) throw new Error('Ollama: ' + (j.error || 'Fehler ' + r.status));
+    return { text: String(j.message?.content || ''), modell: 'ollama/' + ollamaModell() };
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Ollama hat zu lange gebraucht.');
+    if (e instanceof TypeError) throw new Error('Ollama nicht erreichbar. Läuft Ollama, und ist es für Hemmungslos freigegeben? (⚙️ → KI)');
+    throw e;
+  } finally { clearTimeout(t); }
+}
+function kiBereich() {
+  const ol = kiOllama();
+  const auto = !meta.helfer && helfer();
+  return `<div class="chips"><button class="chip ${!ol ? 'on' : ''}" data-act="kiQuelle" data-k="cloudflare">☁️ Cloudflare (Netz)</button><button class="chip ${ol ? 'on' : ''}" data-act="kiQuelle" data-k="ollama">🖥️ Ollama (lokal, PC)</button></div>
+    ${ol ? `<label>Ollama-Adresse</label><input id="oUrl" value="${esc(ollamaUrl())}">
+      <label>Modell</label><input id="oMod" list="oModelle" value="${esc(ollamaModell())}"><datalist id="oModelle"></datalist>
+      <div class="btns"><button class="btn p" data-act="ollamaSpeichern">Speichern</button><button class="btn" data-act="ollamaPruefen">🔌 Ollama prüfen</button></div>
+      <details><summary>Einmalig nötig: Ollama für Hemmungslos freigeben (Windows)</summary><ol class="small">
+        <li>Startmenü öffnen und „Umgebungsvariablen“ tippen, dann „Umgebungsvariablen für dieses Konto bearbeiten“ wählen.</li>
+        <li>Oben bei den Benutzervariablen auf <b>Neu</b>: Name <code>OLLAMA_ORIGINS</code>, Wert <code>https://jas9601.github.io</code>, dann OK und nochmal OK.</li>
+        <li>Ollama beenden (Lama-Symbol neben der Uhr → Quit) und neu starten.</li>
+        <li>Hier auf „Ollama prüfen“ tippen. Fragt Edge, ob die Seite auf Geräte im lokalen Netzwerk zugreifen darf: <b>Zulassen</b>.</li></ol>
+        <p class="small muted">Horst läuft davon unberührt weiter. Beide teilen sich die Grafikkarte, also nicht gleichzeitig einen großen Stapel und Football Manager laufen lassen. 😉</p></details>`
+    : `<label>KI-Helfer (Cloudflare)</label><input id="sHelfer" value="${esc(meta.helfer || '')}" placeholder="${esc(auto ? auto : 'https://….workers.dev')}">
+      <p class="muted small">${auto ? '✅ Leer lassen: Hemmungslos nimmt automatisch denselben Helfer wie die Vorratskammer.' : 'Dieselbe Adresse wie bei der Vorratskammer (⚙️ → Link-Helfer).'}</p>
+      <div class="btns"><button class="btn p" data-act="einstSpeichern">Speichern</button><button class="btn" data-act="ping">🔌 Helfer prüfen</button></div>`}`;
+}
+async function ollamaPruefen() {
+  const u = ($('#oUrl')?.value || '').trim().replace(/\/+$/, '') || ollamaUrl();
+  try {
+    const j = await (await fetch(u + '/api/tags')).json();
+    const namen = (j.models || []).map(m => m.name);
+    const dl = $('#oModelle'); if (dl) dl.innerHTML = namen.map(n => `<option value="${esc(n)}">`).join('');
+    const mod = ($('#oMod')?.value || '').trim() || ollamaModell();
+    toast(namen.length ? `✅ Ollama läuft. ${namen.some(n => n === mod || n.startsWith(mod)) ? mod + ' ist da.' : '⚠️ ' + mod + ' fehlt: in der Eingabeaufforderung „ollama pull ' + mod + '“ ausführen.'}` : '⚠️ Ollama läuft, aber es ist kein Modell installiert.', 6000);
+  } catch (e) { toast('❌ Ollama nicht erreichbar. Läuft es, und ist OLLAMA_ORIGINS gesetzt? Anleitung steht darunter.', 7000); }
+}
+let stapel = null; // { dateien: [], start, auto }
+async function pdfSeiten(file, jede) {
+  const pdfjs = await import('./lib/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL('./lib/pdf.worker.min.mjs', location.href).href;
+  const doc = await pdfjs.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n); const v0 = page.getViewport({ scale: 1 });
+    const scale = Math.min(3, 1600 / Math.max(v0.width, v0.height)); const v = page.getViewport({ scale });
+    const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await page.render({ canvasContext: ctx, viewport: v }).promise;
+    await jede(c.toDataURL('image/jpeg', 0.82), n, doc.numPages);
+  }
+}
+function stapelBereich() {
+  if (!stapel) return '';
+  return `<div class="ans" id="stapelBox"><b>📚 Stapel: ${stapel.dateien.length} Datei(en)</b>
+    <p class="small muted">${esc(stapel.dateien.map(f => f.name).slice(0, 6).join(', '))}${stapel.dateien.length > 6 ? ' …' : ''}</p>
+    <p class="small">Jede Seite wird eine eigene Notiz mit derselben Quelle. PDFs werden Seite für Seite zerlegt.</p>
+    <div class="row"><div><label>Erste Seitenzahl</label><input id="stStart" inputmode="numeric" value="${esc(stapel.start)}"></div><div></div></div>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><input type="checkbox" id="stAuto" ${stapel.auto ? 'checked' : ''} style="width:20px;height:20px;flex:none"> Vorschläge automatisch übernehmen (alles als „ungeprüft“, Rückfragen auf die Kollegen-Liste)</label>
+    <div class="btns"><button class="btn p" data-act="stapelLos">▶️ Stapel starten</button><button class="btn" data-act="stapelWeg">Abbrechen</button></div>
+    ${!kiOllama() ? '<p class="small muted">Tipp: Große Stapel am besten am PC mit Ollama, dann kostet es nichts und läuft auch offline.</p>' : ''}</div>`;
+}
+async function stapelStarten() {
+  const quelle = $('#eQuelle').value || '', start = parseInt($('#stStart').value) || 0, auto = $('#stAuto').checked;
+  const box = $('#stapelBox'); const sid = uid(); let n = 0;
+  const neu = async (bild, info) => {
+    const it = { id: uid(), zeit: jetzt(), herkunft: 'Stapel', rohtext: info, bilder: [bild], quelle, seite: start ? String(start + n) : '', status: 'wartet', von: meta.name || '', stapel: sid, auto };
+    n++; Q.push(it); await eingangSpeichern(it);
+    box.innerHTML = `<p><span class="spin"></span> Bereite Seiten vor … ${n}</p>`;
+  };
+  try {
+    for (const f of stapel.dateien) {
+      if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) await pdfSeiten(f, (u, s, ges) => neu(u, `Seite ${s} von ${ges} aus „${f.name}“`));
+      else await neu(await verkleinern(f), `Foto „${f.name}“`);
+    }
+  } catch (e) { toast('Beim Vorbereiten ging etwas schief: ' + (e.message || e), 6000); }
+  Q.sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
+  meta.letzteQuelle = quelle; metaSave(); stapel = null; badge();
+  toast(`📚 ${n} Seiten im Eingang. ${kiOnline() ? 'Die KI arbeitet sie nacheinander ab.' : 'Sie werden einsortiert, sobald die KI erreichbar ist.'}`, 5000);
+  geh('eingang'); abarbeiten();
+}
+function stapelUebersicht() {
+  const g = {};
+  for (const it of Q) if (it.stapel) (g[it.stapel] = g[it.stapel] || []).push(it);
+  return Object.values(g).filter(xs => xs.some(i => ['wartet', 'arbeit', 'fehler', 'vorschlag'].includes(i.status))).map(xs => {
+    const z = s => xs.filter(i => i.status === s).length; const fertig = z('erledigt') + z('verworfen');
+    return `<div class="card"><div class="ct"><span class="ai">📚</span><b>Stapel: ${fertig} von ${xs.length} fertig</b></div><div class="ck">${z('arbeit') ? '🤖 läuft · ' : ''}${z('wartet')} warten${z('vorschlag') ? ` · ${z('vorschlag')} Vorschläge zum Prüfen` : ''}${z('fehler') ? ` · ${z('fehler')} Fehler` : ''}</div>
+      <div style="height:6px;background:var(--line);border-radius:3px;margin-top:6px"><div style="height:6px;width:${Math.round(fertig / xs.length * 100)}%;background:var(--accent);border-radius:3px"></div></div></div>`;
+  }).join('');
+}
+
 /* ================= Ansicht: Einstellungen ================= */
 function zeigeEinstellungen() {
   kopf('Einstellungen', true);
   const n = {}; for (const e of E.values()) if (!e.geloescht) n[e.art] = (n[e.art] || 0) + 1;
   const papier = [...E.values()].filter(e => e.geloescht).length;
-  const auto = !meta.helfer && helfer();
   view().innerHTML = `
     <label>Dein Name <span class="muted">(steht bei deinen Einträgen)</span></label><input id="sName" value="${esc(meta.name || '')}" placeholder="z. B. Jascha">
-    <label>KI-Helfer (Cloudflare)</label><input id="sHelfer" value="${esc(meta.helfer || '')}" placeholder="${esc(auto ? auto : 'https://….workers.dev')}">
-    <p class="muted small">${auto ? '✅ Leer lassen: Hemmungslos nimmt automatisch denselben Helfer wie die Vorratskammer.' : 'Dieselbe Adresse wie bei der Vorratskammer.'}</p>
-    <div class="btns"><button class="btn p" data-act="einstSpeichern">Speichern</button><button class="btn" data-act="ping">🔌 Helfer prüfen</button></div>
+    <div class="btns"><button class="btn sm" data-act="nameSpeichern">Name speichern</button></div>
+    <h3>🤖 KI</h3>
+    ${kiBereich()}
+    <h3>☁️ Abgleich</h3>
+    ${syncBereich()}
     <h3>Design</h3>
     <div class="chips">${[['auto', '🌗 Automatisch'], ['hell', '☀️ Hell'], ['dunkel', '🌙 Dunkel']].map(([k, t]) => `<button class="chip ${(meta.design || 'auto') === k ? 'on' : ''}" data-act="design" data-d="${k}">${t}</button>`).join('')}</div>
     <p class="muted small">Automatisch folgt dem Handy: tagsüber hell, abends dunkel.</p>
     <h3>Bestand</h3>
     <div class="stat">${Object.entries(ARTEN).map(([k, A]) => `<span>${A.icon} ${A.mehr}: ${n[k] || 0}</span>`).join('')}</div>
     <h3>Sicherung</h3>
-    <p class="muted small">${meta.letzteSicherung ? 'Letzte Sicherung: ' + datum(meta.letzteSicherung) : 'Noch keine Sicherung.'} Bis der automatische Abgleich kommt, liegt alles nur auf diesem Gerät.</p>
+    <p class="muted small">${meta.letzteSicherung ? 'Letzte Sicherung: ' + datum(meta.letzteSicherung) : 'Noch keine Sicherung.'} ${meta.sync?.aktiv ? 'Der Abgleich sichert laufend. Eine Datei zusätzlich schadet trotzdem nicht.' : 'Ohne Abgleich liegt alles nur auf diesem Gerät.'}</p>
     <div class="btns"><button class="btn" data-act="export">💾 Sicherung speichern</button><label class="btn" style="margin:0;color:var(--ink);font-size:16px">📂 Sicherung laden<input id="imp" type="file" accept=".json,application/json" hidden></label></div>
     <h3>Speicher</h3>
     <p class="muted small" id="speicher">Wird berechnet …</p>
@@ -1178,15 +1486,16 @@ async function datenLaden(d, was) {
   let neu = 0, aktual = 0;
   for (const e of d.eintraege) {
     if (!e || !e.id || !ARTEN[e.art]) continue;
+    e.geaendert = zeitNorm(e.geaendert) || jetzt();
     const alt = E.get(e.id);
     if (!alt) { await dbPut('eintraege', e); E.set(e.id, e); indexiere(e); neu++; }
-    else if ((e.geaendert || '') > (alt.geaendert || '')) { await dbPut('versionen', { eintragId: alt.id, version: alt.version || 1, daten: alt, zeit: jetzt(), grund: 'durch Sicherung ersetzt', von: meta.name || '' }); await dbPut('eintraege', e); E.set(e.id, e); indexiere(e); aktual++; }
+    else if (Date.parse(e.geaendert) > Date.parse(alt.geaendert || 0)) { await dbPut('versionen', { eintragId: alt.id, version: alt.version || 1, daten: alt, zeit: jetzt(), grund: 'durch Sicherung ersetzt', von: meta.name || '' }); await dbPut('eintraege', e); E.set(e.id, e); indexiere(e); aktual++; }
   }
   const vorhanden = new Set((await dbAll('versionen')).map(v => v.eintragId + '/' + v.version + '/' + v.zeit));
   for (const v of d.versionen || []) if (v && v.eintragId && !vorhanden.has(v.eintragId + '/' + v.version + '/' + v.zeit)) await dbPut('versionen', v);
   for (const i of d.eingang || []) if (i && i.id && !Q.some(x => x.id === i.id)) { Q.push(i); await eingangSpeichern(i); }
   Q.sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
-  for (const o of d.offen || []) if (o && o.id && !O.some(x => x.id === o.id)) { O.push(o); await dbPut('offen', o); }
+  for (const o of d.offen || []) if (o && o.id && !O.some(x => x.id === o.id)) { O.push(o); await offenSpeichern(o); }
   badge(); toast(`${was}: ${neu} neu, ${aktual} aktualisiert ✓`, 4500); zeige();
 }
 function zeigePapierkorb() {
@@ -1242,7 +1551,7 @@ const AKT = {
   fotoWeg: b => { entwurf.bilder.splice(+b.dataset.i, 1); vorschauen(); },
   einreichen: () => einreichen(),
   offenLoesen: () => { entwurf.offenId = ''; entwurf.bezug = []; zeigeErfassen(); },
-  alleLos: async () => { if (!navigator.onLine) { toast('Gerade kein Netz.'); return; } if (!helfer()) { toast('Erst den KI-Helfer in ⚙️ eintragen.'); return; } for (const i of Q) if (i.status === 'fehler') i.status = 'wartet'; zeige(); abarbeiten(); },
+  alleLos: async () => { if (!kiBereit()) { toast('Erst die KI in ⚙️ einrichten.'); return; } if (!kiOnline()) { toast('Gerade kein Netz.'); return; } for (const i of Q) if (i.status === 'fehler') i.status = 'wartet'; zeige(); abarbeiten(); },
   nochmal: b => { const it = Q.find(i => i.id === b.dataset.id); if (it) einsortieren(it); },
   antworten: async b => {
     const it = Q.find(i => i.id === b.dataset.id); const rf = it.vorschlag?.rueckfragen || [];
@@ -1281,11 +1590,23 @@ const AKT = {
   fallSpeichern: () => fallSpeichern(),
   lueckeMerken: async b => { const g = aktG(); const n = g?.nachrichten?.[+b.dataset.i]; if (n?.luecke && await offenDazu(n.luecke, 'luecke', n.quellen || [])) toast('Auf der Kollegen-Liste 🤝'); else toast('Steht schon auf der Liste.'); },
   oAntwort: b => { const o = O.find(x => x.id === b.dataset.id); if (!o) return; entwurf = { text: `Frage: ${o.frage}\nAntwort: `, bilder: [], quelle: entwurf.quelle, seite: '', offenId: o.id, bezug: o.bezug || [] }; geh('erfassen'); setTimeout(() => { const r = $('#roh'); if (r) { r.focus(); r.setSelectionRange(r.value.length, r.value.length); } }, 50); },
-  oErledigt: async b => { const o = O.find(x => x.id === b.dataset.id); o.status = 'erledigt'; o.erledigt = jetzt(); await dbPut('offen', o); zeigeOffen(); },
-  oWeg: async b => { O = O.filter(x => x.id !== b.dataset.id); await dbDel('offen', b.dataset.id); zeigeOffen(); },
+  oErledigt: async b => { const o = O.find(x => x.id === b.dataset.id); o.status = 'erledigt'; o.erledigt = jetzt(); await offenSpeichern(o); zeigeOffen(); },
+  oWeg: async b => { const o = O.find(x => x.id === b.dataset.id); if (!o) return; o.status = 'geloescht'; o.erledigt = jetzt(); await offenSpeichern(o); zeigeOffen(); },
   oDazu: async () => { const v = ($('#oNeu').value || '').trim(); if (!v) return; await offenDazu(v, 'eigene'); zeigeOffen(); },
   aufraeumen: async () => { await aufraeumen(true); zeigeEinstellungen(); },
-  einstSpeichern: () => { meta.name = $('#sName').value.trim(); meta.helfer = $('#sHelfer').value.trim(); metaSave(); netz(); toast('Gespeichert ✓'); abarbeiten(); },
+  nameSpeichern: () => { meta.name = $('#sName').value.trim(); metaSave(); toast('Gespeichert ✓'); },
+  kiQuelle: b => { meta.ki = b.dataset.k; metaSave(); netz(); zeigeEinstellungen(); if (kiOllama()) setTimeout(ollamaPruefen, 300); else abarbeiten(); },
+  ollamaSpeichern: () => { meta.ollama = { url: $('#oUrl').value.trim() || 'http://localhost:11434', modell: $('#oMod').value.trim() || 'gemma3:12b' }; metaSave(); toast('Gespeichert ✓'); abarbeiten(); },
+  ollamaPruefen: () => ollamaPruefen(),
+  syncVerbinden: () => syncVerbinden(),
+  syncNeu: b => { b.disabled = true; b.innerHTML = '<span class="spin"></span> Richte ein …'; syncNeu().finally(() => { b.disabled = false; }); },
+  syncEntsperren: b => { b.disabled = true; b.innerHTML = '<span class="spin"></span> Prüfe …'; syncEntsperren().finally(() => { if (b.isConnected) { b.disabled = false; b.textContent = '🔓 Verbinden'; } }); },
+  syncJetzt: async () => { await syncen(true); zeigeEinstellungen(); },
+  notfallZeigen: () => zeigeNotfall(),
+  syncTrennen: () => { if (!confirm('Abgleich auf diesem Gerät trennen? Deine Daten bleiben hier und in der Cloud erhalten.')) return; meta.sync = null; datenKey = null; dirty.clear(); dirtySave(); metaSave(); netz(); zeigeEinstellungen(); },
+  stapelLos: b => { b.disabled = true; stapelStarten(); },
+  stapelWeg: () => { stapel = null; zeigeErfassen(); },
+  einstSpeichern: () => { meta.name = ($('#sName')?.value || meta.name || '').trim(); meta.helfer = $('#sHelfer').value.trim(); metaSave(); netz(); toast('Gespeichert ✓'); abarbeiten(); },
   ping: async () => {
     const h = ($('#sHelfer')?.value || '').trim() || helfer();
     if (!h) { toast('Erst eine Helfer-Adresse eintragen.'); return; }
@@ -1320,13 +1641,18 @@ async function start() {
   try { await openDB(); } catch (e) { view().innerHTML = '<div class="empty"><i>⚠️</i>Der Speicher dieses Browsers lässt sich nicht öffnen. Im privaten Modus geht Hemmungslos leider nicht.</div>'; return; }
   for (const e of await dbAll('eintraege')) { E.set(e.id, e); indexiere(e); }
   Q = (await dbAll('eingang')).sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
-  for (const it of Q) if (it.status === 'arbeit') { it.status = 'wartet'; await eingangSpeichern(it); }
+  if (!meta.geraet) { meta.geraet = uid(); metaSave(); }
+  for (const it of Q) if (it.status === 'arbeit' && (!it.geraet || it.geraet === meta.geraet)) { it.status = 'wartet'; await eingangSpeichern(it); }
+  if (meta.sync?.roh) { try { datenKey = await keyAusRoh(unb64(meta.sync.roh)); } catch (e) { datenKey = null; } }
   O = (await dbAll('offen')).sort((a, b) => (b.zeit || '').localeCompare(a.zeit || ''));
   if (!meta.aufgeraeumt || Date.now() - new Date(meta.aufgeraeumt) > 7 * 864e5) setTimeout(() => aufraeumen(false), 5000);
   if (!eigeneErfahrung()) await eintragSpeichern(neuerEintrag('quelle', { id: 'eigene-erfahrung', titel: 'Eigene Erfahrung', felder: { quellenart: 'Eigene Erfahrung' }, status: 'geprueft' }), 'automatisch angelegt');
   if (navigator.storage?.persist && !meta.dauerhaft) { try { meta.dauerhaft = await navigator.storage.persist(); metaSave(); } catch (e) { } }
   badge(); netz(); zeige();
-  window.addEventListener('online', () => { netz(); abarbeiten(); });
+  window.addEventListener('online', () => { netz(); abarbeiten(); syncen(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncen(); });
+  setInterval(() => { if (document.visibilityState === 'visible') syncen(); }, 120000);
+  setTimeout(syncen, 1200);
   window.addEventListener('offline', netz);
   setTimeout(abarbeiten, 1500);
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => { });

@@ -1,6 +1,6 @@
 // Hemmungslos – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen.
-const CACHE = 'hemmungslos-v4';
+const CACHE = 'hemmungslos-v6';
 const FILES = ['./', './index.html', './manifest.json', './icon-192-v2.png', './icon-512-v2.png', './icon-maskable-512-v2.png'];
 
 async function appShell() {
@@ -32,5 +32,9 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.searchParams.has('v')) return; // Update-Prüfung immer online
+  if (url.pathname.includes('/lib/')) { // PDF-Leser: beim ersten Mal laden, danach offline
+    e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
 });
