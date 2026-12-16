@@ -1458,7 +1458,8 @@ function controlBall(M, m, viaAir) {
     S.heavy = 0; S.badTouch = 0;
     S.inHand = true; const opp = onS(M.T[1 - side]);
     const back = opp.filter(o => toT(side, o.x, o.y)[1] > 60).length; const near = opp.filter(o => Math.hypot(o.x - m.x, o.y - m.y) < 28).length;
-    const hold = back <= 4 ? 0.7 + rnd() * 0.5 : near >= 3 ? 3.6 + rnd() * 2.2 : 2.2 + rnd() * 2.4; // bis zu sechs Sekunden: Anspielstation suchen
+    const T = M.T[side]; const freeFwd = onS(T).filter(q => q !== m && toT(side, q.x, q.y)[1] > 45 && nearestOpp(M, side, q.x, q.y) > 11).length; // freie Mitspieler vorne für den schnellen Abwurf
+    const hold = back <= 3 && freeFwd >= 1 ? 0.8 + rnd() * 0.7 : 3.2 + rnd() * 2.6; // Konterchance sofort nutzen, sonst in Ruhe nach vorne gehen und die Mitspieler freilaufen lassen (max. 6 s)
     S.handUntil = M.clock + hold; S.nextDec = M.clock + Math.min(hold, 1.2);
   }
   if (S.dbg) { const [u, v] = toT(side, m.x, m.y); if (v > 88.5 && Math.abs(u - 34) < 20.2) { const k = 'box:' + (pass && from && from._side === side ? pass : from && from._side !== side ? 'int' : 'loose'); S.dbg.rc = S.dbg.rc || {}; S.dbg.rc[k] = (S.dbg.rc[k] || 0) + 1; } }
@@ -1825,7 +1826,7 @@ function decide(M) {
   const [cu, cv] = toT(side, car.x, car.y);
   const forced = S.forced; S.forced = null;
   if (S.rebShot === car) { S.rebShot = null; const rv = S.rebVia; S.rebVia = null; return simShot(M, car, rv ? { via: rv === 'fkv' ? 'fk' : rv, assist: S.lastPass } : { reb: true }); } S.rebShot = null; S.rebVia = null;
-  if (S.inHand && car.pos === 'TW') { car.tx = car.x; car.ty = car.y; car.urg = 0; }
+  if (S.inHand && car.pos === 'TW') { const [u, v] = toT(side, car.x, car.y); const [X, Y] = frT(side, clamp(u + (34 - u) * 0.3, 16, 52), Math.min(14.5, v + 3)); car.tx = X; car.ty = Y; car.urg = 0.25; } /* geht mit dem Ball in den Händen ruhig nach vorne bis an die Strafraumgrenze */
   const opts = [];
   const pr = nearestOpp(M, side, car.x, car.y);
   let byp = 0, oHi = 0, oNear = 0, oPress = 0; for (const o of onS(M.T[1 - side])) { if (o.pos === 'TW') continue; const ov = toT(side, o.x, o.y)[1]; if (ov < cv - 2) byp++; if (ov < 50) oHi++; if (ov < 38) oPress++; if (Math.hypot(o.x - car.x, o.y - car.y) < 30) oNear++; } /* oPress: wie viele pressen wirklich hoch (im ersten Drittel), oNear: wie viele sind nah genug, um anzulaufen */ /* überspielte Gegner (erste Pressinglinie geknackt?) und Pressinghöhe */
