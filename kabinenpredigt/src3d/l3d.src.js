@@ -334,7 +334,8 @@ export function open3D() {
     }
     let flagM = null, cardM = null;
     if (o.flag) { flagM = new THREE.Group(); const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.55, 5), mat('#222222')); stick.position.y = -0.2; flagM.add(stick); const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.28), new THREE.MeshLambertMaterial({ color: o.flag, side: THREE.DoubleSide })); cloth.position.set(0.0, -0.33, 0.18); cloth.rotation.y = Math.PI / 2; flagM.add(cloth); flagM.position.y = -0.27 * s; arms[0].el.add(flagM); }
-    if (o.ref) { cardM = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.105), new THREE.MeshBasicMaterial({ color: 0xffd400, side: THREE.DoubleSide })); cardM.position.set(0, -0.33 * s, 0.03); cardM.visible = false; arms[0].el.add(cardM); }
+    if (o.ref) { cardM = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.18), new THREE.MeshBasicMaterial({ color: 0xffd400, side: THREE.DoubleSide, toneMapped: false })); /* etwas größer als echt, damit man sie in der Totalen erkennt */ cardM.position.set(0, -0.33 * s, 0.03); cardM.visible = false; arms[0].el.add(cardM); }
+    root.rotation.order = 'YXZ'; /* Blickrichtung zuerst, dann Kippen (Fallen, Grätschen) um die eigene Achse */
     root.traverse(c => { if (c.isMesh) c.castShadow = true; });
     let blob = null; if (blobM) { blob = new THREE.Mesh(blobG, blobM); blob.scale.set(0.9, 1, 0.9); blob.position.y = 0.02; root.add(blob); }
     return { root, hips, torso, head, arms, legs, s, legL, ph: Math.random() * 6, yaw: 0, kick: -9, kpow: 0.7, recv: -9, head_: -9, kf: o.left ? 1 : -1, vx: 0, vz: 0, blob, flagM, flagArm: 0, cardM };
@@ -354,14 +355,17 @@ export function open3D() {
     makeFigure({ shirt: K.ref || '#111111', shorts: '#111111', socks: '#111111', skin: SKIN[0], hair: HAIR[2], h: 1.78, ref: true, flag: 0xffd400 }),
     makeFigure({ shirt: K.ref || '#111111', shorts: '#111111', socks: '#111111', skin: SKIN[4], hair: HAIR[5], h: 1.8, ref: true, flag: 0xffd400 })];
   refs.forEach(r => scene.add(r.root));
+  const ballKids = [];
   // Mehrballsystem: Hütchen mit Ersatzbällen an den Seitenlinien und hinter den Toren, dazu Balljungen und -mädchen an der Bande
   { const coneG = new THREE.CylinderGeometry(0.06, 0.17, 0.32, 10), coneM = MAT('#ff6a00'), spare = new THREE.SphereGeometry(0.11, 14, 10), spareM = MAT(0xffffff, { map: ballTex(), roughness: 0.45 });
     const spots = []; for (const x of [-36, -18, 0, 18, 36]) for (const z of [WZ(0) - 2.4, WZ(PW) + 2.4]) spots.push([x, z]);
     for (const x of [WX(0) - 3, WX(PL) + 3]) for (const z of [-13, 13]) spots.push([x, z]);
     for (const [x, z] of spots) { const c = new THREE.Mesh(coneG, coneM); c.position.set(x, 0.16, z); c.castShadow = true; scene.add(c); const bb = new THREE.Mesh(spare, spareM); bb.position.set(x, 0.39, z); bb.castShadow = true; scene.add(bb); }
     const kidCols = ['#2b3a55', '#2b3a55']; const kids = [[-27, WZ(0) - 3.6], [27, WZ(0) - 3.6], [-27, WZ(PW) + 3.6], [27, WZ(PW) + 3.6], [WX(0) - 4.2, -22], [WX(0) - 4.2, 22], [WX(PL) + 4.2, -22], [WX(PL) + 4.2, 22]];
-    kids.forEach(([x, z], i) => { const k = makeFigure({ shirt: kidCols[0], shorts: kidCols[1], socks: '#111111', skin: SKIN[i % SKIN.length], hair: HAIR[i % HAIR.length], h: 1.45 }); k.root.position.set(x, 0, z); k.root.rotation.y = Math.atan2(-x, -z); k.legs.forEach(L => { L.hip.rotation.x = -1.45; L.kn.rotation.x = 1.5; }); k.hips.position.y = 0.42; k.arms.forEach(A2 => { A2.sh.rotation.x = -0.5; }); scene.add(k.root); }); }
+    kids.forEach(([x, z], i) => { const k = makeFigure({ shirt: kidCols[0], shorts: kidCols[1], socks: '#111111', skin: SKIN[i % SKIN.length], hair: HAIR[i % HAIR.length], h: 1.45 }); k.root.position.set(x, 0, z); k.root.rotation.y = Math.atan2(-x, -z); k.legs.forEach(L => { L.hip.rotation.x = -1.45; L.kn.rotation.x = 1.5; }); k.hips.position.y = 0.42; k.arms.forEach(A2 => { A2.sh.rotation.x = -0.5; }); scene.add(k.root); ballKids.push({ k, x, z, busy: -99 }); }); }
 
+  // VAR-Abseitslinien (rot = Angreifer, blau = vorletzter Verteidiger)
+  const varLines = [0xe8212b, 0x2f8cff].map(c => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.04, PW + 4), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthTest: false })); m.position.y = 0.03; m.renderOrder = 5; m.visible = false; scene.add(m); return m; });
   // Trainer in der Coaching-Zone und Ersatzspieler auf der Bank
   const coaches = [];
   for (const sd of [0, 1]) { const x = sd === 0 ? -11 : 11; const C = sd === 0 ? H : A; const jc = C && C.c1 || '#333333';
@@ -461,17 +465,17 @@ export function open3D() {
   function director(L2, F, i1, now, f0, BX, BZ) {
     // Was ist gerade los? Tor > Karte > Wechsel > Unterbrechung > Spiel
     const goal = M.ev.find(e => e.t === 'goal' && e.h === L2.half && now >= e.c + 1.2 && now < e.c + 26);
-    const card = !goal && M.ev.find(e => (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') && e.h === L2.half && now >= e.c + 0.5 && now < e.c + 7);
+    const card = !goal && M.ev.find(e => (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') && e.h === L2.half && now >= e.c + 0.3 && now < e.c + 9);
     const sub = !goal && !card && M.ev.find(e => e.t === 'sub' && e.h === L2.half && now >= e.c && now < e.c + 5);
     const call = f0.call || '';
     let key = goal ? 'g' + goal.c : card ? 'k' + card.c : sub ? 's' + sub.c : call ? 'c' + call + (R.callT || 0) : (L2.ht || L2.done) ? 'end' : 'live';
-    if (key === 'live') { R.ctxK = key; return null; }
+    if (key === 'live') { if (R.ctxK !== 'live') { R.ctxK = 'live'; R.lv = { sh: null, t0: now, mainT: now - 3 }; } return liveDir(L2, now, f0, BX, BZ); }
     // kurz vor der Ausführung zurück zur Führungskamera
     if (!goal && call) { for (let j = i1 + 1; j < F.length && F[j].c - now < 2.5; j++) if (F[j].h === f0.h && !F[j].call) return null; }
     if (key !== R.ctxK) { R.ctxK = key; R.ctxT = now; const seq = []; const add = (k, d, o) => seq.push(Object.assign({ k, d }, o || {}));
       const endOf = side => side === 0 ? 1 : -1;
       if (goal) { const sc = figByPid(goal.p); add('main', 1.4); if (sc) add('close', 5, { f: sc, ang: 0.3 }); add('crowd', 3, { end: goal.side === 0 ? -1 : 1 }); if (sc) add('half', 3.5, { f: sc, ang: -0.4 }); add('bench', 3, { side: goal.side }); const gk = gkFig(1 - goal.side); if (gk) add('close', 3, { f: gk }); add('main', 99); }
-      else if (card) { add('main', 0.8); add('close', 3.2, { f: refs[0], ang: 0.5 }); const pf = figByPid(card.p); if (pf) add('close', 3, { f: pf }); add('main', 99); }
+      else if (card) { add('close', 2.2, { f: figs.get(card.v) || refs[0] }); add('close', 3.8, { f: refs[0], ang: 0.5 }); const pf = figByPid(card.p); if (pf) add('close', 3, { f: pf }); add('main', 99); }
       else if (sub) { add('main', 0.5); const pf = figByPid(sub.inn); if (pf) add('half', 3.5, { f: pf }); add('bench', 3, { side: sub.side }); add('main', 99); }
       else if (key === 'end') { add('stadium', 99); }
       else if (/Ecke/.test(call)) { const e = BX >= 0 ? 1 : -1; const tk = nearestFig(BX, BZ); add('main', 2.2); if (tk) add('close', 3.5, { f: tk }); add('goalcam', 3.5, { end: e }); const b1 = boxFig(e); if (b1) add('close', 3, { f: b1, ang: 0.6 }); const gk = gkFig(e > 0 ? 1 : 0); if (gk) add('close', 2.5, { f: gk }); add('main', 99); }
@@ -483,21 +487,50 @@ export function open3D() {
     while (R.seqI < R.seq.length - 1 && now - R.seqT > R.seq[R.seqI].d) { R.seqT += R.seq[R.seqI].d; R.seqI++; }
     const sh = R.seq[R.seqI]; if (!sh || sh.k === 'main') return null; sh.t0 = R.ctxK + R.seqI; return sh;
   }
+  // Regie im laufenden Spiel (Messung: ~78 % Führungskamera, ~14 % halbnah, ~8 % nah): Dribblings und Zweikämpfe halbnah, Konter enger, nach Chancen kurz der Schütze, sonst ab und zu enger gezoomt
+  function liveDir(L2, now, f0, BX, BZ) {
+    const V = R.lv; const cf = f0.car ? figs.get(f0.car) : null; const dur = now - V.t0;
+    const keep = V.sh && dur < V.sh.max && (V.sh.f ? V.sh.f.root.visible : true) && (!V.sh.needCar || (cf && cf === V.sh.f));
+    if (V.sh && !keep && dur < (V.sh.min || 0)) return V.sh;
+    if (V.sh && keep) return V.sh;
+    if (V.sh) { V.sh = null; V.mainT = now; }
+    if (now - V.mainT < 4) return null; // nach jedem Schnitt mindestens 4 s Totale
+    const start = (sh) => { sh.t0 = 'L' + now.toFixed(1); V.sh = sh; V.t0 = now; return sh; };
+    // nach einer Chance (Ball tot oder beim Torwart): Großaufnahme des Schützen
+    const ch = M.ev.find(e => (e.t === 'save' || e.t === 'miss' || e.t === 'post') && e.h === L2.half && now >= e.c + 0.8 && now < e.c + 3 && (e.xg || 0) > 0.07);
+    if (ch && (!cf || cf.gk || f0.call)) { const sf = figByPid(ch.p); if (sf) return start({ k: 'close', f: sf, min: 2.2, max: 2.8 }); }
+    if (cf && !cf.gk) { const dir = cf.side === 0 ? 1 : -1; const P = cf.root.position; const inAtt = P.x * dir > 5;
+      let opp = 99; for (const f of figs.values()) if (f.side !== cf.side && f.root.visible) opp = Math.min(opp, Math.hypot(f.root.position.x - P.x, f.root.position.z - P.z));
+      if (inAtt && opp < 3 && (cf.spd || 0) > 2.5 && P.x * dir < PL / 2 - 14) return start({ k: 'follow', f: cf, min: 2.5, max: 6, needCar: true }); // Dribbling/Eins-gegen-eins
+      if ((cf.spd || 0) > 6.2 && (cf.dirX || 0) * dir > 4.5) return start({ k: 'tight', f: cf, min: 3, max: 7, needCar: false }); // Konter: enger mitziehen
+    }
+    if (now - V.mainT > 22 && (hsh(Math.floor(now / 7) + 'z') % 4) === 0 && Math.abs(BX) < 30) return start({ k: 'tight', min: 5, max: 7 }); // ruhige Phase: halbnah von der Hauptkamera
+    return null;
+  }
   function wipe() { const w = $q('.wipe'); if (!w) return; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
 
   // ---------- Torhüter: Paraden, Fangen, Fausten ----------
   // Typen nach den Videos: Fangen vor dem Körper (flach/hoch), Ausfallschritt, Flugparade mit gestreckten Armen (Ball wird um den Pfosten gelenkt oder festgehalten), Fausten und Fangen von Flanken mit Sprung. Danach liegt er kurz und steht wieder auf.
   function gkAnim(f, F, now, X, Z) {
-    const id = f.m.id; let e = null;
-    for (let i = M.ev.length - 1; i >= 0 && i > M.ev.length - 60; i--) { const q = M.ev[i]; if (q.h !== (UI.live && UI.live.half)) continue; if (q.c < now - 2.2) break; if (q.c > now + 0.6) continue;
-      if (((q.t === 'save' || q.t === 'pensave' || q.t === 'goal') && q.k === id) || (q.t === 'cross' && q.cl === id)) { e = q; break; } }
+    const id = f.m.id; const hf_ = UI.live && UI.live.half; let e = null;
+    // Ereignisse entstehen beim Schuss (nicht bei der Ankunft) – Tore tragen keinen Torwart, also über die Seite zuordnen
+    for (let i = M.ev.length - 1; i >= 0; i--) { const q = M.ev[i]; if (q.h !== hf_) continue; if (q.c < now - 4) break; if (q.c > now + 0.7) continue;
+      if (((q.t === 'save' || q.t === 'pensave') && q.k === id) || (q.t === 'goal' && !q.pen && f.side === 1 - q.side) || (q.t === 'cross' && q.cl === id)) { e = q; break; } }
     if (!e) { f.dv = null; return; }
-    if (!f.dv || f.dv.e !== e) { const j = frameAt(F, e.h, e.c); const fb = F[j] && F[j].b; if (!fb) return;
-      const bxw = WX(fb[1]), bzw = WZ(fb[0]), bh = fb[2] || 0; /* seitlicher Abstand quer zur Blickrichtung */
+    if (!f.dv || f.dv.e !== e) {
+      // Ankunft des Balls suchen: erstes Bild, in dem der Ball auf der Torlinie oder beim Torwart ist
+      // Die Simulation löst den Schuss bei Ankunft auf (Ereigniszeit = Ankunft); das Bild davor zeigt den Ball kurz vor dem Tor – von dort hochrechnen
+      const jb = frameAt(F, e.h, e.c - 0.01), ja0 = Math.max(0, jb - 1); if (!F[jb] || F[jb].h !== e.h) return;
+      const p1 = F[jb].b, p0 = F[ja0].b, dtp = Math.max(0.05, F[jb].c - F[ja0].c), dta = Math.max(0, e.c - F[jb].c);
+      const fb = [p1[0] + (p1[0] - p0[0]) / dtp * dta, p1[1] + (p1[1] - p0[1]) / dtp * dta, Math.max(0, (p1[2] || 0) + ((p1[2] || 0) - (p0[2] || 0)) / dtp * dta)];
+      const bxw = WX(fb[1]), bzw = WZ(fb[0]), bh = fb[2] || 0; f.dv0 = { x: bxw, z: bzw, y: bh }; /* seitlicher Abstand quer zur Blickrichtung */
       const ax = { x: Math.cos(f.yaw), z: -Math.sin(f.yaw) }; const dl = (bxw - X) * ax.x + (bzw - Z) * ax.z;
-      const cross = e.t === 'cross'; const hi = bh > 1.5;
-      const type = cross ? (e.fa ? 'faust' : 'fang') : Math.abs(dl) < 0.7 ? (hi ? 'fangH' : 'fangL') : Math.abs(dl) < 1.8 && !hi ? 'schritt' : 'flug';
-      f.dv = { e, type, dl: cl(dl, -3, 3), bh: cl(bh, 0, 2.6), t0: e.c - (cross ? 0.45 : type === 'flug' ? 0.42 : 0.3), ax, goal: e.t === 'goal' }; }
+      const cross = e.t === 'cross'; const hi = bh > 1.5; const goal = e.t === 'goal';
+      let type = cross ? (e.fa ? 'faust' : 'fang') : Math.abs(dl) < 0.7 ? (hi ? 'fangH' : 'fangL') : Math.abs(dl) < 1.8 && !hi ? 'schritt' : 'flug';
+      // Tor: er fliegt rechtzeitig, kommt aber nicht ran – Reichweite endet vor dem Ball; aus kurzer Distanz bleibt oft nur ein Zucken
+      let reach = null; if (goal) { if ((e.d || 20) < 9 && Math.abs(dl) > 0.6) { type = 'schritt'; reach = 0.45; } else if (Math.abs(dl) < 0.7) { type = 'schritt'; reach = 0.6; } else reach = Math.max(0.3, Math.min(Math.abs(dl) - 0.5, 2.3)); }
+      const ta = e.c; f.dv = { e, type, dl: cl(dl, -3, 3), bh: cl(bh, 0, 2.6), t0: ta - (cross ? 0.45 : type === 'flug' ? 0.42 : 0.3), ax, goal, reach, at: { x: bxw, z: bzw, y: bh } }; R.lastSave = (e.t === 'save' || e.t === 'pensave') ? { c: e.c, h: e.h, at: f.dv.at } : R.lastSave; }
+    if (f.dv.none) return;
     diveApply(f, f.dv, now - f.dv.t0);
   }
   function diveApply(f, D, t) {
@@ -505,7 +538,7 @@ export function open3D() {
     const A0 = f.arms[0], A1 = f.arms[1];
     if (D.type === 'flug' || D.type === 'schritt') {
       const fly = D.type === 'flug'; const T1 = fly ? 0.55 : 0.4; const k = cl(t / T1, 0, 1); const air = Math.sin(Math.min(1, t / T1) * Math.PI);
-      const reach = fly ? Math.min(Math.abs(D.dl), 2.4) : Math.min(Math.abs(D.dl), 1.2); const off = reach * (t < T1 ? k : 1) * sx;
+      const reach = D.reach != null ? D.reach : fly ? Math.min(Math.abs(D.dl), 2.4) : Math.min(Math.abs(D.dl), 1.2); const off = reach * (t < T1 ? k : 1) * sx;
       f.root.position.x += D.ax.x * off; f.root.position.z += D.ax.z * off;
       const roll = (fly ? 1.25 + Math.min(0.3, D.bh * 0.1) : 0.45) * (t < T1 + 0.9 ? Math.min(1, t / (T1 * 0.7)) : Math.max(0, 1 - (t - T1 - 0.9) / 0.6));
       f.root.rotation.z = -sx * roll; /* zur Seite in die Luft legen */
@@ -527,6 +560,23 @@ export function open3D() {
     }
   }
 
+  // ---------- Fouls: Grätsche/Tritt des Foulspielers, der Gefoulte fällt, liegt und steht wieder auf ----------
+  function foulAnim(f, now) {
+    const pid = f.m.id, half = UI.live && UI.live.half; let e = null, role = 0;
+    for (let i = M.ev.length - 1; i >= 0; i--) { const q = M.ev[i]; if (q.h !== half) continue; if (q.c < now - 6) break; if (q.c > now + 0.3) continue;
+      if (q.t === 'foul' || q.t === 'yel' || q.t === 'red' || q.t === 'gelbrot' || q.t === 'pen') { if (q.p === pid && q.t !== 'pen') { e = q; role = 1; break; } if (q.v === pid) { e = q; role = 2; break; } } }
+    if (!e) return; const t = now - e.c + 0.25; if (t < 0) return;
+    const hard = e.t === 'red' || e.t === 'gelbrot' || e.tac || e.fk === 'hart' || e.fk === 'hinten';
+    if (role === 1) { // Foulspieler: harte Fouls als Grätsche, sonst Tritt/Ziehen
+      if (hard && t < 1.6) { const k = Math.min(1, t / 0.25), up = t > 1 ? Math.min(1, (t - 1) / 0.6) : 0; f.root.rotation.x = -1.15 * k * (1 - up); f.hips.position.y = lerp(f.hips.position.y, 0.35, k * (1 - up));
+        f.legs.forEach(L => { L.hip.rotation.x = L.sd === f.kf ? -1.5 * k : -0.4 * k; L.kn.rotation.x = L.sd === f.kf ? 0.1 : 1.6 * k; }); f.arms.forEach(A2 => { A2.sh.rotation.set(-0.6, 0, A2.sd * 1.1 * k); }); const fw = [Math.sin(f.yaw), Math.cos(f.yaw)]; f.root.position.x += fw[0] * 1.2 * k * (1 - up); f.root.position.z += fw[1] * 1.2 * k * (1 - up); }
+      else if (t < 0.5) { const L = f.legs.find(L2 => L2.sd === f.kf); L.hip.rotation.x = -0.9 * Math.sin(t / 0.5 * Math.PI); f.arms[1].sh.rotation.set(-1.4, 0, 0.3); } }
+    else { // Gefoulter: fällt nach vorn, liegt (bei harten Fouls und Karten länger, hält sich das Bein), steht wieder auf
+      const lie = e.t === 'red' ? 5 : hard || e.t === 'yel' ? 3.2 : 1.6; const T1 = 0.45;
+      if (t < T1 + lie + 0.8) { const fall = Math.min(1, t / T1), up = t > T1 + lie ? (t - T1 - lie) / 0.8 : 0; f.root.rotation.x = 1.45 * fall * (1 - up); f.hips.position.y = lerp(f.hips.position.y, f.legL * 0.9, fall);
+        f.arms.forEach(A2 => { A2.sh.rotation.set(-2.4 * fall * (1 - up), 0, A2.sd * 0.4); A2.el.rotation.set(-0.6, 0, 0); });
+        if (t > T1 + 0.4 && up === 0) { f.legs.forEach(L => { if (L.sd === f.kf) { L.hip.rotation.x = -0.9; L.kn.rotation.x = 1.6 + Math.sin(now * 3) * 0.2; } }); f.arms[0].sh.rotation.set(-0.9, 0, 0.2); f.arms[0].el.rotation.set(-1.3, 0, 0); } } }
+  }
   // ---------- Momente: Torjubel, Enttäuschung, Elfmeter ----------
   // Jubel-Repertoire je Spieler (fest über die Spieler-ID, wie ein Markenzeichen): Arme ausbreiten, Knierutscher, Becker-Faust, Luftsprung, aufs Wappen klopfen, Flieger
   const CELEB = ['arme', 'knie', 'faust', 'sprung', 'wappen', 'flieger'];
@@ -661,12 +711,16 @@ export function open3D() {
     if (L2.rp) { now = L2.rp.from + (tNow - L2.rp.t0) / 1000 * L2.rp.sp; if (now > L2.rp.to) { if (L2.rp.pass < L2.rp.n) { L2.rp.pass++; L2.rp.t0 = tNow; L2.rp.from = L2.rp.to - 4.5; now = L2.rp.from; } else { L2.rp = null; now = L2.clock; L2.tickT = tNow; } } } /* Tore: zwei Perspektiven, die zweite kürzer */
     else if (L2.playing && L2.tickT && (L2.mode === 'full' || L2.inScene)) now = L2.clock + Math.min(0.1, (tNow - L2.tickT) / 1000) * (L2.mode === 'full' ? L2.speed : L2.hlSpeed);
     const F = M.sf; if (!F || !F.length) { renderer.render(scene, camera); return; }
-    const i1 = frameAt(F, L2.half, now); const f0 = F[i1], f1 = F[Math.min(F.length - 1, i1 + 1)];
+    const realNow = now; const fLive = F[frameAt(F, L2.half, realNow)];
+    // VAR-Abseits: Standbild im Moment der Ballabgabe, kalibrierte Linien
+    let hv = L2.half, vo = null;
+    if (!L2.rp && fLive && fLive.call === '📺 VAR-Check') { const ne = M.ev.find(e => e.t === 'note' && e.vo && e.h === L2.half && realNow >= e.c + 5 && realNow < e.c + 220); if (ne && ne.vo.c != null) { vo = ne.vo; now = vo.c; hv = vo.h || L2.half; } }
+    const i1 = frameAt(F, hv, now); const f0 = F[i1], f1 = F[Math.min(F.length - 1, i1 + 1)];
     const span = f1 !== f0 && f1.h === f0.h ? Math.max(0.01, f1.c - f0.c) : 1; const k = f1 !== f0 && f1.h === f0.h ? cl((now - f0.c) / span, 0, 1) : 0;
-    const gameDt = Math.max(0, Math.min(1, (L2.rp ? L2.rp.sp : (L2.playing ? (L2.mode === 'full' ? L2.speed : L2.hlSpeed) : 0)) * dtR));
+    const gameDt = vo ? 0 : Math.max(0, Math.min(1, (L2.rp ? L2.rp.sp : (L2.playing ? (L2.mode === 'full' ? L2.speed : L2.hlSpeed) : 0)) * dtR));
     // Schuss/Pass erkennen (Ballführender verliert den Ball) und Ballannahme (neuer Ballführender)
     if (i1 !== lastI) { for (let j = Math.max(1, lastI < 0 ? i1 - 3 : Math.max(i1 - 3, lastI)); j <= Math.min(F.length - 1, i1 + 1); j++) { const a = F[j - 1], b = F[j]; if (!a || !b || a.car === b.car) continue;
-        if (a.car) { const f = figs.get(a.car); if (f && f.kickAt !== b.c) { f.kickAt = b.c; f.kick = b.c - 0.12; f.kleg = (b.wf === a.car || a.wf === a.car || (F[j + 1] && F[j + 1].wf === a.car)) ? -f.kf : f.kf; /* schwacher Fuß */ const nb = F[j + 1]; const v = nb && nb.h === b.h ? Math.hypot(nb.b[0] - b.b[0], nb.b[1] - b.b[1]) / Math.max(0.05, nb.c - b.c) : 15; f.kpow = cl(v / 24, 0.45, 1.15); } }
+        if (a.car) { const f = figs.get(a.car); if (f && f.kickAt !== b.c && /Einwurf/.test(a.call || '')) { f.kickAt = b.c; f.throwT = b.c - 0.1; R.thrF = f; } else if (f && f.kickAt !== b.c) { f.kickAt = b.c; f.kick = b.c - 0.12; f.kleg = (b.wf === a.car || a.wf === a.car || (F[j + 1] && F[j + 1].wf === a.car)) ? -f.kf : f.kf; /* schwacher Fuß */ const nb = F[j + 1]; const v = nb && nb.h === b.h ? Math.hypot(nb.b[0] - b.b[0], nb.b[1] - b.b[1]) / Math.max(0.05, nb.c - b.c) : 15; f.kpow = cl(v / 24, 0.45, 1.15); } }
         if (b.car) { const f = figs.get(b.car); if (f && f.recvAt !== b.c) { f.recvAt = b.c; f.recv = b.c - 0.12; } } }
       lastI = i1; }
     // Spieler
@@ -679,7 +733,7 @@ export function open3D() {
       seen.add(m.id);
       const X = WX(lerp(y0, y1, k)), Z = WZ(lerp(x0, x1, k));
       const vx = (y1 - y0) / span, vz = (x1 - x0) / span; const sp = Math.hypot(vx, vz);
-      f.root.position.set(X, 0, Z); f.root.visible = true;
+      f.root.position.set(X, 0, Z); f.root.visible = true; f.spd = sp; f.dirX = vx;
       const toBall = Math.atan2(bxw0 - X, bzw0 - Z); let yawT = sp > 3.2 || f0.car === m.id ? Math.atan2(vx, vz) : sp > 0.7 ? (() => { const mv = Math.atan2(vx, vz); let d = ((toBall - mv + Math.PI) % TAU + TAU) % TAU - Math.PI; return Math.abs(d) < 1.9 ? mv + d * 0.5 : toBall; })() : toBall; /* wer langsam läuft, behält den Ball im Blick (auch rückwärts/seitwärts) */
       if (f0.car === m.id && sp < 0.7) yawT = f.yaw;
       let dy = ((yawT - f.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; f.yaw += dy * Math.min(1, gameDt * 6 + dtR * 2); f.root.rotation.y = f.yaw;
@@ -688,19 +742,43 @@ export function open3D() {
       if (bz0 > 1.3 && bz0 < 3.3 && dB < 1.9 && !f.gk && now - f.head_ > 0.9) f.head_ = now - (dB > 1.2 ? 0.05 : 0);
       f.catchA = f.gk && dB < 1.8 && bz0 > 0.9 && bz0 < 2.9;
       pose(f, f0.car === m.id ? Math.max(sp, 1.2) : sp, gameDt, now);
-      f.root.rotation.z = 0; if (f.gk) gkAnim(f, F, now, X, Z); momentAnim(f, now, f0);
+      f.root.rotation.z = 0; f.root.rotation.x = 0; if (f.gk) gkAnim(f, F, now, X, Z); momentAnim(f, now, f0); foulAnim(f, now);
     }); }
-    for (const [id, f] of figs) if (!seen.has(id)) f.root.visible = false;
+    for (const [id, f] of figs) if (!seen.has(id)) { // Platzverweis: geht mit gesenktem Kopf vom Platz, statt zu verschwinden
+      const rc = M.ev.find(e => (e.t === 'red' || e.t === 'gelbrot') && e.p === id && e.h === L2.half && now >= e.c && now < e.c + 30);
+      if (rc && f.root.visible !== false) { const t = now - rc.c; if (t > 6) { const P = f.root.position; const tx = 0, tz = WZ(0) - 4; const d = Math.hypot(tx - P.x, tz - P.z); if (d > 0.8) { const st = Math.min(d, 1.3 * gameDt); P.x += (tx - P.x) / d * st; P.z += (tz - P.z) / d * st; f.yaw = Math.atan2(tx - P.x, tz - P.z); f.root.rotation.set(0, f.yaw, 0); pose(f, 1.3, gameDt, now); f.head.rotation.x = 0.5; } else f.root.visible = false; } else { pose(f, 0, gameDt, now); foulAnim(f, now); } continue; }
+      f.root.visible = false; }
     // Ball: weiche Flugkurve durch vier Stützpunkte (Catmull-Rom), am Fuß beim Dribbling
     const fm = F[i1 - 1], f2 = F[i1 + 2];
     const okN = (a2, b2) => a2 && b2 && a2.h === b2.h && Math.hypot(a2.b[0] - b2.b[0], a2.b[1] - b2.b[1]) < 9;
     const cr = (i) => { const P1 = f0.b[i], P2 = f1.b[i]; if (!okN(f0, f1)) return lerp(P1, P2, k); const P0 = okN(fm, f0) ? fm.b[i] : 2 * P1 - P2, P3 = okN(f1, f2) ? f2.b[i] : 2 * P2 - P1; const t = k, t2 = t * t, t3 = t2 * t; return 0.5 * (2 * P1 + (-P0 + P2) * t + (2 * P0 - 5 * P1 + 4 * P2 - P3) * t2 + (-P0 + 3 * P1 - 3 * P2 + P3) * t3); };
-    let bx = cr(0), by = cr(1), bz = Math.max(0, cr(2) || 0);
+    let bx = cr(0), by = cr(1), bz = Math.max(0, cr(2) || 0); const hidB = (f0.b[2] || 0) < -0.5 && (f1.b[2] || 0) < -0.5; /* alter Ball ist auf der Tribüne – der neue kommt vom Balljungen */
     let BX = WX(by), BZ = WZ(bx);
+    { const rs2 = R.lastSave; if (rs2 && rs2.h === hv && now >= rs2.c && now < rs2.c + 0.55 && !vo) { const k2 = (now - rs2.c) / 0.55; const fr = F[frameAt(F, hv, rs2.c + 0.6)]; if (fr) { const ex = WX(fr.b[1]), ez = WZ(fr.b[0]); if (Math.hypot(ex - rs2.at.x, ez - rs2.at.z) > 2) { BX = lerp(rs2.at.x, ex, k2); BZ = lerp(rs2.at.z, ez, k2); bz = lerp(rs2.at.y, 0, k2) + Math.sin(k2 * Math.PI) * 1.2; } } } } /* Abpraller: der Ball fliegt sichtbar vom Torwart weg statt zu springen */
     const cf = f0.car && f0.car === f1.car ? figs.get(f0.car) : null;
     R.carK = lerp(R.carK || 0, cf ? 1 : 0, Math.min(1, gameDt * 8 + (cf ? 0 : 1) * (R.carK < 0.05 ? 1 : 0)));
     if (cf && R.carK > 0.01) { const touch = 0.42 + 0.38 * Math.abs(Math.sin(cf.ph * 0.5)); const side = cf.kf * -0.06; const fx = cf.root.position.x + Math.sin(cf.yaw) * touch + Math.cos(cf.yaw) * side, fz = cf.root.position.z + Math.cos(cf.yaw) * touch - Math.sin(cf.yaw) * side;
       BX = lerp(BX, fx, R.carK); BZ = lerp(BZ, fz, R.carK); bz = lerp(bz, 0, R.carK); }
+    // Ruhender Ball – so wie es die Simulation vorgibt: der Torwart holt sich hinter dem Tor einen Ball vom Hütchen und trägt ihn zum Fünfer, Balljungen werfen beim Einwurf/Ecke einen neuen Ball zu, prallt er von der Bande zurück, holt ihn ein Spieler oder passt ihn dem Ausführenden zu. Beim Einwurf hält der Spieler den Ball über den Kopf.
+    { const dc = f0.call || ''; const m3 = /Einwurf|Abstoß|Ecke|Freistoß/.exec(dc);
+      if (m3 && !cf && !vo) { const aw = H && dc.endsWith(' ' + H.short) ? 0 : 1; const tk = m3[0] === 'Abstoß' ? (gkFig(aw) || nearestFig(BX, BZ, aw)) : nearestFig(BX, BZ, aw);
+        if (tk) { const P = tk.root.position; const d = Math.hypot(P.x - BX, P.z - BZ); const fw = [Math.sin(tk.yaw), Math.cos(tk.yaw)]; const A0 = tk.arms[0], A1 = tk.arms[1];
+          if (d < 1.4 && bz > 0.5 && m3[0] === 'Abstoß') { BX = P.x + fw[0] * 0.32; BZ = P.z + fw[1] * 0.32; bz = tk.legL + 0.12 * tk.s; for (const A2 of [A0, A1]) { A2.sh.rotation.set(-0.95, 0, -A2.sd * 0.28); A2.el.rotation.set(-0.7, 0, 0); } } /* trägt den Ball vor der Brust */
+          else if (m3[0] === 'Einwurf' && d < 1.3 && bz < 0.4) { BX = P.x - fw[0] * 0.05; BZ = P.z - fw[1] * 0.05; bz = tk.legL + 0.95 * tk.s; for (const A2 of [A0, A1]) { A2.sh.rotation.set(-2.85, 0, -A2.sd * 0.25); A2.el.rotation.set(-1.25, 0, 0); } }
+          else if (m3[0] === 'Einwurf' && d < 3 && bz > 0.4) { for (const A2 of [A0, A1]) { A2.sh.rotation.set(-1.6, 0, -A2.sd * 0.2); A2.el.rotation.set(-0.3, 0, 0); } } } } /* fängt den zugeworfenen Ball */
+      // Balljunge: kommt der neue Ball von außerhalb, steht der nächste Balljunge dort und wirft
+      const outside = Math.abs(BZ) > PW / 2 + 0.6 || Math.abs(BX) > PL / 2 + 0.6;
+      if (f0.call && !hidB && outside && bz > 0.2 && (R.prevHid || R.kidT > now - 1.2)) { if (R.prevHid) { let bk = null, bd = 1e9; for (const q of ballKids) { const dd = Math.hypot(q.x - BX, q.z - BZ); if (dd < bd) { bd = dd; bk = q; } } if (bk) { R.kidB = bk; R.kidT = now; R.kidP = [BX, BZ]; } } }
+      R.prevHid = hidB && !!f0.call;
+      for (const q of ballKids) { const act = q === R.kidB && now - R.kidT < 3.5 && now >= R.kidT; const k = q.k;
+        if (act) { const tt = now - R.kidT; const [ox, oz] = R.kidP; const px = ox + Math.sign(ox) * (Math.abs(ox) > PL / 2 ? 0.6 : 0), pz = oz + Math.sign(oz) * (Math.abs(oz) > PW / 2 ? 0.6 : 0); k.root.position.set(px, 0, pz); k.yaw = Math.atan2(-px, -pz); k.root.rotation.set(0, k.yaw, 0); pose(k, 0, 0, now);
+          const kk = Math.min(1, tt / 0.6); for (const A2 of k.arms) { A2.sh.rotation.set(lerp(-2.9, -1.3, kk), 0, -A2.sd * 0.2); A2.el.rotation.set(lerp(-1.3, 0, kk), 0, 0); } }
+        else if (q.k.root.position.x !== q.x || q.k.root.position.z !== q.z) { k.root.position.set(q.x, 0, q.z); k.root.rotation.set(0, Math.atan2(-q.x, -q.z), 0); k.legs.forEach(L => { L.hip.rotation.x = -1.45; L.kn.rotation.x = 1.5; }); k.hips.position.y = 0.42; k.arms.forEach(A2 => { A2.sh.rotation.set(-0.5, 0, 0); A2.el.rotation.set(0, 0, 0); }); k.torso.rotation.set(0, 0, 0); } }
+      // Abpraller von der Bande: wer den Ball zum Ausführenden spielt, macht eine Passbewegung
+      if (f0.call && !cf && R.deadB) { const mv = Math.hypot(BX - R.deadB[0], BZ - R.deadB[1]); if (gameDt > 0 && mv / Math.max(dtR, 1e-3) > 3 && !R.deadMv && !outside && bz < 1.2) { const pf = nearestFig(R.deadB[0], R.deadB[1]); if (pf && Math.hypot(pf.root.position.x - R.deadB[0], pf.root.position.z - R.deadB[1]) < 2.5) { pf.kick = now - 0.15; pf.kpow = 0.5; pf.kleg = pf.kf; } R.deadMv = 1; } if (mv / Math.max(dtR, 1e-3) < 0.3) R.deadMv = 0; }
+      R.deadB = f0.call ? [BX, BZ] : null; }
+    ball.visible = !hidB; bshadow.visible = !hidB;
+    const tf = R.thrF; if (tf && now - (tf.throwT || -9) < 0.5 && now >= tf.throwT) { const k3 = (now - tf.throwT) / 0.5; for (const A2 of tf.arms) { A2.sh.rotation.set(lerp(-2.85, -1.2, k3), 0, -A2.sd * 0.2); A2.el.rotation.set(lerp(-1.25, 0, k3), 0, 0); } tf.torso.rotation.x = lerp(-0.25, 0.35, k3); } /* Einwurf: über den Kopf nach vorn */
     if (prevB) { const dx = BX - prevB[0], dz = BZ - prevB[1]; spinX += dz / 0.11; spinZ -= dx / 0.11; }
     prevB = [BX, BZ]; ball.position.set(BX, 0.11 + bz, BZ); ball.rotation.set(spinX, 0, spinZ);
     bshadow.position.set(BX + bz * 0.25, 0.025, BZ + bz * 0.1); bshadow.scale.setScalar(Math.max(0.15, 0.38 - bz * 0.03)); bshadow.material.opacity = Math.max(0.15, 0.8 - bz * 0.08);
@@ -713,7 +791,7 @@ export function open3D() {
         let yawT = i === 0 ? (sp > 0.8 ? Math.atan2(X - ox, Z - oz) : Math.atan2(BX - X, BZ - Z)) : (i === 1 ? 0 : Math.PI);
         let sig = null;
         if (i === 0) {
-          const card = M.ev.find(e => (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') && e.h === L2.half && now >= e.c + 0.6 && now <= e.c + 3.4);
+          const card = M.ev.find(e => (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') && e.h === L2.half && now >= e.c + 2.6 && now <= e.c + 6.5);
           if (call === '📺 VAR-Check') sig = () => { const A2 = f.arms[0]; A2.sh.rotation.set(-0.3, 0, -2.6); A2.el.rotation.set(0, 0, -2.0); }; /* Hand am Ohr: hört dem Video-Assistenten zu */
           else if (card) sig = () => { armFwd(f, 0, 3.0); f.arms[0].sh.rotation.z = -0.12; f.cardM.visible = true; f.cardM.material.color.set(card.t === 'yel' ? 0xffd400 : 0xe8212b); };
           else if (call && cT < 3.2) {
@@ -758,13 +836,15 @@ export function open3D() {
     const att = f0.car ? (M.T[0].pl.some(m => m.id === f0.car) ? 0 : 1) : (R.att != null ? R.att : 0); R.att = att;
     let mode = camMode, shot = null;
     if (L2.rp) mode = 'rp';
-    else if (camMode === 'tv') shot = director(L2, F, i1, now, f0, BX, BZ);
+    else if (camMode === 'tv' && !vo) shot = director(L2, F, i1, now, f0, BX, BZ);
     let px, py, pz, tx = BX, ty = 0.4 + bz * 0.35, tz = BZ * 0.55, hf = 38, cut = false;
     if (shot && shot.k !== 'main') {
       const sk = shot.k + ':' + (shot.id || '') + ':' + shot.t0; if (sk !== R.shotK) { R.shotK = sk; cut = true; }
       const sf = shot.f; const P = sf ? sf.root.position : null;
       if ((shot.k === 'close' || shot.k === 'half') && P) { const near = shot.k === 'close'; const hgt = sf.s * 1.8; const ang = shot.ang || 0;
         const yw = sf.yaw + ang, dd = near ? 4.6 : 9.5; px = P.x + Math.sin(yw) * dd; pz = cl(P.z + Math.cos(yw) * dd, -37.5, 37.5); py = hgt * (near ? 0.85 : 1.25); tx = P.x; ty = hgt * (near ? 0.74 : 0.55); tz = P.z; hf = near ? 30 : 40; } /* von vorn, damit man das Gesicht sieht */
+      else if (shot.k === 'follow' && P) { const dir = sf.side === 0 ? 1 : -1; px = P.x - dir * 6; py = 6.5; pz = Math.max(WZ(0) - 9, P.z - 22); tx = P.x + dir * 2; ty = 1; tz = P.z; hf = 30; } /* halbnah von der Seite, zieht mit */
+      else if (shot.k === 'tight') { const T2 = P || { x: BX, z: BZ }; px = cl(T2.x * 0.12, -6, 6); py = 21; pz = WZ(0) - 30; tx = T2.x; ty = 0.5; tz = T2.z * 0.8; hf = 20; } /* Führungskamera, aber eng gezoomt */
       else if (shot.k === 'goalcam') { const e = shot.end; px = e * (PL / 2 + 6.5); py = 1.9; pz = cl(BZ * 0.25, -5, 5); tx = BX * 0.6; ty = 1.1; tz = BZ * 0.6; hf = 58; }
       else if (shot.k === 'crowd') { const e = shot.end; px = e * 40; py = 4.5; pz = e > 0 ? -12 : 0; tx = e * 75; ty = 14; tz = e > 0 ? -26 : 0; hf = 46; } /* Heim: Kurve hinter dem linken Tor, Gäste: Block in der rechten Ecke */
       else if (shot.k === 'bench') { const x = shot.side === 0 ? -11 : 11; px = x + (x < 0 ? 9 : -9); py = 2.3; pz = 39; tx = x; ty = 1.1; tz = WZ(PW) + 6.6; hf = 44; } /* seitlich an der Bank entlang, hinter der Bande */
@@ -773,8 +853,8 @@ export function open3D() {
     }
     if (!shot || shot.k === 'main') {
       if (R.shotK !== 'main') { if (R.shotK) cut = true; R.shotK = 'main'; }
-      if (mode === 'tv') { px = cl(BX * 0.12, -6, 6); py = 21; pz = WZ(0) - 30; hf = 34 - Math.min(6, Math.abs(BX) * 0.1); tz = BZ * 0.6 + 1; } /* Führungskamera auf der Haupttribüne an der Mittellinie: schwenkt nur und zoomt ein wenig, wie im Fernsehen */
-      else if (mode === 'nah') { px = cl(BX * 0.95, -48, 48); py = 10; pz = WZ(0) - 14; hf = 24; tz = BZ * 0.75; }
+      if (mode === 'tv') { px = cl(BX * 0.12, -6, 6); py = 21; pz = WZ(0) - 30; hf = 34 - Math.min(6, Math.abs(BX) * 0.1) + (BZ < -20 ? 3 : 0); tz = BZ < 0 ? BZ * 0.97 + 1 : BZ * 0.6 + 1; } /* am nahen Rand weiter runterschwenken, damit Einwürfe unten im Bild sind */ /* Führungskamera auf der Haupttribüne an der Mittellinie: schwenkt nur und zoomt ein wenig, wie im Fernsehen */
+      else if (mode === 'nah') { px = cl(BX * 0.95, -48, 48); py = 10; pz = WZ(0) - 14; hf = 24; tz = BZ * 0.95; }
       else if (mode === 'hoch') { px = cl(BX * 0.6, -30, 30); py = 45; pz = WZ(0) - 30; hf = 62; tz = 0; tx = BX * 0.7; }
       else if (mode === 'rp') { const ps = L2.rp.pass || 1; const e = L2.rp.end || (BX >= 0 ? 1 : -1);
         if (ps === 1 && L2.rp.n > 1) { px = e * (PL / 2 + 9); py = 4.2; pz = BZ * 0.35; tx = BX; ty = 0.6 + bz * 0.5; tz = BZ; hf = 44; } /* hinter dem Tor, leicht erhöht */
@@ -790,7 +870,12 @@ export function open3D() {
     crowdU.psize.value = 1.15 * Hh * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); /* ein Zuschauer ist gut einen Meter groß im Bild */
     if (T.shadows) { sun.target.position.set(cam.tx, 0, cam.tz * 0.5); sun.position.set(cam.tx + (night ? -40 : -60), night ? 90 : 70, (night ? -55 : 45)); }
     // Einblendungen
-    hud(L2, now, f0);
+    // VAR-Linien und Kamera quer zur Linie
+    varLines.forEach(l => l.visible = !!vo);
+    if (vo) { const yOf = v => vo.side === 0 ? v : PL - v; const xd = WX(yOf(vo.ov)), xa = WX(yOf(vo.av)); varLines[0].position.x = xa; varLines[1].position.x = xd; const dir = vo.side === 0 ? 1 : -1;
+      camera.position.set(xd - dir * 7, 15, WZ(0) - 12); camera.lookAt(xd + dir * 1.5, 0, 6); camera.fov = 2 * Math.atan(Math.tan(44 * Math.PI / 360) / camera.aspect) * 180 / Math.PI; camera.updateProjectionMatrix(); }
+    R.vo = vo;
+    hud(L2, realNow, fLive);
     if (!R.introChk) { R.introChk = 1; if (L2.half === 1 && L2.clock < 10 && !L2.rp && !M._intro3d) { M._intro3d = 1; introStart(L2); } }
     if (intro) { if (!introScene(L2, dtR)) {} }
     if (!psoScene(L2, now, dtR, gameDt)) $q('.pso').style.display = 'none';
@@ -799,20 +884,22 @@ export function open3D() {
   function hud(L2, now, f0) {
     const sc = typeof liveScoreTxt === 'function' ? liveScoreTxt(M, L2) : M.sc; $q('.sc').textContent = `${sc[0]}:${sc[1]}`;
     const st = L2.ht ? 'HZ' : L2.done ? 'Ende' : (typeof clockTxt === 'function' ? clockTxt(L2.half, Math.min(now, M.clock + 0.1)) : '');
-    const m = /^(\d+:\d+)(?:\s*\+(.*))?$/.exec(st); $q('.clk').textContent = m ? m[1] : st; const add = $q('.add'); if (m && m[2]) { add.style.display = 'flex'; add.textContent = '+' + m[2]; } else add.style.display = 'none';
+    const m = /^(\d+:\d+)(?:\s*\+(.*))?$/.exec(st); $q('.clk').textContent = m ? m[1] : st; const add = $q('.add'); const htL = (typeof HALF !== 'undefined' ? HALF : 2700) * (L2.half === 2 ? 2 : 1); const stA = L2.half === 1 ? M.st1 : L2.half === 2 ? M.st2 : null;
+    const annT = stA != null && L2.half <= 2 && now >= htL - 15 ? '+' + Math.max(1, Math.round(stA / 60)) : ''; /* angezeigte Nachspielzeit wie die Tafel des vierten Offiziellen */
+    const addT = annT || (m && m[2] ? '+' + m[2] : ''); if (addT) { add.style.display = 'flex'; add.textContent = addT; } else add.style.display = 'none';
     // Bauchbinde: Tor oder Karte
     let ban = '', cls = '';
     const g = M.ev.find(e => e.t === 'goal' && e.h === L2.half && now >= e.c + 1.5 && now - e.c < 9);
     if (g) { const p = G.players[g.p]; const C = g.side === 0 ? H : A; ban = `<span class="big">TOR</span><span>${esc0(p ? (p.fn ? p.fn[0] + '. ' : '') + p.ln : '')}</span><span style="opacity:.7">${esc0(C ? C.short : '')} · ${typeof minuteTxt === 'function' ? minuteTxt(L2.half, g.c) : ''}</span>`; cls = 'goal'; }
     else { const c = M.ev.find(e => (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') && e.h === L2.half && now >= e.c + 2.2 && now <= e.c + 7);
       const sb = !c && M.ev.find(e => e.t === 'sub' && e.h === L2.half && now >= e.c + 0.5 && now <= e.c + 6);
-      const ht = typeof HALF !== 'undefined' ? HALF : 2700; const st = L2.half === 1 ? M.st1 : L2.half === 2 ? M.st2 : null;
+      const ht = (typeof HALF !== 'undefined' ? HALF : 2700) * (L2.half === 2 ? 2 : 1); const st = L2.half === 1 ? M.st1 : L2.half === 2 ? M.st2 : null;
       if (sb) { const pi = G.players[sb.inn], po = G.players[sb.out]; ban = `<span style="color:#2ee59d">⬆ ${esc0(pi ? pi.ln : '')}</span><span style="color:#ff6b6b">⬇ ${esc0(po ? po.ln : '')}</span><span style="opacity:.7">${esc0((sb.side === 0 ? H : A) ? (sb.side === 0 ? H : A).short : '')}</span>`; }
       else if (!c && st != null && L2.half <= 2 && now >= ht - 20 && now < ht + 4) ban = `<span>⏱ Nachspielzeit</span><span class="big" style="color:#fff">+${Math.max(1, Math.round(st / 60))}</span>`;
       if (c) { const p = G.players[c.p]; const cols = c.t === 'yel' ? ['#ffd400'] : c.t === 'red' ? ['#e8212b'] : ['#ffd400', '#e8212b']; ban = cols.map(x => `<span class="card" style="background:${x}"></span>`).join('') + `<span>${esc0(p ? p.ln : '')}</span><span style="opacity:.7">${esc0((c.side === 0 ? H : A) ? (c.side === 0 ? H : A).short : '')}</span>`; } }
     const key = ban; if (key !== banKey) { banKey = key; const b = $q('.ban'); b.className = 'ban ' + cls; b.innerHTML = ban; b.style.display = ban ? 'flex' : 'none'; }
     { const vb = $q('.var'); const chk = f0 && f0.call === '📺 VAR-Check'; const note = !chk && M.ev.find(e => e.t === 'note' && e.ic === '📺' && e.h === L2.half && now >= e.c && now < e.c + 5);
-      const vt = chk ? '<b>VAR</b><span>Überprüfung läuft …</span>' : note ? '<b>VAR</b><span>' + esc0(note.txt) + '</span>' : ''; if (vb.dataset.k !== vt) { vb.dataset.k = vt; vb.innerHTML = vt; vb.style.display = vt ? 'flex' : 'none'; } }
+      const vt = chk && R.vo ? `<b>VAR</b><span>Abseitsüberprüfung · ${(Math.max(0, R.vo.av - R.vo.ov) * 100).toFixed(0)} cm</span>` : chk ? '<b>VAR</b><span>Überprüfung läuft …</span>' : note ? '<b>VAR</b><span>' + esc0(note.txt) + '</span>' : ''; if (vb.dataset.k !== vt) { vb.dataset.k = vt; vb.innerHTML = vt; vb.style.display = vt ? 'flex' : 'none'; } }
     const tag = $q('.tag'); const tt = L2.rp ? '🔁 WIEDERHOLUNG' : (L2.mode === 'hl' && !L2.inScene && L2.playing ? '⏩ VORSPULEN' : ''); if (tag.textContent !== tt) { tag.textContent = tt; tag.style.display = tt ? 'block' : 'none'; }
     const msg = $q('.msg'); const mt = L2.ht ? `Halbzeit<b>${sc[0]} : ${sc[1]}</b>` : L2.done ? `Abpfiff<b>${sc[0]} : ${sc[1]}</b>` : '';
     if (msg.dataset.k !== mt) { msg.dataset.k = mt; msg.innerHTML = mt ? mt + '<div style="font-size:12px;font-weight:600;margin-top:8px;opacity:.8">Tippen → Menü → ✕ Schließen, um weiterzumachen</div>' : ''; msg.style.display = mt ? 'block' : 'none'; }

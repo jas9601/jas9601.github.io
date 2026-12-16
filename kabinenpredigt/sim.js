@@ -210,7 +210,7 @@ function doRestart(M) {
   const tk = rs.taker && rs.taker.on ? rs.taker : takerFor(M, side, 'near', S.b.x, S.b.y);
   if (!tk) return;
   rs.taker = tk; /* ausgewechselter Schütze: der Ersatz muss auch wirklich zum Ball laufen */
-  if (((rs.kind === 'gk' && S.outV && !S.outV.got) || Math.hypot(tk.x - S.b.x, tk.y - S.b.y) > 2) && M.clock < rs.w0 + 12) { S.rs = rs; S.dead = M.clock + 0.4; return; }
+  if (((rs.kind === 'gk' && S.outV && !S.outV.got) || Math.hypot(tk.x - S.b.x, tk.y - S.b.y) > 2) && M.clock < rs.w0 + (rs.kind === 'gk' ? 15 : 12)) { S.rs = rs; S.dead = M.clock + 0.4; return; }
   tk.x = S.b.x; tk.y = S.b.y; tk.vx = tk.vy = 0;
   setPos(M, side, tk, 'restart'); S.forced = rs.kind; S.nextDec = M.clock + 0.2;
   if (rs.kind === 'pen') { simShot(M, tk, { pen: true, via: 'pen' }); return; }
@@ -1097,7 +1097,7 @@ function deadTarget(M, m, att) {
     return [m.cTgt[0], m.cTgt[1], 0.6];
   }
   if (rs && rs.kind === 'gk' && m === rs.taker && S.outV && !S.outV.got) { // Torwart holt den Ball
-    const o = S.outV; const fp = o.mode === 'bande' ? [clamp(o.x, 1.5, PW - 1.5), clamp(o.y, 1, PLEN - 1)] : (() => { const [u] = toT(rs.side, o.x, o.y); return frT(rs.side, u < 34 ? 27.5 : 40.5, -1.5); })();
+    const o = S.outV; const fp = o.mode === 'bande' ? [clamp(o.x, 1.5, PW - 1.5), clamp(o.y, 1, PLEN - 1)] : (() => { const [u] = toT(rs.side, o.x, o.y); return frT(rs.side, u < 34 ? 21 : 47, -2.6); })(); /* zum Hütchen mit den Ersatzbällen hinter dem Tor */
     if (Math.hypot(m.x - fp[0], m.y - fp[1]) < 1.3) o.got = M.clock; else return [fp[0], fp[1], 0.3];
   }
   if (rs && (rs.kind === 'ti' || (rs.kind === 'fk' && toT(rs.side, b.x, b.y)[1] < 50)) && att && m !== rs.taker && m.pos !== 'TW') { // Einwurf / Freistoß in der eigenen Hälfte: Anspielstationen
@@ -1167,13 +1167,13 @@ function gkOwnPlan(M, rs) {
   const A = M.T[rs.side], I = A.ins; const map = new Map(); const L = onS(A).filter(m => m !== rs.taker);
   const pressHi = onS(M.T[1 - rs.side]).filter(o => o.pos !== 'TW' && toT(rs.side, o.x, o.y)[1] < 40).length;
   const lang = I.aufbau === 'lang' || (I.aufbau === 'gemischt' && (pressHi >= 5 || rnd() < 0.35)) || (I.aufbau !== 'kurz' && pressHi >= 6);
-  const put = (m, u, v) => { const [X, Y] = frT(rs.side, clamp(u + (rnd() - 0.5) * 2, 2, 66), clamp(v + (rnd() - 0.5) * 2, 1.5, 70)); map.set(m, [X, Y]); };
+  const put = (m, u, v) => { const [X, Y] = frT(rs.side, clamp(u + (rnd() - 0.5) * 2, 2, 66), clamp(v + (rnd() - 0.5) * (v < 8 ? 0.8 : 2), 1.5, 70)); map.set(m, [X, Y]); };
   const byU = arr => arr.sort((a, c) => toT(rs.side, a.bx != null ? a.bx : a.x, 0)[0] - toT(rs.side, c.bx != null ? c.bx : c.x, 0)[0]);
   const g = k => byU(L.filter(m => k.includes(m.pos)));
   const ivs = g(['IV']); if (rs.taker.pos !== 'TW') { const gk = L.find(m => m.pos === 'TW'); if (gk) put(gk, 34 + (toT(rs.side, rs.taker.x, 0)[0] < 34 ? 5 : -5), 2.5); }
-  if (ivs.length === 2) { put(ivs[0], lang ? 18 : 23.5, lang ? 13 : 4.5); put(ivs[1], lang ? 50 : 44.5, lang ? 13 : 4.5); }
-  else if (ivs.length === 3) { put(ivs[0], lang ? 16 : 21, lang ? 12 : 5); put(ivs[1], 34, lang ? 18 : 15); put(ivs[2], lang ? 52 : 47, lang ? 12 : 5); }
-  else ivs.forEach((m, i) => put(m, 34 + (i - (ivs.length - 1) / 2) * 20, lang ? 13 : 5));
+  if (ivs.length === 2) { put(ivs[0], lang ? 17 : 23.5, lang ? 6.5 : 4.5); put(ivs[1], lang ? 51 : 44.5, lang ? 6.5 : 4.5); } /* auch beim langen Abstoß tief und breit an den Strafraumecken, nicht weit vorne */
+  else if (ivs.length === 3) { put(ivs[0], lang ? 15 : 21, lang ? 6.5 : 5); put(ivs[1], 34, lang ? 14 : 13); put(ivs[2], lang ? 53 : 47, lang ? 6.5 : 5); }
+  else ivs.forEach((m, i) => put(m, 34 + (i - (ivs.length - 1) / 2) * 20, lang ? 6.5 : 5));
   const fbs = g(['LV', 'RV']); fbs.forEach(m => { const l = toT(rs.side, m.bx != null ? m.bx : m.x, 0)[0] < 34; put(m, l ? 4 : 64, lang ? 34 : (I.width > 60 ? 15 : 19)); });
   const dms = g(['ZDM']); dms.forEach((m, i) => put(m, dms.length === 1 ? 34 + (rnd() - 0.5) * 6 : (i ? 41 : 27), lang ? 40 : 21));
   const zms = g(['ZM', 'LM', 'RM']).filter(m => m.pos === 'ZM'); zms.forEach((m, i) => put(m, zms.length === 1 ? 34 : (i ? 46 : 22), lang ? 50 : 31 + i * 3));
@@ -1357,7 +1357,7 @@ function simPass(M, car, to, X, Y, kind, setpiece) {
     if (tv > 52.5 && tv > offV + 0.15 && tv > cv) {
       // Abseits: der Linienrichter sieht knappe Stellungen nicht immer (Qualität des Gespanns)
       const clear = tv - offV; const pMiss = clear > 1.5 ? 0.01 + (100 - q) * 0.0004 : clear > 0.6 ? 0.04 + (100 - q) * 0.003 : 0.12 + (100 - q) * 0.005;
-      if (rnd() >= pMiss) S.b.off = to; else refErr(M, 'off', side, { p: to.id });
+      if (rnd() >= pMiss) S.b.off = to; else refErr(M, 'off', side, { p: to.id, ov: offV, av: tv });
     }
     else if (tv > 52.5 && tv > cv + 1 && tv > offV - 2.5 && to.run && M.clock - to.run.st < 0.8 && rnd() < (0.22 - to.p.a[AI.ant] / 600) * SIM_T.offE) S.b.off = to; // zu früh gestartet
     else if (tv > 52.5 && tv > cv && tv > offV - 0.4 && rnd() < (100 - q) * 0.0014) { S.b.off = to; S.b.offW = true; } // Fahne geht fälschlich hoch
@@ -2078,7 +2078,7 @@ function refSetup(M, opt) {
 }
 function refErr(M, k, side, d, varable) {
   const S = M.S; const e = Object.assign({ k, side, c: M.clock, h: M.half }, d || {}); (M.refE = M.refE || []).push(e); if (M.refE.length > 30) M.refE.shift();
-  if (k === 'off') S.err = { k, side, pos: S.posAt, t: M.clock };
+  if (k === 'off') S.err = { k, side, pos: S.posAt, t: M.clock, h: M.half, ov: d && d.ov, av: d && d.av, ap: d && d.p };
   if (k === 'foulMiss') S.err = { k: 'foul', side: 1 - side, pos: S.posAt, t: M.clock };
   const pn = id => { for (const T of M.T) { const m = T.pl.find(q => q.id === id); if (m) return m.p.ln; } return ''; };
   const Tn = s2 => G.clubs[s2 === 0 ? M.h : M.a].short;
@@ -2129,6 +2129,7 @@ function varStep(M) {
   if (M.half === 1) M.st1 = Math.min(M.st1 + dur, 600); else M.st2 = Math.min(M.st2 + dur, 720);
   const what = { goal: 'das Tor', pen: 'eine mögliche Elfmeterszene', penX: 'den Elfmeterpfiff', red: 'ein mögliches Rot-Vergehen', redX: 'die Rote Karte' }[c.k] || 'eine Szene';
   varNote(M, c.side, '📺', `Der Videoassistent meldet sich, Schiedsrichter ${M.refN} hält die Hand ans Ohr. Geprüft wird ${what}.`, true);
+  const dd = c.d || {}; if (dd.why === 'off' && dd.ov != null) M.ev[M.ev.length - 1].vo = { c: dd.oc, h: dd.oh, ov: dd.ov, av: dd.av, side: c.side, p: dd.ap }; /* für die 3D-Abseitslinie */
 }
 function varEnd(M) {
   const S = M.S; const V = S.var; S.var = null; const c = V.c; const d = c.d || {};
@@ -2155,7 +2156,7 @@ function refGoal(M, side, sh, b) {
   const S = M.S; const E = S.err; const ge = M.ev.slice().reverse().find(e => e.t === 'goal' && e.side === side);
   if (E && E.side === side && E.pos === S.posAt && M.clock - E.t < 35) {
     if (ge) ge.irr = 1;
-    refErr(M, 'goal', side, { ge, why: E.k, x: null, y: null }, true);
+    refErr(M, 'goal', side, { ge, why: E.k, x: null, y: null, oc: E.t, oh: E.h, ov: E.ov, av: E.av, ap: E.ap }, true);
     if (!M.var) { const last = M.refE.pop(); refErr(M, 'goalIrr', side, { why: E.k }); }
   }
   S.err = null;

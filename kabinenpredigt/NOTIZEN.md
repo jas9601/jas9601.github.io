@@ -422,3 +422,16 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Empfangen: Manifest hat `share_target` (Teilen → Kabinenpredigt, der Service Worker legt die Datei in `kp-share` ab und die App spielt sie ein) und `file_handlers` (.kp per „Öffnen mit“ am PC, über `launchQueue`). Hinweis: In der APK (TWA) greift das Teilen-Ziel erst nach einem Neubau der APK mit passendem Intent-Filter; bis dahin Datei speichern und „📂 Einspielen“.
 - PC: „💻 Als App installieren“ (Chrome/Edge, eigenes Fenster mit Startmenü-Eintrag – praktisch wie ein Programm, aktualisiert sich selbst). Grafik-Auto erkennt die RTX 3060 → „Ultra“ (Schatten 4096, 24 000 Zuschauer, volle Auflösung).
 - Offen (bewusst später): echte .exe (Electron/Tauri-Paket mit Installer) und WebGPU-Renderer (three/webgpu; Zuschauer-Shader müsste auf Node-Materialien umgestellt werden) für noch mehr Fotorealismus auf dem PC.
+
+## 1.56.0 (16.12. morgens, Nutzer-Feedback)
+- Live-Regie: Dribbling/Eins-gegen-eins halbnah von der Seite, Konter eng mitgezogen, nach Chancen kurz der Schütze, ruhige Phasen ab und zu enger gezoomt; nach jedem Schnitt min. 4 s Totale.
+- Torwart: Ereignisse entstehen bei Ankunft des Balls – Paraden jetzt zeitlich richtig, auch live (nicht nur in der Zeitlupe). Gegentore: er fliegt rechtzeitig, kommt aber nicht ran (Reichweite endet vor dem Ball), aus kurzer Distanz nur ein Zucken. Abpraller fliegen sichtbar vom Torwart weg.
+- Ruhender Ball: Torwart holt den Ball vom Hütchen hinter dem Tor (Sim: Holpunkt am Hütchen, max. 15 s) und trägt ihn vor der Brust; Balljunge steht auf und wirft den neuen Ball zu; Einwurf mit beiden Händen über dem Kopf und Wurfbewegung; Abpraller von der Bande: wer ihn zum Ausführenden spielt, macht eine Passbewegung.
+- Fouls sichtbar: Grätsche/Tritt, der Gefoulte fällt und liegt (bei Karten länger), Platzverweis: Spieler geht vom Platz statt zu verschwinden; Karte größer, Schiri zeigt sie nach dem Pfiff, Regie: Gefoulter → Schiri mit Karte.
+- Führungskamera schwenkt am nahen Rand weiter runter (Einwürfe unten sichtbar).
+- VAR-Abseitslinie: Standbild im Moment der Ballabgabe, rote (Angreifer) und blaue Linie (vorletzter Verteidiger), Abstand in cm; Sim liefert dafür ov/av/Zeitpunkt in der VAR-Notiz.
+- Nachspielzeit: ab der 45./90. Minute „+n“ in der Spielstandsanzeige (3D) und im Live-Kopf.
+- Einstellung „Eigenes Spiel startet in“: Ticker / 2D / 3D (mit Einlaufen).
+- Abstoß kurz und lang: IV tief an den Strafraumecken (4,5 bzw. 6,5 m).
+- Windows-Programm (Electron 33, Ordner mit Kabinenpredigt.exe, lädt die Web-App und aktualisiert sich selbst; RTX erzwungen, WebGPU an). Quelle: /tmp/kpapp (main.js), gebaut mit @electron/packager.
+- APK: Teilen-Ziel braucht Neubau bei PWABuilder mit dem vorhandenen Schlüssel („Use mine“), höhere Versionsnummer.

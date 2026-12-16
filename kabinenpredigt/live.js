@@ -83,6 +83,7 @@ function startLive(items, focusId) {
   const Ms = items.map(x => { const M = createMatch(x.m[0], x.m[1], { live: true, lid: x.lid, ri: x.ri, neutral: !!x.m[7] }); M.fx = x; return M; });
   let focus = Ms.findIndex(M => M.h === focusId || M.a === focusId); if (focus < 0) focus = 0;
   UI.live = { Ms, focus, half: 1, clock: 0, speed: CS().speed, mode: CS().hl ? 'hl' : 'full', hlSpeed: CS().hlSpeed || 3, playing: true, tab: Ms[focus] && isMine([Ms[focus].h, Ms[focus].a]) ? 'ticker' : (Ms.length > 1 ? 'conf' : 'ticker'), seen: Ms.map(() => 0), feed: [], lines: Ms.map(M => typeof txPre === 'function' ? txPre(M).reverse() : []), banners: [], unread: 0, ht: false, done: false, sel: null, pos: {} };
+  { const L0 = UI.live, M0 = Ms[focus], v0 = CS().view0 || 'ticker'; if (M0 && isMine([M0.h, M0.a])) { if (v0 === '2d' && M0.sim) L0.tab = '2d'; else if (v0 === '3d' && M0.sim) setTimeout(() => { if (UI.live === L0) go3D(); }, 60); } } /* Startansicht aus den Einstellungen; 3D direkt, damit man das Einlaufen sieht */
   pushHist(); UI.view = viewLive; render(); window.scrollTo(0, 0);
   clearInterval(UI.liveTimer); UI.liveTimer = setInterval(liveTick, 100);
 }
@@ -162,7 +163,8 @@ function renderLive(full) {
   const L = UI.live; const M = L.Ms[L.focus]; const sc = liveScoreTxt(M, L);
   const H = club(M.h), A = club(M.a);
   const minute = L.half === 1 && L.clock < 1 ? "0'" : minuteTxt(L.half, Math.min(L.clock, M.clock + 0.1));
-  const st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : clockTxt(L.half, L.half === 1 && L.clock < 1 ? 0 : Math.min(L.clock, M.clock + 0.1));
+  let st = L.ht ? 'Halbzeit' : L.done ? 'Abpfiff' : clockTxt(L.half, L.half === 1 && L.clock < 1 ? 0 : Math.min(L.clock, M.clock + 0.1));
+  { const stA = L.half === 1 ? M.st1 : L.half === 2 ? M.st2 : null; if (!L.ht && !L.done && stA != null && L.half <= 2 && L.clock >= HALF * L.half - 15) st += ` (+${Math.max(1, Math.round(stA / 60))})`; } /* angezeigte Nachspielzeit */
   if (full || !$('#lhead')) {
     const tabs = [['ticker', 'Ticker'], ['2d', '2D'], ...(M.sim ? [['3d', '📺 3D']] : []), ['conf', 'Konferenz'], ['ck', 'Konferenzticker'], ['stats', 'Statistik'], ['tab', 'Tabelle']];
     const coach = myLiveSide(M) >= 0 && liveCoach(M); 

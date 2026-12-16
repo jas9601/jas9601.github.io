@@ -1,0 +1,11 @@
+Kabinenpredigt für Windows
+==========================
+1. Den ganzen Ordner irgendwohin entpacken (z. B. nach Dokumente\Kabinenpredigt).
+2. Kabinenpredigt.exe starten. Tipp: Rechtsklick → "An Start anheften" oder eine Verknüpfung auf den Desktop ziehen.
+3. Windows fragt beim ersten Start evtl. "Der Computer wurde durch Windows geschützt" (das Programm ist nicht signiert): "Weitere Informationen" → "Trotzdem ausführen".
+
+- Updates kommen automatisch, genau wie auf dem Handy. Die .exe musst du nur selten neu holen.
+- Nach dem ersten Start läuft das Spiel auch offline.
+- F11 = Vollbild, F5 = neu laden.
+- Spielstände vom Handy: am Handy im Startmenü "Teilen" (z. B. an dich per WhatsApp Web/Mail), Datei am PC speichern, hier "Einspielen". Umgekehrt: hier "Sichern", Datei ans Handy schicken, dort "Einspielen".
+- Grafik: im 3D-Menü steht "Auto" – auf deinem PC sollte das "Ultra" werden.
