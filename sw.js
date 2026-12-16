@@ -1,7 +1,7 @@
 // Werkbuch – Offline-Zwischenspeicher, funkloch-fest
 // Die App wartet höchstens 2,5 Sekunden aufs Netz. Kommt bis dahin nichts (Funkloch, „Netz ohne Internet“),
 // startet sofort die gespeicherte Version. Neue Versionen werden im Hintergrund geholt und sind beim nächsten Start da.
-const C='werkbuch-v92';
+const C='werkbuch-v93';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','favicon.ico','apple-touch-icon.png'];
 const WAIT=2500;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
