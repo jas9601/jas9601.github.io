@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.54.0';
+const VERSION = '1.55.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -78,18 +78,29 @@ function renderMenu() {
     <div class="row" style="margin-top:12px">${m ? `<button class="btn acc" data-load="${k}">Weiterspielen</button><button class="btn sm ghost" data-del="${k}" style="padding:14px">🗑</button>` : `<button class="btn" data-new="${k}">Neue Karriere</button>`}</div></div>`; }).join('')}
   <h2>Sicherung</h2>
   <div class="card"><div class="small muted" style="margin-bottom:10px">Sichert alle Spielstände in eine Datei, die du aufbewahren und später wieder einspielen kannst.</div>
-  <div class="grid2"><button class="btn" id="exp">💾 Sichern</button><button class="btn" id="imp">📂 Einspielen</button></div><input type="file" id="impf" accept=".kp,.json,application/octet-stream" hidden></div>`;
+  <div class="grid2"><button class="btn" id="exp">💾 Sichern</button><button class="btn" id="imp">📂 Einspielen</button></div><div class="grid2" style="margin-top:8px"><button class="btn" id="shr">📤 Teilen (z. B. WhatsApp)</button><button class="btn" id="inst" ${UI.installEv ? '' : 'style="display:none"'}>💻 Als App installieren</button></div><div class="tiny muted" style="margin-top:6px">Zum Weiterspielen auf dem PC: hier teilen, auf dem PC die Datei mit „📂 Einspielen“ laden. Umgekehrt genauso – eine geteilte .kp-Datei lässt sich auch direkt mit Kabinenpredigt öffnen.</div><input type="file" id="impf" accept=".kp,.json,application/octet-stream" hidden></div>`;
   app.querySelectorAll('[data-load]').forEach(b => b.onclick = () => loadSlot(b.dataset.load));
   app.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { UI.newGame = { slot: b.dataset.new, step: 1, name: localStorage.getItem('kp-name') || '' }; renderNew(); });
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (b.dataset.sure) { DB.del(b.dataset.del); setMeta(b.dataset.del, null); toast('Spielstand gelöscht'); renderMenu(); } else { b.dataset.sure = 1; b.textContent = 'Sicher?'; b.style.color = 'var(--red)'; } });
-  $('#exp').onclick = exportAll; $('#imp').onclick = () => $('#impf').click(); $('#impf').onchange = e => importFile(e.target.files[0]);
+  $('#exp').onclick = () => exportAll(); $('#shr').onclick = () => exportAll(true); if ($('#inst')) $('#inst').onclick = async () => { const ev = UI.installEv; if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (e) { } UI.installEv = null; renderMenu(); };
+  $('#imp').onclick = () => $('#impf').click(); $('#impf').onchange = e => importFile(e.target.files[0]);
 }
-async function exportAll() {
+// Installierbar als App (PC: eigenes Fenster mit Symbol im Startmenü, wie ein normales Programm)
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); UI.installEv = e; if (!G && typeof renderMenu === 'function' && !UI.view) try { renderMenu(); } catch (er) { } });
+// Geteilte Datei übernehmen (Teilen-Ziel auf dem Handy, „Öffnen mit“ auf dem PC)
+async function takeShared() {
+  try { if (location.search.includes('shared=1')) { history.replaceState(null, '', location.pathname); const c = await caches.open('kp-share'); const r = await c.match('./shared-save'); if (r) { const b = await r.blob(); await c.delete('./shared-save'); await importFile(new File([b], decodeURIComponent(r.headers.get('x-name') || 'Spielstand.kp'))); } } } catch (e) { }
+  try { if ('launchQueue' in window) launchQueue.setConsumer(async p => { for (const h of p.files || []) { const f = await h.getFile(); await importFile(f); } }); } catch (e) { }
+}
+setTimeout(takeShared, 600);
+async function exportAll(share) {
   const meta = getMeta(); const data = { app: 'kabinenpredigt', v: 1, meta, slots: {} };
   for (const k of Object.keys(meta)) data.slots[k] = await DB.get(k);
   let blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   try { if (window.CompressionStream) blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob(); } catch (e) { }
-  const d = new Date(); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Kabinenpredigt-Sicherung-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.kp`;
+  const d = new Date(); const fname = `Kabinenpredigt-Sicherung-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.kp`;
+  if (share) { try { const file = new File([blob], fname, { type: 'application/octet-stream' }); if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Kabinenpredigt-Spielstand', text: 'Mein Kabinenpredigt-Spielstand – in Kabinenpredigt mit „📂 Einspielen“ öffnen.' }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } toast('Teilen geht hier nicht – ich speichere die Datei stattdessen'); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Kabinenpredigt-Sicherung-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.kp`;
   document.body.appendChild(a); a.click(); a.remove(); toast('Sicherung gespeichert 💾');
 }
 async function importFile(f) {

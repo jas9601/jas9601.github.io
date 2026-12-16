@@ -416,3 +416,9 @@ Offen: Torwartfehler sichtbar (Ball durch die Hände), Fußabwehr im 1 gegen 1 (
 - VAR: Schiri mit Hand am Ohr, Einblendung „VAR – Überprüfung läuft“ und danach die Entscheidung.
 - Einlaufen beim Öffnen des 3D zum Anpfiff (überspringbar im Menü): Stadion-Totale, Tunnel mit Einlaufkindern, Aufstellung an der Mittellinie, nach vorn und hinten winken, Kinder laufen weg, Abklatschen, Kapitäne/Schiri zur Mitte, Positionen; Aufstellungen eingeblendet.
 Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot ausziehen = Gelb sichtbar, Ex-Verein-Jubelverzicht, Pokal-/Finalzeremonie, Jubel nach dem Elfmeterschießen.
+
+## 3D Etappe 6 – PC & Spielstand-Austausch (1.55.0)
+- „📤 Teilen“ im Startmenü: Sicherung (.kp, gzip) über das Teilen-Menü des Handys (WhatsApp, Mail, Drive …); geht Teilen nicht, wird die Datei gespeichert.
+- Empfangen: Manifest hat `share_target` (Teilen → Kabinenpredigt, der Service Worker legt die Datei in `kp-share` ab und die App spielt sie ein) und `file_handlers` (.kp per „Öffnen mit“ am PC, über `launchQueue`). Hinweis: In der APK (TWA) greift das Teilen-Ziel erst nach einem Neubau der APK mit passendem Intent-Filter; bis dahin Datei speichern und „📂 Einspielen“.
+- PC: „💻 Als App installieren“ (Chrome/Edge, eigenes Fenster mit Startmenü-Eintrag – praktisch wie ein Programm, aktualisiert sich selbst). Grafik-Auto erkennt die RTX 3060 → „Ultra“ (Schatten 4096, 24 000 Zuschauer, volle Auflösung).
+- Offen (bewusst später): echte .exe (Electron/Tauri-Paket mit Installer) und WebGPU-Renderer (three/webgpu; Zuschauer-Shader müsste auf Node-Materialien umgestellt werden) für noch mehr Fotorealismus auf dem PC.

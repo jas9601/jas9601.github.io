@@ -2,8 +2,8 @@
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
 // Offline-fest: Die App startet immer sofort aus dem Speicher, ohne aufs Netz zu warten.
 // Neue Versionen kommen über ein neues sw.js, das alle Dateien zusammen im Hintergrund lädt.
-const CACHE = 'kabinenpredigt-v93';
-const V = '?v=93';
+const CACHE = 'kabinenpredigt-v94';
+const V = '?v=94';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   ...['data', 'engine', 'economy', 'youth', 'umfeld', 'medien', 'vorstand', 'cups', 'erlebnis', 'tiefe', 'tactics', 'movement', 'brain', 'match', 'sim', 'ticker', 'tkplus', 'konf', 'vorsaison', 'bericht', 'kader', 'verhandlung', 'verhandlung_ui', 'transferwelt', 'transferwelt_ui', 'statistik', 'home', 'livesave', 'taktik_ui', 'live', 'l3d', 'lab', 'transfer_ui', 'youth_ui', 'umfeld_ui', 'medien_ui', 'vorstand_ui', 'cups_ui', 'erlebnis_ui', 'nav', 'tiefe_ui', 'natcoach', 'natcoach_ui', 'app'].map(f => `./${f}.js${V}`)];
 
@@ -26,6 +26,14 @@ self.addEventListener('activate', e => {
   );
 });
 
+// Spielstand per „Teilen“ empfangen (z. B. aus WhatsApp): Datei zwischenlagern und die App öffnen, die sie dann einspielt
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method === 'POST' && url.search.includes('share-target')) {
+    e.respondWith((async () => { try { const fd = await e.request.formData(); const f = fd.get('file'); if (f) { const c = await caches.open('kp-share'); await c.put('./shared-save', new Response(f, { headers: { 'x-name': encodeURIComponent(f.name || 'Spielstand.kp') } })); } } catch (err) { }
+      return Response.redirect('./?shared=1', 303); })());
+  }
+});
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || !url.pathname.includes('/kabinenpredigt/')) return;
