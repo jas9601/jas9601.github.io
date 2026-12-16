@@ -217,17 +217,20 @@ function step(dt, now) {
     const x0 = f0.p[o0], y0 = f0.p[o0 + 1], x1 = f1.p[o1], y1 = f1.p[o1 + 1]; if (x0 == null || x1 == null) { P.root.visible = false; continue; } P.root.visible = true;
     const X = WX(lerp(y0, y1, k)), Z = WZ(lerp(x0, x1, k)); let vx = (y1 - y0) / span, vz = (x1 - x0) / span; P.root.position.set(X, 0, Z);
     /* Nach einer Parade bleibt der Torwart da, wo er gelandet ist, steht dort auf und geht dann zurück – statt zur Sim-Position zurückzurutschen */
-    if (P.gk && P.one && /goalkeeper-(diving|body-block)/.test(P.one) && !P.offSet) { const A = P.act[P.one], d = A.getClip().duration; if (P.oneT >= d - 0.36 || (P.sched && tPlay + 0.05 >= P.sched.at)) { const pv = pelvisOf(P).getWorldPosition(new THREE.Vector3()); P.off = new THREE.Vector3(pv.x - X, 0, pv.z - Z); P.offSet = true; } }
+    const dive = P.gk && P.one && /goalkeeper-(diving|body-block)/.test(P.one);
+    if (dive && !P.offSet && P.oneT >= (cOf(P.one) || 1)) { if (!P.anc) P.anc = new THREE.Vector3(X, 0, Z); P.root.position.copy(P.anc); } /* liegt er nach der Parade, bleibt er liegen – kein Rutschen mit der Sim-Position */
+    if (!dive) P.anc = null;
+    if (dive && !P.offSet) { const A = P.act[P.one], d = A.getClip().duration; if (P.oneT >= d - 0.36 || (P.sched && tPlay + 0.05 >= P.sched.at)) { const pv = pelvisOf(P).getWorldPosition(new THREE.Vector3()); P.off = new THREE.Vector3(pv.x - X, 0, pv.z - Z); P.offR = P.anc ? new THREE.Vector3(P.anc.x - X, 0, P.anc.z - Z) : new THREE.Vector3(); P.offSet = true; } }
     if (!P.one) P.offSet = false;
-    if (P.off) { if (!P.one) { const L = P.off.length(), st = Math.min(L, dt * 1.4); if (L < 0.02) P.off = null; else { P.off.multiplyScalar((L - st) / L); vx -= P.off.x / L * 1.4; vz -= P.off.z / L * 1.4; } } if (P.off) P.root.position.add(P.off.clone().multiplyScalar(P.one && /goalkeeper-(diving|body-block)/.test(P.one) ? 1 - P.oneW : 1)); }
+    if (P.off) { if (!P.one) { const L = P.off.length(), st = Math.min(L, dt * 1.4); if (L < 0.02) P.off = null; else { P.off.multiplyScalar((L - st) / L); vx -= P.off.x / L * 1.4; vz -= P.off.z / L * 1.4; } } if (P.off) { if (dive) P.root.position.set(X, 0, Z).add(P.offR).add(P.off.clone().sub(P.offR).multiplyScalar(1 - P.oneW)); else P.root.position.add(P.off); } }
     const sp = Math.hypot(vx, vz);
     const toBall = Math.atan2(bxw - X, bzw - Z), mv = Math.atan2(vx, vz); const car = f0.car === P.m.id; let yawT = sp > 3 || car ? mv : sp > 0.6 ? mv : toBall;
     let rel = 0; if (sp > 0.6 && sp <= 3 && !car) { let d = ((toBall - mv + Math.PI) % TAU + TAU) % TAU - Math.PI; if (Math.abs(d) > 0.9) { yawT = toBall; rel = ((mv - toBall + Math.PI) % TAU + TAU) % TAU - Math.PI; } }
     if (P.aim && (P.sched || (P.one && P.oneT < (cOf(P.one) || 0.5) + 0.15))) yawT = Math.atan2(P.aim.x - X, P.aim.z - Z); /* beim Abspiel zum Ziel drehen */
     else if (P.gk && f0.car === P.m.id) yawT = P.root.position.x > 0 ? -Math.PI / 2 : Math.PI / 2; /* Torwart mit Ball schaut ins Feld */
     if (P.thrPend || P.holdT || (P.one === 'mx:throw-in' && !P.aim)) yawT = Z < 0 ? 0.25 * (P.s ? -1 : 1) : Math.PI - 0.25 * (P.s ? -1 : 1); /* Einwerfer schaut ins Feld */
-    let dy = ((yawT - P.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; P.yaw += dy * Math.min(1, dt * 7); P.root.rotation.y = P.yaw;
-    if (TS && (P.thrPend || P.holdT || P.one === 'mx:throw-in')) { P.yaw = yawT; P.root.rotation.y = P.yaw; P.root.position.set(TS.x - Math.sin(P.yaw) * 1.8, 0, TS.z - Math.cos(P.yaw) * 1.8); } /* Anlauf: steht hinter der Linie, ist beim Abwurf mit der Hüfte genau auf der Linie */
+    let dy = ((yawT - P.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; if (!dive) P.yaw += dy * Math.min(1, dt * 7); /* beim Hechten und Liegen dreht er sich nicht – sonst schwenkt der ganze Körper über den Rasen */ P.root.rotation.y = P.yaw;
+    if (TS && (P.thrPend || P.holdT || P.one === 'mx:throw-in')) { if (P.aim) { const inF = Z < 0 ? 0 : Math.PI; let da = ((Math.atan2(P.aim.x - TS.x, P.aim.z - TS.z) - inF + Math.PI) % TAU + TAU) % TAU - Math.PI; yawT = inF + cl(da, -1.2, 1.2); } /* wirft dorthin, wohin er schaut */ P.yaw = yawT; P.root.rotation.y = P.yaw; P.root.position.set(TS.x - Math.sin(P.yaw) * 1.8, 0, TS.z - Math.cos(P.yaw) * 1.8); } /* Anlauf: steht hinter der Linie, ist beim Abwurf mit der Hüfte genau auf der Linie */
     // Bewegungsmischung nach Tempo und Richtung (vorwärts, seitwärts, rückwärts), Schrittlänge passend zum Tempo
     const W = { 'idle-subtle': 0, walk: 0, jog: 0, sprint: 0, 'strafe-left': 0, 'strafe-right': 0, 'walk-backwards': 0 };
     if (sp < 0.4) W['idle-subtle'] = 1;
@@ -237,7 +240,8 @@ function step(dt, now) {
     // Alle Laufbewegungen teilen sich eine Schrittphase – sonst überlagern sich zwei Beinrhythmen und es sieht wuselig aus
     const cyc = W.sprint > 0.5 ? 5.2 : W.walk > 0.5 ? 2.4 : 2.75; P.phase = ((P.phase || Math.random()) + dt * Math.max(sp, 0.3) / cyc) % 1;
     for (const n in W) { const A = P.act[n]; if (!A) continue; const cur = A.getEffectiveWeight(); A.setEffectiveWeight(lerp(cur, W[n] * (1 - oneW), Math.min(1, dt * 6))); if (n === 'idle-subtle') { A.timeScale = 1; continue; } A.timeScale = 0; A.time = P.phase * A.getClip().duration; }
-    if (P.one && P.sched && /goalkeeper-(diving|body-block)/.test(P.one)) { const A = P.act[P.one], d = A.getClip().duration - 0.3, av = P.sched.at - tPlay; if (av > 0.1 && P.oneT > (cOf(P.one) || 1) + 0.2) A.timeScale = cl((d - P.oneT) / av, 1, 2.6); } /* Nach der Parade erst aufstehen: reicht die Zeit bis zum Abwurf nicht, steht er etwas zügiger auf – aber er steht immer erst auf */
+    if (P.one && /goalkeeper-(diving|body-block)/.test(P.one) && (P.sched || f0.car === P.m.id)) { let q = i0; if (!P.sched) while (q + 1 < F.length && F[q + 1].car === P.m.id && F[q + 1].c - tPlay < 6) q++; /* wann gibt er den Ball wieder ab? */
+      const A = P.act[P.one], d = A.getClip().duration - 0.3, av = P.sched ? P.sched.at - tPlay : F[q].c - 1.4 - tPlay; if (av > 0.1 && P.oneT > (cOf(P.one) || 1) + 0.2) A.timeScale = cl((d - P.oneT) / av, 1, 2.6); } /* Nach der Parade erst aufstehen: reicht die Zeit bis zum Abwurf nicht, steht er etwas zügiger auf – aber er steht immer erst auf */
     if (P.one) { const A = P.act[P.one]; P.oneT += dt * A.timeScale; const d = Math.min(A.getClip().duration, P.oneMax || 99); P.oneW = P.oneT < 0.2 ? Math.max(0, P.oneT) / 0.2 : P.oneT > d - 0.35 ? Math.max(0, (d - P.oneT) / 0.35) : 1; A.setEffectiveWeight(P.oneW); if (P.oneT >= d) { A.stop(); P.one = null; } }
     if (bh > 1.4 && bh < 3.2 && Math.hypot(bxw - X, bzw - Z) < 1.6 && !P.one && !P.gk && !P.sched) oneShot(P, P.act['mx:soccer-header'] ? 'mx:soccer-header' : 'jump-2', 1.4, 0);
     P.mixer.update(dt); }
@@ -304,7 +308,7 @@ function step(dt, now) {
 const CONTACT = { 'mx:throw-in': 1.3, 'mx:strike-foward-jog': 0.2, 'mx:soccer-pass': 0.24, 'mx:chip': 0.2, 'mx:receive': 0.3, 'mx:goalkeeper-diving-save': 1.0, 'mx:goalkeeper-diving-save-1': 1.05, 'mx:goalkeeper-body-block': 0.9, 'mx:goalkeeper-catch': 0.3, 'mx:goalkeeper-scoop': 0.85, 'mx:goalkeeper-drop-kick': 1.7, 'mx:goalkeeper-pass': 0.63, 'mx:goalkeeper-overhand-throw': 1.33, 'mx:soccer-header': 0.85 }; /* aus den Clips gemessen: schnellster Fuß bzw. Hand relativ zur Hüfte */
 const cOf = n => CONTACT[n] != null ? CONTACT[n] : CONTACT[String(n).replace(/-m$/, '')];
 function schedule(P, name, contactT) { if (!P.act[name]) return; P.sched = { name, at: contactT - (cOf(name) || 0.5) }; P.cT = contactT; P.cName = name; }
-function oneShot(P, name, ts, delay) { const A = P.act[name]; if (!A) return; if (P.one && P.one !== name) P.act[P.one].fadeOut(0.25); else if (P.one) P.act[P.one].stop(); A.reset(); A.setLoop(THREE.LoopOnce, 1); A.clampWhenFinished = true; A.timeScale = ts; A.play(); A.setEffectiveWeight(0); P.one = name; P.oneT = -delay; P.oneW = 0; P.oneMax = /goalkeeper-(scoop|catch)/.test(name) ? (cOf(name) || 0.5) + 0.75 : 99; }
+function oneShot(P, name, ts, delay) { const A = P.act[name]; if (!A) return; if (P.one && P.one !== name && !/goalkeeper-(diving|body-block)/.test(P.one)) P.act[P.one].fadeOut(0.25); else if (P.one) P.act[P.one].stop(); A.reset(); A.setLoop(THREE.LoopOnce, 1); A.clampWhenFinished = true; A.timeScale = ts; A.play(); A.setEffectiveWeight(0); P.one = name; P.oneT = -delay; P.oneW = 0; P.oneMax = /goalkeeper-(scoop|catch)/.test(name) ? (cOf(name) || 0.5) + 0.75 : 99; }
 
 // ---------- Nachbearbeitung wie bei einer TV-Kamera ----------
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
