@@ -997,7 +997,8 @@ function gkOppCap(T, m, bv) { const base = (() => { const tw = T.ins.twh != null
 function keeperTarget(M, m, T) {
   const S = M.S; const b = S.b;
   if (b.st === 'air' && b.to === m) return [b.x1, b.y1, 1]; // Zuspiel auf den Torwart: dem Ball entgegen
-  if (m.gkPlay > M.clock && S.pos === T.side && !(S.car && S.car._side !== T.side) && b.st !== 'loose') return [m.bx, m.by, m.role === 'atw' ? 0.7 : 0.4];
+  const ownB = S.pos === T.side && !(S.car && S.car._side !== T.side); const fresh = ownB && S.posAt != null && M.clock - S.posAt < 6 && S.b.st !== 'dead'; /* Ball gerade erst gewonnen: noch nicht sicher – der Torwart rückt zögerlich nach */
+  if (m.gkPlay > M.clock && ownB && b.st !== 'loose' && !fresh) return [m.bx, m.by, m.role === 'atw' ? 0.7 : 0.4];
   // Ball hinter die Kette: Jeder Torwart läuft heraus, wenn er vor dem Angreifer am Ball ist
   if ((b.st === 'air' && b.from && b.from._side !== T.side && b.kind !== 'cross') || b.st === 'loose') {
     const Lx = b.st === 'air' ? b.x1 : b.x + b.vx * 0.7, Ly = b.st === 'air' ? b.y1 : b.y + b.vy * 0.7;
@@ -1043,6 +1044,10 @@ function keeperTarget(M, m, T) {
   m._gkb = false;
   { const [, mv] = toT(T.side, m.x, m.y); const back = mv - Math.max(0.3, v); const lost = (S.car && S.car._side !== T.side) || (S.pos !== T.side && b.st !== 'air');
     if (lost && back > 5 && urg < 1) { urg = back > 9 ? 1 : 0.9; if (back > 9) m._gkb = true; } }
+  if (fresh && urg < 1) { /* frisch gewonnener Ball: hinter den Verteidigern bleiben, erst nach ein paar Sekunden mit nach vorne – erst dann bietet er sich vor den Innenverteidigern an */
+    let dLo = 105; for (const q of onS(T)) { if (q === m) continue; const qv = toT(T.side, q.x, q.y)[1]; if (qv < dLo) dLo = qv; }
+    const age = M.clock - S.posAt; const cap = Math.max(dLo - 4 + Math.max(0, age - 3) * 2, 2);
+    if (v > cap) { const k = cap / Math.max(v, 0.1); u = gu + (u - gu) * k; v = cap; } }
   const [X, Y] = frT(T.side, u, Math.max(0.3, v)); return [X, Y, urg];
 }
 // Leben in der Unterbrechung: Die Pause dauert gleich lang, aber niemand steht wie eingefroren herum.
