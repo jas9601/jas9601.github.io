@@ -1,7 +1,7 @@
 // Werkbuch – Offline-Zwischenspeicher, funkloch-fest
 // Die App wartet höchstens 2,5 Sekunden aufs Netz. Kommt bis dahin nichts (Funkloch, „Netz ohne Internet“),
 // startet sofort die gespeicherte Version. Neue Versionen werden im Hintergrund geholt und sind beim nächsten Start da.
-const C='werkbuch-v99';
+const C='werkbuch-v100';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','favicon.ico','apple-touch-icon.png'];
 const WAIT=2500;
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)));self.skipWaiting()});
@@ -15,10 +15,13 @@ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;
   // Schriften von Google: einmal holen, danach immer aus dem Speicher
   if(/fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)){
     e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>m||timed(fetch(r),6000).then(res=>{c.put(r,res.clone());return res}).catch(()=>Response.error()))));return}
+  // Firebase-Bausteine (feste Version, für den Werkstatt-Sync): einmal holen, dann aus dem Speicher
+  if(u.hostname==='www.gstatic.com'&&u.pathname.startsWith('/firebasejs/')){
+    e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok)c.put(r,res.clone());return res}))));return}
   if(!same)return;
   // Adressen wie /Werkstatt (falsch geschrieben) nicht mit dem Werkbuch beantworten
   if(r.mode==='navigate'&&!/^\/(index\.html)?$/.test(u.pathname)&&!/^\/werkstatt/i.test(u.pathname))return;
-  if(r.mode==='navigate'&&/^\/werkstatt/i.test(u.pathname)){e.respondWith(Response.redirect('/werkstatt/',302));return}
+  if(r.mode==='navigate'&&/^\/werkstatt/i.test(u.pathname)){e.respondWith(Response.redirect('/',302));return}
   const key=r.mode==='navigate'?'index.html':r;
   e.respondWith((async()=>{
     const cached=await caches.match(key,{ignoreSearch:r.mode==='navigate'});

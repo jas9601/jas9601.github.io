@@ -377,7 +377,7 @@ nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}nav button{font-size
 <div id="modal" hidden></div><main id="main"><p class="mute">Wird geladen …</p></main>
 <nav id="nav"><button data-nav="heute"><b>Heute</b></button><button data-nav="alle"><b>Alle</b></button><button data-nav="new" class="new"><b>+</b><br>Neu</button><button data-nav="stat"><b>Zahlen</b></button><button data-nav="zeit"><b>Zeit</b></button><button data-nav="notizen"><b>Notizen</b></button><button data-nav="backup"><b>Backup</b></button></nav>
 <div id="toast" role="status"></div>
-<script>if(/^\/werkstatt/i.test(location.pathname)&&!/\/werkstatt\//.test(location.pathname))location.replace('/werkstatt/');
+<script>if(/^\/werkstatt/i.test(location.pathname))location.replace('/');
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -521,7 +521,7 @@ let db=null,DL=null;
 
 function openDB(){return new Promise(res=>{try{const r=indexedDB.open(/\/werkstatt\//.test(location.pathname)?'werkbuch-ws':'werkbuch',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('items',{keyPath:'id'});d.createObjectStore('meta')};r.onsuccess=()=>{db=r.result;res(true)};r.onerror=()=>res(false);r.onblocked=()=>res(false)}catch(e){res(false)}})}
 function tx(store,mode,fn){return new Promise((res,rej)=>{try{const t=db.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>res(r?r.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}catch(e){rej(e)}})}
-async function put(it){if(WS_ON&&it){it._t=Date.now();wsHist(it,S.items.find(x=>x.id===it.id))}S.items=S.items.filter(x=>x.id!==it.id).concat(it);if(db)try{await tx('items','readwrite',s=>s.put(it))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}if(['fertig','benachrichtigt'].includes(it.status)&&typeof nTueteFertig==='function')nTueteFertig(it.tuete);if(WS_ON)wsPush(it)}
+async function put(it){if(it){it._t=Date.now();if(WS.en)wsHist(it,S.items.find(x=>x.id===it.id))}S.items=S.items.filter(x=>x.id!==it.id).concat(it);if(db)try{await tx('items','readwrite',s=>s.put(it))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}if(['fertig','benachrichtigt'].includes(it.status)&&typeof nTueteFertig==='function')nTueteFertig(it.tuete);if(WS_ON)wsPush(it)}
 async function del(id){S.items=S.items.filter(x=>x.id!==id);if(db)try{await tx('items','readwrite',s=>s.delete(id))}catch(e){}if(WS_ON)wsPushDel(id)}
 async function saveSet(){if(db)try{await tx('meta','readwrite',s=>s.put(S.set,'set'))}catch(e){}}
 
@@ -1748,11 +1748,11 @@ async function tNew(){if(tList().length>=3){toast('Es laufen schon 3 Timer');ret
  try{tAC=tAC||new (window.AudioContext||window.webkitAudioContext)();tAC.resume()}catch(e){}
  S.set.tdur={...(S.set.tdur||{}),[r.name]:r.min};S.set.timer=tList().concat([{id:Date.now().toString(36),name:r.name,end:Date.now()+r.min*60000}]);await tmSave();render();toast('⏲ '+r.name+': '+plNum(r.min)+' min')}
 /* ===== Werkstatt-Sync (Etappe 1): Login, Werkstatt-Schlüssel, Tüten live ===== */
-const WS_ON=/\/werkstatt\//.test(location.pathname);
+const WS_ON=true;
 const FBU='https://www.gstatic.com/firebasejs/13.5.1/';
 const FBC={apiKey:"AIzaSyC-eZ8lcaxDVx8Sr9Gs7Ff-bgRkLwopiLU",authDomain:"werkbuch-5ce29.firebaseapp.com",projectId:"werkbuch-5ce29",storageBucket:"werkbuch-5ce29.firebasestorage.app",messagingSenderId:"112160097164",appId:"1:112160097164:web:afe149515094d94e1bcca9"};
 const WSID='main';
-const WS={st:'aus',user:null,key:null,role:'',name:'',err:'',lastU:0,last:null,unsub:null,fb:null,db:null,auth:null,main:null,pend:false,busy:false};
+const WS={en:false,st:'aus',user:null,key:null,role:'',name:'',err:'',lastU:0,last:null,unsub:null,fb:null,db:null,auth:null,main:null,pend:false,busy:false};
 const b64e=u=>{let s='';const b=new Uint8Array(u);for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(s)};
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function wsDerive(pass,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
@@ -1760,17 +1760,18 @@ async function wsDerive(pass,salt){const km=await crypto.subtle.importKey('raw',
 async function wsEnc(o){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},WS.key,new TextEncoder().encode(JSON.stringify(o)));
  const out=new Uint8Array(12+ct.byteLength);out.set(iv);out.set(new Uint8Array(ct),12);return b64e(out)}
 async function wsDec(s,key){const b=b64d(s),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},key||WS.key,b.subarray(12));return JSON.parse(new TextDecoder().decode(pt))}
+async function wsGo(){await wsStart()}
 const WSERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht','auth/wrong-password':'E-Mail oder Passwort stimmt nicht','auth/user-not-found':'E-Mail oder Passwort stimmt nicht','auth/invalid-email':'Die E-Mail-Adresse ist ungültig','auth/email-already-in-use':'Für diese E-Mail gibt es schon ein Konto – bitte anmelden','auth/weak-password':'Das Passwort ist zu kurz (mind. 6 Zeichen)','auth/network-request-failed':'Keine Verbindung zum Internet','auth/too-many-requests':'Zu viele Versuche – bitte kurz warten','permission-denied':'Keine Berechtigung – sind die Sicherheitsregeln eingetragen?','unavailable':'Server gerade nicht erreichbar (offline?)'};
 const wsErrTxt=e=>WSERR[e&&e.code]||(e&&(e.code||e.message))||String(e);
 async function wsLoad(){if(WS.fb)return WS.fb;const [A,U,F]=await Promise.all([import(FBU+'firebase-app.js'),import(FBU+'firebase-auth.js'),import(FBU+'firebase-firestore.js')]);
  const app=A.initializeApp(FBC);WS.auth=U.getAuth(app);let db;try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})})}catch(e){db=F.getFirestore(app)}
  WS.db=db;WS.fb={A,U,F};return WS.fb}
-async function wsStart(){if(!WS_ON||WS.fb)return;WS.st='laden';wsUI();
+async function wsStart(){if(WS.fb&&WS.st!=='aus')return;WS.st='laden';wsUI();
  try{WS.lastU=+(await tx('meta','readonly',s=>s.get('wsU')))||0;WS.key=(await tx('meta','readonly',s=>s.get('wskey')))||null;WS.role=(await tx('meta','readonly',s=>s.get('wsRole')))||'';WS.name=(await tx('meta','readonly',s=>s.get('wsName')))||'';WS.oz=(await tx('meta','readonly',s=>s.get('wsOz')))||null}catch(e){}wsRoleApply();
  try{await wsLoad()}catch(e){WS.st='offline';WS.err='Der Sync-Baustein konnte nicht geladen werden – keine Internetverbindung?';wsUI();setTimeout(()=>{WS.fb=null;wsStart()},30000);return}
- WS.fb.U.onAuthStateChanged(WS.auth,u=>{WS.user=u;wsAfterAuth()})}
+ if(!WS.authSub)WS.authSub=WS.fb.U.onAuthStateChanged(WS.auth,u=>{WS.user=u;if(WS.st!=='aus')wsAfterAuth()});else{WS.user=WS.auth.currentUser;wsAfterAuth()}}
 async function wsAfterAuth(){if(WS.unsub){WS.unsub();WS.unsub=null}const F=WS.fb.F;WS.err='';
- if(!WS.user){WS.st='login';wsUI();return}WS.st='laden';wsUI();
+ if(!WS.user){WS.st='login';wsUI();return}if(!WS.en){WS.en=true;try{await tx('meta','readwrite',s=>s.put(true,'wsOn'))}catch(e){}}WS.st='laden';wsUI();
  try{const m=await F.getDoc(F.doc(WS.db,'werkstatt',WSID));WS.main=m.exists()?m.data():null}catch(e){WS.st='fehler';WS.err=wsErrTxt(e);wsUI();return}
  if(!WS.main){WS.st='setup';wsUI();return}
  let me=null;try{const d=await F.getDoc(F.doc(WS.db,'werkstatt',WSID,'members',WS.user.uid));me=d.exists()?d.data():null}catch(e){WS.st='fehler';WS.err=wsErrTxt(e);wsUI();return}
@@ -1801,12 +1802,14 @@ async function wsSetup(name,pass){const F=WS.fb.F,salt=b64e(crypto.getRandomValu
  try{await tx('meta','readwrite',s=>s.put(WS.key,'wskey'))}catch(e){}await wsAfterAuth()}
 async function wsKeyEnter(pass){const key=await wsDerive(pass,WS.main.salt);try{await wsDec(WS.main.check,key)}catch(e){toast('Der Werkstatt-Schlüssel stimmt nicht');return}
  WS.key=key;try{await tx('meta','readwrite',s=>s.put(key,'wskey'))}catch(e){}await wsAfterAuth()}
-async function wsLogout(){if(!await ask('Abmelden? Die Tüten bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.','Abmelden','Abbrechen'))return;
- if(WS.unsub){WS.unsub();WS.unsub=null}WS.key=null;try{await tx('meta','readwrite',s=>s.delete('wskey'))}catch(e){}try{await WS.fb.U.signOut(WS.auth)}catch(e){}}
+async function wsLogout(){if(!await ask('Vom Werkstatt-Sync abmelden? Deine Tüten bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.','Abmelden','Abbrechen'))return;
+ if(WS.unsub){WS.unsub();WS.unsub=null}(WS.sun||[]).forEach(u=>u());(WS.tun||[]).forEach(u=>u());WS.sun=[];WS.tun=[];WS.key=null;WS.en=false;WS.st='aus';WS.role='';WS.oz=null;WS.name='';
+ try{await tx('meta','readwrite',s=>{s.delete('wskey');s.put(false,'wsOn');s.put('','wsRole');s.put(null,'wsOz')})}catch(e){}try{await WS.fb.U.signOut(WS.auth)}catch(e){}wsRoleApply();wsGate();render()}
 const wsBy=uid=>uid&&WS.user&&uid===WS.user.uid?'dir':'';
 function wsCard(){if(!WS_ON)return '';const s=WS.st,E=WS.err?`<p style="color:#ff6b6b;font-size:14px">⚠️ ${esc(WS.err)}</p>`:'';
- const head='<h2>☁️ Werkstatt-Sync <small class="mute">(Testversion)</small></h2>';
- if(s==='laden'||s==='aus')return `<div class="abox" id="wscard">${head}<p class="mute">Verbinde …</p></div>`;
+ const head='<h2>☁️ Werkstatt-Sync</h2>';
+ if(s==='aus')return `<div class="abox" id="wscard">${head}<p class="mute" style="font-size:14px">Aus. Alle Daten liegen nur auf diesem Gerät. Mit dem Werkstatt-Sync teilt ihr Tüten, Status und Ablageorte live mit den Kollegen – verschlüsselt. Arbeitszeit, Notizen, Timer und Fotos bleiben auf dem Handy.</p><button class="btn primary" data-act="wsstart">Anmelden / einrichten</button></div>`;
+ if(s==='laden')return `<div class="abox" id="wscard">${head}<p class="mute">Verbinde …</p></div>`;
  if(s==='offline'||s==='fehler')return `<div class="abox" id="wscard">${head}${E}<button class="btn" data-act="wsretry">Nochmal versuchen</button></div>`;
  if(s==='login')return `<div class="abox" id="wscard">${head}<p class="mute">Mit deinem Werkstatt-Konto anmelden.</p>${E}
   <label class="fld"><span>E-Mail</span><input id="wsmail" type="email" autocomplete="username" inputmode="email" value="${esc(WS.mail||'')}"></label>
@@ -1825,9 +1828,10 @@ function wsCard(){if(!WS_ON)return '';const s=WS.st,E=WS.err?`<p style="color:#f
   <p class="mute" style="font-size:14px">${S.items.length} Tüten · ${WS.last?'zuletzt abgeglichen '+WS.last.toTimeString().slice(0,5):'wartet auf Server …'}${WS.pend?' · neue Änderungen werden nach dem Bearbeiten angezeigt':''}</p>${E}
   <div class="actions" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-act="wspushall">Alle Tüten neu hochladen</button>${WS.role==='admin'?'<button class="btn" data-act="wsrekey">🔑 Schlüssel ändern</button>':''}<button class="btn ghost" data-act="wsout">Abmelden</button></div></div>`}
 function wsUI(){if(!WS_ON)return;const c=document.getElementById('wscard');if(c&&S.view==='backup'){const d=document.createElement('div');d.innerHTML=wsCard();const n=d.firstElementChild;if(n&&!(c.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'))c.replaceWith(n)}
- const dot=document.getElementById('wsdot');if(dot){const ok=WS.st==='on'&&!WS.err;dot.textContent=ok?'☁️':WS.st==='on'?'⚠️':'☁︎';dot.title=ok?'Werkstatt-Sync verbunden':'Werkstatt-Sync: '+(WS.err||WS.st);dot.className=ok?'ok':'off'}}
+ const dot=document.getElementById('wsdot');if(dot&&!WS.en){dot.textContent='';}else if(dot){const ok=WS.st==='on'&&!WS.err;dot.textContent=ok?'☁️':WS.st==='on'?'⚠️':'☁︎';dot.title=ok?'Werkstatt-Sync verbunden':'Werkstatt-Sync: '+(WS.err||WS.st);dot.className=ok?'ok':'off'}}
 async function wsAct(act){const F=WS.fb&&WS.fb.U;const v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
- if(act==='wsretry'){WS.fb=null;WS.st='aus';await wsStart();return true}
+ if(act==='wsstart'){await wsStart();return true}
+ if(act==='wsretry'){WS.st='aus';await wsStart();return true}
  if(act==='wslogin'||act==='wsreg'){const m=v('wsmail'),p=document.getElementById('wspw').value;WS.mail=m;if(!m||!p){toast('Bitte E-Mail und Passwort eingeben');return true}
   try{WS.err='';if(act==='wsreg')await F.createUserWithEmailAndPassword(WS.auth,m,p);else await F.signInWithEmailAndPassword(WS.auth,m,p)}catch(e){WS.err=wsErrTxt(e);WS.st='login';render()}return true}
  if(act==='wsforgot'){const m=v('wsmail');WS.mail=m;if(!m){toast('Bitte zuerst die E-Mail eintragen');return true}try{await F.sendPasswordResetEmail(WS.auth,m);toast('E-Mail zum Zurücksetzen ist unterwegs')}catch(e){toast(wsErrTxt(e))}return true}
@@ -1839,7 +1843,7 @@ async function wsAct(act){const F=WS.fb&&WS.fb.U;const v=id=>{const e=document.g
  return wsAct2(act)}
 
 /* ===== Etappe 2: Rollen, Team, Verlauf, Öffnungszeiten ===== */
-const ROLE=()=>WS_ON?(WS.role||'verkauf'):'admin';
+const ROLE=()=>WS.en&&WS.role?WS.role:'admin';
 const isAdm=()=>ROLE()==='admin',isLaden=()=>ROLE()==='verkauf';
 const RNAME={admin:'Admin',werkstatt:'Werkstatt',verkauf:'Laden'};
 const NOPE={werkstatt:'[data-tdel],[data-act=delete],[data-act=purge],#nav [data-nav=stat],[data-plreset],[data-plkv],[data-plkvall],[data-ortdel],[data-pldel],[data-act=ortadd],[data-act=platzadd],[data-act=export],[data-act=imptxt],[data-act=absetup],[data-act=abnow],[data-act=aboff],[data-act=saveset]'};
@@ -1887,7 +1891,7 @@ async function wsOzSave(oz){const F=WS.fb.F;await F.updateDoc(F.doc(WS.db,'werks
 function wsTeamUI(){if(!isAdm()||WS.st!=='on')return '';const R=WS.req||[],M=WS.mem||[];
  return `<div class="abox" id="wsteam"><h2>👥 Team</h2>${R.length?`<p><b>Neue Anfragen</b></p>${R.map(r=>`<div class="wsrow"><span><b>${esc(r.name||'?')}</b><br><small class="mute">${esc(r.email||'')}</small></span><button class="btn small primary" data-wsok="${esc(r.uid)}|werkstatt">Werkstatt</button><button class="btn small primary" data-wsok="${esc(r.uid)}|verkauf">Laden</button><button class="btn small ghost" data-wsno="${esc(r.uid)}">✕</button></div>`).join('')}`:''}
  <p style="margin-top:10px"><b>Mitglieder</b></p>${M.map(m=>`<div class="wsrow"><span><b>${esc(m.name||'?')}</b>${m.uid===WS.user.uid?' (du)':''}<br><small class="mute">${esc(m.email||'')}</small></span>${m.uid===WS.user.uid?`<em class="mute">${RNAME[m.role]}</em>`:`<div class="chips">${['admin','werkstatt','verkauf'].map(r=>`<button class="chip ${m.role===r?'on':''}" data-wsrole="${esc(m.uid)}|${r}">${RNAME[r]}</button>`).join('')}</div><button class="btn small ghost" data-wsdel="${esc(m.uid)}">Entfernen</button>`}</div>`).join('')}
- <p class="mute" style="font-size:13px;margin-top:10px">So kommt jemand dazu: Die Person scannt den QR-Code (oder öffnet <b>jas9601.github.io/werkstatt/</b>) und installiert die App („Zum Startbildschirm hinzufügen“). Dann unter „Konto“ ein eigenes Konto anlegen und eine Anfrage schicken – die erscheint hier. Den Werkstatt-Schlüssel gibst du persönlich weiter.</p><details><summary>📱 QR-Code zum Installieren zeigen</summary><img src="qr.png" alt="QR-Code: jas9601.github.io/werkstatt/" style="display:block;width:220px;max-width:70vw;margin:12px auto;border-radius:8px;background:#fff"></details></div>`}
+ <p class="mute" style="font-size:13px;margin-top:10px">So kommt jemand dazu: Android: Die Person installiert deine APK. iPhone: QR-Code scannen (öffnet <b>jas9601.github.io</b>), dann Teilen → „Zum Home-Bildschirm“. Danach unter „Backup“ bzw. „Konto“ beim Werkstatt-Sync ein eigenes Konto anlegen und eine Anfrage schicken – die erscheint hier. Den Werkstatt-Schlüssel gibst du persönlich weiter.</p><details><summary>📱 QR-Code zum Installieren zeigen</summary><img src="qr.png" alt="QR-Code: jas9601.github.io" style="display:block;width:220px;max-width:70vw;margin:12px auto;border-radius:8px;background:#fff"></details></div>`}
 function wsTeamListen(){const F=WS.fb.F;if(WS.tun)WS.tun.forEach(u=>u());WS.tun=[];if(!isAdm())return;
  WS.tun.push(F.onSnapshot(F.collection(WS.db,'werkstatt',WSID,'requests'),s=>{WS.req=s.docs.map(d=>({uid:d.id,...d.data()}));wsTeamRefresh()},()=>{}));
  WS.tun.push(F.onSnapshot(F.collection(WS.db,'werkstatt',WSID,'members'),async s=>{const out=[];for(const d of s.docs){const x=d.data();let n='';try{n=x.n?(await wsDec(x.n)).n:''}catch(e){}out.push({uid:d.id,role:x.role,email:x.email,name:n})}WS.mem=out.sort((a,b)=>(a.name||'').localeCompare(b.name||''));wsTeamRefresh()},()=>{}))}
@@ -2143,7 +2147,7 @@ $('#q').addEventListener('input',e=>{const was=S.q.trim();S.q=e.target.value;if(
   if(!S.set.wmig){try{await tx('items','readwrite',st=>{for(const i of S.items)st.put(i)});S.set.hiddenWork=[...new Set((S.set.hiddenWork||[]).map(w=>wMig(w,false)))];S.set.wmig=1;await saveSet()}catch(e){}}}catch(e){S.dbok=false}}
  if(!PL)PL=plKvMig(JSON.parse(JSON.stringify(PL_DEF)));
  syncOrte();applySkin();setTimeout(()=>{if(tList().length)tTick()},300);abHandle();
- if(WS_ON){document.title='Werkbuch Werkstatt';const lg=document.querySelector('header .logo');if(lg){lg.lastChild.textContent='Werkstatt';const d=document.createElement('span');d.id='wsdot';lg.appendChild(d)}wsStart()}
+ {const lg=document.querySelector('header .logo');if(lg){const d=document.createElement('span');d.id='wsdot';lg.appendChild(d)}let on=false;try{on=!!(await tx('meta','readonly',s=>s.get('wsOn')))}catch(e){}if(on){WS.en=true;wsStart()}else wsRoleApply()}
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
  await cleanFotos();
  render();
