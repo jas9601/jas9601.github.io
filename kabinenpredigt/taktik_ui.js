@@ -114,6 +114,7 @@ const INS_SEG = {
   verl: ['Nach Ballverlust', [['ordnen', 'Absichern'], ['kalkuliert', 'Kalkuliert'], ['gegenpress', 'Alles rein']]],
   rest: ['Absicherung (wie viele bleiben hinten, gemessen an den Gegnern, die vorne lauern)', [['2', '1 gegen 1 · volles Risiko'], ['3', '+1 · Standard'], ['4', '+2 · sehr sicher']]],
   falle: ['Abseitsfalle', [['aus', 'Aus'], ['situativ', 'Situativ'], ['aggressiv', 'Aggressiv']]],
+  fuss: ['Gegenspieler auf den schwachen Fuß drängen', [['aus', 'Aus'], ['an', 'An']]],
   deck: ['Deckung', [['raum', 'Raum'], ['gemischt', 'Gemischt'], ['mann', 'Mann']]],
   ecke: ['Ecken', [['mix', 'Gemischt'], ['nah', 'Erster Pfosten'], ['fern', 'Zweiter Pfosten'], ['kurz', 'Kurz'], ['rueck', 'Rückraum']]],
   fkv: ['Freistöße vor dem Tor', [['mix', 'Gemischt'], ['direkt', 'Direkt'], ['flanke', 'Flanke'], ['trick', 'Einstudiert']]],
@@ -137,7 +138,7 @@ function insHtml(tc, edit) {
   <div class="card"><b class="small">⚽ Mit Ball</b>${sg('aufbau')}${sg('stil')}<div class="tiny" style="margin:2px 0 6px">Positionsspiel: feste Räume, das Feld breit. Kippen: Überzahl am Ball, die ferne Seite bleibt offen – stark im Kombinieren, anfällig für Verlagerungen und Konter. Zonen + Freigeister: zwei Kreative dürfen überall hin, der Rest hält seine Zone. Vertikal: jeder Pass soll Raum gewinnen, steil – klatschen – steil.</div>${INS_SL.ball.map(sl).join('')}${sg('fokus')}${sg('flanke')}
   <div class="tiny" style="margin-top:6px">Positionsfreiheit: Auf „völlig frei“ ist die Formation nur der Startpunkt – die Spieler suchen sich selbst freie Räume und Anspielwinkel. Die Restverteidigung (unter „Umschalten“) sichert immer hinten ab. Klappt am besten mit spielintelligenten Spielern.</div></div>
   <div class="card"><b class="small">🔄 Umschalten</b>${sg('gew')}${sg('verl')}${sg('rest')}<div class="tiny" style="margin-top:6px">Absichern: sofort ordnen. Kalkuliert: zwei jagen den Ball, der Rest sichert die Mitte. Alles rein: alle in der Nähe jagen – inklusive taktischer Fouls gegen Konter. Absicherung: Bei 1 gegen 1 bleiben so viele hinten, wie der Gegner Angreifer vorne lässt; +1 und +2 sichern mit einem bzw. zwei Mann mehr ab – weniger Risiko, aber weniger Leute im Angriff.</div></div>
-  <div class="card"><b class="small">🛡️ Gegen den Ball</b>${INS_SL.gegen.map(sl).join('')}${sg('deck')}
+  <div class="card"><b class="small">🛡️ Gegen den Ball</b>${INS_SL.gegen.map(sl).join('')}${sg('deck')}${sg('fuss')}
 ${sg('falle')}<div class="tiny" style="margin-bottom:6px">Situativ: Kette rückt bei Rückpässen gemeinsam heraus. Aggressiv: schiebt dauernd hoch – viele Abseitsstellungen, aber ein Timingfehler und der Stürmer ist durch. Das Timing hängt an der Antizipation deiner Verteidiger.</div>
   <div class="tiny">Hohe Rotation und Freiheit kosten Kraft und klappen nur mit taktisch klugen Spielern und viel Taktiktraining.</div></div>
   <div class="card"><b class="small">🔁 Rotationen</b><div class="tiny" style="margin:4px 0 2px">Jeder Raum bleibt besetzt – nur nicht immer vom selben Spieler. Auto: Häufigkeit nach Positionsrotation und Spielerrollen. Oft: die Kette wird bewusst gesucht. Aus: nie.</div>${['rkK', 'rkIv', 'rkAv', 'rkBox', 'rkSt', 'rkAcht'].map(sg).join('')}</div>

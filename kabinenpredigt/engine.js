@@ -89,6 +89,15 @@ function pHeight(p) {
   const v = (H_POS[p.pos] || 181) + g * 5.5 + ((a[AI.kop] || 60) - 60) * 0.18 + ((a[AI.spr] || 60) - 60) * 0.05 - ((a[AI.ant] || 60) - 60) * 0.06 - ((a[AI.dri] || 60) - 60) * 0.05;
   const h = Math.round(clamp(v, 163, 204)); Object.defineProperty(p, '_hc', { value: h, enumerable: false, writable: true }); return h;
 }
+// Schwacher Fuß 5–98 (98 = völlig beidfüßig wie Dembélé): ebenfalls abgeleitet, nicht gespeichert. Die meisten haben einen klaren starken Fuß, wenige sind beidfüßig, einige fast einbeinig.
+function wfOf(p) {
+  if (!p) return 45; if (p._wf) return p._wf; const a = p.a || [];
+  let x = ((p.id || 1) * 2246822519 + 374761393) >>> 0; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+  const k = r(); let v = k < 0.07 ? 82 + r() * 16 : k < 0.27 ? 8 + r() * 17 : 28 + r() * 37;
+  if (p.pos === 'TW') v -= 8; v += (((a[AI.bal] || 60) + (a[AI.kpa] || 60)) / 2 - 60) * 0.25;
+  const w = Math.round(clamp(v, 5, 98)); Object.defineProperty(p, '_wf', { value: w, enumerable: false, writable: true }); return w;
+}
+const wfStars = p => { const w = wfOf(p); return w >= 82 ? 'beidfüßig' : 'schwacher Fuß ' + '★★★★★'.slice(0, clamp(Math.round(w / 20), 1, 4)) + '☆☆☆☆☆'.slice(0, 5 - clamp(Math.round(w / 20), 1, 4)); };
 function newPlayer(club, pos, target, ageWanted) {
   // Altersverteilung wie in echten Kadern (Gipfel um 25/26); junge Spieler sind noch nicht ganz so weit wie ihr späteres Niveau
   const ag0 = ageWanted || (18 + ri(0, 8) + ri(0, 8)); const T0 = target;

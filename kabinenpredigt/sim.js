@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.1, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.14, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -1327,7 +1327,8 @@ function simPass(M, car, to, X, Y, kind, setpiece) {
   { const [, tv] = toT(side, X, Y); if (tv < cv - 5) S.backPass = M.clock + 2; }
   const I = T.ins; const drill = lofted ? 1 : 1.08 - (100 - I.pass) * 0.0012 - I.geduld * 0.0008; // eingespieltes Kurzpassspiel
   const famF = 1 + (200 - (car.fam || 70) - ((to && to.fam) || 70)) / 700; // eingespielte Spieler finden sich blind
-  const sig = (0.3 + d * (112 - sk) / 1150) * pressF * drill * famF * (setpiece ? 0.8 : 1) * SIM_T.pass * (M.wxP || 1);
+  const wk = !setpiece && kind !== 'ko' && d > 6 && weakFoot(M, car, X, Y, false); if (wk) M.S.wfId = car.id;
+  const sig = (0.3 + d * (112 - sk) / 1150) * pressF * drill * famF * (setpiece ? 0.8 : 1) * SIM_T.pass * (M.wxP || 1) * (wk ? 1 + (1 - wfOf(car.p) / 100) * (lofted ? 0.6 : 0.4) : 1);
   const ex = gauss(0, sig), ey = gauss(0, sig);
   let X1 = X + ex, Y1 = Y + ey;
   if (!lofted && pr > 4) { X1 = clamp(X1, 0.8, 67.2); Y1 = clamp(Y1, 0.8, 104.2); } // unbedrängt spielt keiner ins Aus
@@ -1630,6 +1631,16 @@ function shotGeo(M, sh, header) {
   xg *= Math.max(0.3, 1 - n * 0.24) * Math.pow(SIM_T.cone, blockers.length) * (!header ? clamp(1.24 - nBox * 0.088, 0.6, 1.15) : clamp(1.12 - nBox * 0.045, 0.74, 1.05)) /* je voller der Strafraum, desto schwerer der saubere Abschluss – das ist der Lohn des tiefen Blocks */ * (M.S.posAt != null && M.S.pos === side ? (M.clock - M.S.posAt < 9 ? (M.T[side].ins.gew === 'konter' ? 1.3 : 1.15) : M.clock - M.S.posAt > 16 ? 0.95 : 1) : 1); // Umschaltmoment: die Abwehr ist unsortiert; gegen die geordnete Abwehr ist es schwerer
   return { u, v, d, xg: clamp(xg, 0.005, 0.95), n, blockers, nBox };
 }
+// Nimmt der Spieler den schwachen Fuß? Lage zum Tor/Ziel, Gegnerdruck und die Anweisung des Gegners („auf den schwachen Fuß drängen“)
+function weakFoot(M, m, X, Y, shot) {
+  const wf = wfOf(m.p); if (wf >= 90) return false; const side = m._side; const [u, v] = toT(side, m.x, m.y); const [tu] = toT(side, X, Y);
+  const left = m.p.ft === 'L'; let p = 0.13;
+  if (shot) { if (!left && u < 28) p += 0.2; if (left && u > 40) p += 0.2; } /* steht er auf der „falschen“ Seite, liegt der Ball auf dem schwachen Fuß */
+  else { const lat = tu - u; if ((!left && lat < -8) || (left && lat > 8)) p += 0.12; }
+  let pr = 99, dq = null; for (const o of onS(M.T[1 - side])) { if (o.pos === 'TW') continue; const e = dist(o, m); if (e < pr) { pr = e; dq = o; } }
+  if (pr < 3.5) { p += 0.05; const D = M.T[1 - side]; if (D.ins && D.ins.fuss === 'an') p += 0.08 + (attr(dq, 'ste') + attr(dq, 'zwk') - 120) / 600; }
+  return rnd() < p * (1.15 - wf / 100);
+}
 function simShot(M, sh, o) {
   o = o || {}; const S = M.S; const side = sh._side; const A = M.T[side], D = M.T[1 - side];
   const geo = shotGeo(M, sh, o.header); const { u, v, d, n, blockers } = geo; let xg = geo.xg;
@@ -1655,6 +1666,8 @@ function simShot(M, sh, o) {
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
   let pGoal = xg * (0.78 + q / 280) * (1.3 - gq / 190) * SIM_T.fin;
   if (o.pen) pGoal = 0.62 + (q - 60) / 250 - (gq - 60) / 400;
+  const wk = !o.pen && !o.header && weakFoot(M, sh, ...frT(side, 34, 105), true); /* schwacher Fuß: unsauberer getroffen */
+  if (wk) { const wf = wfOf(sh.p); pGoal *= 0.6 + 0.4 * wf / 100; if (kind === 'schlenzer' && wf < 60) kind = 'flach'; M.S.wfId = sh.id; }
   const KMOD = { flach: [1, 1.03], schlenzer: [1.14, 0.88], volley: [0.86, 0.8], spitz: [0.93, 0.95], voll: [1.02, 0.92], lupfer: [1.05, 0.8], kopf: [1.45, 1.12] }[kind] || [1, 1];
   if (!o.pen) pGoal *= KMOD[0];
   pGoal = clamp(pGoal, 0.005, 0.96);
@@ -1662,7 +1675,7 @@ function simShot(M, sh, o) {
   if (M.S.dbg) { let na = 0, nd = 0; for (const q of onS(A)) { const [qu, qv] = toT(side, q.x, q.y); if (qv > 88.5 && Math.abs(qu - 34) < 20.2) na++; } for (const q of onS(D)) { const [qu, qv] = toT(side, q.x, q.y); if (qv > 88.5 && Math.abs(qu - 34) < 20.2) nd++; } M.S.dbg.box = M.S.dbg.box || []; M.S.dbg.box.push(na + 'v' + nd); }
   if (M.S.dbg) M.S.dbg.sh.push([Math.round(d), oneOnOne ? 1 : 0, Math.round(n * 10) / 10, Math.round(xg * 100) / 100, S.lastPassKind || '', o.header ? 'H' : '']);
   const pBlock = o.pen || o.fk || oneOnOne ? 0 : Math.min(0.75, blockers.length * 0.26 + Math.max(0, (geo.nBox || 0) - 4) * 0.05);
-  const pOn = clamp((0.15 + q / 330 + xg * 0.5) * KMOD[1], pGoal + 0.02, 0.85);
+  const pOn = clamp((0.15 + q / 330 + xg * 0.5) * KMOD[1] * (wk ? 0.82 + 0.18 * wfOf(sh.p) / 100 : 1), pGoal + 0.02, 0.85);
   const r = rnd();
   let res = r < pGoal ? 'goal' : r < pOn ? 'save' : rnd() < 0.07 ? 'post' : 'miss';
   let blk = null; if (res !== 'goal' && rnd() < pBlock) { res = 'block'; blk = blockers[0]; } else if (res === 'goal' && rnd() < pBlock * 0.35) { res = 'block'; blk = blockers[0]; }
@@ -1673,7 +1686,7 @@ function simShot(M, sh, o) {
   const assist = o.assist !== undefined ? o.assist : (S.lastPass && S.lastPass !== sh && S.lastPass._side === side && M.clock - S.lastPassT < 6 ? S.lastPass : null);
   const viaK = o.via || (o.reb ? 'rebound' : S.counter > M.clock ? 'counter' : S.lastPassKind === 'through' && assist ? 'through' : S.lastPassKind === 'cross' && assist ? 'cross' : S.carryFrom && Math.hypot(sh.x - S.carryFrom[0], sh.y - S.carryFrom[1]) > 9 ? 'dribble' : S.lastPassKind === 'long' && assist ? 'long' : S.chain.length >= 3 ? 'combo' : 'pass');
   S.b = { st: 'shot', x: sh.x, y: sh.y, z: 0, x0: sh.x, y0: sh.y, x1: X1, y1: Y1, t0: M.clock, T: Math.max(0.2, D2 / ({ kopf: 14, lupfer: 11, schlenzer: 21, volley: 25, spitz: 24, voll: 26 }[kind] || 23)), hz: kind === 'kopf' ? 1.2 : kind === 'lupfer' ? 3.2 : res === 'miss' && rnd() < 0.4 ? 2.6 : kind === 'schlenzer' ? 1.6 : 0.8, kind, vx: 0, vy: 0,
-    sh, res, blk, xg, o, d, assist, via: viaK, oneOnOne, gk, side };
+    sh, res, blk, xg, o, d, assist, via: viaK, oneOnOne, gk, side, wk };
   S.car = null; S.lastTouch = sh;
 }
 // Nachsetzen: Stürmer, die mitgegangen sind, reagieren auf den Abpraller (Antizipation entscheidet)
@@ -1683,7 +1696,7 @@ function nachsetzen(M, side, X, Y) {
 function shotResolve(M) {
   const S = M.S; const b = S.b; const { sh, res, xg, o, d, assist, gk, side } = b; const A = M.T[side], D = M.T[1 - side];
   const [u] = toT(side, b.x0, b.y0);
-  const info = { via: b.via, lat: u < 26 ? 'links' : u > 42 ? 'rechts' : 'zentral', prev: S.chain.filter(id => id !== sh.id && (!assist || id !== assist.id)).slice(-2), as: assist ? assist.id : 0, k: gk ? gk.id : 0, ecke: rnd() < 0.5 ? 'linke' : 'rechte', hoch: b.hz > 1.5, sk: b.kind };
+  const info = { via: b.via, lat: u < 26 ? 'links' : u > 42 ? 'rechts' : 'zentral', wk: b.wk ? 1 : 0, prev: S.chain.filter(id => id !== sh.id && (!assist || id !== assist.id)).slice(-2), as: assist ? assist.id : 0, k: gk ? gk.id : 0, ecke: rnd() < 0.5 ? 'linke' : 'rechte', hoch: b.hz > 1.5, sk: b.kind };
   const kp = assist;
   if (kp && kp !== sh) { kp.s.kp++; kp.sc += 0.18; }
   S.cornerTk = null;
@@ -2226,6 +2239,6 @@ function outBallPos(M) {
 function simFrame(M) {
   const S = M.S; const b = S.b; const pl = [];
   for (const T of M.T) for (const m of T.pl) pl.push(m.on ? m.x : NaN, m.on ? m.y : NaN);
-  M.sf.push({ h: M.half, c: M.clock, call: b.st === 'dead' ? S.call : null, b: b.st === 'dead' && S.outV ? outBallPos(M) : [b.x, b.y, b.z || 0], t: b.st === 'air' ? [b.x1, b.y1] : null, car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null });
+  M.sf.push({ h: M.half, c: M.clock, call: b.st === 'dead' ? S.call : null, b: b.st === 'dead' && S.outV ? outBallPos(M) : [b.x, b.y, b.z || 0], t: b.st === 'air' ? [b.x1, b.y1] : null, car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null, wf: S.wfId || 0 }); S.wfId = 0;
   if (M.sf.length > 1600) M.sf.splice(0, 400);
 }

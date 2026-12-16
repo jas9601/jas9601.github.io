@@ -399,7 +399,7 @@ export function open3D() {
       const q = p + (L.sd > 0 ? 0 : Math.PI); const sw = Math.sin(q);
       let hx = -sw * (0.12 + 0.85 * a), kx = Math.max(0, Math.cos(q)) * (0.2 + 1.35 * a) + 0.08 + 0.15 * a, ax = Math.max(0, -Math.cos(q)) * 0.3 * a;
       if (idle) { hx = f.gk ? -0.25 : -0.04; kx = f.gk ? 0.5 : 0.1; ax = 0; }
-      const kl = L.sd === f.kf;
+      const kl = L.sd === (f.kleg || f.kf);
       if (kicking) { const pw = f.kpow;
         if (kl) { hx = kk < 0.42 ? lerp(-0.1, 0.55 + 0.45 * pw, kk / 0.42) : lerp(0.55 + 0.45 * pw, -0.7 - 0.8 * pw, Math.min(1, (kk - 0.42) / 0.3)); kx = kk < 0.42 ? lerp(0.3, 1.2 + 0.4 * pw, kk / 0.42) : lerp(1.2 + 0.4 * pw, 0.1, Math.min(1, (kk - 0.42) / 0.22)); ax = 0.25; }
         else { hx = -0.12; kx = 0.35; ax = 0; } }
@@ -411,12 +411,12 @@ export function open3D() {
     for (const R2 of f.arms) { const q = p + (R2.sd > 0 ? Math.PI : 0);
       R2.sh.rotation.set(Math.sin(q) * (0.1 + 0.8 * a), 0, R2.sd * (0.1 + 0.06 * a)); R2.el.rotation.set(-(0.3 + 1.05 * a), 0, 0);
       if (idle) { R2.sh.rotation.x = f.gk ? -0.55 : 0.05; R2.sh.rotation.z = R2.sd * (f.gk ? 0.45 : 0.1); R2.el.rotation.x = f.gk ? -0.7 : -0.2; }
-      if (kicking) { R2.sh.rotation.z = R2.sd * (R2.sd === f.kf ? 0.35 : 0.95) * f.kpow + R2.sd * 0.2; R2.sh.rotation.x = R2.sd === f.kf ? -0.4 : 0.3; }
+      if (kicking) { R2.sh.rotation.z = R2.sd * (R2.sd === (f.kleg || f.kf) ? 0.35 : 0.95) * f.kpow + R2.sd * 0.2; R2.sh.rotation.x = R2.sd === (f.kleg || f.kf) ? -0.4 : 0.3; }
       if (heading) { R2.sh.rotation.x = lerp(R2.sh.rotation.x, -1.2, jump); R2.sh.rotation.z = R2.sd * 0.5 * jump; }
       if (f.catchA) { R2.sh.rotation.x = -2.7; R2.sh.rotation.z = R2.sd * 0.25; R2.el.rotation.x = -0.25; } }
     // Oberkörper: Vorlage beim Sprint, Drehung im Lauf, Rücklage beim Schuss
     const lean = 0.03 + 0.24 * a + (f.gk && idle ? 0.25 : 0) + (kicking ? (kk < 0.42 ? -0.1 : 0.12 * f.kpow) : 0) + (heading ? 0.35 * Math.sin(hdT / 0.6 * Math.PI * 2 - 0.6) * jump : 0) + rk * 0.12;
-    f.torso.rotation.set(lean, Math.sin(p) * 0.13 * a + (kicking ? f.kf * -0.35 * Math.sin(kk * Math.PI) : 0), 0);
+    f.torso.rotation.set(lean, Math.sin(p) * 0.13 * a + (kicking ? (f.kleg || f.kf) * -0.35 * Math.sin(kk * Math.PI) : 0), 0);
     f.head.rotation.x = -lean * 0.6;
     const bob = Math.abs(Math.sin(p)) * 0.055 * a - 0.02 * a; const crouch = f.gk && idle ? -0.16 * f.s : idle ? breathe : 0;
     f.hips.position.y = f.legL + bob + crouch + jump - rk * 0.05 - (kicking && kk > 0.35 && kk < 0.7 ? 0.04 : 0);
@@ -445,7 +445,7 @@ export function open3D() {
     const gameDt = Math.max(0, Math.min(1, (L2.rp ? L2.rp.sp : (L2.playing ? (L2.mode === 'full' ? L2.speed : L2.hlSpeed) : 0)) * dtR));
     // Schuss/Pass erkennen (Ballführender verliert den Ball) und Ballannahme (neuer Ballführender)
     if (i1 !== lastI) { for (let j = Math.max(1, lastI < 0 ? i1 - 3 : Math.max(i1 - 3, lastI)); j <= Math.min(F.length - 1, i1 + 1); j++) { const a = F[j - 1], b = F[j]; if (!a || !b || a.car === b.car) continue;
-        if (a.car) { const f = figs.get(a.car); if (f && f.kickAt !== b.c) { f.kickAt = b.c; f.kick = b.c - 0.12; const nb = F[j + 1]; const v = nb && nb.h === b.h ? Math.hypot(nb.b[0] - b.b[0], nb.b[1] - b.b[1]) / Math.max(0.05, nb.c - b.c) : 15; f.kpow = cl(v / 24, 0.45, 1.15); } }
+        if (a.car) { const f = figs.get(a.car); if (f && f.kickAt !== b.c) { f.kickAt = b.c; f.kick = b.c - 0.12; f.kleg = (b.wf === a.car || a.wf === a.car || (F[j + 1] && F[j + 1].wf === a.car)) ? -f.kf : f.kf; /* schwacher Fuß */ const nb = F[j + 1]; const v = nb && nb.h === b.h ? Math.hypot(nb.b[0] - b.b[0], nb.b[1] - b.b[1]) / Math.max(0.05, nb.c - b.c) : 15; f.kpow = cl(v / 24, 0.45, 1.15); } }
         if (b.car) { const f = figs.get(b.car); if (f && f.recvAt !== b.c) { f.recvAt = b.c; f.recv = b.c - 0.12; } } }
       lastI = i1; }
     // Spieler
