@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.49.2';
+const VERSION = '1.50.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -338,7 +338,7 @@ function playerSheet(id) {
   const hidden = ed ? `<h2>Versteckte Werte (Editor)</h2><div class="card">${[['Potenzial', p.pot], ['Charakter', p.cha], ['Ehrgeiz', p.amb], ['Loyalität', p.loy], ['Verletzungsanfälligkeit', p.inj]].map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar"><i style="width:${v}%;background:${n.startsWith('Verl') ? barCol(100 - v) : barCol(v)}"></i></div><b>${v}</b></div>`).join('')}</div>` : '';
   const box = document.createElement('div'); box.className = 'sheet';
   box.innerHTML = `<div class="box"><div class="grab"></div>
-  <div class="row"><span class="pos ${posCls(p.pos)}" style="width:48px;font-size:13px;padding:8px 0">${p.pos}</span><div class="sp col"><b style="font-size:18px">${esc(fullname(p))}</b><span class="small muted">${flag(cc)} ${esc(NAT_NAME[cc] || cc)} · ${age(p, G.season)} Jahre · ${p.ft === 'L' ? 'Linksfuß' : 'Rechtsfuß'}</span></div><span class="ovr" style="font-size:22px;padding:8px 10px;background:var(--card2)">${fz ? '~' : ''}${o}</span></div>
+  <div class="row"><span class="pos ${posCls(p.pos)}" style="width:48px;font-size:13px;padding:8px 0">${p.pos}</span><div class="sp col"><b style="font-size:18px">${esc(fullname(p))}</b><span class="small muted">${flag(cc)} ${esc(NAT_NAME[cc] || cc)} · ${age(p, G.season)} Jahre · ${(pHeight(p) / 100).toFixed(2).replace('.', ',')} m · ${p.ft === 'L' ? 'Linksfuß' : 'Rechtsfuß'}</span></div><span class="ovr" style="font-size:22px;padding:8px 10px;background:var(--card2)">${fz ? '~' : ''}${o}</span></div>
   <div class="row" style="margin:10px 0 4px;flex-wrap:wrap;gap:6px">${c ? `<span class="pill">${esc(c.name)}</span>` : '<span class="pill">vereinslos</span>'}${p.no ? `<span class="pill">#${p.no}</span>` : ''}<span class="pill">${esc(POS_NAME[p.pos])}</span>${p.caps ? `<span class="pill">🌍 ${p.caps} Länderspiele${p.intG ? ', ' + p.intG + ' Tore' : ''}</span>` : ''}${p.yc >= 5 ? `<span class="pill">${p.yc} Jahre im Verein</span>` : ''}${p.injD > 0 ? `<span class="pill red">🚑 ${esc(p.injT)} · ${p.injD} Tage</span>` : ''}${p.sus > 0 ? `<span class="pill red">🟥 gesperrt</span>` : ''}</div>
   <div class="seg" style="margin-top:10px">${[['profil', 'Profil'], ['attr', 'Fähigkeiten'], ['karr', 'Karriere'], ['trans', 'Transfers']].map(([k, n]) => `<button class="${(UI.pTab || 'profil') === k ? 'on' : ''}" data-ptab="${k}">${n}</button>`).join('')}</div>
   <div data-ps="profil">

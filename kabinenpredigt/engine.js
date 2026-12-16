@@ -80,6 +80,15 @@ function natMix(club) {
   return NAT_MIX[L] || NAT_MIX.EN;
 }
 
+// Körpergröße in cm: wird nicht gespeichert, sondern stabil aus Spieler-ID, Stammposition und Werten abgeleitet (Kopfball/Sprungkraft eher groß, Antritt/Dribbling eher klein)
+const H_POS = { TW: 190, IV: 188, LV: 179, RV: 179, ZDM: 184, ZM: 180, LM: 177, RM: 177, ZOM: 177, LA: 176, RA: 176, ST: 184 };
+function pHeight(p) {
+  if (!p) return 181; if (p._hc) return p._hc; const a = p.a || [];
+  let x = (p.id || 1) * 2654435761 >>> 0; const r = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+  const g = (r() + r() + r() - 1.5) * 2; // ungefähr normalverteilt, Streuung ~1
+  const v = (H_POS[p.pos] || 181) + g * 5.5 + ((a[AI.kop] || 60) - 60) * 0.18 + ((a[AI.spr] || 60) - 60) * 0.05 - ((a[AI.ant] || 60) - 60) * 0.06 - ((a[AI.dri] || 60) - 60) * 0.05;
+  const h = Math.round(clamp(v, 163, 204)); Object.defineProperty(p, '_hc', { value: h, enumerable: false, writable: true }); return h;
+}
 function newPlayer(club, pos, target, ageWanted) {
   // Altersverteilung wie in echten Kadern (Gipfel um 25/26); junge Spieler sind noch nicht ganz so weit wie ihr späteres Niveau
   const ag0 = ageWanted || (18 + ri(0, 8) + ri(0, 8)); const T0 = target;

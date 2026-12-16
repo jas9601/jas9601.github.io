@@ -1550,8 +1550,8 @@ function arrive(M) {
 function duel(M, att, def) {
   const S = M.S; const b = S.b; const air = b.h > 1.4;
   const da = Math.hypot(att.x - b.x, att.y - b.y), dd = Math.hypot(def.x - b.x, def.y - b.y);
-  const sa = air ? attr(att, 'kop') * 0.5 + attr(att, 'spr') * 0.3 + attr(att, 'kra') * 0.2 : attr(att, 'bal') * 0.4 + attr(att, 'kra') * 0.3 + attr(att, 'spd') * 0.3;
-  const sd = air ? attr(def, 'kop') * 0.5 + attr(def, 'spr') * 0.3 + attr(def, 'kra') * 0.2 : attr(def, 'zwk') * 0.4 + attr(def, 'aty') * 0.3 + attr(def, 'kra') * 0.3;
+  const sa = air ? attr(att, 'kop') * 0.5 + attr(att, 'spr') * 0.3 + attr(att, 'kra') * 0.2 + (pHeight(att.p) - 182) * 0.45 : attr(att, 'bal') * 0.4 + attr(att, 'kra') * 0.3 + attr(att, 'spd') * 0.3;
+  const sd = air ? attr(def, 'kop') * 0.5 + attr(def, 'spr') * 0.3 + attr(def, 'kra') * 0.2 + (pHeight(def.p) - 182) * 0.45 : attr(def, 'zwk') * 0.4 + attr(def, 'aty') * 0.3 + attr(def, 'kra') * 0.3; /* in der Luft zählt auch die Körpergröße */
   const wa = Math.pow(sa / 60, 4) * (1.25 - da * 0.15), wd = Math.pow(sd / 60, 4) * (1.25 - dd * 0.15) * (air ? 1.08 : 1);
   const attWins = rnd() < wa / (wa + wd);
   M.st.tk[attWins ? att._side : def._side]++;
@@ -1578,7 +1578,7 @@ function crossArrive(M) {
       gk.sc += 0.08; ev(M, 'cross', side, { p: b.from.id, cl: gk.id, ca: 1 }); b.x = gk.x; b.y = gk.y; controlBall(M, gk); return; } }
   const cand = []; for (const T of M.T) for (const m of onS(T)) { if (m.pos === 'TW') continue; const d = Math.hypot(m.x - b.x1, m.y - b.y1); if (d < 3.2) cand.push([m, d]); }
   if (!cand.length) { looseBall(M, (b.x1 - b.x0) * 0.08, (b.y1 - b.y0) * 0.08, 'crossnone'); return; }
-  const w = cand.map(([m, d]) => [m, (b.low ? (attr(m, 'ant') * 0.5 + attr(m, 'spr') * 0.3 + attr(m, m._side === side ? 'abs' : 'ste') * 0.2) : (attr(m, 'kop') * 0.55 + attr(m, 'spr') * 0.25 + attr(m, 'kra') * 0.2)) * (1.4 - d / 3.2) * (m._side === side ? 1 : SIM_T.hd * (b.low ? SIM_T.lowD : 1) * (S.cornerTk ? 0.8 : 1))]);
+  const w = cand.map(([m, d]) => [m, (b.low ? (attr(m, 'ant') * 0.5 + attr(m, 'spr') * 0.3 + attr(m, m._side === side ? 'abs' : 'ste') * 0.2) : (attr(m, 'kop') * 0.55 + attr(m, 'spr') * 0.25 + attr(m, 'kra') * 0.2 + (pHeight(m.p) - 182) * 0.45)) * (1.4 - d / 3.2) * (m._side === side ? 1 : SIM_T.hd * (b.low ? SIM_T.lowD : 1) * (S.cornerTk ? 0.8 : 1))]);
   const win = pickW(w, x => Math.pow(x[1] / 50, 4))[0];
   if (win._side === side) {
     const [, v] = toT(side, win.x, win.y);
@@ -2082,7 +2082,13 @@ function refErr(M, k, side, d, varable) {
 function refMove(M) {
   const S = M.S; const b = S.b; if (!S.ref) S.ref = { x: 24, y: 46, vx: 0, vy: 0 };
   const R = S.ref; const dir = S.pos === 0 ? 1 : -1;
-  let tx = clamp(34 + (b.x - 34) * 0.5 + 9, 4, 64), ty = clamp(b.y - dir * 11, 4, PLEN - 4);
+  // Spiel lesen: dorthin, wo der Ball gleich ist (Landepunkt eines Passes, Laufrichtung des Ballführenden), und zwar auf der Diagonalen
+  let px = b.x, py = b.y;
+  if (b.st === 'air' && b.x1 != null) { px = b.x + (b.x1 - b.x) * 0.7; py = b.y + (b.y1 - b.y) * 0.7; }
+  else if (b.st === 'car' && S.car) { px = b.x + (S.car.vx || 0) * 1.2; py = b.y + (S.car.vy || 0) * 1.2; }
+  else if (b.st === 'loose') { px = b.x + (b.vx || 0) * 0.8; py = b.y + (b.vy || 0) * 0.8; }
+  const ty0 = clamp(py - dir * 10, 6, PLEN - 6); const xd = 34 + (ty0 - 52.5) * 0.4; /* Diagonale von links unten nach rechts oben – so bleibt der Assistent auf der anderen Seite immer im Blick */
+  let tx = clamp(xd * 0.55 + (px + (px < xd ? 9 : -9)) * 0.45, 5, 63), ty = ty0;
   for (const T of M.T) for (const m of onS(T)) { const d = Math.hypot(m.x - tx, m.y - ty); if (d < 3) { tx += (tx - m.x) / (d || 1) * (3 - d); ty += (ty - m.y) / (d || 1) * (3 - d); } }
   if (b.st === 'dead' && S.rs && S.rs.kind === 'pen') { const [X, Y] = frT(S.rs.side, 50, 92); tx = X; ty = Y; }
   if (S.cardTo && M.clock < S.cardTo.until) { tx = S.cardTo.x + 1.4; ty = S.cardTo.y + 0.8; }
