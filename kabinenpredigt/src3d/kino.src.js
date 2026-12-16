@@ -182,17 +182,19 @@ let MANUAL = false, SNAP = 0;
 function tick(now) {
   requestAnimationFrame(tick); const dt0 = Math.min(0.05, (now - last) / 1000); last = now; if (MANUAL) return; step(dt0, now); }
 function step(dt, now) {
-  tPlay += dt; const F = D.F; if (tPlay > F[F.length - 1].c) { tPlay = 0; D.ev.forEach(e => e._done = 0); players.forEach(P => { P.kickAt = P.recvAt = -1; P.sched = null; P.thrPend = 0; }); }
+  tPlay += dt; const F = D.F; if (tPlay > F[F.length - 1].c) { tPlay = 0; D.ev.forEach(e => e._done = 0); players.forEach(P => { P.kickAt = P.recvAt = -1; P.sched = null; P.thrPend = 0; P.thrFl = null; P.saveE = null; P.aim = null; }); }
   const i0 = frameAt(tPlay), f0 = F[i0], f1 = F[Math.min(F.length - 1, i0 + 1)], span = Math.max(0.01, f1.c - f0.c), k = cl((tPlay - f0.c) / span, 0, 1);
   // Vorausschauend planen: Schüsse, Pässe, Ballannahmen und Paraden so starten, dass der Treffmoment der Bewegung genau auf den Ballkontakt fällt
   for (let j = i0 + 1; j < F.length && F[j].c <= tPlay + 1.4; j++) { const a = F[j - 1], b = F[j]; if (a.car === b.car) continue;
     if (b.car && /Einwurf/.test(a.call || '') && !b.call) { const P = players.find(q => q.m.id === b.car); if (P) P.thrPend = b.c; } /* die Simulation gibt dem Einwerfer den Ball – sein nächster Abspiel ist der Einwurf */
-    if (a.car && (/Einwurf/.test(a.call || '') || players.some(q => q.m.id === a.car && q.thrPend))) { const P = players.find(q => q.m.id === a.car); if (P && P.kickAt !== b.c) { P.kickAt = b.c; schedule(P, 'mx:throw-in', b.c); P.thrPend = 0; } continue; }
+    if (a.car && (/Einwurf/.test(a.call || '') || players.some(q => q.m.id === a.car && q.thrPend))) { const P = players.find(q => q.m.id === a.car); if (P && P.kickAt !== b.c) { P.kickAt = b.c; let jr = j + 1; while (jr < F.length - 1 && !F[jr].car && F[jr].c - b.c < 4) jr++; P.aim = { x: WX(F[jr].b[1]), z: WZ(F[jr].b[0]) }; P.thrFl = { t0: b.c, t1: F[jr].c, x1: P.aim.x, z1: P.aim.z }; schedule(P, 'mx:throw-in', b.c); P.thrPend = 0; } continue; }
     if (a.car) { const P = players.find(q => q.m.id === a.car); if (P && P.kickAt !== b.c) { P.kickAt = b.c; const nb = F[j + 1]; const v = nb ? Math.hypot(nb.b[0] - b.b[0], nb.b[1] - b.b[1]) / Math.max(0.05, nb.c - b.c) : 12; const lofted = nb && (nb.b[2] || 0) > 0.8;
-      const name = P.gk ? (lofted ? 'mx:goalkeeper-drop-kick' : 'mx:goalkeeper-pass') : v > 17 ? 'mx:strike-foward-jog' : lofted ? 'mx:chip' : 'mx:soccer-pass'; schedule(P, name, b.c - 0.1); } }
+      let jr = j + 1; while (jr < F.length - 1 && !F[jr].car && F[jr].c - b.c < 4) jr++; P.aim = { x: WX(F[jr].b[1]), z: WZ(F[jr].b[0]) }; /* zum Ziel ausrichten */
+      const dist = Math.hypot(P.aim.x - WX(b.b[1]), P.aim.z - WZ(b.b[0]));
+      const name = P.gk ? (lofted || dist > 35 ? 'mx:goalkeeper-drop-kick' : dist > 14 ? 'mx:goalkeeper-overhand-throw' : 'mx:goalkeeper-pass') : v > 17 ? 'mx:strike-foward-jog' : lofted ? 'mx:chip' : 'mx:soccer-pass'; schedule(P, name, b.c - 0.03); } }
     if (b.car && !/Einwurf/.test(a.call || '')) { const P = players.find(q => q.m.id === b.car); if (P && P.recvAt !== b.c && !P.gk) { P.recvAt = b.c; schedule(P, 'mx:receive', b.c - 0.1); } } }
   for (const e of D.ev) if ((e.t === 'save' || e.t === 'goal') && e.c > tPlay && e.c <= tPlay + 1.4 && !e._done) { e._done = 1; const gkP = players.find(q => q.gk && (e.k ? q.m.id === e.k : q.s !== e.side)); if (gkP) { const fr = F[frameAt(e.c - 0.05)]; const lat = (WZ(fr.b[0]) - gkP.root.position.z) * (gkP.root.position.x > 0 ? -1 : 1); const hi = (fr.b[2] || 0) > 1.4;
-      schedule(gkP, Math.abs(lat) < 0.8 ? (hi ? 'mx:goalkeeper-catch' : 'mx:goalkeeper-scoop') : lat > 0 ? 'mx:goalkeeper-diving-save' : 'mx:goalkeeper-diving-save-1', e.c); } }
+      const al = Math.abs(lat); gkP.saveE = e; schedule(gkP, al < 0.7 ? (hi ? 'mx:goalkeeper-catch' : 'mx:goalkeeper-scoop') : al < 1.8 ? 'mx:goalkeeper-body-block-1' : lat > 0 ? 'mx:goalkeeper-diving-save' : 'mx:goalkeeper-diving-save-1', e.c); } }
   for (const P of players) if (P.sched && tPlay >= P.sched.at) { oneShot(P, P.sched.name, 1, 0); P.oneT = tPlay - P.sched.at; P.act[P.one].time = P.oneT; P.sched = null; }
   const bxw = WX(lerp(f0.b[1], f1.b[1], k)), bzw = WZ(lerp(f0.b[0], f1.b[0], k)), bh = Math.max(0, lerp(f0.b[2] || 0, f1.b[2] || 0, k));
   for (const P of players) { const s = P.s, j = P.j; if (j >= f0.n[s]) { P.root.visible = false; continue; } const o0 = 2 * (s ? f0.n[0] + j : j), o1 = 2 * (s ? f1.n[0] + j : j);
@@ -200,7 +202,9 @@ function step(dt, now) {
     const X = WX(lerp(y0, y1, k)), Z = WZ(lerp(x0, x1, k)); const vx = (y1 - y0) / span, vz = (x1 - x0) / span, sp = Math.hypot(vx, vz); P.root.position.set(X, 0, Z);
     const toBall = Math.atan2(bxw - X, bzw - Z), mv = Math.atan2(vx, vz); const car = f0.car === P.m.id; let yawT = sp > 3 || car ? mv : sp > 0.6 ? mv : toBall;
     let rel = 0; if (sp > 0.6 && sp <= 3 && !car) { let d = ((toBall - mv + Math.PI) % TAU + TAU) % TAU - Math.PI; if (Math.abs(d) > 0.9) { yawT = toBall; rel = ((mv - toBall + Math.PI) % TAU + TAU) % TAU - Math.PI; } }
-    if (P.thrPend || P.one === 'mx:throw-in' || P.holdT) yawT = Z < 0 ? 0.25 * (P.s ? -1 : 1) : Math.PI - 0.25 * (P.s ? -1 : 1); /* Einwerfer schaut ins Feld */
+    if (P.aim && (P.sched || (P.one && P.oneT < (CONTACT[P.one] || 0.5) + 0.15))) yawT = Math.atan2(P.aim.x - X, P.aim.z - Z); /* beim Abspiel zum Ziel drehen */
+    else if (P.gk && f0.car === P.m.id) yawT = P.root.position.x > 0 ? -Math.PI / 2 : Math.PI / 2; /* Torwart mit Ball schaut ins Feld */
+    if (P.thrPend || P.holdT || (P.one === 'mx:throw-in' && !P.aim)) yawT = Z < 0 ? 0.25 * (P.s ? -1 : 1) : Math.PI - 0.25 * (P.s ? -1 : 1); /* Einwerfer schaut ins Feld */
     let dy = ((yawT - P.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; P.yaw += dy * Math.min(1, dt * 7); P.root.rotation.y = P.yaw;
     // Bewegungsmischung nach Tempo und Richtung (vorwärts, seitwärts, rückwärts), Schrittlänge passend zum Tempo
     const W = { 'idle-subtle': 0, walk: 0, jog: 0, sprint: 0, 'strafe-left': 0, 'strafe-right': 0, 'walk-backwards': 0 };
@@ -222,7 +226,15 @@ function step(dt, now) {
   for (const P of players) if (P.holdT && P !== thr && P.one !== 'mx:throw-in') { if (P.one !== 'mx:throw-in') P.holdT.stop(); P.holdT = null; }
   const gkC = f0.car && f0.car === f1.car && players.find(q => q.m.id === f0.car && q.gk);
   const thrP = players.find(q => q.one === 'mx:throw-in' && q.oneT < CONTACT['mx:throw-in']);
-  if (thr && !thrP && thr.holdT) ball.position.copy(midHands(thr));
+  const flP = players.find(q => q.thrFl && tPlay >= q.thrFl.t0 && tPlay < q.thrFl.t1 && !(q.one === 'mx:throw-in' && q.oneT < CONTACT['mx:throw-in']));
+  const svP = players.find(q => q.saveE && tPlay >= q.saveE.c - 0.3 && tPlay < q.saveE.c + 0.1);
+  if (flP) { // Einwurf: Bogen aus den Händen, Aufsetzer vor dem Mitspieler, dann rollt er zu ihm
+    const fl = flP.thrFl; if (!fl.p0) fl.p0 = ball.position.clone(); const T = fl.t1 - fl.t0, t = tPlay - fl.t0, tl = Math.max(0.35, T * 0.8), g = 9.81, h0 = fl.p0.y;
+    const k = t / T; const x = lerp(fl.p0.x, fl.x1, Math.min(1, k)), z = lerp(fl.p0.z, fl.z1, Math.min(1, k)); let y;
+    if (t < tl) { const vy = (0.5 * g * tl * tl - h0) / tl; y = h0 + vy * t - 0.5 * g * t * t; } else { const vy0 = (0.5 * g * tl * tl - h0) / tl, vl = Math.abs(vy0 - g * tl) * 0.45, tt = t - tl; y = Math.max(0, vl * tt - 0.5 * g * tt * tt); }
+    ball.position.set(x, 0.11 + Math.max(0, y), z); }
+  else if (svP) { const k2 = cl((tPlay - (svP.saveE.c - 0.3)) / 0.3, 0, 1); const sm = k2 * k2 * (3 - 2 * k2); ball.position.set(bxw, 0.11 + bh, bzw).lerp(midHands(svP), sm); } /* der Ball fliegt in die Hände, nicht vorbei */
+  else if (thr && !thrP && thr.holdT) ball.position.copy(midHands(thr));
   else if (thrP) ball.position.copy(midHands(thrP));
   else if (gkC && !(f0.call && /Abstoß/.test(f0.call))) { const hl = gkC.hands || (gkC.hands = (() => { const h = []; gkC.o.traverse(c => { if (c.isBone && (c.name === 'hand_l' || c.name === 'hand_r')) h.push(c); }); return h; })()); const a = hl[0].getWorldPosition(new THREE.Vector3()), b2 = hl[1].getWorldPosition(new THREE.Vector3()); ball.position.copy(a.add(b2).multiplyScalar(0.5)); } /* Torwart hält den Ball in den Händen */
   else if (f0.car && f0.car === f1.car) { const P = players.find(q => q.m.id === f0.car); if (P) { const t = 0.45 + 0.35 * Math.abs(Math.sin(now / 160)); ball.position.set(P.root.position.x + Math.sin(P.yaw) * t, 0.11, P.root.position.z + Math.cos(P.yaw) * t); } }
@@ -242,7 +254,7 @@ function step(dt, now) {
   composer.render(dt);
 }
 // Treffmoment je Bewegung (Sekunden ab Start), aus den Clips abgeschätzt
-const CONTACT = { 'mx:throw-in': 1.55, 'mx:strike-foward-jog': 0.62, 'mx:soccer-pass': 0.55, 'mx:chip': 0.6, 'mx:receive': 0.35, 'mx:goalkeeper-diving-save': 1.15, 'mx:goalkeeper-diving-save-1': 1.2, 'mx:goalkeeper-catch': 0.5, 'mx:goalkeeper-scoop': 0.75, 'mx:goalkeeper-drop-kick': 1.2, 'mx:goalkeeper-pass': 0.9, 'mx:soccer-header': 0.8 };
+const CONTACT = { 'mx:throw-in': 1.6, 'mx:strike-foward-jog': 0.2, 'mx:soccer-pass': 0.24, 'mx:chip': 0.2, 'mx:receive': 0.3, 'mx:goalkeeper-diving-save': 1.15, 'mx:goalkeeper-diving-save-1': 1.2, 'mx:goalkeeper-body-block-1': 0.7, 'mx:goalkeeper-catch': 0.3, 'mx:goalkeeper-scoop': 0.85, 'mx:goalkeeper-drop-kick': 1.7, 'mx:goalkeeper-pass': 0.63, 'mx:goalkeeper-overhand-throw': 1.33, 'mx:soccer-header': 0.85 }; /* aus den Clips gemessen: schnellster Fuß bzw. Hand relativ zur Hüfte */
 function schedule(P, name, contactT) { if (!P.act[name]) return; P.sched = { name, at: contactT - (CONTACT[name] || 0.5) }; }
 function oneShot(P, name, ts, delay) { const A = P.act[name]; if (!A) return; if (P.one) P.act[P.one].stop(); A.reset(); A.setLoop(THREE.LoopOnce, 1); A.clampWhenFinished = true; A.timeScale = ts; A.play(); A.setEffectiveWeight(0); P.one = name; P.oneT = -delay; P.oneW = 0; }
 
@@ -253,5 +265,5 @@ composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight),
 composer.addPass(new OutputPass()); composer.addPass(new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()));
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => { camMode = b.dataset.cam; document.querySelectorAll('[data-cam]').forEach(x => x.classList.toggle('on', x === b)); });
-window.KINO = { probe: () => players.filter(P => P.root.visible).map(P => { let pel; P.o.traverse(c => { if (c.isBone && c.name === 'pelvis') pel = c; }); const w = pel.getWorldPosition(new THREE.Vector3()); return [P.m.id, +P.root.position.x.toFixed(2), +P.root.position.z.toFixed(2), +(w.x - P.root.position.x).toFixed(2), +(w.z - P.root.position.z).toFixed(2), P.one || '']; }), manual: v => MANUAL = v, frame: (dt) => step(dt, performance.now()), cam: () => [camera.position.toArray().map(v => +v.toFixed(1)), cam.t.toArray().map(v => +v.toFixed(1)), ball.position.toArray().map(v => +v.toFixed(1))], setCam: c => camMode = c, seek: t => { tPlay = t; SNAP = 1; D.ev.forEach(e => e._done = 0); players.forEach(P => { P.kickAt = P.recvAt = -1; P.sched = null; P.thrPend = 0; }); }, dbg: () => { const P = players[3]; const bones = []; P.o.traverse(c => { if (c.isBone) bones.push(c.name); }); return { bones: bones.slice(0, 6), tracks: clips.jog ? clips.jog.tracks.slice(0, 6).map(t => t.name) : null, w: Object.fromEntries(Object.entries(P.act).map(([k, a]) => [k, +a.getEffectiveWeight().toFixed(2)])), nclips: Object.keys(clips) }; } };
+window.KINO = { probe: () => players.filter(P => P.root.visible).map(P => { let pel; P.o.traverse(c => { if (c.isBone && c.name === 'pelvis') pel = c; }); const w = pel.getWorldPosition(new THREE.Vector3()); return [P.m.id, +P.root.position.x.toFixed(2), +P.root.position.z.toFixed(2), +(w.x - P.root.position.x).toFixed(2), +(w.z - P.root.position.z).toFixed(2), P.one || '']; }), manual: v => MANUAL = v, frame: (dt) => step(dt, performance.now()), cam: () => [camera.position.toArray().map(v => +v.toFixed(1)), cam.t.toArray().map(v => +v.toFixed(1)), ball.position.toArray().map(v => +v.toFixed(1))], setCam: c => camMode = c, seek: t => { tPlay = t; SNAP = 1; D.ev.forEach(e => e._done = 0); players.forEach(P => { P.kickAt = P.recvAt = -1; P.sched = null; P.thrPend = 0; P.thrFl = null; P.saveE = null; P.aim = null; }); }, dbg: () => { const P = players[3]; const bones = []; P.o.traverse(c => { if (c.isBone) bones.push(c.name); }); return { bones: bones.slice(0, 6), tracks: clips.jog ? clips.jog.tracks.slice(0, 6).map(t => t.name) : null, w: Object.fromEntries(Object.entries(P.act).map(([k, a]) => [k, +a.getEffectiveWeight().toFixed(2)])), nclips: Object.keys(clips) }; } };
 init().catch(e => { info.textContent = 'Fehler: ' + e.message; console.error(e); });
