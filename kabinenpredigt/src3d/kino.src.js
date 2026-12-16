@@ -250,7 +250,7 @@ function step(dt, now) {
     else if (P.gk && f0.car === P.m.id) yawT = P.root.position.x > 0 ? -Math.PI / 2 : Math.PI / 2; /* Torwart mit Ball schaut ins Feld */
     if (P.thrPend || P.holdT || (P.one === 'mx:throw-in' && !P.aim)) yawT = Z < 0 ? 0.25 * (P.s ? -1 : 1) : Math.PI - 0.25 * (P.s ? -1 : 1); /* Einwerfer schaut ins Feld */
     let dy = ((yawT - P.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; if (!dive) P.yaw += dy * Math.min(1, dt * 7); /* beim Hechten und Liegen dreht er sich nicht – sonst schwenkt der ganze Körper über den Rasen */ P.root.rotation.y = P.yaw;
-    if (TS && (P.thrPend || P.holdT || P.one === 'mx:throw-in')) { { const am = P.aim || TS.aim; const inF = Z < 0 ? 0 : Math.PI; let da = ((Math.atan2(am.x - TS.x, am.z - TS.z) - inF + Math.PI) % TAU + TAU) % TAU - Math.PI; yawT = inF + cl(da, -1.45, 1.45); } /* wirft dorthin, wohin er schaut */ P.yaw = yawT; P.root.rotation.y = P.yaw; P.root.position.set(TS.x - Math.sin(P.yaw) * 1.8, 0, TS.z - Math.cos(P.yaw) * 1.8); } /* Anlauf: steht hinter der Linie, ist beim Abwurf mit der Hüfte genau auf der Linie */
+    if (TS && (P.thrPend || P.holdT || P.one === 'mx:throw-in')) { { const am = P.aim || TS.aim; const inF = Z < 0 ? 0 : Math.PI; let da = ((Math.atan2(am.x - TS.x, am.z - TS.z) - inF + Math.PI) % TAU + TAU) % TAU - Math.PI; yawT = inF + cl(da, -1.45, 1.45); } /* wirft dorthin, wohin er schaut */ P.yaw = yawT; P.root.rotation.y = P.yaw; P.root.position.set(TS.x - Math.sin(P.yaw) * 1.95, 0, TS.z - Math.cos(P.yaw) * 1.95); } /* Anlauf: steht hinter der Linie, ist beim Abwurf mit der Hüfte genau auf der Linie */
     // Bewegungsmischung nach Tempo und Richtung (vorwärts, seitwärts, rückwärts), Schrittlänge passend zum Tempo
     const W = { 'idle-subtle': 0, walk: 0, jog: 0, sprint: 0, 'strafe-left': 0, 'strafe-right': 0, 'walk-backwards': 0 };
     if (sp < 0.4) W['idle-subtle'] = 1;
@@ -326,7 +326,7 @@ function step(dt, now) {
   if (!NOREN) composer.render(dt);
 }
 // Treffmoment je Bewegung (Sekunden ab Start), aus den Clips abgeschätzt
-const CONTACT = { 'mx:throw-in': 1.3, 'mx:strike-foward-jog': 0.2, 'mx:soccer-pass': 0.24, 'mx:chip': 0.2, 'mx:receive': 0.3, 'mx:goalkeeper-diving-save': 1.0, 'mx:goalkeeper-diving-save-1': 1.05, 'mx:goalkeeper-body-block': 0.9, 'mx:goalkeeper-catch': 0.3, 'mx:goalkeeper-scoop': 0.85, 'mx:goalkeeper-drop-kick': 1.7, 'mx:goalkeeper-pass': 1.22, 'mx:goalkeeper-overhand-throw': 1.42, 'mx:soccer-header': 0.85 }; /* aus den Clips gemessen: schnellster Fuß bzw. Hand relativ zur Hüfte */
+const CONTACT = { 'mx:throw-in': 1.52, 'mx:strike-foward-jog': 0.2, 'mx:soccer-pass': 0.24, 'mx:chip': 0.2, 'mx:receive': 0.3, 'mx:goalkeeper-diving-save': 1.0, 'mx:goalkeeper-diving-save-1': 1.05, 'mx:goalkeeper-body-block': 0.9, 'mx:goalkeeper-catch': 0.3, 'mx:goalkeeper-scoop': 0.85, 'mx:goalkeeper-drop-kick': 1.7, 'mx:goalkeeper-pass': 1.22, 'mx:goalkeeper-overhand-throw': 1.42, 'mx:soccer-header': 0.85 }; /* aus den Clips gemessen: schnellster Fuß bzw. Hand relativ zur Hüfte */
 const cOf = n => CONTACT[n] != null ? CONTACT[n] : CONTACT[String(n).replace(/-m$/, '')];
 const ST0 = { 'mx:throw-in': 0.6 }; /* Einwurf beginnt aus der Halteposition über dem Kopf */
 function schedule(P, name, contactT) { if (!P.act[name]) return; P.sched = { name, at: contactT - (cOf(name) || 0.5) + (ST0[name] || 0) }; P.cT = contactT; P.cName = name; }
