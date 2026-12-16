@@ -377,7 +377,7 @@ nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}nav button{font-size
 <div id="modal" hidden></div><main id="main"><p class="mute">Wird geladen …</p></main>
 <nav id="nav"><button data-nav="heute"><b>Heute</b></button><button data-nav="alle"><b>Alle</b></button><button data-nav="new" class="new"><b>+</b><br>Neu</button><button data-nav="stat"><b>Zahlen</b></button><button data-nav="zeit"><b>Zeit</b></button><button data-nav="notizen"><b>Notizen</b></button><button data-nav="backup"><b>Backup</b></button></nav>
 <div id="toast" role="status"></div>
-<script>
+<script>if(/^\/werkstatt/i.test(location.pathname)&&!/\/werkstatt\//.test(location.pathname))location.replace('/werkstatt/');
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
