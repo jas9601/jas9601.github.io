@@ -404,3 +404,7 @@ Offen für Etappe 2b: echte Effet-Kurven (Sim muss Effet liefern), Aufsetzer-Dä
 ## 3D Etappe 3 – TV-Regie (1.52.0)
 Kamera „TV-Regie“ (Standard): im Spiel Führungskamera; Unterbrechungen bekommen Schnittfolgen (Ecke: Schütze nah → hinter dem Tor → Duell im Strafraum → Torwart → Totale; Freistoß vor dem Tor: Schütze, Torwart, Fans, Bank; Freistoß im Feld: Schütze, Schiri; Karte: Schiri, Spieler; Wechsel: Einwechselspieler, Bank). 2,5 s vor der Ausführung immer zurück zur Totale. Tor: Torschütze nah (von vorn), Fans (Heimkurve bzw. Gästeblock), Halbnah, Bank mit jubelndem Trainer, Torwart; Zeitlupe erst nach ~21 s aus zwei Perspektiven (hinter dem Tor, Gegenschuss) mit Wischer in Vereinsfarben. Einblendungen: Wechsel (⬆/⬇), Nachspielzeit (+n), Tor, Karten. Trainer in der Coaching-Zone und Ersatzspieler auf der Bank. Gesichter als Textur.
 Offen: VAR-Layout mit Abseitslinie (Etappe 5), Trainer-Gesten bei Fouls.
+
+## 3D Etappe 4 – Torhüter (1.53.0)
+Paradentypen aus dem Ball-Ankunftspunkt (Frame zur Ereigniszeit) relativ zum Torwart: Fangen flach (in die Knie, Ball vor dem Körper aufnehmen), Fangen hoch, Ausfallschritt (bis 1,2 m), Flugparade (bis 2,4 m seitlich, Körper legt sich in die Luft, Höhe nach Ballhöhe, Arme gestreckt, danach liegen und aufstehen), Flanken: Sprung mit Knie hoch, Fangen (Ball an die Brust ziehen) oder Fausten. Gilt auch für Gegentore (zu spät) und in den Zeitlupen.
+Offen: Torwartfehler sichtbar (Ball durch die Hände), Fußabwehr im 1 gegen 1 (Alisson-Spreizen), Elfmeter-Hüpfen auf der Linie (Etappe 5).

@@ -481,6 +481,45 @@ export function open3D() {
   }
   function wipe() { const w = $q('.wipe'); if (!w) return; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
 
+  // ---------- Torhüter: Paraden, Fangen, Fausten ----------
+  // Typen nach den Videos: Fangen vor dem Körper (flach/hoch), Ausfallschritt, Flugparade mit gestreckten Armen (Ball wird um den Pfosten gelenkt oder festgehalten), Fausten und Fangen von Flanken mit Sprung. Danach liegt er kurz und steht wieder auf.
+  function gkAnim(f, F, now, X, Z) {
+    const id = f.m.id; let e = null;
+    for (let i = M.ev.length - 1; i >= 0 && i > M.ev.length - 60; i--) { const q = M.ev[i]; if (q.h !== (UI.live && UI.live.half)) continue; if (q.c < now - 2.2) break; if (q.c > now + 0.6) continue;
+      if (((q.t === 'save' || q.t === 'pensave' || q.t === 'goal') && q.k === id) || (q.t === 'cross' && q.cl === id)) { e = q; break; } }
+    if (!e) { f.dv = null; return; }
+    if (!f.dv || f.dv.e !== e) { const j = frameAt(F, e.h, e.c); const fb = F[j] && F[j].b; if (!fb) return;
+      const bxw = WX(fb[1]), bzw = WZ(fb[0]), bh = fb[2] || 0; /* seitlicher Abstand quer zur Blickrichtung */
+      const ax = { x: Math.cos(f.yaw), z: -Math.sin(f.yaw) }; const dl = (bxw - X) * ax.x + (bzw - Z) * ax.z;
+      const cross = e.t === 'cross'; const hi = bh > 1.5;
+      const type = cross ? (e.fa ? 'faust' : 'fang') : Math.abs(dl) < 0.7 ? (hi ? 'fangH' : 'fangL') : Math.abs(dl) < 1.8 && !hi ? 'schritt' : 'flug';
+      f.dv = { e, type, dl: cl(dl, -3, 3), bh: cl(bh, 0, 2.6), t0: e.c - (cross ? 0.45 : type === 'flug' ? 0.42 : 0.3), ax, goal: e.t === 'goal' }; }
+    const D = f.dv, t = now - D.t0; if (t < 0) return; const sx = Math.sign(D.dl) || 1;
+    const A0 = f.arms[0], A1 = f.arms[1];
+    if (D.type === 'flug' || D.type === 'schritt') {
+      const fly = D.type === 'flug'; const T1 = fly ? 0.55 : 0.4; const k = cl(t / T1, 0, 1); const air = Math.sin(Math.min(1, t / T1) * Math.PI);
+      const reach = fly ? Math.min(Math.abs(D.dl), 2.4) : Math.min(Math.abs(D.dl), 1.2); const off = reach * (t < T1 ? k : 1) * sx;
+      f.root.position.x += D.ax.x * off; f.root.position.z += D.ax.z * off;
+      const roll = (fly ? 1.25 + Math.min(0.3, D.bh * 0.1) : 0.45) * (t < T1 + 0.9 ? Math.min(1, t / (T1 * 0.7)) : Math.max(0, 1 - (t - T1 - 0.9) / 0.6));
+      f.root.rotation.z = -sx * roll; /* zur Seite in die Luft legen */
+      f.hips.position.y = f.legL * (fly ? 0.55 : 0.85) + air * (fly ? 0.25 + D.bh * 0.32 : 0.1) - (t > T1 ? 0.35 * Math.min(1, (t - T1) / 0.3) * (t < T1 + 1.2 ? 1 : Math.max(0, 1 - (t - T1 - 1.2) / 0.5)) : 0);
+      for (const A2 of [A0, A1]) { A2.sh.rotation.set(-2.6 - (A2.sd === sx ? 0.25 : 0), 0, A2.sd * 0.15); A2.el.rotation.set(-0.15, 0, 0); } /* Arme gestreckt zum Ball */
+      for (const L of f.legs) { L.hip.rotation.x = L.sd === sx ? -0.2 : 0.3; L.kn.rotation.x = L.sd === sx ? 0.3 : 0.9; }
+      if (D.goal && t > T1) { f.head.rotation.x = 0.4; }
+    } else if (D.type === 'fangL') {
+      const k = Math.sin(cl(t / 0.5, 0, 1) * Math.PI / 2); f.hips.position.y -= 0.32 * k; f.torso.rotation.x = 0.55 * k;
+      for (const A2 of [A0, A1]) { A2.sh.rotation.set(-0.9 * k, 0, -A2.sd * 0.15 * k); A2.el.rotation.set(-0.5 * k, 0, 0); }
+      for (const L of f.legs) { L.hip.rotation.x = -0.8 * k; L.kn.rotation.x = 1.3 * k; }
+    } else if (D.type === 'fangH') {
+      const k = cl(t / 0.35, 0, 1); for (const A2 of [A0, A1]) { A2.sh.rotation.set(-2.5 * k, 0, -A2.sd * 0.1); A2.el.rotation.set(-0.35, 0, 0); } f.hips.position.y += Math.sin(cl(t / 0.6, 0, 1) * Math.PI) * 0.2;
+    } else { // Flanke: hochspringen, Knie hoch, fangen oder fausten
+      const k = cl(t / 0.45, 0, 1); const air = Math.sin(cl(t / 0.75, 0, 1) * Math.PI);
+      f.hips.position.y += air * 0.55; f.legs.forEach(L => { if (L.sd === f.kf) { L.hip.rotation.x = -1.1 * air; L.kn.rotation.x = 1.4 * air; } });
+      if (D.type === 'faust') { const pk = t > 0.35 && t < 0.6; for (const A2 of [A0, A1]) { A2.sh.rotation.set(pk ? -2.9 : -2.2 * k, 0, -A2.sd * 0.12); A2.el.rotation.set(pk ? 0 : -1.2, 0, 0); } }
+      else { for (const A2 of [A0, A1]) { A2.sh.rotation.set(-2.7 * k + (t > 0.55 ? Math.min(1.5, (t - 0.55) * 4) : 0), 0, -A2.sd * 0.2); A2.el.rotation.set(t > 0.55 ? -1.4 : -0.3, 0, 0); } } /* danach den Ball an die Brust ziehen */
+    }
+  }
+
   // ---------- Hauptschleife ----------
   const frameAt = (F, half, now) => { let i1 = F.length - 1; while (i1 > 0 && (F[i1].h > half || (F[i1].h === half && F[i1].c > now))) i1--; return i1; };
   let lastI = -1, lastT = performance.now(), excite = 0, banKey = '', spinX = 0, spinZ = 0, prevB = null;
@@ -523,6 +562,7 @@ export function open3D() {
       if (bz0 > 1.3 && bz0 < 3.3 && dB < 1.9 && !f.gk && now - f.head_ > 0.9) f.head_ = now - (dB > 1.2 ? 0.05 : 0);
       f.catchA = f.gk && dB < 1.8 && bz0 > 0.9 && bz0 < 2.9;
       pose(f, f0.car === m.id ? Math.max(sp, 1.2) : sp, gameDt, now);
+      f.root.rotation.z = 0; if (f.gk) gkAnim(f, F, now, X, Z);
     }); }
     for (const [id, f] of figs) if (!seen.has(id)) f.root.visible = false;
     // Ball: weiche Flugkurve durch vier Stützpunkte (Catmull-Rom), am Fuß beim Dribbling
