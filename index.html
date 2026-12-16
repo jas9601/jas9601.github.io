@@ -372,6 +372,7 @@ nav{grid-template-columns:repeat(7,minmax(0,1fr))!important}nav button{font-size
 .wact{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}.wact .btn{min-height:36px;font-size:13px;padding:0 11px;flex:1}
 :root[data-design=werkbrett] .wact .btn.primary{background:#3ee6b0!important;border-color:#3ee6b0!important;color:#0a0a0b!important}
 .wempty{color:var(--mute);font-size:13px;margin:4px 6px 8px}
+body.locked #nav,body.locked #q,body.locked #zstrip,body.locked #tstrip,body.locked .tstrip{display:none!important}.lockv{max-width:440px;margin:0 auto;text-align:center}.lockv #wscard{text-align:left;margin-top:18px}.lockv #wscard h2{display:none}
 </style></head><body>
 <header><div class="top"><span class="logo"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path id="lg" fill="#8b6cff"/><circle r="3.2" fill="#0e0f14"/><circle r="1.6" fill="#ff3d6e"/></svg>Werkbuch</span><input id="q" type="search" placeholder="Tüte, Name, Marke, Arbeit …" autocomplete="off" aria-label="Suche"></div><div id="zstrip" class="zstripbox" hidden></div></header>
 <div id="modal" hidden></div><main id="main"><p class="mute">Wird geladen …</p></main>
@@ -1808,10 +1809,12 @@ async function wsSetup(name,pass){const F=WS.fb.F,salt=b64e(crypto.getRandomValu
  try{await tx('meta','readwrite',s=>s.put(WS.key,'wskey'))}catch(e){}await wsAfterAuth()}
 async function wsKeyEnter(pass){const key=await wsDerive(pass,WS.main.salt);try{await wsDec(WS.main.check,key)}catch(e){toast('Der Werkstatt-Schlüssel stimmt nicht');return}
  WS.key=key;try{await tx('meta','readwrite',s=>s.put(key,'wskey'))}catch(e){}await wsAfterAuth()}
-async function wsLogout(){if(!await ask('Vom Werkstatt-Sync abmelden? Deine Tüten bleiben auf diesem Gerät, werden aber nicht mehr abgeglichen.','Abmelden','Abbrechen'))return;
+async function wsLogout(){if(!await ask('Abmelden? Danach ist das Werkbuch gesperrt, bis du dich wieder mit Passwort und Werkstatt-Schlüssel anmeldest. Deine Tüten und Zeiten bleiben auf dem Gerät.','Abmelden','Abbrechen'))return;
  if(WS.unsub){WS.unsub();WS.unsub=null}(WS.sun||[]).forEach(u=>u());(WS.tun||[]).forEach(u=>u());(WS.shun||[]).forEach(u=>u());(WS.mun||[]).forEach(u=>u());if(WS.prun)WS.prun();if(WS.mmun)WS.mmun();WS.prun=WS.mmun=null;WS.mun=[];WS.msgs={};WS.sun=[];WS.tun=[];WS.shun=[];WS.nreg=false;WS.nsent={};WS.cfgJ='';WS.plJ='';WS.key=null;WS.en=false;WS.st='aus';PL=plKvMig(JSON.parse(JSON.stringify(PL_DEF)));WS.role='';WS.oz=null;WS.name='';
  try{await tx('meta','readwrite',s=>{s.delete('wskey');s.delete('preise');s.put(false,'wsOn');s.put('','wsRole');s.put(null,'wsOz')})}catch(e){}try{await WS.fb.U.signOut(WS.auth)}catch(e){}wsRoleApply();wsGate();mBadge();render()}
 const wsBy=uid=>uid&&WS.user&&uid===WS.user.uid?'dir':'';
+const wsLocked=()=>WS_ON&&!(WS.en&&WS.key);
+function vLock(){if(WS.st==='aus'&&!vLock.t){vLock.t=1;setTimeout(()=>{vLock.t=0;wsStart()},0)}return `<div class="lockv"><div style="font-size:52px;margin:18px 0 4px">🔒</div><h1>Werkbuch</h1><p class="mute" style="margin-top:-6px">Nur für die Werkstatt – bitte anmelden, dann ist alles da.</p>${wsCard()}</div>`}
 function wsCard(){if(!WS_ON)return '';const s=WS.st,E=WS.err?`<p style="color:#ff6b6b;font-size:14px">⚠️ ${esc(WS.err)}</p>`:'';
  const head='<h2>☁️ Werkstatt-Sync</h2>';
  if(s==='aus')return `<div class="abox" id="wscard">${head}<p class="mute" style="font-size:14px">Aus. Alle Daten liegen nur auf diesem Gerät. Mit dem Werkstatt-Sync teilt ihr Tüten, Status und Ablageorte live mit den Kollegen – verschlüsselt. Arbeitszeit, Notizen, Timer und Fotos bleiben auf dem Handy.</p><button class="btn primary" data-act="wsstart">Anmelden / einrichten</button></div>`;
@@ -1833,7 +1836,7 @@ function wsCard(){if(!WS_ON)return '';const s=WS.st,E=WS.err?`<p style="color:#f
  return `<div class="abox" id="wscard">${head}<p>🟢 Verbunden als <b>${esc(WS.name||WS.user.email)}</b> <span class="mute">(${WS.role==='admin'?'Admin':WS.role==='verkauf'?'Verkauf':'Werkstatt'})</span></p>
   <p class="mute" style="font-size:14px">${S.items.length} Tüten · ${WS.last?'zuletzt abgeglichen '+WS.last.toTimeString().slice(0,5):'wartet auf Server …'}${WS.pend?' · neue Änderungen werden nach dem Bearbeiten angezeigt':''}</p>${E}
   <div class="actions" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-act="wspushall">Alle Tüten neu hochladen</button>${WS.role==='admin'?'<button class="btn" data-act="wsrekey">🔑 Schlüssel ändern</button>':''}<button class="btn ghost" data-act="wsout">Abmelden</button></div></div>`}
-function wsUI(){if(!WS_ON)return;const c=document.getElementById('wscard');if(c&&S.view==='m_konto'){const d=document.createElement('div');d.innerHTML=wsCard();const n=d.firstElementChild;if(n&&!(c.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'))c.replaceWith(n)}
+function wsUI(){if(!WS_ON)return;const c=document.getElementById('wscard');if(c&&(S.view==='m_konto'||wsLocked())){const d=document.createElement('div');d.innerHTML=wsCard();const n=d.firstElementChild;if(n&&!(c.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'))c.replaceWith(n)}
  const dot=document.getElementById('wsdot');if(dot&&!WS.en){dot.textContent='';}else if(dot){const ok=WS.st==='on'&&!WS.err;dot.textContent=ok?'☁️':WS.st==='on'?'⚠️':'☁︎';dot.title=ok?'Werkstatt-Sync verbunden':'Werkstatt-Sync: '+(WS.err||WS.st);dot.className=ok?'ok':'off'}}
 async function wsAct(act){const F=WS.fb&&WS.fb.U;const v=id=>{const e=document.getElementById(id);return e?e.value.trim():''};
  if(act==='wsstart'){await wsStart();return true}
@@ -2114,7 +2117,7 @@ function stubFit(){document.querySelectorAll('.stub>b').forEach(b=>{b.style.font
 function hFit(){const w=$('.hdate');if(!w)return;const h=w.querySelectorAll('h1');if(h.length<2)return;h.forEach(x=>x.style.fontSize='');let f=parseFloat(getComputedStyle(h[0]).fontSize),g=0;
  while(f>14&&g++<40&&h[0].scrollWidth+h[1].scrollWidth+12>w.clientWidth){f-=1;h.forEach(x=>x.style.fontSize=f+'px')}}
 addEventListener('resize',()=>{hFit();stubFit()});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{hFit();stubFit()});
-function render(){const y0=window.scrollY,v0=render.v;render.v=S.view;const V={notizen:()=>{S.view='aust';S.aTab='notes';return vAust()},tuete:vTuete,zeit:vZeit,reklwahl:vReklWahl,stat:vStat,wiz:vWiz,heute:vHeute,alle:vAlle,form:vForm,backup:vBackup,preise:vPreise,chat:()=>{S.view='aust';S.aTab='msg';return vAust()},aust:vAust,mehr:vMehr,m_team:vMTeam,m_oz:vMOz,m_orte:vMOrte,m_regeln:vMRegeln,m_daten:vMDaten,m_konto:vMKonto,rekl:vRekl,start:vStart};$('#main').innerHTML=(V[S.view]||vHeute)();{const wb=$('.wboard');if(wb){const c=wb.children[1];wb.scrollLeft=S.wbx!=null?S.wbx:(c?c.offsetLeft-wb.children[0].offsetLeft:0);wbTabs(wb)}}
+function render(){const y0=window.scrollY,v0=render.v;render.v=S.view;const V={notizen:()=>{S.view='aust';S.aTab='notes';return vAust()},tuete:vTuete,zeit:vZeit,reklwahl:vReklWahl,stat:vStat,wiz:vWiz,heute:vHeute,alle:vAlle,form:vForm,backup:vBackup,preise:vPreise,chat:()=>{S.view='aust';S.aTab='msg';return vAust()},aust:vAust,mehr:vMehr,m_team:vMTeam,m_oz:vMOz,m_orte:vMOrte,m_regeln:vMRegeln,m_daten:vMDaten,m_konto:vMKonto,rekl:vRekl,start:vStart};const LK=wsLocked();document.body.classList.toggle('locked',LK);$('#main').innerHTML=LK?vLock():(V[S.view]||vHeute)();{const wb=$('.wboard');if(wb){const c=wb.children[1];wb.scrollLeft=S.wbx!=null?S.wbx:(c?c.offsetLeft-wb.children[0].offsetLeft:0);wbTabs(wb)}}
  const n=S.items.filter(i=>has(i,'aufzug')||has(i,'reg')||has(i,'teilalt')||has(i,'todo')||has(i,'kv')||has(i,'kvalt')||has(i,'laden')).length+nDueList().length;nSig=nDueList().map(x=>x.id).join();
  if(v0===S.view&&$('#modal').hidden&&window.scrollY!==y0)window.scrollTo(0,y0);hFit();stubFit();if(WS_ON)wsRoleApply();updStrip();setTimeout(ensureGuard,0);document.querySelectorAll('#nav button').forEach(b=>{b.classList.toggle('on',b.dataset.nav===S.view||(b.dataset.nav==='new'&&['form','start','rekl','wiz','reklwahl'].includes(S.view))||(b.dataset.nav==='mehr'&&MV.includes(S.view))||(b.dataset.nav==='aust'&&AV.includes(S.view)));const old=b.querySelector('.badge');if(old&&!['mehr','aust'].includes(b.dataset.nav))old.remove();if(b.dataset.nav==='heute'&&n){const s=document.createElement('span');s.className='badge';s.textContent=n;b.append(s)}});austBadge();if(WS.en)wsTeamRefresh()}
 
@@ -2312,7 +2315,7 @@ $('#q').addEventListener('input',e=>{const was=S.q.trim();S.q=e.target.value;if(
  if(!PL)PL=plKvMig(JSON.parse(JSON.stringify(PL_DEF)));
  if(S.set.design&&S.set.design!=='uhrwerk'){S.set.design='uhrwerk';try{await tx('meta','readwrite',st=>st.put(S.set,'set'))}catch(e){}}
  syncOrte();applySkin();setTimeout(()=>{if(tList().length)tTick()},300);abHandle();
- {const lg=document.querySelector('header .logo');if(lg){const d=document.createElement('span');d.id='wsdot';lg.appendChild(d)}let on=false;try{on=!!(await tx('meta','readonly',s=>s.get('wsOn')))}catch(e){}if(on){WS.en=true;wsStart()}else wsRoleApply()}
+ {const lg=document.querySelector('header .logo');if(lg){const d=document.createElement('span');d.id='wsdot';lg.appendChild(d)}let on=false;try{on=!!(await tx('meta','readonly',s=>s.get('wsOn')))}catch(e){}if(on){WS.en=true;try{WS.key=(await tx('meta','readonly',s=>s.get('wskey')))||null}catch(e){}wsStart()}else wsRoleApply()}
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
  await cleanFotos();
  render();
