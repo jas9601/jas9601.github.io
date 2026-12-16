@@ -92,7 +92,7 @@ const crowdU = { time: { value: 0 }, excite: { value: 0 }, psize: { value: 300 }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const load = u => new Promise((res, rej) => loader.load(BASE + u, res, undefined, rej));
 const ANIMS = ['idle-subtle', 'walk', 'jog', 'sprint', 'strafe-left', 'strafe-right', 'walk-backwards', 'kick-front', 'kick-side', 'jump-2', 'cheer-two-arms', 'victory-fist-pump', 'idle-a'];
-const SPEED = { walk: 1.45, jog: 3.4, sprint: 6.6, 'strafe-left': 2.2, 'strafe-right': 2.2, 'walk-backwards': 1.3 };
+const SPEED = { walk: 1.45, jog: 3.3, sprint: 6.6, 'strafe-left': 2.8, 'strafe-right': 2.8, 'walk-backwards': 2.4 };
 let D, base, clips = {}, players = [], ball, ballShadow, tPlay = 0, last = performance.now(), camMode = Q.get('cam') || 'tv';
 const SKIN = ['#f1c9a5', '#e0ac85', '#c68a62', '#a8704b', '#8a5636', '#5f3a25'], HAIR = ['#1b1410', '#3a2618', '#6b4426', '#a87a46', '#111111'];
 
@@ -129,6 +129,7 @@ async function init() {
   hcSet(D.H.c1);
   const gl = await load('model.glb'); base = gl.scene; base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   for (const a of ANIMS) { try { const g = await load(a + '.glb'); clips[a] = cleanClip(g.animations[0]); } catch (e) { console.warn("Anim", a, e && e.message); } info.textContent = 'Lade Bewegungen … ' + a; }
+  await loadMX();
   const bb = new THREE.Box3().setFromObject(base); const mh = bb.max.y - bb.min.y;
   const KITS = [{ shirt: D.kit.h, shorts: D.kit.h === '#ffffff' && /Stuttgart/.test(D.H.name) ? '#ffffff' : (lum(D.kit.h) > 0.6 ? '#1a1a1a' : '#f2f2f2'), socks: D.kit.h, ring: /Stuttgart/.test(D.H.name) && D.kit.h === '#ffffff' ? '#e32219' : null },
     { shirt: D.kit.a, shorts: /Stuttgart/.test(D.A.name) && D.kit.a.toLowerCase() === '#ffffff' ? '#ffffff' : (lum(D.kit.a) > 0.6 ? '#1a1a1a' : '#f2f2f2'), socks: D.kit.a, ring: /Stuttgart/.test(D.A.name) && D.kit.a.toLowerCase() === '#ffffff' ? '#e32219' : null }];
@@ -143,15 +144,35 @@ async function init() {
     o.updateMatrixWorld(true); let spine; o.traverse(c => { if (c.isBone && c.name === 'spine_03') spine = c; });
     if (spine) { const np = numberPlane(m.no, kit.shirt, lum(kit.shirt) > 0.6 ? '#111111' : '#ffffff'); const wp = new THREE.Vector3(0, bb.min.y + mh * 0.72, -0.135).multiply(o.scale); np.position.copy(wp); np.rotation.y = Math.PI; root.add(np); root.updateMatrixWorld(true); spine.attach(np); }
     const mixer = new THREE.AnimationMixer(o); const act = {}; for (const k in clips) { act[k] = mixer.clipAction(clips[k]); }
+    if (gk && act['mx:goalkeeper-idle']) act['idle-subtle'] = act['mx:goalkeeper-idle'];
+    for (const [k, m] of [['jog', 'mx:jog-forward'], ['strafe-left', 'mx:jog-strafe-left'], ['strafe-right', 'mx:jog-strafe-right'], ['walk-backwards', 'mx:jog-backward']]) if (act[m]) act[k] = act[m]; /* Mixamo-Laufbewegungen sind sportlicher */
     for (const k of ['idle-subtle', 'walk', 'jog', 'sprint', 'strafe-left', 'strafe-right', 'walk-backwards']) if (act[k]) { act[k].play(); act[k].setEffectiveWeight(0); act[k].time = Math.random() * clips[k].duration; }
     players.push({ m, s, j, root, o, mixer, act, yaw: 0, one: null, oneT: 0, gk, kicked: -9 }); });
   // Ball
   const bt = new THREE.CanvasTexture(canvas(512, 256, (g, w, h) => { g.fillStyle = '#f5f5f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b2a6b'; for (let i = 0; i < 14; i++) { const x = (i * 97) % w, y = (i * 53) % h; g.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; g.lineTo(x + Math.cos(a) * 24, y + Math.sin(a) * 20); } g.fill(); } })); bt.colorSpace = THREE.SRGBColorSpace;
   ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 20), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.35, })); ball.castShadow = true; scene.add(ball);
   document.getElementById('bug').innerHTML = `<span class="clk">00:00</span><span class="tm"><i style="background:${D.kit.h}"></i>${D.H.short}</span><span class="sc">0:0</span><span class="tm">${D.A.short}<i style="background:${D.kit.a}"></i></span>`;
-  info.textContent = ''; requestAnimationFrame(tick);
+  info.textContent = '';
+  if (Q.get('test')) { testMode(); return; }
+  requestAnimationFrame(tick);
 }
+function testMode() { // Prüfstand: jede Figur spielt eine Bewegung in Dauerschleife
+  const list = (Q.get('test') === '1' ? 'goalkeeper-diving-save,goalkeeper-diving-save-1,soccer-header,strike-foward-jog,soccer-pass,soccer-tackle,throw-in,goalkeeper-catch,chip,scissor-kick,soccer-trip,standing-up' : Q.get('test')).split(',');
+  players.forEach((P, i) => { const k = list[i]; if (!k || !MX[k]) { P.root.visible = false; return; } P.root.visible = true; P.root.position.set((i % 6) * 3 - 7.5, 0, Math.floor(i / 6) * 4); P.root.rotation.y = Math.PI; P.mixer.stopAllAction(); const A = P.mixer.clipAction(MX[k]); A.play(); P.lbl = k; });
+  ball.visible = false; camera.position.set(0, 2.6, -11); camera.lookAt(0, 1, 2); camera.fov = 50; camera.updateProjectionMatrix();
+  const go = (now) => { requestAnimationFrame(go); const dt = Math.min(0.05, (now - last) / 1000); last = now; players.forEach(P => P.mixer.update(dt)); window.KINO_T = (window.KINO_T || 0) + dt; composer.render(dt); }; requestAnimationFrame(go); }
 function hcSet() { }
+// Mixamo-Bewegungen (vom Nutzer heruntergeladen, auf unser Skelett übertragen): Quaternionen je Knochen + Beckenverschiebung
+const MX = {};
+async function loadMX(mirror) {
+  try { const idx = await (await fetch(BASE + 'mx.json')).json(); const bin = new Float32Array(await (await fetch(BASE + 'mx.bin')).arrayBuffer());
+    let pel; base.traverse(o => { if (o.isBone && o.name === 'pelvis') pel = o; }); base.updateMatrixWorld(true);
+    const pInv = new THREE.Matrix3().setFromMatrix4(pel.parent.matrixWorld).invert(); const p0 = pel.position.clone(); const nb = idx.names.length;
+    for (const c of idx.clips) { const n = c.n, times = new Float32Array(n); for (let i = 0; i < n; i++) times[i] = i / c.fps; const tracks = [];
+      for (let b = 0; b < nb; b++) { const v = new Float32Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) v[i * 4 + k] = bin[c.o + (i * nb + b) * 4 + k]; tracks.push(new THREE.QuaternionKeyframeTrack(idx.names[b] + '.quaternion', times, v)); }
+      const pv = new Float32Array(n * 3), o2 = c.o + n * nb * 4, d = new THREE.Vector3(); for (let i = 0; i < n; i++) { d.set(bin[o2 + i * 3], bin[o2 + i * 3 + 1], bin[o2 + i * 3 + 2]).applyMatrix3(pInv); pv[i * 3] = p0.x + d.x; pv[i * 3 + 1] = p0.y + d.y; pv[i * 3 + 2] = p0.z + d.z; }
+      tracks.push(new THREE.VectorKeyframeTrack('pelvis.position', times, pv)); MX[c.k] = new THREE.AnimationClip(c.k, n / c.fps, tracks); clips['mx:' + c.k] = MX[c.k]; } }
+  catch (e) { console.warn('MX', e); } }
 
 // ---------- Abspielen ----------
 const frameAt = t => { const F = D.F; let i = F.length - 1; while (i > 0 && F[i].c > t) i--; return i; };
@@ -160,8 +181,14 @@ let kinoA = 0;
 function tick(now) {
   requestAnimationFrame(tick); const dt = Math.min(0.05, (now - last) / 1000); last = now; tPlay += dt; const F = D.F; if (tPlay > F[F.length - 1].c) tPlay = 0;
   const i0 = frameAt(tPlay), f0 = F[i0], f1 = F[Math.min(F.length - 1, i0 + 1)], span = Math.max(0.01, f1.c - f0.c), k = cl((tPlay - f0.c) / span, 0, 1);
-  // Schüsse und Pässe erkennen
-  for (let j = Math.max(1, i0 - 1); j <= i0; j++) { const a = F[j - 1], b = F[j]; if (a.car && a.car !== b.car) { const P = players.find(q => q.m.id === a.car); if (P && P.kicked !== b.c) { P.kicked = b.c; const nb = F[j + 1]; const v = nb ? Math.hypot(nb.b[0] - b.b[0], nb.b[1] - b.b[1]) / Math.max(0.05, nb.c - b.c) : 12; oneShot(P, v > 17 ? 'kick-front' : 'kick-side', v > 17 ? 1.15 : 1.5, 0.08); } } }
+  // Vorausschauend planen: Schüsse, Pässe, Ballannahmen und Paraden so starten, dass der Treffmoment der Bewegung genau auf den Ballkontakt fällt
+  for (let j = i0 + 1; j < F.length && F[j].c <= tPlay + 1.0; j++) { const a = F[j - 1], b = F[j]; if (a.car === b.car) continue;
+    if (a.car) { const P = players.find(q => q.m.id === a.car); if (P && P.kickAt !== b.c) { P.kickAt = b.c; const nb = F[j + 1]; const v = nb ? Math.hypot(nb.b[0] - b.b[0], nb.b[1] - b.b[1]) / Math.max(0.05, nb.c - b.c) : 12; const lofted = nb && (nb.b[2] || 0) > 0.8;
+      const name = P.gk ? (lofted ? 'mx:goalkeeper-drop-kick' : 'mx:goalkeeper-pass') : v > 17 ? 'mx:strike-foward-jog' : lofted ? 'mx:chip' : 'mx:soccer-pass'; schedule(P, name, b.c - 0.1); } }
+    if (b.car) { const P = players.find(q => q.m.id === b.car); if (P && P.recvAt !== b.c && !P.gk) { P.recvAt = b.c; schedule(P, 'mx:receive', b.c - 0.1); } } }
+  for (const e of D.ev) if ((e.t === 'save' || e.t === 'goal') && e.c > tPlay && e.c <= tPlay + 1.0 && !e._done) { e._done = 1; const gkP = players.find(q => q.gk && (e.k ? q.m.id === e.k : q.s !== e.side)); if (gkP) { const fr = F[frameAt(e.c - 0.05)]; const lat = (WZ(fr.b[0]) - gkP.root.position.z) * (gkP.root.position.x > 0 ? -1 : 1); const hi = (fr.b[2] || 0) > 1.4;
+      schedule(gkP, Math.abs(lat) < 0.8 ? (hi ? 'mx:goalkeeper-catch-2' : 'mx:goalkeeper-scoop') : lat > 0 ? 'mx:goalkeeper-diving-save' : 'mx:goalkeeper-diving-save-1', e.c); } }
+  for (const P of players) if (P.sched && tPlay >= P.sched.at) { oneShot(P, P.sched.name, 1, 0); P.oneT = tPlay - P.sched.at; P.act[P.one].time = P.oneT; P.sched = null; }
   const bxw = WX(lerp(f0.b[1], f1.b[1], k)), bzw = WZ(lerp(f0.b[0], f1.b[0], k)), bh = Math.max(0, lerp(f0.b[2] || 0, f1.b[2] || 0, k));
   for (const P of players) { const s = P.s, j = P.j; if (j >= f0.n[s]) { P.root.visible = false; continue; } const o0 = 2 * (s ? f0.n[0] + j : j), o1 = 2 * (s ? f1.n[0] + j : j);
     const x0 = f0.p[o0], y0 = f0.p[o0 + 1], x1 = f1.p[o1], y1 = f1.p[o1 + 1]; if (x0 == null || x1 == null) { P.root.visible = false; continue; } P.root.visible = true;
@@ -177,7 +204,7 @@ function tick(now) {
     const oneW = P.one ? P.oneW : 0;
     for (const n in W) { const A = P.act[n]; if (!A) continue; const cur = A.getEffectiveWeight(); A.setEffectiveWeight(lerp(cur, W[n] * (1 - oneW), Math.min(1, dt * 8))); A.timeScale = SPEED[n] ? cl(sp / SPEED[n], 0.55, 1.6) : 1; }
     if (P.one) { P.oneT += dt; const A = P.act[P.one], d = A.getClip().duration / A.timeScale; P.oneW = P.oneT < 0.12 ? P.oneT / 0.12 : P.oneT > d - 0.25 ? Math.max(0, (d - P.oneT) / 0.25) : 1; A.setEffectiveWeight(P.oneW); if (P.oneT >= d) { A.stop(); P.one = null; } }
-    if (bh > 1.4 && bh < 3.2 && Math.hypot(bxw - X, bzw - Z) < 1.6 && !P.one && !P.gk) oneShot(P, 'jump-2', 1.6, 0);
+    if (bh > 1.4 && bh < 3.2 && Math.hypot(bxw - X, bzw - Z) < 1.6 && !P.one && !P.gk && !P.sched) oneShot(P, P.act['mx:soccer-header'] ? 'mx:soccer-header' : 'jump-2', 1.4, 0);
     P.mixer.update(dt); }
   // Ball
   if (f0.car && f0.car === f1.car) { const P = players.find(q => q.m.id === f0.car); if (P) { const t = 0.45 + 0.35 * Math.abs(Math.sin(now / 160)); ball.position.set(P.root.position.x + Math.sin(P.yaw) * t, 0.11, P.root.position.z + Math.cos(P.yaw) * t); } }
@@ -189,13 +216,16 @@ function tick(now) {
   if (camMode === 'tv') { p = new THREE.Vector3(cl(B.x * 0.12, -6, 6), 22, WZ(0) - 31); t = new THREE.Vector3(B.x, 0.5, B.z < 0 ? B.z * 0.95 : B.z * 0.6); fovH = 32; }
   else if (camMode === 'nah') { p = new THREE.Vector3(B.x - 2, 9, WZ(0) - 13); t = new THREE.Vector3(B.x, 0.8, B.z * 0.95); fovH = 24; }
   else { kinoA += dt * 0.12; p = new THREE.Vector3(B.x + Math.sin(kinoA) * 11, 2.1, B.z + Math.cos(kinoA) * 11); t = new THREE.Vector3(B.x, 1.1, B.z); fovH = 46; }
-  cam.p.lerp(p, Math.min(1, dt * (camMode === 'kino' ? 3 : 2))); cam.t.lerp(t, Math.min(1, dt * 3)); camera.position.copy(cam.p); camera.lookAt(cam.t);
+  cam.t.lerp(t, Math.min(1, dt * 3)); if (camMode === 'kino') p.set(cam.t.x + Math.sin(kinoA) * 11, 2.1, cam.t.z + Math.cos(kinoA) * 11); cam.p.lerp(p, camMode === 'kino' ? 1 : Math.min(1, dt * 2)); /* Kino-Fahrt: kreist ruhig um den Ball */ camera.position.copy(cam.p); camera.lookAt(cam.t);
   const vf = 2 * Math.atan(Math.tan(fovH * Math.PI / 360) / camera.aspect) * 180 / Math.PI; if (Math.abs(camera.fov - vf) > 0.01) { camera.fov = vf; camera.updateProjectionMatrix(); }
   crowdU.psize.value = 1.15 * innerHeight * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
   sun.target.position.set(cam.t.x, 0, cam.t.z); sun.position.copy(sunDir).multiplyScalar(160).add(sun.target.position);
   document.querySelector('#bug .clk').textContent = '00:' + String(Math.floor(tPlay)).padStart(2, '0');
   composer.render(dt);
 }
+// Treffmoment je Bewegung (Sekunden ab Start), aus den Clips abgeschätzt
+const CONTACT = { 'mx:strike-foward-jog': 0.62, 'mx:soccer-pass': 0.55, 'mx:chip': 0.6, 'mx:receive': 0.35, 'mx:goalkeeper-diving-save': 0.6, 'mx:goalkeeper-diving-save-1': 0.6, 'mx:goalkeeper-catch-2': 0.55, 'mx:goalkeeper-scoop': 0.5, 'mx:goalkeeper-drop-kick': 1.2, 'mx:goalkeeper-pass': 0.9, 'mx:soccer-header': 0.8 };
+function schedule(P, name, contactT) { if (!P.act[name]) return; P.sched = { name, at: contactT - (CONTACT[name] || 0.5) }; }
 function oneShot(P, name, ts, delay) { const A = P.act[name]; if (!A) return; if (P.one) P.act[P.one].stop(); A.reset(); A.setLoop(THREE.LoopOnce, 1); A.clampWhenFinished = true; A.timeScale = ts; A.play(); A.setEffectiveWeight(0); P.one = name; P.oneT = -delay; P.oneW = 0; }
 
 // ---------- Nachbearbeitung wie bei einer TV-Kamera ----------
