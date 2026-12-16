@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kabinenpredigt – Kino-Vorschau</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+#stage canvas{display:block}
+#bug{position:fixed;left:2.2%;top:4%;display:flex;height:32px;font-weight:800;font-size:15px;color:#fff;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+#bug .clk{background:#0d1118;padding:0 10px;display:flex;align-items:center;border-radius:6px 0 0 6px;font-variant-numeric:tabular-nums}
+#bug .tm{display:flex;align-items:center;gap:7px;padding:0 10px;background:rgba(22,28,38,.94)}#bug .tm:last-child{border-radius:0 6px 6px 0}
+#bug i{width:6px;height:20px;border-radius:2px;display:inline-block}#bug .sc{background:#f2f2f2;color:#0d1118;padding:0 10px;display:flex;align-items:center;font-size:17px}
+#ctl{position:fixed;right:2%;bottom:3%;display:flex;gap:6px}#ctl button{background:rgba(13,17,24,.8);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:7px 13px;font-weight:700;cursor:pointer}#ctl button.on{background:#2ee59d;color:#0b0f14}
+#tag{position:fixed;right:2%;top:4%;background:rgba(13,17,24,.86);color:#ffd34d;font-weight:800;font-size:12px;padding:6px 10px;border-radius:6px;letter-spacing:.5px}
+#info{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-weight:700}
+</style></head><body>
+<div id="stage"></div><div id="bug"></div><div id="tag">KINO-VORSCHAU · Szene aus der Simulation</div><div id="info"></div>
+<div id="ctl"><button data-cam="tv" class="on">TV</button><button data-cam="nah">Nah</button><button data-cam="kino">Kino-Fahrt</button></div>
+<script type="module" src="kino.js?v=1"></script>
+</body></html>
