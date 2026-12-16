@@ -98,6 +98,16 @@ const SPEED = { walk: 1.45, jog: 3.3, sprint: 6.6, 'strafe-left': 2.8, 'strafe-r
 let D, base, clips = {}, players = [], ball, ballShadow, tPlay = 0, last = performance.now(), camMode = Q.get('cam') || 'tv';
 const SKIN = ['#f1c9a5', '#e0ac85', '#c68a62', '#a8704b', '#8a5636', '#5f3a25'], HAIR = ['#1b1410', '#3a2618', '#6b4426', '#a87a46', '#111111'];
 
+// Bewegungen vom Übungs-Dummy auf den echten Spieler übertragen (gleiche Knochennamen, andere Grundhaltung)
+function retarget(clip, src, dst) { const sB = {}, dB = []; src.traverse(o => { if (o.isBone) sB[o.name] = sB[o.name] || o; }); dst.traverse(o => { if (o.isBone && !/_x$/.test(o.name)) dB.push(o); });
+  src.updateMatrixWorld(true); dst.updateMatrixWorld(true); const sR = {}, dR = new Map(), dL = new Map(); for (const n in sB) sR[n] = sB[n].getWorldQuaternion(new THREE.Quaternion()); for (const b of dB) { dR.set(b, b.getWorldQuaternion(new THREE.Quaternion())); dL.set(b, b.quaternion.clone()); }
+  const sp = sB.pelvis, dp = dB.find(b => b.name === 'pelvis'); const sP0 = sp.getWorldPosition(new THREE.Vector3()), dP0 = dp.getWorldPosition(new THREE.Vector3()), dPl = dp.position.clone(), ratio = dP0.y / Math.max(0.01, sP0.y);
+  const mx = new THREE.AnimationMixer(src), a = mx.clipAction(clip); a.play(); const fps = 30, n = Math.max(2, Math.round(clip.duration * fps) + 1), times = new Float32Array(n); const Q = new Map(dB.map(b => [b, new Float32Array(n * 4)])), PV = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { times[i] = i / fps; mx.setTime(Math.min(clip.duration, times[i])); src.updateMatrixWorld(true);
+    for (const b of dB) { const sb = sB[b.name]; let w; if (sb && sR[b.name]) w = sb.getWorldQuaternion(new THREE.Quaternion()).multiply(sR[b.name].clone().invert()).multiply(dR.get(b)); else continue; const pw = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(pw.invert().multiply(w)); b.updateMatrixWorld(true); b.quaternion.toArray(Q.get(b), i * 4); }
+    const wp = sp.getWorldPosition(new THREE.Vector3()).sub(sP0).multiplyScalar(ratio).add(dP0); dp.parent.worldToLocal(wp); wp.toArray(PV, i * 3);
+    for (const b of dB) b.quaternion.copy(dL.get(b)); dst.updateMatrixWorld(true); }
+  mx.stopAllAction(); const tr = []; for (const b of dB) if (sB[b.name]) tr.push(new THREE.QuaternionKeyframeTrack(b.name + '.quaternion', times, Q.get(b))); tr.push(new THREE.VectorKeyframeTrack('pelvis.position', times, PV)); return new THREE.AnimationClip(clip.name, clip.duration, tr); }
 function cleanClip(c) { // nur Drehungen übernehmen, Becken-Höhe behalten, nichts wandert weg
   c.tracks = c.tracks.filter(t => !t.name.endsWith('.position') || t.name.startsWith('pelvis'));
   for (const t of c.tracks) if (t.name.startsWith('pelvis') && t.name.endsWith('.position')) { const v = t.values, x0 = v[0], z0 = v[2]; for (let i = 0; i < v.length; i += 3) { v[i] = x0; v[i + 2] = z0; } }
@@ -110,16 +120,16 @@ function kitGeometry(srcMesh, kit, skin, hair, gk) { // Trikot, Hose, Stutzen, S
   const col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) { let bi = 0, bw = -1; for (let k = 0; k < 4; k++) { const w = sw.getComponent(i, k); if (w > bw) { bw = w; bi = si.getComponent(i, k); } }
     const n = bones[bi] || '', y = (pos.getY(i) - minY) / H, z = pos.getZ(i); let c;
-    if (/head|neck/.test(n)) c = y > 0.935 || (y > 0.89 && z < -0.02) ? C.hair : C.skin;
+    if (/head|neck/.test(n)) c = !MHM && (y > 0.935 || (y > 0.89 && z < -0.02)) ? C.hair : C.skin;
     else if (/spine|clavicle|upperarm/.test(n)) c = C.ring && y > 0.68 && y < 0.73 ? C.ring : C.shirt;
     else if (/lowerarm/.test(n)) c = gk ? C.shirt : C.skin; else if (/hand|thumb|index|middle|ring_0|pinky/.test(n)) c = gk ? C.glove : C.skin;
     else if (/pelvis/.test(n)) c = y > 0.56 ? C.shirt : C.shorts; else if (/thigh/.test(n)) c = y > 0.4 ? C.shorts : C.skin;
     else if (/calf/.test(n)) c = y > 0.25 ? C.skin : C.socks; else if (/foot|ball/.test(n)) c = y < 0.035 || /ball/.test(n) ? C.boot : C.socks; else c = C.shirt;
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
     // Athletisch männlich formen: Becken schmaler, Schultern/Brustkorb breiter, Oberschenkel kräftiger
-    const x = pos.getX(i); let fx = 1; if (/pelvis/.test(n)) fx = 0.86; else if (/thigh/.test(n)) fx = y > 0.4 ? 0.9 : 1.04; else if (/spine_03|clavicle/.test(n)) fx = 1.1; else if (/upperarm/.test(n)) fx = 1.06; else if (/spine_02/.test(n)) fx = 1.03;
+    if (MHM) continue; const x = pos.getX(i); let fx = 1; if (/pelvis/.test(n)) fx = 0.86; else if (/thigh/.test(n)) fx = y > 0.4 ? 0.9 : 1.04; else if (/spine_03|clavicle/.test(n)) fx = 1.1; else if (/upperarm/.test(n)) fx = 1.06; else if (/spine_02/.test(n)) fx = 1.03;
     pos.setX(i, x * fx); if (/spine_03|clavicle/.test(n)) pos.setZ(i, z * 1.06); }
-  pos.needsUpdate = true; g.computeVertexNormals();
+  pos.needsUpdate = true; if (!MHM) g.computeVertexNormals();
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; }
 
 function numberPlane(no, shirt, nc) { const t = new THREE.CanvasTexture(canvas(128, 128, (g) => { g.clearRect(0, 0, 128, 128); g.fillStyle = nc; g.font = '900 92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(no), 64, 70); })); t.colorSpace = THREE.SRGBColorSpace;
@@ -129,17 +139,23 @@ async function init() {
   info.textContent = 'Lade Szene …';
   D = await (await fetch(BASE + 'szene.json?v=2')).json();
   hcSet(D.H.c1);
-  const gl = await load('model.glb'); base = gl.scene; base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-  for (const a of ANIMS) { try { const g = await load(a + '.glb'); clips[a] = cleanClip(g.animations[0]); } catch (e) { console.warn("Anim", a, e && e.message); } info.textContent = 'Lade Bewegungen … ' + a; }
+  const gl = await load('model.glb'); base = gl.scene; let puppe = null; if (MHM) { puppe = base; base = (await load('mh/spieler01.glb')).scene; } base.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  for (const a of ANIMS) { try { const g = await load(a + '.glb'); clips[a] = cleanClip(g.animations[0]); if (puppe) clips[a] = retarget(clips[a], puppe, base); } catch (e) { console.warn("Anim", a, e && e.message); } info.textContent = 'Lade Bewegungen … ' + a; }
   await loadMX();
   const bb = new THREE.Box3().setFromObject(base); const mh = bb.max.y - bb.min.y;
   const KITS = [{ shirt: D.kit.h, shorts: D.kit.h === '#ffffff' && /Stuttgart/.test(D.H.name) ? '#ffffff' : (lum(D.kit.h) > 0.6 ? '#1a1a1a' : '#f2f2f2'), socks: D.kit.h, ring: /Stuttgart/.test(D.H.name) && D.kit.h === '#ffffff' ? '#e32219' : null },
     { shirt: D.kit.a, shorts: /Stuttgart/.test(D.A.name) && D.kit.a.toLowerCase() === '#ffffff' ? '#ffffff' : (lum(D.kit.a) > 0.6 ? '#1a1a1a' : '#f2f2f2'), socks: D.kit.a, ring: /Stuttgart/.test(D.A.name) && D.kit.a.toLowerCase() === '#ffffff' ? '#e32219' : null }];
-  const srcMesh = (() => { let m; base.traverse(o => { if (o.isSkinnedMesh && !m) m = o; }); return m; })();
+  const srcMesh = (() => { let m; base.traverse(o => { if (o.isSkinnedMesh && (!m || o.geometry.attributes.position.count > m.geometry.attributes.position.count)) m = o; }); return m; })(); const TL = new THREE.TextureLoader(), txH = MHM ? TL.load(BASE + 'mh/short02_diffuse.png') : null, txE = MHM ? TL.load(BASE + 'mh/brown_eye.png') : null; if (txH) { txH.colorSpace = txE.colorSpace = THREE.SRGBColorSpace; txH.flipY = true; txE.flipY = false;
+    base.traverse(e => { if (!e.isSkinnedMesh || e === srcMesh || /short|hair/i.test(e.name)) return; const ps = e.geometry.attributes.position, n = ps.count, uv = new Float32Array(n * 2); /* Augen: Iris sauber nach vorne legen (die exportierten UVs zeigen ins Leere) */
+      for (const sg of [-1, 1]) { const c = new THREE.Vector3(); let k = 0, r = 0; for (let i = 0; i < n; i++) if (Math.sign(ps.getX(i)) === sg) { c.x += ps.getX(i); c.y += ps.getY(i); c.z += ps.getZ(i); k++; } c.divideScalar(Math.max(1, k)); for (let i = 0; i < n; i++) if (Math.sign(ps.getX(i)) === sg) r = Math.max(r, Math.hypot(ps.getX(i) - c.x, ps.getY(i) - c.y));
+        for (let i = 0; i < n; i++) if (Math.sign(ps.getX(i)) === sg) { const dx = (ps.getX(i) - c.x) / r, dy = (ps.getY(i) - c.y) / r, front = ps.getZ(i) > c.z; const f = front ? 1 : 1 / Math.max(1, Math.hypot(dx, dy)) * 1.0; uv[i * 2] = 0.705 + dx * f * 0.2; uv[i * 2 + 1] = 0.29 - dy * f * 0.2; } }
+      e.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      for (const sg of [-1, 1]) { const c = new THREE.Vector3(); let k = 0; for (let i = 0; i < n; i++) if (Math.sign(ps.getX(i)) === sg) { c.x += ps.getX(i); c.y += ps.getY(i); c.z += ps.getZ(i); k++; } c.divideScalar(Math.max(1, k)); let rz = 0; for (let i = 0; i < n; i++) if (Math.sign(ps.getX(i)) === sg) rz = Math.max(rz, ps.getZ(i) - c.z);
+        for (let i = 0; i < n; i++) if (Math.sign(ps.getX(i)) === sg) ps.setXYZ(i, c.x + (ps.getX(i) - c.x) * EYS, c.y + (ps.getY(i) - c.y) * EYS, c.z - rz * EYB + (ps.getZ(i) - c.z) * EYS); } ps.needsUpdate = true; }); }
   for (let s = 0; s < 2; s++) D.T[s].forEach((m, j) => {
     const o = SkeletonUtils.clone(base); const gk = m.pos === 'TW'; const kit = Object.assign({}, KITS[s], gk ? { shirt: s ? D.kit.ga : D.kit.gh, shorts: s ? D.kit.ga : D.kit.gh, socks: s ? D.kit.ga : D.kit.gh, ring: null } : {}, { boot: ['#111111', '#f2f2f2', '#ff4f2e', '#1fb6ff', '#ffd400'][hsh(m.id + 'b') % 5] });
     const skin = SKIN[hsh(m.id + 's') % SKIN.length], hair = HAIR[hsh(m.id + 'h') % HAIR.length];
-    o.traverse(c => { if (c.isSkinnedMesh) { c.geometry = kitGeometry(srcMesh, kit, skin, hair, gk); c.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 0.9, side: THREE.FrontSide }); c.castShadow = true; c.frustumCulled = false; } });
+    o.traverse(c => { if (c.isSkinnedMesh && MHM && c.name !== srcMesh.name) { c.castShadow = true; c.frustumCulled = false; c.material = /short|hair/i.test(c.name + c.material.name) ? new THREE.MeshStandardMaterial({ map: txH, color: new THREE.Color(hair).lerp(new THREE.Color('#ffffff'), 0.35), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 }) : new THREE.MeshStandardMaterial({ map: txE, roughness: 0.45, envMapIntensity: 0.15 }); return; } if (c.isSkinnedMesh) { c.geometry = kitGeometry(srcMesh, kit, skin, hair, gk); c.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, envMapIntensity: 0.9, side: THREE.FrontSide }); c.castShadow = true; c.frustumCulled = false; } });
     const sc = (m.h || 181) / 100 / mh, w = cl(0.94 + ((m.kra || 60) - 60) / 400, 0.88, 1.1); o.scale.set(sc * w, sc, sc * w);
     const root = new THREE.Group(); root.add(o); scene.add(root);
     // Rückennummer am Oberkörper-Knochen
@@ -161,13 +177,13 @@ async function init() {
 function testMode() { // Prüfstand: jede Figur spielt eine Bewegung in Dauerschleife
   const list = (Q.get('test') === '1' ? 'goalkeeper-diving-save,goalkeeper-diving-save-1,soccer-header,strike-foward-jog,soccer-pass,soccer-tackle,throw-in,goalkeeper-catch,chip,scissor-kick,soccer-trip,standing-up' : Q.get('test')).split(',');
   players.forEach((P, i) => { const k = list[i]; if (!k || !MX[k]) { P.root.visible = false; return; } P.root.visible = true; P.root.position.set(list.length === 1 ? 0 : (i % 6) * 3 - 7.5, 0, list.length === 1 ? 0 : Math.floor(i / 6) * 4); P.root.rotation.y = Math.PI; P.mixer.stopAllAction(); const A = P.mixer.clipAction(MX[k]); A.play(); P.lbl = k; });
-  ball.visible = false; if (list.length === 1) { camera.position.set(-1.5, 1.6, -6.5); camera.lookAt(0, 0.9, 0); } else { camera.position.set(0, 2.6, -11); camera.lookAt(0, 1, 2); } camera.fov = 50; camera.updateProjectionMatrix();
+  ball.visible = false; if (list.length === 1 && Q.get('portrait')) { const pz = +Q.get('portrait'); camera.position.set(pz * 0.25, 1.62, pz); camera.lookAt(0, pz > 2 ? 1.0 : 1.55, 0); camera.fov = 30; camera.updateProjectionMatrix(); } else if (list.length === 1) { camera.position.set(-1.5, 1.6, -6.5); camera.lookAt(0, 0.9, 0); } else { camera.position.set(0, 2.6, -11); camera.lookAt(0, 1, 2); } camera.fov = 50; camera.updateProjectionMatrix();
   const go = (now) => { requestAnimationFrame(go); const dt = Math.min(0.05, (now - last) / 1000); last = now; players.forEach(P => P.mixer.update(dt)); window.KINO_T = (window.KINO_T || 0) + dt; composer.render(dt); }; requestAnimationFrame(go); }
 function hcSet() { }
 // Mixamo-Bewegungen (vom Nutzer heruntergeladen, auf unser Skelett übertragen): Quaternionen je Knochen + Beckenverschiebung
 const MX = {};
 async function loadMX(mirror) {
-  try { const idx = await (await fetch(BASE + 'mx.json')).json(); const bin = new Float32Array(await (await fetch(BASE + 'mx.bin')).arrayBuffer());
+  try { const idx = await (await fetch(BASE + (MHM ? 'mxh.json' : 'mx.json'))).json(); const bin = new Float32Array(await (await fetch(BASE + (MHM ? 'mxh.bin' : 'mx.bin'))).arrayBuffer());
     let pel; base.traverse(o => { if (o.isBone && o.name === 'pelvis') pel = o; }); base.updateMatrixWorld(true);
     const pInv = new THREE.Matrix3().setFromMatrix4(pel.parent.matrixWorld).invert(); const p0 = pel.position.clone(); const nb = idx.names.length;
     for (const c of idx.clips) { const n = c.n, times = new Float32Array(n); for (let i = 0; i < n; i++) times[i] = i / c.fps; const tracks = [];
@@ -180,7 +196,7 @@ async function loadMX(mirror) {
 const frameAt = t => { const F = D.F; let i = F.length - 1; while (i > 0 && F[i].c > t) i--; return i; };
 const cam = { p: new THREE.Vector3(0, 21, -64), t: new THREE.Vector3() };
 let kinoA = 0;
-const NOREN = Q.get('noren') === '1'; let MANUAL = false, SNAP = 0, R_SHOT = null, FIX = null, TS = null;
+const NOREN = Q.get('noren') === '1'; const MHM = Q.get('m') === 'mh'; const EYS = +(Q.get('eys') || 0.9), EYB = +(Q.get('eyb') || 0.24); let MANUAL = false, SNAP = 0, R_SHOT = null, FIX = null, TS = null;
 function tick(now) {
   requestAnimationFrame(tick); const dt0 = Math.min(0.05, (now - last) / 1000); last = now; if (MANUAL) return; step(dt0, now); }
 const pelvisOf = P => P.pelv || (P.pelv = (() => { let r; P.o.traverse(c => { if (c.isBone && c.name === 'pelvis') r = c; }); return r; })());
