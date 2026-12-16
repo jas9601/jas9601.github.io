@@ -124,7 +124,7 @@ nav button{all:unset;cursor:pointer;text-align:center;font-size:13px;color:var(-
 nav button b{display:block;font:700 20px/1.1 'Barlow Condensed',sans-serif}
 nav button.on{color:var(--brass)}
 nav button.new b{display:inline-flex;width:40px;height:30px;align-items:center;justify-content:center;background:var(--brass);color:light-dark(#fff,#16181c);border-radius:10px}
-nav .badge{position:absolute;top:2px;left:calc(50% + 10px);background:var(--red);color:#fff;font-size:11px;border-radius:10px;padding:0 6px;font-weight:600}
+nav .badge{position:absolute;top:0;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-size:11px;line-height:17px;min-width:17px;box-sizing:border-box;text-align:center;border-radius:10px;padding:0 5px;font-weight:600;z-index:2;pointer-events:none}#nav button{overflow:visible}
 #modal{position:fixed;inset:0;z-index:9;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
 #modal[hidden]{display:none}
 #modal .box{background:var(--bg);border-radius:16px;padding:18px;max-width:420px;width:100%}
@@ -1726,7 +1726,7 @@ function tStrip(){let el=$('#tstrip');const L=tList();if(!L.length){if(el)el.rem
  el.innerHTML=L.map(t=>`<span class="${t.end<=Date.now()?'tdone':''}">⏲ ${esc(t.name)} ${t.end<=Date.now()?'fertig!':tFmt(t.end-Date.now())}</span>`).join('');el.hidden=S.view==='notizen'}
 function tAlarm(on){if(on&&!tBeep){const b=()=>{try{tAC=tAC||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(d=>{const o=tAC.createOscillator(),g=tAC.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,tAC.currentTime+d);g.gain.exponentialRampToValueAtTime(.4,tAC.currentTime+d+.02);g.gain.exponentialRampToValueAtTime(.0001,tAC.currentTime+d+.2);o.connect(g);g.connect(tAC.destination);o.start(tAC.currentTime+d);o.stop(tAC.currentTime+d+.22)})}catch(e){}};b();tBeep=setInterval(b,2500)}
  if(!on&&tBeep){clearInterval(tBeep);tBeep=null}}
-function tTick(){const L=tList(),now=Date.now();let ring=false;for(const t of L){if(t.end<=now){if(now-t.end<10000)ring=true;if(!t.rang){t.rang=1;saveSet();toast('⏰ '+t.name+' ist fertig!');try{if(window.Notification&&Notification.permission==='granted'&&navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification('⏰ '+t.name+' ist fertig!',{body:'Timer im Werkbuch',tag:'t'+t.id,renotify:true,vibrate:[]}))}catch(e){}}}}
+function tTick(){const L=tList(),now=Date.now();let ring=false;for(const t of L){if(t.end<=now){if(now-t.end<10000)ring=true;if(!t.rang){t.rang=1;saveSet();toast('⏰ '+t.name+' ist fertig!');}}}
  tAlarm(ring);document.querySelectorAll('.trem').forEach(e=>{const t=L.find(x=>x.id===e.dataset.tid);if(t){e.textContent=t.end<=now?'fertig!':tFmt(t.end-now);e.closest('.trow').classList.toggle('tdone',t.end<=now);const b=e.closest('.trow').querySelector('[data-tstop]');if(b)b.textContent=t.end<=now?'OK':'Stopp'}});tStrip()}
 setInterval(()=>{if(tList().length)tTick();const c=document.getElementById('hclock');if(c){c.textContent=new Date().toTimeString().slice(0,8);if(c.dataset.d&&c.dataset.d!==today()&&$('#modal').hidden)render();else c.dataset.d=c.dataset.d||today()}},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tList().length)tTick()});
@@ -1740,7 +1740,7 @@ function tNewDlg(){return new Promise(res=>{const m=$('#modal'),dur=S.set.tdur||
   const b=e.target.closest('[data-tm]');if(b){setM(+b.dataset.tm);return}const c=e.target.closest('[data-c]');if(!c)return;if(c.dataset.c==='__x')return done(null);
   const n=$('#tnm').value.trim(),v=parseFloat(String($('#tmi').value).replace(',','.'));if(!n){toast('Bitte einen Namen wählen');return}if(!(v>0)){toast('Bitte eine Dauer wählen');return}done({name:n,min:v})}})}
 async function tNew(){if(tList().length>=3){toast('Es laufen schon 3 Timer');return}const r=await tNewDlg();if(!r)return;
- try{tAC=tAC||new (window.AudioContext||window.webkitAudioContext)();tAC.resume()}catch(e){}try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch(e){}
+ try{tAC=tAC||new (window.AudioContext||window.webkitAudioContext)();tAC.resume()}catch(e){}
  S.set.tdur={...(S.set.tdur||{}),[r.name]:r.min};S.set.timer=tList().concat([{id:Date.now().toString(36),name:r.name,end:Date.now()+r.min*60000}]);await tmSave();render();toast('⏲ '+r.name+': '+plNum(r.min)+' min')}
 async function goBack(){const m=$('#modal');
  if(!m.hidden){const b=m.querySelector('[data-c="__x"]')||m.querySelector('[data-a="0"]')||m.querySelector('[data-a="1"]');if(b)b.click();else{m.hidden=true;m.innerHTML=''}return}
