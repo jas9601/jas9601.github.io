@@ -135,10 +135,16 @@ export function open3D() {
 #l3d .menu button.on{background:#2ee59d;color:#0b0f14;border-color:#2ee59d}
 #l3d .menu .sep{width:1px;height:22px;background:rgba(255,255,255,.2);margin:0 4px}
 #l3d .hint{position:absolute;left:50%;top:10%;transform:translateX(-50%);color:rgba(255,255,255,.85);font-size:12px;background:rgba(0,0,0,.45);padding:5px 10px;border-radius:12px;transition:opacity 1s}
+#l3d .wipe{position:absolute;inset:0;pointer-events:none;overflow:hidden;visibility:hidden}
+#l3d .wipe i{position:absolute;top:-10%;height:120%;width:60%;left:-70%;transform:skewX(-18deg);background:var(--wc,#2ee59d)}
+#l3d .wipe i:nth-child(2){background:#0d1118;width:50%}#l3d .wipe i:nth-child(3){background:var(--wc2,#f2f2f2);width:8%}
+#l3d .wipe b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-weight:900;font-size:26px;letter-spacing:3px;opacity:0}
+#l3d .wipe.go{visibility:visible}#l3d .wipe.go i{animation:kpw .62s cubic-bezier(.6,0,.4,1) forwards}#l3d .wipe.go i:nth-child(2){animation-delay:.05s}#l3d .wipe.go i:nth-child(3){animation-delay:.1s}#l3d .wipe.go b{animation:kpwb .62s forwards}
+@keyframes kpw{0%{left:-70%}100%{left:130%}}@keyframes kpwb{0%,25%{opacity:0}45%,60%{opacity:1}80%,100%{opacity:0}}
 #l3d .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
 </style><div class="stage"><canvas></canvas>
 <div class="bug"><span class="clk">00:00</span><span class="tm"><span class="chip h"></span><span class="hn">HEI</span></span><span class="sc">0:0</span><span class="tm last"><span class="an">GAS</span><span class="chip a"></span></span><span class="add"></span></div>
-<div class="ban"></div><div class="tag"></div><div class="msg"></div><div class="hint">Tippen für Menü</div><div class="menu"></div></div>`;
+<div class="wipe"><i></i><i></i><i></i><b>KABINENPREDIGT</b></div><div class="ban"></div><div class="tag"></div><div class="msg"></div><div class="hint">Tippen für Menü</div><div class="menu"></div></div>`;
   document.body.appendChild(root);
   const stage = root.querySelector('.stage'), canvas = root.querySelector('canvas');
   const $q = s => root.querySelector(s);
@@ -276,6 +282,14 @@ export function open3D() {
         g.font = '900 17px system-ui, sans-serif'; g.fillText(String(no), 0, h * 0.62); g.fillText(String(no), w, h * 0.62); }
     });
   }
+  // Gesicht als Textur auf dem Kopf (Augen, Brauen, Mund) – kostet keine zusätzlichen Zeichenaufrufe
+  const faceCache = {};
+  const faceMat = skin => faceCache[skin] || (faceCache[skin] = MAT(0xffffff, { map: canvasTex(128, 64, (g, w, h) => {
+    g.fillStyle = skin; g.fillRect(0, 0, w, h); const cx = w * 0.25, dark = lumHex(skin) < 0.45;
+    g.fillStyle = dark ? '#1a1210' : '#3a2a22'; for (const sd of [-1, 1]) { g.fillRect(cx + sd * 6.5 - 3.5, h * 0.4, 7, 1.6); }
+    for (const sd of [-1, 1]) { g.fillStyle = '#f4f1ec'; g.beginPath(); g.ellipse(cx + sd * 6.5, h * 0.47, 3, 1.7, 0, 0, TAU); g.fill(); g.fillStyle = '#2a1c14'; g.beginPath(); g.arc(cx + sd * 6.5, h * 0.47, 1.5, 0, TAU); g.fill(); }
+    g.fillStyle = dark ? 'rgba(0,0,0,0.35)' : 'rgba(120,40,40,0.45)'; g.fillRect(cx - 4, h * 0.64, 8, 1.6);
+  }) }));
   const bootG = (() => { const g = new THREE.CapsuleGeometry(0.045, 0.15, 3, 8); g.rotateX(Math.PI / 2); g.scale(1, 0.75, 1); return g; })();
   function makeFigure(o) { // o: {shirt, shorts, socks, skin, hair, num, nc, pat, pc, h, w, gk, ref, flag}
     const s = o.h / 1.8, w = o.w || 1; const root = new THREE.Group(); const sg = T.seg;
@@ -290,7 +304,7 @@ export function open3D() {
     for (const sd of [-1, 1]) { const sp = new THREE.Mesh(new THREE.SphereGeometry(0.08 * s * w, sg, sg - 2), mat(o.shirt)); sp.scale.set(1, 0.8, 0.85); sp.position.set(sd * 0.195 * s * w, 0.49 * s, 0); torso.add(sp); }
     const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * s, 0.058 * s, 0.11 * s, 8), mat(o.skin)); neck.position.y = 0.56 * s; torso.add(neck);
     const head = new THREE.Group(); head.position.y = 0.69 * s; torso.add(head);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.108 * s, sg + 2, sg), mat(o.skin)); skull.scale.set(0.9, 1.06, 1); head.add(skull);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.108 * s, sg + 2, sg), faceMat(o.skin)); skull.scale.set(0.9, 1.06, 1); head.add(skull);
     const fine = T.seg >= 10; /* Gesichtsdetails nur ab „Hoch“ – spart auf dem Handy Zeichenaufrufe */
     if (fine) { const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.08 * s, sg, sg - 2), mat(o.skin)); jaw.scale.set(0.95, 0.75, 1); jaw.position.set(0, -0.055 * s, 0.018 * s); head.add(jaw);
     const nose = new THREE.Mesh(new THREE.ConeGeometry(0.017 * s, 0.045 * s, 5), mat(o.skin)); nose.rotation.x = Math.PI / 2; nose.position.set(0, -0.01 * s, 0.11 * s); head.add(nose);
@@ -300,9 +314,9 @@ export function open3D() {
     for (const sd of [-1, 1]) {
       const sh = new THREE.Group(); sh.position.set(sd * 0.225 * s * w, 0.47 * s, 0); torso.add(sh);
       sh.add(new THREE.Mesh(cap(0.06 * s * w, 0.07 * s), mat(o.shirt))); // Ärmel
-      const up = new THREE.Mesh(cap(0.048 * s * w, 0.19 * s), mat(o.gk || o.ref && o.long ? o.shirt : o.skin)); sh.add(up);
+      const up = new THREE.Mesh(cap(0.048 * s * w, 0.19 * s), mat(o.gk || o.long ? o.shirt : o.skin)); sh.add(up);
       const el = new THREE.Group(); el.position.y = -0.29 * s; sh.add(el);
-      el.add(new THREE.Mesh(cap(0.04 * s * w, 0.18 * s), mat(o.gk ? o.shirt : o.skin)));
+      el.add(new THREE.Mesh(cap(0.04 * s * w, 0.18 * s), mat(o.gk || o.long ? o.shirt : o.skin)));
       const hand = new THREE.Mesh(new THREE.SphereGeometry(o.gk ? 0.06 * s : 0.045 * s, 7, 6), mat(o.gk ? (o.glove || '#f5f5f5') : o.skin)); hand.scale.set(0.8, 1.15, 0.6); hand.position.y = -0.275 * s; el.add(hand);
       arms.push({ sh, el, sd, hand });
       const hip = new THREE.Group(); hip.position.set(sd * 0.092 * s * w, 0, 0); hips.add(hip);
@@ -345,13 +359,20 @@ export function open3D() {
     const kidCols = ['#2b3a55', '#2b3a55']; const kids = [[-27, WZ(0) - 3.6], [27, WZ(0) - 3.6], [-27, WZ(PW) + 3.6], [27, WZ(PW) + 3.6], [WX(0) - 4.2, -22], [WX(0) - 4.2, 22], [WX(PL) + 4.2, -22], [WX(PL) + 4.2, 22]];
     kids.forEach(([x, z], i) => { const k = makeFigure({ shirt: kidCols[0], shorts: kidCols[1], socks: '#111111', skin: SKIN[i % SKIN.length], hair: HAIR[i % HAIR.length], h: 1.45 }); k.root.position.set(x, 0, z); k.root.rotation.y = Math.atan2(-x, -z); k.legs.forEach(L => { L.hip.rotation.x = -1.45; L.kn.rotation.x = 1.5; }); k.hips.position.y = 0.42; k.arms.forEach(A2 => { A2.sh.rotation.x = -0.5; }); scene.add(k.root); }); }
 
+  // Trainer in der Coaching-Zone und Ersatzspieler auf der Bank
+  const coaches = [];
+  for (const sd of [0, 1]) { const x = sd === 0 ? -11 : 11; const C = sd === 0 ? H : A; const jc = C && C.c1 || '#333333';
+    const co = makeFigure({ shirt: '#1d222b', shorts: '#1d222b', socks: '#1d222b', skin: SKIN[(sd * 3 + 1) % SKIN.length], hair: HAIR[(sd + 3) % HAIR.length], h: 1.8, long: true, ref: true, boot: '#111111' });
+    co.root.position.set(x + (sd ? -3 : 3), 0, WZ(PW) + 2.2); co.root.rotation.y = Math.PI; scene.add(co.root); coaches.push(co);
+    for (let i = 0; i < 6; i++) { const k = makeFigure({ shirt: jc, shorts: '#1d222b', socks: '#1d222b', skin: SKIN[(i + sd * 2) % SKIN.length], hair: HAIR[(i * 3 + sd) % HAIR.length], h: 1.78 + (i % 3) * 0.04, long: true }); k.root.position.set(x - 2.6 + i * 1.05, 0, WZ(PW) + 6.75); k.root.rotation.y = Math.PI; k.legs.forEach(L => { L.hip.rotation.x = -1.45; L.kn.rotation.x = 1.45; }); k.hips.position.y = 0.52; k.arms.forEach(A2 => { A2.sh.rotation.x = -0.4; A2.el.rotation.x = -0.8; }); scene.add(k.root); } }
+
   // Ball
   const ballT = ballTex(); const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 18, 12), MAT(0xffffff, { map: ballT, roughness: 0.45 })); ball.castShadow = true; scene.add(ball);
   const bshadow = new THREE.Mesh(blobG, new THREE.MeshBasicMaterial({ map: blobT || blobTex(), transparent: true, depthWrite: false, opacity: 0.8 })); bshadow.scale.set(0.35, 1, 0.35); scene.add(bshadow);
 
   // ---------- Kamera ----------
   const S0 = (typeof G !== 'undefined' && G.settings) || {}; let camMode = S0.cam3d || 'tv';
-  const CAMS = { tv: 'TV', nah: 'Nah', hinter: 'Hinter dem Tor', hoch: 'Taktik' };
+  const CAMS = { tv: 'TV-Regie', nah: 'Nah', hinter: 'Hinter dem Tor', hoch: 'Taktik' };
   const cam = { x: 0, y: 25, z: -66, tx: 0, ty: 0, tz: 0, hf: 38 };
   // Größe/Drehung der Bühne (Querformat erzwingen, wenn das Handy hochkant bleibt)
   let rot = false, W = 0, Hh = 0;
@@ -383,6 +404,7 @@ export function open3D() {
     if (typeof save === 'function') save(); drawMenu(); });
   root.addEventListener('click', () => { menuOn = !menuOn; menu.style.display = menuOn ? 'flex' : 'none'; if (menuOn) drawMenu(); $q('.hint').style.opacity = 0; });
   setTimeout(() => { const h = $q('.hint'); if (h) h.style.opacity = 0; }, 3500);
+  { const wp = $q('.wipe'); wp.style.setProperty('--wc', K.h); wp.style.setProperty('--wc2', K.a); }
   { const hc = $q('.bug .chip.h'), ac = $q('.bug .chip.a'); hc.style.background = K.h; ac.style.background = K.a; $q('.hn').textContent = (H && H.short || 'HEIM').slice(0, 3).toUpperCase(); $q('.an').textContent = (A && A.short || 'GAST').slice(0, 3).toUpperCase(); }
 
   // ---------- Animation ----------
@@ -426,6 +448,39 @@ export function open3D() {
   const armOut = (f, sd, ang, ai = sd > 0 ? 1 : 0) => { const A2 = f.arms[ai]; A2.sh.rotation.set(0, 0, sd * ang); A2.el.rotation.set(0, 0, 0); return ai; };
   const armFwd = (f, ai, ang) => { const A2 = f.arms[ai]; A2.sh.rotation.set(-ang, 0, A2.sd * 0.05); A2.el.rotation.set(0, 0, 0); };
 
+  // ---------- TV-Regie ----------
+  // Ablauf nach den vermessenen Übertragungen: im Spiel ~80 % Führungskamera, in Unterbrechungen 3–6 Großaufnahmen, erst kurz vor der Ausführung zurück zur Totale
+  const figByPid = pid => { for (const f of figs.values()) if (f.m && f.m.p && f.m.p.id === pid && f.root.visible) return f; return null; };
+  const nearestFig = (X, Z, side) => { let bf = null, bd = 1e9; for (const f of figs.values()) { if (!f.root.visible || (side != null && f.side !== side)) continue; const d = Math.hypot(f.root.position.x - X, f.root.position.z - Z); if (d < bd) { bd = d; bf = f; } } return bf; };
+  const gkFig = side => { for (const f of figs.values()) if (f.gk && f.side === side && f.root.visible) return f; return null; };
+  const boxFig = (end, side) => { const c = []; for (const f of figs.values()) if (f.root.visible && !f.gk && (side == null || f.side === side) && f.root.position.x * end > PL / 2 - 17 && Math.abs(f.root.position.z) < 20) c.push(f); return c.length ? c[(hsh(c.length + ':' + Math.floor(R.ctxT || 0)) % c.length)] : null; };
+  function director(L2, F, i1, now, f0, BX, BZ) {
+    // Was ist gerade los? Tor > Karte > Wechsel > Unterbrechung > Spiel
+    const goal = M.ev.find(e => e.t === 'goal' && e.h === L2.half && now >= e.c + 1.2 && now < e.c + 26);
+    const card = !goal && M.ev.find(e => (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') && e.h === L2.half && now >= e.c + 0.5 && now < e.c + 7);
+    const sub = !goal && !card && M.ev.find(e => e.t === 'sub' && e.h === L2.half && now >= e.c && now < e.c + 5);
+    const call = f0.call || '';
+    let key = goal ? 'g' + goal.c : card ? 'k' + card.c : sub ? 's' + sub.c : call ? 'c' + call + (R.callT || 0) : (L2.ht || L2.done) ? 'end' : 'live';
+    if (key === 'live') { R.ctxK = key; return null; }
+    // kurz vor der Ausführung zurück zur Führungskamera
+    if (!goal && call) { for (let j = i1 + 1; j < F.length && F[j].c - now < 2.5; j++) if (F[j].h === f0.h && !F[j].call) return null; }
+    if (key !== R.ctxK) { R.ctxK = key; R.ctxT = now; const seq = []; const add = (k, d, o) => seq.push(Object.assign({ k, d }, o || {}));
+      const endOf = side => side === 0 ? 1 : -1;
+      if (goal) { const sc = figByPid(goal.p); add('main', 1.4); if (sc) add('close', 5, { f: sc, ang: 0.3 }); add('crowd', 3, { end: goal.side === 0 ? -1 : 1 }); if (sc) add('half', 3.5, { f: sc, ang: -0.4 }); add('bench', 3, { side: goal.side }); const gk = gkFig(1 - goal.side); if (gk) add('close', 3, { f: gk }); add('main', 99); }
+      else if (card) { add('main', 0.8); add('close', 3.2, { f: refs[0], ang: 0.5 }); const pf = figByPid(card.p); if (pf) add('close', 3, { f: pf }); add('main', 99); }
+      else if (sub) { add('main', 0.5); const pf = figByPid(sub.inn); if (pf) add('half', 3.5, { f: pf }); add('bench', 3, { side: sub.side }); add('main', 99); }
+      else if (key === 'end') { add('stadium', 99); }
+      else if (/Ecke/.test(call)) { const e = BX >= 0 ? 1 : -1; const tk = nearestFig(BX, BZ); add('main', 2.2); if (tk) add('close', 3.5, { f: tk }); add('goalcam', 3.5, { end: e }); const b1 = boxFig(e); if (b1) add('close', 3, { f: b1, ang: 0.6 }); const gk = gkFig(e > 0 ? 1 : 0); if (gk) add('close', 2.5, { f: gk }); add('main', 99); }
+      else if (/🎯|Elfmeter/.test(call)) { const e = BX >= 0 ? 1 : -1; const tk = nearestFig(BX, BZ); add('main', 2.5); if (tk) add('close', 4, { f: tk }); const gk = gkFig(e > 0 ? 1 : 0); if (gk) add('close', 3.5, { f: gk }); add('crowd', 3, { end: -e }); if (tk) add('half', 3, { f: tk, ang: 0.5 }); add('bench', 2.5, { side: e > 0 ? 0 : 1 }); add('main', 99); }
+      else if (/🦶/.test(call) && !/Abseits/.test(call)) { const tk = nearestFig(BX, BZ); add('main', 2.5); if (tk) add('close', 3.2, { f: tk }); add('close', 2.6, { f: refs[0], ang: -0.4 }); add('main', 99); }
+      else add('main', 99);
+      R.seq = seq; R.seqI = 0; R.seqT = now; }
+    // aktuelle Einstellung
+    while (R.seqI < R.seq.length - 1 && now - R.seqT > R.seq[R.seqI].d) { R.seqT += R.seq[R.seqI].d; R.seqI++; }
+    const sh = R.seq[R.seqI]; if (!sh || sh.k === 'main') return null; sh.t0 = R.ctxK + R.seqI; return sh;
+  }
+  function wipe() { const w = $q('.wipe'); if (!w) return; w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
+
   // ---------- Hauptschleife ----------
   const frameAt = (F, half, now) => { let i1 = F.length - 1; while (i1 > 0 && (F[i1].h > half || (F[i1].h === half && F[i1].c > now))) i1--; return i1; };
   let lastI = -1, lastT = performance.now(), excite = 0, banKey = '', spinX = 0, spinZ = 0, prevB = null;
@@ -437,7 +492,8 @@ export function open3D() {
     const M2 = L2.Ms[L2.focus]; if (M2 !== M) { close3D(true); open3D(); return; }
     const tNow = performance.now(); const dtR = Math.min(0.1, (tNow - lastT) / 1000); lastT = tNow;
     let now = L2.clock;
-    if (L2.rp) { now = L2.rp.from + (tNow - L2.rp.t0) / 1000 * L2.rp.sp; if (now > L2.rp.to) { L2.rp = null; now = L2.clock; L2.tickT = tNow; } }
+    if (L2.rp && L2.rp.n == null) { const g = /Tor/.test(L2.rp.lab || ''); L2.rp.n = g ? 2 : 1; L2.rp.pass = 1; const ev0 = M.ev.find(e => e.h === L2.rp.h && Math.abs(e.c - (L2.rp.to - 1.2)) < 0.05); L2.rp.end = ev0 ? (ev0.side === 0 ? 1 : -1) : null; }
+    if (L2.rp) { now = L2.rp.from + (tNow - L2.rp.t0) / 1000 * L2.rp.sp; if (now > L2.rp.to) { if (L2.rp.pass < L2.rp.n) { L2.rp.pass++; L2.rp.t0 = tNow; L2.rp.from = L2.rp.to - 4.5; now = L2.rp.from; } else { L2.rp = null; now = L2.clock; L2.tickT = tNow; } } } /* Tore: zwei Perspektiven, die zweite kürzer */
     else if (L2.playing && L2.tickT && (L2.mode === 'full' || L2.inScene)) now = L2.clock + Math.min(0.1, (tNow - L2.tickT) / 1000) * (L2.mode === 'full' ? L2.speed : L2.hlSpeed);
     const F = M.sf; if (!F || !F.length) { renderer.render(scene, camera); return; }
     const i1 = frameAt(F, L2.half, now); const f0 = F[i1], f1 = F[Math.min(F.length - 1, i1 + 1)];
@@ -511,6 +567,10 @@ export function open3D() {
         let dy = ((yawT - f.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; f.yaw += dy * Math.min(1, dtR * 5); f.root.rotation.y = f.yaw;
         if (f.cardM) f.cardM.visible = false;
         pose(f, sig ? Math.min(sp, 0.2) : sp, gameDt, now); if (sig) sig(); }); }
+    // Trainer: tigert durch die Coaching-Zone, jubelt bei Toren
+    { const gl = M.ev.find(e => e.t === 'goal' && e.h === L2.half && now >= e.c && now < e.c + 12); coaches.forEach((co, sd) => { const t = now * 0.35 + sd * 2; const x = (sd === 0 ? -11 : 11) + (sd ? -3 : 3) + Math.sin(t) * 1.6; const ox = co.root.position.x; co.root.position.x = x; pose(co, Math.abs(x - ox) / Math.max(1e-3, gameDt) * 0.6, gameDt, now); co.root.rotation.y = Math.PI + Math.atan2(BX - x, -40) * 0.6;
+      if (gl && gl.side === sd) { co.arms.forEach(A2 => { A2.sh.rotation.set(-2.9, 0, A2.sd * 0.3); A2.el.rotation.set(-0.3, 0, 0); }); co.hips.position.y = co.legL + Math.abs(Math.sin(now * 7)) * 0.25; }
+      else if (gl) { co.arms.forEach(A2 => { A2.sh.rotation.set(-0.3, 0, A2.sd * 0.6); A2.el.rotation.set(-1.9, 0, 0); }); } }); } /* der eine reißt die Arme hoch, der andere stemmt die Hände in die Hüften */
     // Netz: der Ball drückt das Netz nach hinten, danach schwingt es aus
     for (const N of nets) { const inG = N.sx < 0 ? BX < WX(0) + 0.3 : BX > WX(PL) - 0.3; const P = N.geo.attributes.position.array; const B = N.base;
       const lx = BX - WX(N.x0), ly = 0.11 + bz, lz = BZ;
@@ -527,15 +587,37 @@ export function open3D() {
     const goalNow = M.ev.find(e => e.t === 'goal' && e.h === L2.half && now >= e.c && now - e.c < 9);
     const chance = M.ev.find(e => (e.t === 'save' || e.t === 'post' || e.t === 'miss') && e.h === L2.half && now >= e.c && now - e.c < 2.5 && (e.xg || 0) > 0.2);
     excite = lerp(excite, goalNow ? 1 : chance ? 0.45 : 0.04, Math.min(1, dtR * 3)); crowdU.excite.value = excite; crowdU.time.value = tS;
-    // Kamera
-    const mode = L2.rp ? 'nah' : camMode; const att = f0.car ? (M.T[0].pl.some(m => m.id === f0.car) ? 0 : 1) : (R.att != null ? R.att : 0); R.att = att;
-    let px, py, pz, tx = BX, ty = 0.4 + bz * 0.35, tz = BZ * 0.55, hf = 38;
-    if (mode === 'tv') { px = cl(BX * 0.12, -6, 6); py = 21; pz = WZ(0) - 30; hf = 34 - Math.min(6, Math.abs(BX) * 0.1); tz = BZ * 0.6 + 1; } /* Führungskamera auf der Haupttribüne an der Mittellinie: schwenkt nur und zoomt ein wenig, wie im Fernsehen */
-    else if (mode === 'nah') { px = cl(BX * 0.95, -48, 48); py = 10; pz = WZ(0) - 14; hf = 24; tz = BZ * 0.75; }
-    else if (mode === 'hoch') { px = cl(BX * 0.6, -30, 30); py = 45; pz = WZ(0) - 30; hf = 62; tz = 0; tx = BX * 0.7; }
-    else { const dir = att === 0 ? 1 : -1; px = WX(dir > 0 ? PL : 0) + dir * 22; py = 9; pz = BZ * 0.45; tx = BX + dir * 6; tz = BZ; hf = 48; }
-    const sm = Math.min(1, dtR * (L2.rp ? 4 : 2.2));
-    cam.x = lerp(cam.x, px, sm); cam.y = lerp(cam.y, py, sm); cam.z = lerp(cam.z, pz, sm); cam.tx = lerp(cam.tx, tx, sm * 1.3); cam.ty = lerp(cam.ty, ty, sm); cam.tz = lerp(cam.tz, tz, sm); cam.hf = lerp(cam.hf, hf, sm * 0.6);
+    // Kamera – im TV-Modus führt die Regie: Führungskamera im Spiel, in Unterbrechungen Großaufnahmen, nach Toren Jubel, Fans, Bank und Zeitlupen
+    const att = f0.car ? (M.T[0].pl.some(m => m.id === f0.car) ? 0 : 1) : (R.att != null ? R.att : 0); R.att = att;
+    let mode = camMode, shot = null;
+    if (L2.rp) mode = 'rp';
+    else if (camMode === 'tv') shot = director(L2, F, i1, now, f0, BX, BZ);
+    let px, py, pz, tx = BX, ty = 0.4 + bz * 0.35, tz = BZ * 0.55, hf = 38, cut = false;
+    if (shot && shot.k !== 'main') {
+      const sk = shot.k + ':' + (shot.id || '') + ':' + shot.t0; if (sk !== R.shotK) { R.shotK = sk; cut = true; }
+      const sf = shot.f; const P = sf ? sf.root.position : null;
+      if ((shot.k === 'close' || shot.k === 'half') && P) { const near = shot.k === 'close'; const hgt = sf.s * 1.8; const ang = shot.ang || 0;
+        const yw = sf.yaw + ang, dd = near ? 4.6 : 9.5; px = P.x + Math.sin(yw) * dd; pz = cl(P.z + Math.cos(yw) * dd, -37.5, 37.5); py = hgt * (near ? 0.85 : 1.25); tx = P.x; ty = hgt * (near ? 0.74 : 0.55); tz = P.z; hf = near ? 30 : 40; } /* von vorn, damit man das Gesicht sieht */
+      else if (shot.k === 'goalcam') { const e = shot.end; px = e * (PL / 2 + 6.5); py = 1.9; pz = cl(BZ * 0.25, -5, 5); tx = BX * 0.6; ty = 1.1; tz = BZ * 0.6; hf = 58; }
+      else if (shot.k === 'crowd') { const e = shot.end; px = e * 40; py = 4.5; pz = e > 0 ? -12 : 0; tx = e * 75; ty = 14; tz = e > 0 ? -26 : 0; hf = 46; } /* Heim: Kurve hinter dem linken Tor, Gäste: Block in der rechten Ecke */
+      else if (shot.k === 'bench') { const x = shot.side === 0 ? -11 : 11; px = x + (x < 0 ? 9 : -9); py = 2.3; pz = 39; tx = x; ty = 1.1; tz = WZ(PW) + 6.6; hf = 44; } /* seitlich an der Bank entlang, hinter der Bande */
+      else if (shot.k === 'stadium') { px = -20; py = 70; pz = -120; tx = 0; ty = 0; tz = 0; hf = 70; }
+      else shot = null;
+    }
+    if (!shot || shot.k === 'main') {
+      if (R.shotK !== 'main') { if (R.shotK) cut = true; R.shotK = 'main'; }
+      if (mode === 'tv') { px = cl(BX * 0.12, -6, 6); py = 21; pz = WZ(0) - 30; hf = 34 - Math.min(6, Math.abs(BX) * 0.1); tz = BZ * 0.6 + 1; } /* Führungskamera auf der Haupttribüne an der Mittellinie: schwenkt nur und zoomt ein wenig, wie im Fernsehen */
+      else if (mode === 'nah') { px = cl(BX * 0.95, -48, 48); py = 10; pz = WZ(0) - 14; hf = 24; tz = BZ * 0.75; }
+      else if (mode === 'hoch') { px = cl(BX * 0.6, -30, 30); py = 45; pz = WZ(0) - 30; hf = 62; tz = 0; tx = BX * 0.7; }
+      else if (mode === 'rp') { const ps = L2.rp.pass || 1; const e = L2.rp.end || (BX >= 0 ? 1 : -1);
+        if (ps === 1 && L2.rp.n > 1) { px = e * (PL / 2 + 9); py = 4.2; pz = BZ * 0.35; tx = BX; ty = 0.6 + bz * 0.5; tz = BZ; hf = 44; } /* hinter dem Tor, leicht erhöht */
+        else if (L2.rp.n > 1) { px = cl(BX - e * 10, -50, 50); py = 9; pz = WZ(PW) + 12; tx = BX; tz = BZ * 0.8; hf = 26; } /* Gegenschuss von der anderen Seite */
+        else { px = cl(BX * 0.95, -48, 48); py = 10; pz = WZ(0) - 14; hf = 24; tz = BZ * 0.75; } }
+      else { const dir = att === 0 ? 1 : -1; px = WX(dir > 0 ? PL : 0) + dir * 22; py = 9; pz = BZ * 0.45; tx = BX + dir * 6; tz = BZ; hf = 48; }
+    }
+    if (R.rpK !== (L2.rp ? L2.rp.t0 + ':' + (L2.rp.pass || 1) : '')) { R.rpK = L2.rp ? L2.rp.t0 + ':' + (L2.rp.pass || 1) : ''; cut = true; wipe(); }
+    const sm = cut ? 1 : Math.min(1, dtR * (L2.rp ? 4 : shot ? 3 : 2.2));
+    cam.x = lerp(cam.x, px, sm); cam.y = lerp(cam.y, py, sm); cam.z = lerp(cam.z, pz, sm); cam.tx = lerp(cam.tx, tx, cut ? 1 : sm * 1.3); cam.ty = lerp(cam.ty, ty, sm); cam.tz = lerp(cam.tz, tz, sm); cam.hf = lerp(cam.hf, hf, cut ? 1 : sm * 0.6);
     camera.position.set(cam.x, cam.y, cam.z); camera.lookAt(cam.tx, cam.ty, cam.tz);
     const vf = 2 * Math.atan(Math.tan(cam.hf * Math.PI / 360) / camera.aspect) * 180 / Math.PI; if (Math.abs(camera.fov - vf) > 0.01) { camera.fov = vf; camera.updateProjectionMatrix(); }
     crowdU.psize.value = 1.15 * Hh * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360)); /* ein Zuschauer ist gut einen Meter groß im Bild */
@@ -553,6 +635,10 @@ export function open3D() {
     const g = M.ev.find(e => e.t === 'goal' && e.h === L2.half && now >= e.c + 1.5 && now - e.c < 9);
     if (g) { const p = G.players[g.p]; const C = g.side === 0 ? H : A; ban = `<span class="big">TOR</span><span>${esc0(p ? (p.fn ? p.fn[0] + '. ' : '') + p.ln : '')}</span><span style="opacity:.7">${esc0(C ? C.short : '')} · ${typeof minuteTxt === 'function' ? minuteTxt(L2.half, g.c) : ''}</span>`; cls = 'goal'; }
     else { const c = M.ev.find(e => (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') && e.h === L2.half && now >= e.c + 2.2 && now <= e.c + 7);
+      const sb = !c && M.ev.find(e => e.t === 'sub' && e.h === L2.half && now >= e.c + 0.5 && now <= e.c + 6);
+      const ht = typeof HALF !== 'undefined' ? HALF : 2700; const st = L2.half === 1 ? M.st1 : L2.half === 2 ? M.st2 : null;
+      if (sb) { const pi = G.players[sb.inn], po = G.players[sb.out]; ban = `<span style="color:#2ee59d">⬆ ${esc0(pi ? pi.ln : '')}</span><span style="color:#ff6b6b">⬇ ${esc0(po ? po.ln : '')}</span><span style="opacity:.7">${esc0((sb.side === 0 ? H : A) ? (sb.side === 0 ? H : A).short : '')}</span>`; }
+      else if (!c && st != null && L2.half <= 2 && now >= ht - 20 && now < ht + 4) ban = `<span>⏱ Nachspielzeit</span><span class="big" style="color:#fff">+${Math.max(1, Math.round(st / 60))}</span>`;
       if (c) { const p = G.players[c.p]; const cols = c.t === 'yel' ? ['#ffd400'] : c.t === 'red' ? ['#e8212b'] : ['#ffd400', '#e8212b']; ban = cols.map(x => `<span class="card" style="background:${x}"></span>`).join('') + `<span>${esc0(p ? p.ln : '')}</span><span style="opacity:.7">${esc0((c.side === 0 ? H : A) ? (c.side === 0 ? H : A).short : '')}</span>`; } }
     const key = ban; if (key !== banKey) { banKey = key; const b = $q('.ban'); b.className = 'ban ' + cls; b.innerHTML = ban; b.style.display = ban ? 'flex' : 'none'; }
     const tag = $q('.tag'); const tt = L2.rp ? '🔁 WIEDERHOLUNG' : (L2.mode === 'hl' && !L2.inScene && L2.playing ? '⏩ VORSPULEN' : ''); if (tag.textContent !== tt) { tag.textContent = tt; tag.style.display = tt ? 'block' : 'none'; }

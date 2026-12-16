@@ -120,8 +120,9 @@ function liveTick() {
 function rpCheck(L) {
   const M = L.Ms[L.focus]; if (!M || !M.sim || !M.sf || L.mode !== 'full' || (L.tab !== '2d' && L.tab !== '3d') || L.lab) return; const S = G.settings;
   L.rpSeen = L.rpSeen || {}; let k = L.rpSeen[L.focus] || 0;
-  while (k < M.ev.length && (M.ev[k].h < L.half || (M.ev[k].h === L.half && M.ev[k].c <= L.clock - 3))) { const e = M.ev[k]; k++;
-    if (e.h !== L.half || L.clock - e.c > 12) continue;
+  const tv3 = L.tab === '3d'; /* im 3D erst Jubel, Fans und Bank zeigen, dann die Zeitlupe – wie im Fernsehen */
+  while (k < M.ev.length && (M.ev[k].h < L.half || (M.ev[k].h === L.half && M.ev[k].c <= L.clock - 3))) { const e = M.ev[k]; if (tv3 && e.t === 'goal' && e.h === L.half && L.clock - e.c < 21) break; k++;
+    if (e.h !== L.half || L.clock - e.c > (tv3 && e.t === 'goal' ? 40 : 12)) continue;
     const big = (e.t === 'save' || e.t === 'miss' || e.t === 'post') && (e.xg || 0) >= 0.25;
     const want = (e.t === 'goal' && S.rpGoal !== false) || (big && S.rpChance !== false) || ((e.t === 'pen' || e.t === 'red' || e.t === 'gelbrot') && S.rpDisp !== false);
     if (want) { L.rp = { h: e.h, from: e.c - 7, to: e.c + 1.2, t0: performance.now(), sp: 0.55, lab: e.t === 'goal' ? 'Tor' : big ? 'Großchance' : 'Strittige Szene' }; break; } }
