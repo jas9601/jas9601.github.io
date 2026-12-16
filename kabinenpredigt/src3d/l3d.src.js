@@ -141,10 +141,13 @@ export function open3D() {
 #l3d .wipe b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-weight:900;font-size:26px;letter-spacing:3px;opacity:0}
 #l3d .wipe.go{visibility:visible}#l3d .wipe.go i{animation:kpw .62s cubic-bezier(.6,0,.4,1) forwards}#l3d .wipe.go i:nth-child(2){animation-delay:.05s}#l3d .wipe.go i:nth-child(3){animation-delay:.1s}#l3d .wipe.go b{animation:kpwb .62s forwards}
 @keyframes kpw{0%{left:-70%}100%{left:130%}}@keyframes kpwb{0%,25%{opacity:0}45%,60%{opacity:1}80%,100%{opacity:0}}
+#l3d .var{position:absolute;right:2.2%;bottom:8%;display:none;align-items:center;gap:10px;max-width:55%;background:rgba(13,17,24,.94);color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;font-weight:600;border-left:5px solid #7b5cff}#l3d .var b{background:#7b5cff;color:#fff;padding:3px 7px;border-radius:4px;font-size:13px;letter-spacing:1px}
+#l3d .pso{position:absolute;left:50%;top:4%;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(13,17,24,.94);color:#fff;padding:6px 12px;border-radius:8px;font-weight:800;font-size:13px}#l3d .pso .r{display:flex;gap:3px}#l3d .pso i{width:11px;height:11px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);display:inline-block}#l3d .pso .n{font-size:16px;padding:0 6px}
+#l3d .lineup{position:absolute;right:2.5%;top:12%;display:none;gap:8px}#l3d .lineup .col{background:rgba(13,17,24,.92);color:#fff;padding:8px 12px;border-radius:8px;font-size:11.5px;line-height:1.5;min-width:130px}#l3d .lineup .hd{font-weight:800;font-size:12.5px;border-left:4px solid;padding-left:6px;margin-bottom:4px}#l3d .lineup b{display:inline-block;width:20px;color:#2ee59d}
 #l3d .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
 </style><div class="stage"><canvas></canvas>
 <div class="bug"><span class="clk">00:00</span><span class="tm"><span class="chip h"></span><span class="hn">HEI</span></span><span class="sc">0:0</span><span class="tm last"><span class="an">GAS</span><span class="chip a"></span></span><span class="add"></span></div>
-<div class="wipe"><i></i><i></i><i></i><b>KABINENPREDIGT</b></div><div class="ban"></div><div class="tag"></div><div class="msg"></div><div class="hint">Tippen für Menü</div><div class="menu"></div></div>`;
+<div class="wipe"><i></i><i></i><i></i><b>KABINENPREDIGT</b></div><div class="ban"></div><div class="var"></div><div class="pso"></div><div class="lineup"></div><div class="tag"></div><div class="msg"></div><div class="hint">Tippen für Menü</div><div class="menu"></div></div>`;
   document.body.appendChild(root);
   const stage = root.querySelector('.stage'), canvas = root.querySelector('canvas');
   const $q = s => root.querySelector(s);
@@ -392,11 +395,12 @@ export function open3D() {
   const SP = [['Echtzeit', 1], ['3×', 3], ['10×', 10], ['Normal', 45]];
   const drawMenu = () => {
     const L2 = UI.live; if (!L2) return; const sp = L2.mode === 'hl' ? L2.hlSpeed : L2.speed;
-    menu.innerHTML = `<button data-a="2d">◧ 2D</button><span class="sep"></span><button data-a="play">${L2.playing ? '⏸' : '▶'}</button>${SP.map(([n, v]) => `<button data-sp="${v}" class="${sp === v ? 'on' : ''}">${n}</button>`).join('')}<span class="sep"></span><button data-a="cam">🎥 ${CAMS[camMode]}</button><button data-a="gfx">⚙️ Grafik: ${(S0.gfx3d || 'auto') === 'auto' ? 'Auto (' + TIERS[tierK].n + ')' : TIERS[tierK].n}</button><span class="sep"></span><button data-a="x">✕ Schließen</button>`;
+    menu.innerHTML = `<button data-a="2d">◧ 2D</button><span class="sep"></span><button data-a="play">${L2.playing ? '⏸' : '▶'}</button>${SP.map(([n, v]) => `<button data-sp="${v}" class="${sp === v ? 'on' : ''}">${n}</button>`).join('')}<span class="sep"></span><button data-a="cam">🎥 ${CAMS[camMode]}</button><button data-a="gfx">⚙️ Grafik: ${(S0.gfx3d || 'auto') === 'auto' ? 'Auto (' + TIERS[tierK].n + ')' : TIERS[tierK].n}</button><span class="sep"></span><button data-a="x">✕ Schließen</button>${intro ? '<button data-a="skip">⏭ Einlaufen überspringen</button>' : ''}`;
   };
   menu.addEventListener('click', ev => { ev.stopPropagation(); const b = ev.target.closest('button'); if (!b) return; const L2 = UI.live; if (!L2) return;
     if (b.dataset.sp) { const v = +b.dataset.sp; if (L2.mode === 'hl') L2.hlSpeed = v; else { L2.speed = v; if (G.settings) G.settings.speed3d = v; } }
     const a = b.dataset.a;
+    if (a === 'skip') { introEnd(L2); }
     if (a === 'play') { L2.playing = !L2.playing; L2.tickT = performance.now(); }
     if (a === 'cam') { const ks = Object.keys(CAMS); camMode = ks[(ks.indexOf(camMode) + 1) % ks.length]; G.settings.cam3d = camMode; }
     if (a === 'gfx') { const ks = ['auto', 'low', 'mid', 'high', 'ultra']; const cur = G.settings.gfx3d || 'auto'; G.settings.gfx3d = ks[(ks.indexOf(cur) + 1) % ks.length]; if (typeof save === 'function') save(); close3D(true); open3D(); return; }
@@ -494,7 +498,10 @@ export function open3D() {
       const cross = e.t === 'cross'; const hi = bh > 1.5;
       const type = cross ? (e.fa ? 'faust' : 'fang') : Math.abs(dl) < 0.7 ? (hi ? 'fangH' : 'fangL') : Math.abs(dl) < 1.8 && !hi ? 'schritt' : 'flug';
       f.dv = { e, type, dl: cl(dl, -3, 3), bh: cl(bh, 0, 2.6), t0: e.c - (cross ? 0.45 : type === 'flug' ? 0.42 : 0.3), ax, goal: e.t === 'goal' }; }
-    const D = f.dv, t = now - D.t0; if (t < 0) return; const sx = Math.sign(D.dl) || 1;
+    diveApply(f, f.dv, now - f.dv.t0);
+  }
+  function diveApply(f, D, t) {
+    if (t < 0) return; const sx = Math.sign(D.dl) || 1;
     const A0 = f.arms[0], A1 = f.arms[1];
     if (D.type === 'flug' || D.type === 'schritt') {
       const fly = D.type === 'flug'; const T1 = fly ? 0.55 : 0.4; const k = cl(t / T1, 0, 1); const air = Math.sin(Math.min(1, t / T1) * Math.PI);
@@ -518,6 +525,125 @@ export function open3D() {
       if (D.type === 'faust') { const pk = t > 0.35 && t < 0.6; for (const A2 of [A0, A1]) { A2.sh.rotation.set(pk ? -2.9 : -2.2 * k, 0, -A2.sd * 0.12); A2.el.rotation.set(pk ? 0 : -1.2, 0, 0); } }
       else { for (const A2 of [A0, A1]) { A2.sh.rotation.set(-2.7 * k + (t > 0.55 ? Math.min(1.5, (t - 0.55) * 4) : 0), 0, -A2.sd * 0.2); A2.el.rotation.set(t > 0.55 ? -1.4 : -0.3, 0, 0); } } /* danach den Ball an die Brust ziehen */
     }
+  }
+
+  // ---------- Momente: Torjubel, Enttäuschung, Elfmeter ----------
+  // Jubel-Repertoire je Spieler (fest über die Spieler-ID, wie ein Markenzeichen): Arme ausbreiten, Knierutscher, Becker-Faust, Luftsprung, aufs Wappen klopfen, Flieger
+  const CELEB = ['arme', 'knie', 'faust', 'sprung', 'wappen', 'flieger'];
+  function momentAnim(f, now, f0) {
+    const g = M.ev.find(e => e.t === 'goal' && e.h === (UI.live && UI.live.half) && now >= e.c && now < e.c + 20);
+    const A0 = f.arms[0], A1 = f.arms[1];
+    if (g) { const t = now - g.c; const pid = f.m.p && f.m.p.id;
+      if (pid === g.p && t < 9) { const typ = CELEB[hsh(pid + 'jubel') % CELEB.length]; const k = Math.min(1, t / 0.6);
+        if (typ === 'arme' || typ === 'flieger') { A0.sh.rotation.set(-0.2, 0, -1.45 * k); A1.sh.rotation.set(-0.2, 0, 1.45 * k); A0.el.rotation.set(0, 0, 0); A1.el.rotation.set(0, 0, 0); if (typ === 'flieger') f.root.rotation.z = Math.sin(t * 2.2) * 0.3; }
+        else if (typ === 'knie') { if (t > 1.6 && t < 4.5) { const kk = Math.min(1, (t - 1.6) / 0.3); f.hips.position.y = lerp(f.hips.position.y, f.legL * 0.42, kk); f.legs.forEach(L => { L.hip.rotation.x = -0.15; L.kn.rotation.x = 2.3 * kk; }); f.torso.rotation.x = -0.45 * kk; }
+          A0.sh.rotation.set(-0.4, 0, -2.2 * k); A1.sh.rotation.set(-0.4, 0, 2.2 * k); A0.el.rotation.set(-0.3, 0, 0); A1.el.rotation.set(-0.3, 0, 0); }
+        else if (typ === 'faust') { const pump = Math.abs(Math.sin(t * 5)); A1.sh.rotation.set(-0.6 - pump * 0.8, 0, 0.4); A1.el.rotation.set(-1.9 + pump * 0.6, 0, 0); f.torso.rotation.x = 0.25; }
+        else if (typ === 'sprung') { const j = t > 1.8 && t < 2.5 ? Math.sin((t - 1.8) / 0.7 * Math.PI) : 0; f.hips.position.y += j * 0.6; A1.sh.rotation.set(-3.0, 0, 0.2); A1.el.rotation.set(-0.4, 0, 0); f.legs.forEach(L => { L.kn.rotation.x += j * 1.2; }); }
+        else { A0.sh.rotation.set(-1.25, 0, 0.35); A0.el.rotation.set(-1.9, 0, 0); A1.sh.rotation.set(-0.3, 0, 0.6 * k); A1.el.rotation.set(-0.6, 0, 0); } /* aufs Wappen */
+        return; }
+      if (f.side === g.side) { if (t > 2.5 && t < 16) { const near = Math.hypot(f.root.position.x - WX(f0.b[1]), 0) < 999; if (near) { const up = (hsh(f.m.id + 'j') % 2) === 0; if (up && !f.gk) { A0.sh.rotation.set(-2.7, 0, -0.3); A1.sh.rotation.set(-2.7, 0, 0.3); A0.el.rotation.set(-0.3, 0, 0); A1.el.rotation.set(-0.3, 0, 0); f.hips.position.y += Math.abs(Math.sin(now * 6 + f.m.id)) * 0.12; } else { A0.sh.rotation.set(-1.4, 0, 0.5); A1.sh.rotation.set(-1.4, 0, -0.5); A0.el.rotation.set(-0.8, 0, 0); A1.el.rotation.set(-0.8, 0, 0); } } } } /* Traube um den Torschützen: Arme hoch oder umarmen */
+      else if (t > 1 && t < 14) { if (f.gk && t < 5) { f.hips.position.y = f.legL * 0.55; f.legs.forEach(L => { L.hip.rotation.x = 0.2; L.kn.rotation.x = 1.9; }); f.torso.rotation.x = 0.5; A0.sh.rotation.set(-0.2, 0, -0.2); A1.sh.rotation.set(-0.2, 0, 0.2); } /* Torwart kniet geschlagen */
+        else if ((hsh(f.m.id + 'e') % 3) !== 0) { A0.sh.rotation.set(0.1, 0, -0.55); A1.sh.rotation.set(0.1, 0, 0.55); A0.el.rotation.set(-1.8, 0, 0.3); A1.el.rotation.set(-1.8, 0, -0.3); f.head.rotation.x = 0.35; } /* Hände in die Hüften, Kopf runter */
+        else { A0.sh.rotation.set(-2.5, 0, -0.1); A1.sh.rotation.set(-2.5, 0, 0.1); A0.el.rotation.set(-2.2, 0, 0); A1.el.rotation.set(-2.2, 0, 0); } } /* Hände über dem Kopf */
+      return; }
+    // Elfmeter: Torwart tänzelt auf der Linie, macht sich breit (wie Bounou)
+    if (f.gk && f0.call && /Elfmeter/.test(f0.call)) { const awardHome = H && f0.call.endsWith(' ' + H.short); if ((awardHome && f.side === 1) || (!awardHome && f.side === 0)) { f.hips.position.y += Math.abs(Math.sin(now * 5.5)) * 0.14; A0.sh.rotation.set(-0.3, 0, -1.0 - Math.sin(now * 3) * 0.2); A1.sh.rotation.set(-0.3, 0, 1.0 + Math.sin(now * 3) * 0.2); A0.el.rotation.set(-0.2, 0, 0); A1.el.rotation.set(-0.2, 0, 0); } }
+  }
+
+  // ---------- Elfmeterschießen (die Simulation würfelt es ohne Bewegungsdaten aus – hier wird es inszeniert) ----------
+  // Ablauf nach den Videos: Mannschaften Arm in Arm im Mittelkreis, der Schütze geht allein zum Punkt, legt sich den Ball zurecht, Torwart tänzelt auf der Linie, Anlauf, Schuss, Jubel oder Verzweiflung
+  function psoScene(L2, now, dtR, gameDt) {
+    const pe = M.ev.filter(e => e.t === 'pso' && e.h === L2.half); if (!pe.length) return false;
+    if (now < pe[0].c - 30 || now > pe[pe.length - 1].c + 40) return false;
+    let cur = pe[0]; for (const e of pe) if (e.c - 20 <= now) cur = e;
+    const t = now - cur.c; const spot = PL / 2 - 11, gx = PL / 2 - 0.3;
+    const shooter = figByPid(cur.p); const gkF = gkFig(1 - cur.side), gkO = gkFig(cur.side);
+    let line = [0, 0];
+    for (const f of figs.values()) { if (!f.root.visible || f === shooter || f.gk) continue; const i = line[f.side]++; const z = (f.side === 0 ? -1.2 - i * 0.85 : 1.2 + i * 0.85);
+      f.root.position.set(0, 0, z); f.yaw = Math.PI / 2; f.root.rotation.set(0, f.yaw, 0); pose(f, 0, gameDt, now); f.arms[0].sh.rotation.set(0, 0, -1.25); f.arms[1].sh.rotation.set(0, 0, 1.25); f.arms[0].el.rotation.set(0, 0, 0); f.arms[1].el.rotation.set(0, 0, 0); } /* Arm in Arm */
+    if (gkO) { gkO.root.position.set(PL / 2 - 17, 0, 9); gkO.yaw = -Math.PI / 2 - 0.5; gkO.root.rotation.set(0, gkO.yaw, 0); pose(gkO, 0, gameDt, now); }
+    let bx = spot, bz = 0, by = 0;
+    if (shooter) { let x, z = -0.8, sp = 0, yaw = Math.PI / 2;
+      if (t < -12) { const k = cl((t + 20) / 8, 0, 1); x = lerp(1, spot - 1, k); z = lerp(0, -0.8, k); sp = k < 1 ? 1.5 : 0; bx = x + 0.3; by = 0; }
+      else if (t < -6) { x = t < -9 ? spot - 0.6 : lerp(spot - 0.6, spot - 4.2, cl((t + 9) / 2, 0, 1)); sp = t > -9 && t < -7 ? 1.2 : 0; yaw = t < -9 ? Math.PI / 2 : -Math.PI / 2 + (t > -7 ? Math.PI : 0); }
+      else if (t < -0.9) { x = spot - 4.2; z = -1.6; yaw = Math.PI / 2 - 0.3; }
+      else if (t < 0) { const k = (t + 0.9) / 0.9; x = lerp(spot - 4.2, spot - 0.5, k); z = lerp(-1.6, -0.35, k); sp = 5; }
+      else if (t < 4) { x = spot - 0.5 + Math.min(t, 1) * 0.6; z = -0.35; sp = t < 0.6 ? 1.5 : 0; }
+      else { const k = cl((t - 4) / 9, 0, 1); x = lerp(spot, 1.5, k); z = lerp(-0.4, -1.2 - (line[cur.side] * 0.85), k); sp = k < 1 ? 1.6 : 0; yaw = -Math.PI / 2; }
+      shooter.root.position.set(x, 0, z); shooter.yaw = yaw; shooter.root.rotation.set(0, yaw, 0); if (t >= -0.15 && shooter.kickAt !== cur.c) { shooter.kickAt = cur.c; shooter.kick = cur.c - 0.1; shooter.kpow = 1; shooter.kleg = shooter.kf; } pose(shooter, sp, gameDt, now);
+      if (t >= 4 && cur.ok) { const A0 = shooter.arms[0], A1 = shooter.arms[1]; if (t < 8) { A0.sh.rotation.set(-2.8, 0, -0.3); A1.sh.rotation.set(-2.8, 0, 0.3); } } }
+    // Schussziel aus dem Ergebnis: rein = Ecke, gehalten = der Torwart ahnt die Ecke, Pfosten, drüber/vorbei
+    const r = (hsh(cur.c + ':' + cur.p) % 1000) / 1000; const sideZ = r < 0.5 ? -1 : 1; const hiB = (hsh(cur.p + 'h') % 3) === 0;
+    let tz = sideZ * (2.3 + r * 0.8), th = hiB ? 1.6 : 0.35; if (cur.how === 'post') { tz = sideZ * 3.62; th = 1.1; } else if (cur.how === 'miss') { tz = sideZ * 4.4; th = r > 0.5 ? 2.9 : 0.6; } else if (cur.how === 'save') { tz = sideZ * (1.6 + r * 0.8); }
+    if (t >= 0 && t < 0.45) { const k = t / 0.45; bx = lerp(spot, gx, k); bz = lerp(0, tz, k); by = Math.sin(k * Math.PI) * 0.3 + th * k; }
+    else if (t >= 0.45) { if (cur.ok) { const k = cl((t - 0.45) / 0.2, 0, 1); bx = gx + 1.4 * k; bz = tz; by = Math.max(0, th - k * th); }
+      else if (cur.how === 'save' || cur.how === 'post') { const k = cl((t - 0.45) / 1.2, 0, 1); bx = gx - 9 * k; bz = tz + sideZ * 3 * k; by = Math.max(0, Math.sin(k * Math.PI) * 1.4); }
+      else { const k = cl((t - 0.45) / 0.6, 0, 1); bx = gx + 6 * k; bz = tz * (1 + 0.3 * k); by = th + k; } }
+    else if (t < -12) { bx = shooter ? shooter.root.position.x + 0.35 : spot; by = 0.9; bz = -0.5; } /* unter dem Arm */
+    ball.position.set(bx, 0.11 + by, bz); bshadow.position.set(bx, 0.025, bz);
+    if (gkF) { gkF.root.position.set(gx - 0.2, 0, 0); gkF.yaw = -Math.PI / 2; gkF.root.rotation.set(0, gkF.yaw, 0); pose(gkF, 0, gameDt, now);
+      if (t < -0.2) { gkF.hips.position.y += Math.abs(Math.sin(now * 5.5)) * 0.14; gkF.arms[0].sh.rotation.set(-0.3, 0, -1.0); gkF.arms[1].sh.rotation.set(-0.3, 0, 1.0); }
+      else { const guess = cur.how === 'save' ? sideZ : (hsh(cur.c + 'g') % 10) < 6 ? -sideZ : sideZ; const ax = { x: Math.cos(gkF.yaw), z: -Math.sin(gkF.yaw) }; const dl = guess * 2.2 * (ax.z || 1) * Math.sign(ax.z || 1);
+        diveApply(gkF, { type: 'flug', dl: guess * 2.2 * Math.sign(ax.z), bh: hiB ? 1.5 : 0.4, ax }, t + 0.2); } }
+    refs[0].root.position.set(spot - 2, 0, 7); refs[0].yaw = -2.6; refs[0].root.rotation.set(0, refs[0].yaw, 0); pose(refs[0], 0, gameDt, now);
+    // Kamera: hinter dem Schützen, beim Anlauf flach, sonst Totale aufs Tor
+    const cx = t < -12 ? 0 : spot - 9; camera.position.set(t < -12 ? -6 : spot - 13, t < -12 ? 5 : 3.2, t < -12 ? -9 : -1.5); camera.lookAt(t < -12 ? (shooter ? shooter.root.position.x : 0) : gx, 1.2, 0);
+    const vf = 2 * Math.atan(Math.tan((t < -12 ? 40 : 34) * Math.PI / 360) / camera.aspect) * 180 / Math.PI; camera.fov = vf; camera.updateProjectionMatrix();
+    // Einblendung: Stand des Elfmeterschießens
+    const done = pe.filter(e => e.c <= now - 0.6); const row = sd => done.filter(e => e.side === sd).map(e => `<i style="background:${e.ok ? '#2ee59d' : '#e8212b'}"></i>`).join('') + '<i></i>'.repeat(Math.max(0, 5 - done.filter(e => e.side === sd).length));
+    const sc = [0, 1].map(sd => done.filter(e => e.side === sd && e.ok).length);
+    const html = `<div>${esc0(H ? H.short : '')}</div><div class="r">${row(0)}</div><div class="n">${sc[0]}:${sc[1]}</div><div class="r">${row(1)}</div><div>${esc0(A ? A.short : '')}</div>`;
+    const ps = $q('.pso'); if (ps.dataset.k !== html) { ps.dataset.k = html; ps.innerHTML = html; } ps.style.display = 'flex';
+    return true;
+  }
+
+  // ---------- Einlaufen (normaler Ligaspieltag, wie vom Nutzer beschrieben) ----------
+  // Stadion-Totale → Spieler kommen mit Einlaufkindern aus dem Tunnel → Aufstellung an der Mittellinie, nach vorn und nach hinten winken → Kinder laufen weg → Abklatschen → Kapitäne zur Platzwahl → Positionen. Aufstellungen werden eingeblendet.
+  let intro = null;
+  function introStart(L2) {
+    const kids = []; for (let i = 0; i < 22; i++) { const k = makeFigure({ shirt: i % 2 ? '#f2f2f2' : '#f2f2f2', shorts: '#1d222b', socks: '#f2f2f2', skin: SKIN[(i * 5) % SKIN.length], hair: HAIR[(i * 3) % HAIR.length], h: 1.22 + (i % 4) * 0.04, hairLen: i % 3 ? 0.4 : 0.62 }); k.root.visible = false; scene.add(k.root); kids.push(k); }
+    intro = { t0: performance.now(), kids, wasPlaying: L2.playing }; L2.playing = false; drawMenu && menuOn && drawMenu();
+  }
+  function introEnd(L2) { if (!intro) return; intro.kids.forEach(k => { scene.remove(k.root); }); L2.playing = intro.wasPlaying !== false; L2.tickT = performance.now(); intro = null; const li = $q('.lineup'); li.style.display = 'none'; }
+  function introScene(L2, dtR) {
+    const t = (performance.now() - intro.t0) / 1000; if (t > 33) { introEnd(L2); return false; }
+    const sides = [0, 1].map(sd => [...figs.values()].filter(f => f.side === sd && f.root.visible).sort((a, b) => (a.gk ? -1 : 0) - (b.gk ? -1 : 0)));
+    const target = f => ({ x: f.root.position.x, z: f.root.position.z }); /* Anstoßposition aus der Simulation */
+    const tunnel = { x: 0, z: WZ(0) - 3 };
+    sides.forEach((pl, sd) => pl.forEach((f, i) => { if (!f._ko) f._ko = target(f); const n = pl.length; let x, z, yaw = 0, sp = 0, wave = 0;
+      const lineX = (sd === 0 ? -1 : 1) * (2.2 + i * 1.05); /* Aufstellung neben dem Schiri-Gespann, Blick zur Haupttribüne */
+      const walkS = 3 + i * 0.55; const walkE = walkS + 7;
+      if (t < walkS) { x = tunnel.x + (sd ? 0.9 : -0.9); z = tunnel.z - 2; f.root.visible = false; }
+      else if (t < walkE) { f.root.visible = true; const k = (t - walkS) / 7; x = lerp(tunnel.x + (sd ? 0.9 : -0.9), tunnel.x + (sd ? 0.9 : -0.9), k); z = lerp(tunnel.z, -4, Math.min(1, k * 1.4)); if (k > 0.7) { const k2 = (k - 0.7) / 0.3; x = lerp(x, lineX, k2); z = -4; } yaw = k > 0.7 ? (lineX > x ? Math.PI / 2 : -Math.PI / 2) : 0; sp = 1.4; }
+      else if (t < 21) { x = lineX; z = -4; yaw = Math.PI; if (t > 14.5 && t < 16.5) wave = 1; if (t > 17 && t < 19) { yaw = 0; wave = 1; } }
+      else if (t < 25) { x = lineX; z = -4; yaw = Math.PI; if (sd === 1) { const k = cl((t - 21) / 4, 0, 1); x = lerp(lineX, -lineX - 0.6, k); z = -3.2; yaw = -Math.PI / 2; sp = 1.2; } }
+      else { const k = cl((t - 25) / 6, 0, 1); const sx = sd === 1 ? -lineX - 0.6 : lineX; x = lerp(sx, f._ko.x, k); z = lerp(sd === 1 ? -3.2 : -4, f._ko.z, k); yaw = Math.atan2(f._ko.x - sx, f._ko.z - (sd ? -3.2 : -4)); sp = k < 1 ? 3 : 0; }
+      f.root.position.set(x, 0, z); f.yaw = yaw; f.root.rotation.set(0, yaw, 0); pose(f, sp, sp ? 0.05 : 0, t);
+      if (wave) { const A2 = f.arms[1]; A2.sh.rotation.set(-2.6, 0, 0.4 + Math.sin(t * 9) * 0.25); A2.el.rotation.set(-0.2, 0, 0); }
+      if (t >= 21 && t < 25 && sd === 1) { const A2 = f.arms[0]; A2.sh.rotation.set(-1.2, 0, -0.5); A2.el.rotation.set(-0.3, 0, 0); } /* abklatschen */
+      // Einlaufkind an der Hand
+      const kid = intro.kids[sd * 11 + i]; if (kid) { if (t >= walkS && t < 19.5 + (i % 3) * 0.3) { kid.root.visible = true; kid.root.position.set(x + Math.cos(yaw) * 0.55 * (sd ? 1 : -1), 0, z + (t < 21 && t >= walkE ? -0.7 : -Math.sin(yaw) * 0.55)); kid.yaw = yaw; kid.root.rotation.set(0, yaw, 0); pose(kid, sp, sp ? 0.05 : 0, t); }
+        else if (t >= 19.5 && t < 26) { kid.root.visible = true; const k = cl((t - 19.5) / 4, 0, 1); kid.root.position.set(lerp(x, sd ? 20 : -20, k), 0, lerp(-4.7, -37, k)); kid.yaw = Math.atan2((sd ? 20 : -20) - x, -33); kid.root.rotation.set(0, kid.yaw, 0); pose(kid, 4, 0.05, t); }
+        else kid.root.visible = false; }
+    }));
+    // Schiri-Gespann vorneweg, Kapitäne zur Platzwahl
+    refs.forEach((r, i) => { const x = (i - 1) * 0.9; if (t < 3) { r.root.visible = false; return; } r.root.visible = true; let z = t < 10 ? lerp(tunnel.z, -4, cl((t - 3) / 5, 0, 1)) : -4; let xx = x, yaw = t < 8 ? 0 : Math.PI;
+      if (t > 25 && i === 0) { const k = cl((t - 25) / 3, 0, 1); z = lerp(-4, 0, k); xx = lerp(x, 0, k); yaw = Math.PI / 2; } else if (t > 25) { const k = cl((t - 25) / 5, 0, 1); z = lerp(-4, i === 1 ? -35 : 35, k); }
+      r.root.position.set(xx, 0, z); r.yaw = yaw; r.root.rotation.set(0, yaw, 0); pose(r, t > 3 && t < 8 ? 1.4 : 0, 0.05, t); });
+    // Kamera
+    let cp, ct, hf;
+    if (t < 3) { cp = [-30, 55, -95]; ct = [0, 0, 0]; hf = 70; }
+    else if (t < 13) { cp = [6, 1.7, 2]; ct = [0, 1.3, -10]; hf = 46; }
+    else if (t < 21) { cp = [0, 4, -19]; ct = [0, 1.2, -4]; hf = 58; }
+    else if (t < 25) { cp = [-14, 2.5, 3]; ct = [0, 1.3, -3.6]; hf = 40; }
+    else { cp = [0, 21, WZ(0) - 30]; ct = [0, 0.4, 1]; hf = 40; }
+    camera.position.set(...cp); camera.lookAt(...ct); camera.fov = 2 * Math.atan(Math.tan(hf * Math.PI / 360) / camera.aspect) * 180 / Math.PI; camera.updateProjectionMatrix();
+    crowdU.excite.value = t > 3 && t < 20 ? 0.6 : 0.15;
+    // Aufstellungen einblenden
+    const li = $q('.lineup'); const show = t > 13 && t < 24.5; if (show && !li.dataset.k) { li.dataset.k = 1; li.innerHTML = [0, 1].map(sd => { const T0 = M.T[sd]; const C = sd ? A : H; return `<div class="col"><div class="hd" style="border-color:${sd ? K.a : K.h}">${esc0(C ? C.name : '')}</div>${T0.pl.slice(0, 11).map(m => `<div><b>${typeof shirtNo === 'function' ? shirtNo(T0, m) : ''}</b> ${esc0(m.p ? m.p.ln : '')}</div>`).join('')}</div>`; }).join(''); }
+    li.style.display = show ? 'flex' : 'none';
+    return true;
   }
 
   // ---------- Hauptschleife ----------
@@ -562,7 +688,7 @@ export function open3D() {
       if (bz0 > 1.3 && bz0 < 3.3 && dB < 1.9 && !f.gk && now - f.head_ > 0.9) f.head_ = now - (dB > 1.2 ? 0.05 : 0);
       f.catchA = f.gk && dB < 1.8 && bz0 > 0.9 && bz0 < 2.9;
       pose(f, f0.car === m.id ? Math.max(sp, 1.2) : sp, gameDt, now);
-      f.root.rotation.z = 0; if (f.gk) gkAnim(f, F, now, X, Z);
+      f.root.rotation.z = 0; if (f.gk) gkAnim(f, F, now, X, Z); momentAnim(f, now, f0);
     }); }
     for (const [id, f] of figs) if (!seen.has(id)) f.root.visible = false;
     // Ball: weiche Flugkurve durch vier Stützpunkte (Catmull-Rom), am Fuß beim Dribbling
@@ -588,7 +714,8 @@ export function open3D() {
         let sig = null;
         if (i === 0) {
           const card = M.ev.find(e => (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') && e.h === L2.half && now >= e.c + 0.6 && now <= e.c + 3.4);
-          if (card) sig = () => { armFwd(f, 0, 3.0); f.arms[0].sh.rotation.z = -0.12; f.cardM.visible = true; f.cardM.material.color.set(card.t === 'yel' ? 0xffd400 : 0xe8212b); };
+          if (call === '📺 VAR-Check') sig = () => { const A2 = f.arms[0]; A2.sh.rotation.set(-0.3, 0, -2.6); A2.el.rotation.set(0, 0, -2.0); }; /* Hand am Ohr: hört dem Video-Assistenten zu */
+          else if (card) sig = () => { armFwd(f, 0, 3.0); f.arms[0].sh.rotation.z = -0.12; f.cardM.visible = true; f.cardM.material.color.set(card.t === 'yel' ? 0xffd400 : 0xe8212b); };
           else if (call && cT < 3.2) {
             if (/^⚽/.test(call)) { yawT = Math.atan2(0 - X, 0 - Z); sig = () => armFwd(f, 1, 1.25); }
             else if (/Elfmeter/.test(call)) { const sx = WX(awardDir > 0 ? PL - 11 : 11); yawT = Math.atan2(sx - X, 0 - Z); sig = () => armFwd(f, 1, 1.3); }
@@ -664,6 +791,9 @@ export function open3D() {
     if (T.shadows) { sun.target.position.set(cam.tx, 0, cam.tz * 0.5); sun.position.set(cam.tx + (night ? -40 : -60), night ? 90 : 70, (night ? -55 : 45)); }
     // Einblendungen
     hud(L2, now, f0);
+    if (!R.introChk) { R.introChk = 1; if (L2.half === 1 && L2.clock < 10 && !L2.rp && !M._intro3d) { M._intro3d = 1; introStart(L2); } }
+    if (intro) { if (!introScene(L2, dtR)) {} }
+    if (!psoScene(L2, now, dtR, gameDt)) $q('.pso').style.display = 'none';
     renderer.render(scene, camera);
   }
   function hud(L2, now, f0) {
@@ -681,6 +811,8 @@ export function open3D() {
       else if (!c && st != null && L2.half <= 2 && now >= ht - 20 && now < ht + 4) ban = `<span>⏱ Nachspielzeit</span><span class="big" style="color:#fff">+${Math.max(1, Math.round(st / 60))}</span>`;
       if (c) { const p = G.players[c.p]; const cols = c.t === 'yel' ? ['#ffd400'] : c.t === 'red' ? ['#e8212b'] : ['#ffd400', '#e8212b']; ban = cols.map(x => `<span class="card" style="background:${x}"></span>`).join('') + `<span>${esc0(p ? p.ln : '')}</span><span style="opacity:.7">${esc0((c.side === 0 ? H : A) ? (c.side === 0 ? H : A).short : '')}</span>`; } }
     const key = ban; if (key !== banKey) { banKey = key; const b = $q('.ban'); b.className = 'ban ' + cls; b.innerHTML = ban; b.style.display = ban ? 'flex' : 'none'; }
+    { const vb = $q('.var'); const chk = f0 && f0.call === '📺 VAR-Check'; const note = !chk && M.ev.find(e => e.t === 'note' && e.ic === '📺' && e.h === L2.half && now >= e.c && now < e.c + 5);
+      const vt = chk ? '<b>VAR</b><span>Überprüfung läuft …</span>' : note ? '<b>VAR</b><span>' + esc0(note.txt) + '</span>' : ''; if (vb.dataset.k !== vt) { vb.dataset.k = vt; vb.innerHTML = vt; vb.style.display = vt ? 'flex' : 'none'; } }
     const tag = $q('.tag'); const tt = L2.rp ? '🔁 WIEDERHOLUNG' : (L2.mode === 'hl' && !L2.inScene && L2.playing ? '⏩ VORSPULEN' : ''); if (tag.textContent !== tt) { tag.textContent = tt; tag.style.display = tt ? 'block' : 'none'; }
     const msg = $q('.msg'); const mt = L2.ht ? `Halbzeit<b>${sc[0]} : ${sc[1]}</b>` : L2.done ? `Abpfiff<b>${sc[0]} : ${sc[1]}</b>` : '';
     if (msg.dataset.k !== mt) { msg.dataset.k = mt; msg.innerHTML = mt ? mt + '<div style="font-size:12px;font-weight:600;margin-top:8px;opacity:.8">Tippen → Menü → ✕ Schließen, um weiterzumachen</div>' : ''; msg.style.display = mt ? 'block' : 'none'; }

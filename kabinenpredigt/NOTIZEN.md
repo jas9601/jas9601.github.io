@@ -408,3 +408,11 @@ Offen: VAR-Layout mit Abseitslinie (Etappe 5), Trainer-Gesten bei Fouls.
 ## 3D Etappe 4 – Torhüter (1.53.0)
 Paradentypen aus dem Ball-Ankunftspunkt (Frame zur Ereigniszeit) relativ zum Torwart: Fangen flach (in die Knie, Ball vor dem Körper aufnehmen), Fangen hoch, Ausfallschritt (bis 1,2 m), Flugparade (bis 2,4 m seitlich, Körper legt sich in die Luft, Höhe nach Ballhöhe, Arme gestreckt, danach liegen und aufstehen), Flanken: Sprung mit Knie hoch, Fangen (Ball an die Brust ziehen) oder Fausten. Gilt auch für Gegentore (zu spät) und in den Zeitlupen.
 Offen: Torwartfehler sichtbar (Ball durch die Hände), Fußabwehr im 1 gegen 1 (Alisson-Spreizen), Elfmeter-Hüpfen auf der Linie (Etappe 5).
+
+## 3D Etappe 5 – Momente (1.54.0)
+- Torjubel: Repertoire je Spieler fest über die ID (Arme ausbreiten, Knierutscher, Becker-Faust, Luftsprung, aufs Wappen, Flieger); Mitspieler in der Traube mit Armen hoch oder Umarmung; Gegner Hände in die Hüften/über dem Kopf, geschlagener Torwart kniet.
+- Elfmeter im Spiel: Torwart tänzelt und macht sich breit (Bounou).
+- Elfmeterschießen inszeniert (Sim würfelt ohne Bewegungsdaten): Teams Arm in Arm im Mittelkreis, Schütze geht zum Punkt, legt hin, Anlauf, Schuss in die Ecke / Pfosten / drüber / gehalten (Torwart ahnt die Ecke), Jubel; Einblendung mit Kreisen (grün/rot) und Stand.
+- VAR: Schiri mit Hand am Ohr, Einblendung „VAR – Überprüfung läuft“ und danach die Entscheidung.
+- Einlaufen beim Öffnen des 3D zum Anpfiff (überspringbar im Menü): Stadion-Totale, Tunnel mit Einlaufkindern, Aufstellung an der Mittellinie, nach vorn und hinten winken, Kinder laufen weg, Abklatschen, Kapitäne/Schiri zur Mitte, Positionen; Aufstellungen eingeblendet.
+Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot ausziehen = Gelb sichtbar, Ex-Verein-Jubelverzicht, Pokal-/Finalzeremonie, Jubel nach dem Elfmeterschießen.
