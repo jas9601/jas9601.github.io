@@ -528,7 +528,8 @@ export function open3D() {
       const cross = e.t === 'cross'; const hi = bh > 1.5; const goal = e.t === 'goal';
       let type = cross ? (e.fa ? 'faust' : 'fang') : Math.abs(dl) < 0.7 ? (hi ? 'fangH' : 'fangL') : Math.abs(dl) < 1.8 && !hi ? 'schritt' : 'flug';
       // Tor: er fliegt rechtzeitig, kommt aber nicht ran – Reichweite endet vor dem Ball; aus kurzer Distanz bleibt oft nur ein Zucken
-      let reach = null; if (goal) { if ((e.d || 20) < 9 && Math.abs(dl) > 0.6) { type = 'schritt'; reach = 0.45; } else if (Math.abs(dl) < 0.7) { type = 'schritt'; reach = 0.6; } else reach = Math.max(0.3, Math.min(Math.abs(dl) - 0.5, 2.3)); }
+      let reach = null; if (goal && (e.d || 0) >= 17 && Math.abs(dl) > 1.3) { type = 'flug'; reach = Math.max(0.6, Math.min(Math.abs(dl) - 0.22, 2.7)); } /* Distanzschuss in den Winkel: voll gestreckt, die Fingerspitzen fehlen nur knapp */
+      else if (goal) { if ((e.d || 20) < 9 && Math.abs(dl) > 0.6) { type = 'schritt'; reach = 0.45; } else if (Math.abs(dl) < 0.7) { type = 'schritt'; reach = 0.6; } else reach = Math.max(0.3, Math.min(Math.abs(dl) - 0.5, 2.3)); }
       const ta = e.c; f.dv = { e, type, dl: cl(dl, -3, 3), bh: cl(bh, 0, 2.6), t0: ta - (cross ? 0.45 : type === 'flug' ? 0.42 : 0.3), ax, goal, reach, at: { x: bxw, z: bzw, y: bh } }; R.lastSave = (e.t === 'save' || e.t === 'pensave') ? { c: e.c, h: e.h, at: f.dv.at } : R.lastSave; }
     if (f.dv.none) return;
     diveApply(f, f.dv, now - f.dv.t0);
@@ -542,7 +543,7 @@ export function open3D() {
       f.root.position.x += D.ax.x * off; f.root.position.z += D.ax.z * off;
       const roll = (fly ? 1.25 + Math.min(0.3, D.bh * 0.1) : 0.45) * (t < T1 + 0.9 ? Math.min(1, t / (T1 * 0.7)) : Math.max(0, 1 - (t - T1 - 0.9) / 0.6));
       f.root.rotation.z = -sx * roll; /* zur Seite in die Luft legen */
-      f.hips.position.y = f.legL * (fly ? 0.55 : 0.85) + air * (fly ? 0.25 + D.bh * 0.32 : 0.1) - (t > T1 ? 0.35 * Math.min(1, (t - T1) / 0.3) * (t < T1 + 1.2 ? 1 : Math.max(0, 1 - (t - T1 - 1.2) / 0.5)) : 0);
+      f.hips.position.y = f.legL * (fly ? 0.55 : 0.85) + air * (fly ? 0.25 + D.bh * 0.42 : 0.1) - (t > T1 ? 0.35 * Math.min(1, (t - T1) / 0.3) * (t < T1 + 1.2 ? 1 : Math.max(0, 1 - (t - T1 - 1.2) / 0.5)) : 0);
       for (const A2 of [A0, A1]) { A2.sh.rotation.set(-2.6 - (A2.sd === sx ? 0.25 : 0), 0, A2.sd * 0.15); A2.el.rotation.set(-0.15, 0, 0); } /* Arme gestreckt zum Ball */
       for (const L of f.legs) { L.hip.rotation.x = L.sd === sx ? -0.2 : 0.3; L.kn.rotation.x = L.sd === sx ? 0.3 : 0.9; }
       if (D.goal && t > T1) { f.head.rotation.x = 0.4; }
