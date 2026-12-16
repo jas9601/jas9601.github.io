@@ -184,6 +184,9 @@ let MANUAL = false, SNAP = 0, R_SHOT = null, FIX = null, TS = null;
 function tick(now) {
   requestAnimationFrame(tick); const dt0 = Math.min(0.05, (now - last) / 1000); last = now; if (MANUAL) return; step(dt0, now); }
 const pelvisOf = P => P.pelv || (P.pelv = (() => { let r; P.o.traverse(c => { if (c.isBone && c.name === 'pelvis') r = c; }); return r; })());
+function gkBall(P) { const m = P.o.getObjectByName('hand_l').getWorldPosition(new THREE.Vector3()).add(P.o.getObjectByName('hand_r').getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+  if (!P.one || !/overhand-throw|goalie-throw/.test(P.one)) return m; const w = cl((P.oneT - 0.85) / 0.2, 0, 1); if (!w) return m;
+  const h = P.o.getObjectByName(/-m$/.test(P.one) ? 'hand_l' : 'hand_r').getWorldPosition(new THREE.Vector3()); return m.lerp(h, w); } /* beim Abwurf liegt der Ball in der Wurfhand, nicht zwischen den Händen */
 function step(dt, now) {
   tPlay += dt; const F = D.F; if (tPlay > F[F.length - 1].c) { tPlay = 0; D.ev.forEach(e => e._done = 0); players.forEach(P => { P.kickAt = P.recvAt = -1; P.sched = null; P.thrPend = 0; P.thrFl = null; P.saveE = null; P.aim = null; P.cT = null; P.relT = null; P.fl = null; }); R_SHOT = null; }
   const i0 = frameAt(tPlay), f0 = F[i0], f1 = F[Math.min(F.length - 1, i0 + 1)], span = Math.max(0.01, f1.c - f0.c), k = cl((tPlay - f0.c) / span, 0, 1);
@@ -260,7 +263,7 @@ function step(dt, now) {
   const boneW = (P, n) => { P.bones = P.bones || {}; if (!P.bones[n]) P.o.traverse(c => { if (c.isBone && c.name === n) P.bones[n] = c; }); return P.bones[n].getWorldPosition(new THREE.Vector3()); };
   // Abspiel: Ball verlässt genau im Treffmoment den Fuß (bzw. die Hand) und fliegt von dort nach den Gesetzen der Physik zum Ziel
   for (const P of players) { const f = P.fl; if (!f || f.on || P.cT == null || tPlay < P.cT) continue; if (R_SHOT && Math.abs(R_SHOT.shot.t - P.cT) < 0.4) { P.fl = null; continue; }
-    let p0; if (f.foot) { const a1 = boneW(P, 'ball_l'), a2 = boneW(P, 'ball_r'); p0 = (a1.y < a2.y ? a2 : a1); if (!P.gk) p0 = (Math.hypot(a1.x - ball.position.x, a1.z - ball.position.z) < Math.hypot(a2.x - ball.position.x, a2.z - ball.position.z) ? a1 : a2); p0.y = Math.max(0.11, p0.y); } else p0 = midHands(P);
+    let p0; if (f.foot) { const a1 = boneW(P, 'ball_l'), a2 = boneW(P, 'ball_r'); p0 = (a1.y < a2.y ? a2 : a1); if (!P.gk) p0 = (Math.hypot(a1.x - ball.position.x, a1.z - ball.position.z) < Math.hypot(a2.x - ball.position.x, a2.z - ball.position.z) ? a1 : a2); p0.y = Math.max(0.11, p0.y); } else p0 = P.gk ? gkBall(P) : midHands(P);
     f.p0 = p0; f.t0 = tPlay; f.on = 1; }
   const flA = players.find(q => q.fl && q.fl.on && tPlay < q.fl.t1);
   const kickP = players.find(q => !q.gk && q.cT != null && /strike|pass|chip/.test(q.cName || '') && tPlay < q.cT && tPlay > q.cT - 0.7 && (q.one || q.sched));
@@ -285,7 +288,7 @@ function step(dt, now) {
   else if (dropP) { const k5 = 1 - (dropP.cT - tPlay) / 0.32; const h = midHands(dropP), fo = boneW(dropP, 'ball_r'); ball.position.copy(h.lerp(fo, k5 * k5)); }
   else if (thr && !thrP && thr.holdT) ball.position.copy(midHands(thr));
   else if (thrP) ball.position.copy(midHands(thrP));
-  else if (gkC && !(f0.call && /Abstoß/.test(f0.call))) { const hl = gkC.hands || (gkC.hands = (() => { const h = []; gkC.o.traverse(c => { if (c.isBone && (c.name === 'hand_l' || c.name === 'hand_r')) h.push(c); }); return h; })()); const a = hl[0].getWorldPosition(new THREE.Vector3()), b2 = hl[1].getWorldPosition(new THREE.Vector3()); ball.position.copy(a.add(b2).multiplyScalar(0.5)); } /* Torwart hält den Ball in den Händen */
+  else if (gkC && !(f0.call && /Abstoß/.test(f0.call))) { const hl = gkC.hands || (gkC.hands = (() => { const h = []; gkC.o.traverse(c => { if (c.isBone && (c.name === 'hand_l' || c.name === 'hand_r')) h.push(c); }); return h; })()); ball.position.copy(gkBall(gkC)); } /* Torwart hält den Ball in den Händen */
   else if (kickP) { const P = kickP; const fw = 0.5; ball.position.set(P.root.position.x + Math.sin(P.yaw) * fw, 0.11, P.root.position.z + Math.cos(P.yaw) * fw); P.relP = ball.position.clone(); P.relT = P.cT; } /* bis zum Treffmoment liegt der Ball vor dem Fuß und läuft mit */
   else if (relP) { const k4 = cl((tPlay - relP.relT) / 0.2, 0, 1); ball.position.lerp(relP.relP, 1 - k4); } /* nach dem Treffmoment weich in die Flugbahn übergehen */
   else if (f0.car && f0.car === f1.car) { const P = players.find(q => q.m.id === f0.car); if (P) { const t = 0.45 + 0.35 * Math.abs(Math.sin(now / 160)); ball.position.set(P.root.position.x + Math.sin(P.yaw) * t, 0.11, P.root.position.z + Math.cos(P.yaw) * t); } }
@@ -305,7 +308,7 @@ function step(dt, now) {
   composer.render(dt);
 }
 // Treffmoment je Bewegung (Sekunden ab Start), aus den Clips abgeschätzt
-const CONTACT = { 'mx:throw-in': 1.3, 'mx:strike-foward-jog': 0.2, 'mx:soccer-pass': 0.24, 'mx:chip': 0.2, 'mx:receive': 0.3, 'mx:goalkeeper-diving-save': 1.0, 'mx:goalkeeper-diving-save-1': 1.05, 'mx:goalkeeper-body-block': 0.9, 'mx:goalkeeper-catch': 0.3, 'mx:goalkeeper-scoop': 0.85, 'mx:goalkeeper-drop-kick': 1.7, 'mx:goalkeeper-pass': 0.63, 'mx:goalkeeper-overhand-throw': 1.33, 'mx:soccer-header': 0.85 }; /* aus den Clips gemessen: schnellster Fuß bzw. Hand relativ zur Hüfte */
+const CONTACT = { 'mx:throw-in': 1.3, 'mx:strike-foward-jog': 0.2, 'mx:soccer-pass': 0.24, 'mx:chip': 0.2, 'mx:receive': 0.3, 'mx:goalkeeper-diving-save': 1.0, 'mx:goalkeeper-diving-save-1': 1.05, 'mx:goalkeeper-body-block': 0.9, 'mx:goalkeeper-catch': 0.3, 'mx:goalkeeper-scoop': 0.85, 'mx:goalkeeper-drop-kick': 1.7, 'mx:goalkeeper-pass': 0.63, 'mx:goalkeeper-overhand-throw': 1.42, 'mx:soccer-header': 0.85 }; /* aus den Clips gemessen: schnellster Fuß bzw. Hand relativ zur Hüfte */
 const cOf = n => CONTACT[n] != null ? CONTACT[n] : CONTACT[String(n).replace(/-m$/, '')];
 function schedule(P, name, contactT) { if (!P.act[name]) return; P.sched = { name, at: contactT - (cOf(name) || 0.5) }; P.cT = contactT; P.cName = name; }
 function oneShot(P, name, ts, delay) { const A = P.act[name]; if (!A) return; if (P.one && P.one !== name && !/goalkeeper-(diving|body-block)/.test(P.one)) P.act[P.one].fadeOut(0.25); else if (P.one) P.act[P.one].stop(); A.reset(); A.setLoop(THREE.LoopOnce, 1); A.clampWhenFinished = true; A.timeScale = ts; A.play(); A.setEffectiveWeight(0); P.one = name; P.oneT = -delay; P.oneW = 0; P.oneMax = /goalkeeper-(scoop|catch)/.test(name) ? (cOf(name) || 0.5) + 0.75 : 99; }
