@@ -110,7 +110,14 @@ const STAND = [];
     for (let x = -len / 2 + 6; x < len / 2; x += 12) { const tr = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, back + 2), steel); tr.position.set(x, ry - 1.1, back / 2); tr.rotation.x = -0.05; g.add(tr); }
     const fas = new THREE.Mesh(new THREE.BoxGeometry(len + 2, 2.2, 0.4), dark); fas.position.set(0, ry - 0.2, -0.3); g.add(fas);
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(len - 4, 0.6, 0.3), lampM); lamp.position.set(0, ry - 1.5, -0.4); lamp.rotation.x = 0.5; g.add(lamp);
-    scene.add(g); g.updateMatrixWorld(true); STAND.push({ g, len, nm, ROW, RISE, NR, D0, SEG }); } }
+    scene.add(g); g.updateMatrixWorld(true); STAND.push({ g, len, nm, ROW, RISE, NR, D0, SEG }); }
+  // durchgehender Dachring über allen Tribünen samt Ecken, innen umlaufendes Lichtband
+  { const ry = 1.1 + NR * RISE + 12.3, rr = (sh, hx, hz, r) => { sh.moveTo(-hx + r, -hz); sh.lineTo(hx - r, -hz); sh.quadraticCurveTo(hx, -hz, hx, -hz + r); sh.lineTo(hx, hz - r); sh.quadraticCurveTo(hx, hz, hx - r, hz); sh.lineTo(-hx + r, hz); sh.quadraticCurveTo(-hx, hz, -hx, hz - r); sh.lineTo(-hx, -hz + r); sh.quadraticCurveTo(-hx, -hz, -hx + r, -hz); return sh; };
+    const ix = PL / 2 + 9.5, iz = PW / 2 + 9.5, ox = PL / 2 + 58, oz = PW / 2 + 58; const sh = rr(new THREE.Shape(), ox, oz, 30); sh.holes.push(rr(new THREE.Path(), ix, iz, 16));
+    const rg = new THREE.ExtrudeGeometry(sh, { depth: 0.6, bevelEnabled: false, curveSegments: 12 }); rg.rotateX(Math.PI / 2); const ring = new THREE.Mesh(rg, roofM); ring.position.y = ry + 0.6; scene.add(ring);
+    const lsh = rr(new THREE.Shape(), ix + 1.4, iz + 1.4, 17); lsh.holes.push(rr(new THREE.Path(), ix + 0.2, iz + 0.2, 16)); const lg = new THREE.ExtrudeGeometry(lsh, { depth: 0.35, bevelEnabled: false, curveSegments: 12 }); lg.rotateX(Math.PI / 2); const lr = new THREE.Mesh(lg, lampM); lr.position.y = ry - 0.9; scene.add(lr);
+    const fsh = rr(new THREE.Shape(), ix + 0.3, iz + 0.3, 16); fsh.holes.push(rr(new THREE.Path(), ix, iz, 16)); const fg = new THREE.ExtrudeGeometry(fsh, { depth: 2.4, bevelEnabled: false, curveSegments: 12 }); fg.rotateX(Math.PI / 2); const fr = new THREE.Mesh(fg, dark); fr.position.y = ry + 0.6; scene.add(fr);
+    const bsh = rr(new THREE.Shape(), ox, oz, 30); bsh.holes.push(rr(new THREE.Path(), ox - 1, oz - 1, 29)); const bg2 = new THREE.ExtrudeGeometry(bsh, { depth: ry + 1, bevelEnabled: false, curveSegments: 12 }); bg2.rotateX(Math.PI / 2); const bw = new THREE.Mesh(bg2, dark); bw.position.y = ry + 1; scene.add(bw); } }
 // ---------- Zuschauer: echte 3D-Figuren (Instanzen), stehen, sitzen, springen bei Chancen, Arme hoch beim Tor ----------
 const CROWD = (() => { // einfache Figur aus wenigen Teilen; 'arm' markiert die Arme, die das Shader-Programm hochreißt
   const parts = [], add = (geo, arm, col) => { const n = geo.attributes.position.count; geo.setAttribute('arm', new THREE.Float32BufferAttribute(new Float32Array(n).fill(arm), 1)); geo.setAttribute('skin', new THREE.Float32BufferAttribute(new Float32Array(n).fill(col), 1)); parts.push(geo.toNonIndexed()); };
@@ -138,6 +145,20 @@ const CROWD = (() => { // einfache Figur aus wenigen Teilen; 'arm' markiert die 
       vec3 sk = mix(vec3(0.36, 0.22, 0.14), vec3(0.86, 0.66, 0.53), fract(ph.w * 7.3)); vCol = skin == 1.0 ? sk : skin == 2.0 ? vec3(0.07, 0.08, 0.1) + vec3(0.06) * fract(ph.w * 13.1) : skin == 3.0 ? mix(vec3(0.03, 0.025, 0.02), vec3(0.45, 0.32, 0.18), fract(ph.w * 5.7) * fract(ph.w * 3.1)) : shirt;`);
     sh.fragmentShader = 'varying vec3 vCol;\n' + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( vCol, opacity );'); };
   im.material = mat; im.frustumCulled = false; scene.add(im); }
+// Fahnen in den Kurven: Heimkurve rot-weiß, Gästeblock grün-weiß; schwingen im Wind, bei Chancen wild
+{ const fl = []; for (const st of STAND) { if (st.nm !== 'l' && st.nm !== 'r') continue; const n = st.nm === 'l' ? 46 : 26; for (let k = 0; k < n; k++) { const x = (Math.random() - 0.5) * (st.nm === 'r' ? st.len * 0.55 : st.len * 0.9), r = 2 + Math.floor(Math.random() * 30); const v = new THREE.Vector3(x, 1.1 + r * st.RISE + 1.6, st.D0 + r * st.ROW + 0.5).applyMatrix4(st.g.matrixWorld); fl.push([v, st.g.rotation.y + Math.PI + (Math.random() - 0.5) * 0.8, st.nm]); } }
+  const cg = new THREE.PlaneGeometry(1.5, 0.95, 10, 2).translate(0.75, 0.55, 0), pg = new THREE.CylinderGeometry(0.02, 0.02, 2.2, 5).translate(0, 0, 0);
+  const cloth = new THREE.InstancedMesh(cg, null, fl.length), poles = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ color: 0x8a8a8a, metalness: 0.6, roughness: 0.4 }), fl.length);
+  const fcol = new Float32Array(fl.length * 6), fph = new Float32Array(fl.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+  fl.forEach(([v, ry, nm], i) => { m4.compose(v, q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), one); cloth.setMatrixAt(i, m4); poles.setMatrixAt(i, m4); const a = nm === 'l' ? (Math.random() < 0.6 ? [0.75, 0.04, 0.05] : [0.92, 0.92, 0.92]) : (Math.random() < 0.6 ? [0.05, 0.38, 0.14] : [0.92, 0.92, 0.92]); const b = nm === 'l' ? [0.92, 0.92, 0.92] : [0.05, 0.38, 0.14]; fcol.set([...a, ...b], i * 6); fph[i] = Math.random() * 6.28; });
+  const fa = new Float32Array(fl.length * 3), fb = new Float32Array(fl.length * 3); for (let i = 0; i < fl.length; i++) { fa.set(fcol.subarray(i * 6, i * 6 + 3), i * 3); fb.set(fcol.subarray(i * 6 + 3, i * 6 + 6), i * 3); }
+  cg.setAttribute('fa', new THREE.InstancedBufferAttribute(fa, 3)); cg.setAttribute('fb', new THREE.InstancedBufferAttribute(fb, 3)); cg.setAttribute('fp', new THREE.InstancedBufferAttribute(fph, 1));
+  const fm = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8 }); fm.onBeforeCompile = sh => { sh.uniforms.time = crowdU.time; sh.uniforms.excite = crowdU.excite;
+    sh.vertexShader = 'attribute vec3 fa; attribute vec3 fb; attribute float fp; uniform float time; uniform float excite; varying vec3 vA; varying vec3 vB; varying float vY;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float u = position.x / 1.5; float sp = 3.0 + excite * 5.0; transformed.z += sin(time * sp - u * 5.0 + fp) * 0.22 * u * (0.6 + excite); transformed.y -= u * u * 0.12 * (1.0 - excite * 0.6);
+      float sw = sin(time * (0.9 + excite * 2.2) + fp) * (0.35 + excite * 0.5); transformed.y += transformed.x * sin(sw) * 0.5; vA = fa; vB = fb; vY = position.y;`);
+    sh.fragmentShader = 'varying vec3 vA; varying vec3 vB; varying float vY;\n' + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( vY < 0.55 ? vA : vB, opacity );'); };
+  cloth.material = fm; cloth.frustumCulled = poles.frustumCulled = false; scene.add(cloth); scene.add(poles); }
 
 // ---------- Daten der Szene, Figuren ----------
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
