@@ -1912,10 +1912,10 @@ function decide(M) {
     let ut = p * val - (1 - p) * lossM(u, v) * 1.1 * SIM_T.risk * lossMul + (long ? (direct - 0.5) * 0.07 + (cv < 35 ? 0.0135 : 0) : (0.5 - direct) * 0.004); /* direkte Teams suchen den langen Ball, Ballbesitzteams meiden ihn */
     if (!long && d < 30) ut += p * onward(M, side, car, m, X, Y) * (0.14 + ueb / 450) * ((car.fam || 70) / 85); // zwei Pässe vorausdenken
     let prs2 = false; if (m.pos === 'TW') { let nCl = 0; for (const o of onS(M.T[1 - side])) { const dd = Math.hypot(o.x - car.x, o.y - car.y); if (dd < 9 && dd > 0.5 && ((car.x - o.x) * (o.vx || 0) + (car.y - o.y) * (o.vy || 0)) / dd > 2.5) nCl++; } prs2 = pr < 2.5 || nCl >= 2 || (m.role === 'atw' && nCl >= 1 && pr < 7); }
-    let hiF = 1; if (m.pos === 'TW') { let nHi = 0; for (const o of onS(M.T[1 - side])) if (o.pos !== 'TW' && toT(side, o.x, o.y)[1] < 50) nHi++; hiF = clamp((nHi - 2) / 3, 0, 1); } /* wie hoch steht der Gegner? Gegen einen tiefen Block braucht niemand den Torwart */ /* echtes Pressing: jemand läuft den Ballführenden an – ein wartender Block vor ihm ist keins */
-    if (m.pos === 'TW' && cv < 55 && rr > 9) ut += p * (prs2 ? 0.016 : 0.007) * (cv > 45 ? 0.3 : m.role === 'atw' ? (prs2 ? 4 : cv < 38 ? 1.2 : 0.3) : (prs2 ? 2.2 : 1)) * (0.6 + g * 0.8) * (1 - stagK) * hiF;
-    if (m.pos === 'TW' && !prs2) ut -= (0.035 + clamp(pr - 4, 0, 8) * 0.004) * (m.role === 'atw' && cv < 38 ? 1 - hiF : 1);
-    if (m.pos === 'TW' && hiF < 1) ut -= (1 - hiF) * 0.04; /* ohne Druck gibt es keinen Grund, den Torwart einzubinden – er ist die Lösung gegen Pressing, nicht gegen einen tiefen Block */
+    let hiF = 1; if (m.pos === 'TW') { let nHi = 0; for (const o of onS(M.T[1 - side])) if (o.pos !== 'TW' && toT(side, o.x, o.y)[1] < 50) nHi++; hiF = clamp((nHi - 1) / 3, 0, 1); } /* wie hoch steht der Gegner? Gegen einen tiefen Block braucht niemand den Torwart */ /* echtes Pressing: jemand läuft den Ballführenden an – ein wartender Block vor ihm ist keins */
+    if (m.pos === 'TW' && cv < 55 && rr > 9) ut += p * (prs2 ? 0.018 : 0.012) * (cv > 45 ? 0.4 : m.role === 'atw' ? (prs2 ? 4 : cv < 38 ? 1.2 : 0.3) : (prs2 ? 2.2 : 1)) * (0.6 + g * 0.8) * (1 - stagK) * hiF;
+    if (m.pos === 'TW' && !prs2) ut -= (0.022 + clamp(pr - 4, 0, 8) * 0.003) * (m.role === 'atw' && cv < 38 ? 1 - hiF : 1);
+    if (m.pos === 'TW' && hiF < 1) ut -= (1 - hiF) * 0.028; /* ohne Druck gibt es keinen Grund, den Torwart einzubinden – er ist die Lösung gegen Pressing, nicht gegen einen tiefen Block */
     if (stagK > 0) { if (v > cv + 7) ut += stagK * 0.01 * p; else if (v < cv - 3) ut -= stagK * 0.03; }
     if (car._pf === m.id && M.clock - car._pfT < 6 && pr > 4 && v < cv + 5) ut -= 0.02; /* kein Ping-Pong mit dem, von dem der Ball gerade kam */ /* der Torwart ist die elfte Anspielstation: unter Druck und im Aufbau wird er eingebunden */
     if (cv > 91 && Math.abs(cu - 34) > 8 && !long && v > 84 && v < 101 && Math.abs(u - 34) < 13) ut += p * (v < 93 ? 0.055 : 0.04); /* von der Grundlinie: flach in den Rückraum oder scharf vor den Fünfer */
@@ -2241,6 +2241,6 @@ function outBallPos(M) {
 function simFrame(M) {
   const S = M.S; const b = S.b; const pl = [];
   for (const T of M.T) for (const m of T.pl) pl.push(m.on ? m.x : NaN, m.on ? m.y : NaN);
-  M.sf.push({ h: M.half, c: M.clock, call: b.st === 'dead' ? S.call : null, b: b.st === 'dead' && S.outV ? outBallPos(M) : [b.x, b.y, b.z || 0], t: b.st === 'air' ? [b.x1, b.y1] : null, car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null, wf: S.wfId || 0 }); S.wfId = 0;
+  M.sf.push({ h: M.half, c: M.clock, call: b.st === 'dead' ? S.call : null, b: b.st === 'dead' && S.outV ? outBallPos(M) : [b.x, b.y, b.z || 0], t: b.st === 'air' ? [b.x1, b.y1] : null, car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null, wf: S.wfId || 0, ih: S.inHand && b.st === 'car' && S.car && S.car.pos === 'TW' ? 1 : 0 }); S.wfId = 0;
   if (M.sf.length > 1600) M.sf.splice(0, 400);
 }
