@@ -7,6 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -236,6 +237,14 @@ async function init() {
     for (const [k, m] of [['jog', 'mx:jog-forward'], ['strafe-left', 'mx:jog-strafe-left'], ['strafe-right', 'mx:jog-strafe-right'], ['walk-backwards', 'mx:jog-backward']]) if (act[m]) act[k] = act[m]; /* Mixamo-Laufbewegungen sind sportlicher */
     for (const k of ['idle-subtle', 'walk', 'jog', 'sprint', 'strafe-left', 'strafe-right', 'walk-backwards']) if (act[k]) { act[k].play(); act[k].setEffectiveWeight(0); act[k].time = Math.random() * clips[k].duration; }
     players.push({ m, s, j, root, o, mixer, act, yaw: 0, one: null, oneT: 0, gk, kicked: -9 }); });
+  // Schiedsrichter und Assistenten: neongelb, schwarze Hosen; Assistenten mit Fahne
+  for (let i = 0; i < 3; i++) { const o = SkeletonUtils.clone(base); const kit = { shirt: '#d9f23a', shorts: '#111111', socks: '#111111', ring: null, boot: '#111111' }; const skin = SKIN[(i * 3 + 1) % SKIN.length], hair = HAIR[(i * 2) % HAIR.length];
+    o.traverse(c => { if (c.isSkinnedMesh && MHM && c.name !== srcMesh.name) { c.visible = false; return; } if (c.isSkinnedMesh) { c.geometry = kitGeometry(srcMesh, kit, skin, hair, false); c.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, envMapIntensity: 0.9 }); c.castShadow = true; c.frustumCulled = false; } });
+    const sc = 1.82 / mh; o.scale.set(sc * 0.97, sc, sc * 0.97); const root = new THREE.Group(); root.add(o); scene.add(root);
+    const mixer = new THREE.AnimationMixer(o); const act = {}; for (const k in clips) act[k] = mixer.clipAction(clips[k]); for (const [k, m] of [['jog', 'mx:jog-forward'], ['strafe-left', 'mx:jog-strafe-left'], ['strafe-right', 'mx:jog-strafe-right'], ['walk-backwards', 'mx:jog-backward']]) if (act[m]) act[k] = act[m];
+    for (const k of ['idle-subtle', 'walk', 'jog', 'sprint', 'strafe-left', 'strafe-right', 'walk-backwards']) if (act[k]) { act[k].play(); act[k].setEffectiveWeight(0); }
+    if (i > 0) { let hand; o.traverse(c => { if (c.isBone && c.name === 'hand_r') hand = c; }); if (hand) { const fg = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 6), new THREE.MeshStandardMaterial({ color: 0x222222 })); pole.position.y = 0.2; fg.add(pole); const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26), new THREE.MeshStandardMaterial({ color: 0xffd000, side: THREE.DoubleSide, roughness: 0.6 })); cloth.position.set(0.17, 0.33, 0); fg.add(cloth); root.updateMatrixWorld(true); const hw = hand.getWorldPosition(new THREE.Vector3()); fg.position.copy(hw); root.add(fg); root.updateMatrixWorld(true); hand.attach(fg); } }
+    REFS.push({ root, o, mixer, act, yaw: 0, lw: {}, phase: Math.random(), px: null, pz: null }); }
   // Ball
   const bt = new THREE.CanvasTexture(canvas(512, 256, (g, w, h) => { g.fillStyle = '#f5f5f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b2a6b'; for (let i = 0; i < 14; i++) { const x = (i * 97) % w, y = (i * 53) % h; g.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; g.lineTo(x + Math.cos(a) * 24, y + Math.sin(a) * 20); } g.fill(); } })); bt.colorSpace = THREE.SRGBColorSpace;
   ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 20), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.35, })); ball.castShadow = true; scene.add(ball);
@@ -266,7 +275,7 @@ async function loadMX(mirror) {
 const frameAt = t => { const F = D.F; let i = F.length - 1; while (i > 0 && F[i].c > t) i--; return i; };
 const cam = { p: new THREE.Vector3(0, 21, -64), t: new THREE.Vector3() };
 let kinoA = 0;
-const NOREN = Q.get('noren') === '1'; const MHM = Q.get('m') === 'mh'; const EYS = +(Q.get('eys') || 0.9), EYB = +(Q.get('eyb') || 0.24); let MANUAL = false, SNAP = 0, R_SHOT = null, FIX = null, TS = null;
+const NOREN = Q.get('noren') === '1'; const MHM = Q.get('m') === 'mh'; const EYS = +(Q.get('eys') || 0.9), EYB = +(Q.get('eyb') || 0.24); const REFS = []; let MANUAL = false, SNAP = 0, R_SHOT = null, FIX = null, TS = null;
 function tick(now) {
   requestAnimationFrame(tick); const dt0 = Math.min(0.05, (now - last) / 1000); last = now; if (MANUAL) return; step(dt0, now); }
 const pelvisOf = P => P.pelv || (P.pelv = (() => { let r; P.o.traverse(c => { if (c.isBone && c.name === 'pelvis') r = c; }); return r; })());
@@ -380,6 +389,14 @@ function step(dt, now) {
     const A = P.act['mx:goalkeeper-catch']; if (!A) continue;
     if (has && !P.one && !P.sched) { if (!P.holdB) { A.reset(); A.play(); A.timeScale = 0; A.time = 0.75; P.holdB = 0.001; } P.holdB = Math.min(1, P.holdB + dt * 4); A.setEffectiveWeight(P.holdB); P.holdT2 = 1; } /* hält den Ball vor der Brust */
     else if (P.holdB) { P.holdB = Math.max(0, P.holdB - dt * 4); A.setEffectiveWeight(P.holdB); if (!P.holdB) { A.stop(); P.holdT2 = 0; } } }
+  if (f0.r && f1.r) { const rr = [0, 1, 2, 3].map(q => lerp(f0.r[q], f1.r[q], k)); const ps = [[WX(rr[1]), WZ(rr[0])], [WX(rr[2]), WZ(0) - 1.0], [WX(rr[3]), WZ(PW) + 1.0]];
+    REFS.forEach((R, q) => { const [X, Z] = ps[q]; R.root.visible = true; if (R.px == null || SNAP) { R.px = X; R.pz = Z; } const vx = (X - R.px) / Math.max(dt, 1e-3), vz = (Z - R.pz) / Math.max(dt, 1e-3); R.px = X; R.pz = Z; R.root.position.set(X, 0, Z); const sp = Math.min(9, Math.hypot(vx, vz));
+      const bx = ball.position.x, bz = ball.position.z; const yawT = q === 0 ? (sp > 1.2 ? Math.atan2(vx, vz) * 0.5 + Math.atan2(bx - X, bz - Z) * 0.5 : Math.atan2(bx - X, bz - Z)) : (q === 1 ? 0 : Math.PI); let dy = ((yawT - R.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; R.yaw += dy * Math.min(1, dt * 5); R.root.rotation.y = R.yaw;
+      const rel = ((Math.atan2(vx, vz) - R.yaw + Math.PI) % TAU + TAU) % TAU - Math.PI; const W = { 'idle-subtle': 0, walk: 0, jog: 0, sprint: 0, 'strafe-left': 0, 'strafe-right': 0, 'walk-backwards': 0 };
+      if (sp < 0.4) W['idle-subtle'] = 1; else if (Math.abs(rel) > 2.2) W['walk-backwards'] = 1; else if (Math.abs(rel) > 0.9) W[rel > 0 ? 'strafe-left' : 'strafe-right'] = 1; else if (sp < 1.6) { const u = (sp - 0.4) / 1.2; W['idle-subtle'] = 1 - u; W.walk = u; } else if (sp < 3.4) { const u = (sp - 1.6) / 1.8; W.walk = 1 - u; W.jog = u; } else { const u = cl((sp - 3.4) / 3, 0, 1); W.jog = 1 - u; W.sprint = u; }
+      const cyc = W.sprint > 0.5 ? 5.2 : W.walk > 0.5 ? 2.4 : 2.75; R.phase = (R.phase + dt * Math.max(sp, 0.3) / cyc) % 1;
+      for (const n in W) { const A = R.act[n]; if (!A) continue; R.lw[n] = lerp(R.lw[n] || 0, W[n], Math.min(1, dt * 6)); A.setEffectiveWeight(R.lw[n]); if (n === 'idle-subtle') continue; A.timeScale = 0; A.time = R.phase * A.getClip().duration; }
+      R.mixer.update(dt); }); } /* Schiri läuft mit Blick zum Ball, die Assistenten an den Seitenlinien auf Höhe des vorletzten Verteidigers */
   const thrP = players.find(q => q.one === 'mx:throw-in' && (q.oneT < CONTACT['mx:throw-in'] || !q.thrFl || tPlay < q.thrFl.t0));
   const boneW = (P, n) => { P.bones = P.bones || {}; if (!P.bones[n]) P.o.traverse(c => { if (c.isBone && c.name === n) P.bones[n] = c; }); return P.bones[n].getWorldPosition(new THREE.Vector3()); };
   // Abspiel: Ball verlässt genau im Treffmoment den Fuß (bzw. die Hand) und fliegt von dort nach den Gesetzen der Physik zum Ziel
@@ -416,7 +433,7 @@ function step(dt, now) {
   else ball.position.set(bxw, 0.11 + bh, bzw);
   ball.position.y = Math.max(0.11, ball.position.y); /* nie in den Rasen */
   { const pb = ball.userData.prev || ball.position.clone(), dv = ball.position.clone().sub(pb); dv.y = 0; const L = dv.length(); if (L > 1e-4 && L < 2) ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dv.z, 0, -dv.x).normalize(), L / 0.11)); if (ball.userData.prev && dt > 0) ball.userData.vel = ball.position.clone().sub(ball.userData.prev).divideScalar(dt); ball.userData.prev = ball.position.clone(); } /* rollt so schnell, wie er sich bewegt */
-  crowdU.time.value = now / 1000;
+  crowdU.time.value = now / 1000; GRADE.uniforms.time.value = (now % 10000) / 1000;
   { const gd = PL / 2 - Math.abs(ball.position.x), nearG = gd < 28 && Math.abs(ball.position.z) < 26 ? (28 - gd) / 28 * 0.45 : 0; let ev = 0; for (const e of D.ev) if ((e.t === 'goal' || e.t === 'save' || e.t === 'miss' || e.t === 'post') && tPlay >= e.c - 0.2 && tPlay < e.c + (e.t === 'goal' ? 9 : 3.5)) ev = Math.max(ev, e.t === 'goal' ? 1 : 0.7);
     const tgt = Math.max(nearG, ev); crowdU.excite.value += (tgt - crowdU.excite.value) * Math.min(1, dt * (tgt > crowdU.excite.value ? 5 : 1.2)); } /* Publikum: wird unruhig, wenn es gefährlich wird, springt bei Chancen, reißt beim Tor die Arme hoch */
   adT.offset.x = (Math.floor(now / 7000) * 0.2) % 1 + Math.min(1, (now % 7000) / 600) * 0.2 - 0.2; /* LED-Banden wechseln alle 7 s das Motiv */
@@ -446,7 +463,16 @@ function oneShot(P, name, ts, delay) { const A = P.act[name]; if (!A) return; if
 const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, camera));
 if (ULTRA) { const ao = new GTAOPass(scene, camera, innerWidth, innerHeight); ao.blendIntensity = 0.85; composer.addPass(ao); }
 composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.1, 0.4, 2.2));
-composer.addPass(new OutputPass()); composer.addPass(new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()));
+composer.addPass(new OutputPass());
+// TV-Look: leichte S-Kurve, etwas Sättigung, dezente Vignette und feines Sensorrauschen
+const GRADE = new ShaderPass({ uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amt: { value: Q.get('look') === '0' ? 0 : 1 } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time; uniform float amt; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); vec3 x = c.rgb; float l = dot(x, vec3(0.2126, 0.7152, 0.0722));
+      vec3 g = mix(vec3(l), x, 1.06);
+      vec2 d = vUv - 0.5; g *= 1.0 - dot(d, d) * 0.22; g += (h(vUv * 1000.0 + time) - 0.5) * 0.018;
+      gl_FragColor = vec4(mix(x, g, amt), c.a); }` }); composer.addPass(GRADE);
+composer.addPass(new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()));
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => { camMode = b.dataset.cam; document.querySelectorAll('[data-cam]').forEach(x => x.classList.toggle('on', x === b)); });
 window.KINO = { smp: (name, ts) => { cInfo(name); return ts.map(t => { PRB.mx.stopAllAction(); const a = PRB.mx.clipAction(clips[name]); a.reset(); a.play(); a.time = t; PRB.mx.update(0); PRB.o.updateMatrixWorld(true); return ['hand_l', 'hand_r', 'ball_l', 'ball_r', 'pelvis'].map(n => PRB.o.getObjectByName(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(2))); }); }, fixCam: (a) => { FIX = a; }, t: () => tPlay, rs: () => R_SHOT && { shot: R_SHOT.shot, ic: R_SHOT.ic, end: R_SHOT.end, dbg: R_SHOT.dbg }, pl: () => players, ball: () => ball.position.clone(),  probe: () => players.filter(P => P.root.visible).map(P => { let pel; P.o.traverse(c => { if (c.isBone && c.name === 'pelvis') pel = c; }); const w = pel.getWorldPosition(new THREE.Vector3()); return [P.m.id, +P.root.position.x.toFixed(2), +P.root.position.z.toFixed(2), +(w.x - P.root.position.x).toFixed(2), +(w.z - P.root.position.z).toFixed(2), P.one || '']; }), manual: v => MANUAL = v, frame: (dt) => step(dt, performance.now()), cam: () => [camera.position.toArray().map(v => +v.toFixed(1)), cam.t.toArray().map(v => +v.toFixed(1)), ball.position.toArray().map(v => +v.toFixed(1))], setCam: c => camMode = c, seek: t => doSeek(t), dbg: () => { const P = players[3]; const bones = []; P.o.traverse(c => { if (c.isBone) bones.push(c.name); }); return { bones: bones.slice(0, 6), tracks: clips.jog ? clips.jog.tracks.slice(0, 6).map(t => t.name) : null, w: Object.fromEntries(Object.entries(P.act).map(([k, a]) => [k, +a.getEffectiveWeight().toFixed(2)])), nclips: Object.keys(clips) }; } };
