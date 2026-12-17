@@ -480,6 +480,11 @@ function start2D() {
     const kT = L.trAt == null ? 1 : clamp((now - L.trAt) / 5, 0, 1);
     const carT = M.T[side]; const carM = carId ? carT.pl.find(m => m.id === carId && m.on) || null : null;
     let tgt = targetsFor(M, side, kick ? 50 : bx, kick ? 50 : by, kick ? null : carM);
+    if (kick) { // Anstoß: jede Mannschaft komplett in der eigenen Hälfte, der Gegner außerhalb des Mittelkreises
+      for (let s = 0; s < 2; s++) { const gk = M.T[s].pl.find(m => m.pos === 'TW') || M.T[s].pl[0]; const gp = tgt.get(gk); const low = gp ? gp[1] < 50 : s === 0;
+        for (const m of M.T[s].pl) { const p = tgt.get(m); if (!p) continue; let y = p[1]; const over = low ? y - 47.5 : 52.5 - y; if (over > 0) y = low ? 47.5 - over * 0.3 : 52.5 + over * 0.3; let x = p[0];
+          if (s !== side) { const dx = x - 50, dy = (y - 50) * 105 / 68 * 0.62, r = Math.hypot(dx, dy); if (r < 15) { const k = 15 / Math.max(r, 0.5); x = 50 + dx * k; y = 50 + (y - 50) * k; } }
+          tgt.set(m, [x, y]); } } }
     if (kT < 1 && L.trFrom != null && !kick) { const old = targetsFor(M, L.trFrom, bx, by, null); for (const [m, p] of tgt) { const o = old.get(m); if (o) tgt.set(m, [o[0] + (p[0] - o[0]) * kT, o[1] + (p[1] - o[1]) * kT]); } }
     // Empfänger läuft dem Pass entgegen
     if (recvId) for (const m of tgt.keys()) if (m.id === recvId && f1) tgt.set(m, [f1[2], f1[3]]);
@@ -523,7 +528,7 @@ function start2D() {
     const [qx, qy] = P(bx, by); const hgt = arc * 14;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + arc * 2, 2.2 + arc, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
     g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + arc * 2, 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke();
-    if (f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText(f0.call, w / 2, 28); }
+    if (f0 && f0.call) { g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText(f0.call, w / 2, 28); }
     if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
     if (L.flash && L.flash.until > Date.now()) { g2.fillStyle = 'rgba(0,0,0,.45)'; g2.fillRect(0, h / 2 - 34, w, 68); g2.fillStyle = '#2ee59d'; g2.font = '800 34px system-ui'; g2.textAlign = 'center'; g2.fillText('TOR!', w / 2, h / 2 + 12); }
     requestAnimationFrame(draw);
