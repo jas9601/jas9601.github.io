@@ -10,6 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { Sky } from 'three/addons/objects/Sky.js';
+import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const PL = 105, PW = 68, TAU = Math.PI * 2;
@@ -27,15 +28,22 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.3, 1200);
 
-// ---------- Himmel, Sonne, Umgebungslicht ----------
+// ---------- Himmel, Licht: Flutlicht-Abend (Standard), Abendsonne (?licht=sonne) ----------
+const NACHT = Q.get('licht') !== 'sonne';
 const sky = new Sky(); sky.scale.setScalar(4000); scene.add(sky);
-const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 14), THREE.MathUtils.degToRad(-130)); // tiefe Abendsonne
-const su = sky.material.uniforms; su.turbidity.value = 6; su.rayleigh.value = 1.6; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.85; su.sunPosition.value.copy(sunDir);
-const pmrem = new THREE.PMREMGenerator(renderer); const envScene = new THREE.Scene(); envScene.add(sky.clone()); scene.environment = pmrem.fromScene(envScene, 0.02).texture; scene.environmentIntensity = 0.45;
-const sun = new THREE.DirectionalLight(0xffe2bf, 3.2); sun.position.copy(sunDir).multiplyScalar(160); sun.castShadow = true;
+const sunDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(NACHT ? 90 + 1.2 : 90 - 14), THREE.MathUtils.degToRad(-130)); // tiefe Abendsonne bzw. kurz nach Sonnenuntergang
+const su = sky.material.uniforms; su.turbidity.value = NACHT ? 2 : 6; su.rayleigh.value = NACHT ? 3 : 1.6; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.85; su.sunPosition.value.copy(sunDir);
+const pmrem = new THREE.PMREMGenerator(renderer); const envScene = new THREE.Scene(); envScene.add(sky.clone()); if (NACHT) { envScene.add(new THREE.HemisphereLight(0xfff4e0, 0x223018, 1)); const ring = new THREE.Mesh(new THREE.TorusGeometry(60, 3, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = 36; envScene.add(ring); }
+scene.environment = pmrem.fromScene(envScene, 0.02).texture; scene.environmentIntensity = NACHT ? 0.35 : 0.45;
+const sun = new THREE.DirectionalLight(0xffe2bf, NACHT ? 0 : 3.2); sun.position.copy(sunDir).multiplyScalar(160); sun.castShadow = !NACHT;
 sun.shadow.mapSize.set(ULTRA ? 4096 : 2048, ULTRA ? 4096 : 2048); const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 20; sc.far = 400; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
-scene.add(sun); scene.add(sun.target); scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x3a5a2a, 0.35));
-scene.fog = new THREE.Fog(0xcdbfa8, 380, 1100);
+scene.add(sun); scene.add(sun.target); scene.add(new THREE.HemisphereLight(NACHT ? 0x9fb4d8 : 0xcfe0ff, 0x3a5a2a, NACHT ? 0.12 : 0.35));
+scene.fog = NACHT ? new THREE.FogExp2(0x1a2230, 0.0016) : new THREE.Fog(0xcdbfa8, 380, 1100);
+// Flutlicht: Lichtband unter den Dachkanten aller vier Tribünen, dazu Strahler, die das Feld von mehreren Seiten ausleuchten – daher die typischen mehrfachen, weichen Schatten
+const FLUT = [];
+if (NACHT) { const spots = [[-34, 49], [0, 50], [34, 49], [-34, -49], [0, -50], [34, -49], [-66, 0], [66, 0]];
+  spots.forEach(([x, z], i) => { const L = new THREE.SpotLight(0xfff3e2, 5200, 0, THREE.MathUtils.degToRad(58), 0.85, 2); L.position.set(x, 36, z); L.target.position.set(x * 0.35, 0, z * 0.25); const sh = ULTRA ? i < 6 : i === 1 || i === 4; L.castShadow = sh; if (sh) { L.shadow.mapSize.set(ULTRA ? 2048 : 1024, ULTRA ? 2048 : 1024); L.shadow.bias = -0.0004; L.shadow.normalBias = 0.04; L.shadow.radius = 4; L.shadow.camera.near = 20; L.shadow.camera.far = 140; } scene.add(L); scene.add(L.target); FLUT.push(L); });
+  renderer.toneMappingExposure = 0.62; }
 
 // ---------- Rasen: Mähstreifen, Halmstruktur als Normalen, Linien ----------
 function canvas(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; }
@@ -54,7 +62,12 @@ const grassC = canvas(texW, texH, (g, w, h) => { const s = w / TW, X = m => (m +
 const nrmC = canvas(1024, 1024, (g, w, h) => { const img = g.createImageData(w, h), d = img.data; for (let i = 0; i < d.length; i += 4) { const a = Math.random() * TAU, r = Math.random() * 0.55; d[i] = 128 + Math.cos(a) * r * 127; d[i + 1] = 128 + Math.sin(a) * r * 127; d[i + 2] = 255; d[i + 3] = 255; } g.putImageData(img, 0, 0); });
 const grassT = new THREE.CanvasTexture(grassC); grassT.colorSpace = THREE.SRGBColorSpace; grassT.anisotropy = renderer.capabilities.getMaxAnisotropy();
 const nrmT = new THREE.CanvasTexture(nrmC); nrmT.wrapS = nrmT.wrapT = THREE.RepeatWrapping; nrmT.repeat.set(TW / 1.2, TH / 1.2); nrmT.anisotropy = grassT.anisotropy;
-{ const g = new THREE.PlaneGeometry(TW, TH); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: grassT, normalMap: nrmT, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.93, envMapIntensity: 0.5 })); m.receiveShadow = true; scene.add(m);
+// Halme aus der Nähe: feines Muster aus kurzen Strichen, alle 1,2 m wiederholt, über die Grundtextur gelegt
+const bladeC = canvas(512, 512, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const x = Math.random() * w, y = Math.random() * h, l = 3 + Math.random() * 7, a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9, v = 70 + Math.random() * 120; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 0.8 + Math.random(); g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } });
+const bladeT = new THREE.CanvasTexture(bladeC); bladeT.wrapS = bladeT.wrapT = THREE.RepeatWrapping; bladeT.anisotropy = renderer.capabilities.getMaxAnisotropy();
+{ const g = new THREE.PlaneGeometry(TW, TH); g.rotateX(-Math.PI / 2); const gm = new THREE.MeshStandardMaterial({ map: grassT, normalMap: nrmT, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.93, envMapIntensity: 0.5 });
+  gm.onBeforeCompile = sh => { sh.uniforms.blade = { value: bladeT }; sh.uniforms.brep = { value: new THREE.Vector2(TW / 1.2, TH / 1.2) }; sh.fragmentShader = 'uniform sampler2D blade; uniform vec2 brep;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n float bl = texture2D(blade, vMapUv * brep).r; float bl2 = texture2D(blade, vMapUv * brep * 0.23 + 0.37).r; diffuseColor.rgb *= 0.62 + 0.55 * bl * (0.75 + 0.5 * bl2);'); };
+  const m = new THREE.Mesh(g, gm); m.receiveShadow = true; scene.add(m);
   const g2 = new THREE.PlaneGeometry(400, 400); g2.rotateX(-Math.PI / 2); const m2 = new THREE.Mesh(g2, new THREE.MeshStandardMaterial({ color: 0x2c5a2a, roughness: 1 })); m2.position.y = -0.03; m2.receiveShadow = true; scene.add(m2); }
 
 // ---------- Tore, Banden, Tribünen mit Zuschauern ----------
@@ -71,24 +84,57 @@ for (const e of [-1, 1]) { const x = e * PL / 2, r = 0.06; const cy = (l) => new
   const ng = new THREE.BufferGeometry(); ng.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); scene.add(new THREE.LineSegments(ng, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 }))); }
 const adC = canvas(2048, 64, (g, w, h) => { const W = ['KABINENPREDIGT', 'FAIR PLAY', 'NACHWUCHS', 'TOOOR!']; for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#0d1118' : '#1d4ed8'; g.fillRect(i * 256, 0, 256, h); g.fillStyle = i % 2 ? '#2ee59d' : '#fff'; g.font = '900 34px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(W[i % 4], i * 256 + 128, h / 2); } });
 const adT = new THREE.CanvasTexture(adC); adT.colorSpace = THREE.SRGBColorSpace; adT.wrapS = THREE.RepeatWrapping; adT.repeat.set(5, 1);
-for (const [x, z, l, ry] of [[0, WZ(0) - 4.5, PL + 10, 0], [0, WZ(PW) + 4.5, PL + 10, Math.PI]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(l, 0.9, 0.12), [white, white, white, white, new THREE.MeshStandardMaterial({ map: adT, emissive: 0xffffff, emissiveMap: adT, emissiveIntensity: 0.6, roughness: 0.4 }), white]); b.position.set(x, 0.45, z); b.rotation.y = ry; b.castShadow = true; scene.add(b); }
+for (const [x, z, l, ry] of [[0, WZ(0) - 4.5, PL + 10, 0], [0, WZ(PW) + 4.5, PL + 10, Math.PI]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(l, 0.9, 0.12), [white, white, white, white, new THREE.MeshStandardMaterial({ map: adT, emissive: 0xffffff, emissiveMap: adT, emissiveIntensity: NACHT ? 1.6 : 0.6, roughness: 0.4 }), white]); b.position.set(x, 0.45, z); b.rotation.y = ry; b.castShadow = true; scene.add(b); }
 const crowdU = { time: { value: 0 }, excite: { value: 0 }, psize: { value: 300 } };
-{ const conc = new THREE.MeshStandardMaterial({ color: 0x8b9099, roughness: 0.95 }), dark = new THREE.MeshStandardMaterial({ color: 0x1a1e26, roughness: 0.8 }), roofM = new THREE.MeshStandardMaterial({ color: 0xb8bec7, roughness: 0.4, metalness: 0.6 });
-  const pos = [], col = [], ph = []; const hc = new THREE.Color('#e32219'), tmp = new THREE.Color();
-  for (const [cx, cz, len, dx, dz] of [[0, WZ(0) - 10, PL + 24, 0, -1], [0, WZ(PW) + 11, PL + 24, 0, 1], [WX(0) - 11, 0, PW + 22, -1, 0], [WX(PL) + 11, 0, PW + 22, 1, 0]]) {
-    const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = Math.atan2(dx, dz); const depth = 40, rise = 24;
-    const sl = new THREE.Mesh(new THREE.BoxGeometry(len, 0.5, Math.hypot(depth, rise)), conc); sl.rotation.x = -Math.atan2(rise, depth); sl.position.set(0, rise / 2 + 0.6, depth / 2); sl.receiveShadow = true; sl.castShadow = true; g.add(sl);
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(len + 2, 0.8, depth * 0.85), roofM); roof.position.set(0, rise + 11, depth * 0.55); roof.rotation.x = -0.07; roof.castShadow = true; g.add(roof);
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(len, rise + 12, 1), dark); wall.position.set(0, (rise + 12) / 2, depth + 0.5); g.add(wall);
-    g.updateMatrixWorld(true); const v = new THREE.Vector3(); const n = ULTRA ? 9000 : 4000;
-    for (let i = 0; i < n; i++) { const u = Math.random(), d = 1.5 + Math.random() * (depth - 3); v.set((u - 0.5) * (len - 3), 1.2 + d / depth * rise + 0.4, d).applyMatrix4(g.matrixWorld); pos.push(v.x, v.y, v.z);
-      if (Math.random() < 0.35) tmp.copy(hc).offsetHSL(0, 0, (Math.random() - 0.5) * 0.2); else tmp.setHSL(Math.random(), 0.2 + Math.random() * 0.3, 0.2 + Math.random() * 0.5); col.push(tmp.r, tmp.g, tmp.b); ph.push(Math.random() * 6.28, 0.6 + Math.random() * 0.8); }
-    scene.add(g); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setAttribute('ph', new THREE.Float32BufferAttribute(ph, 2));
-  const mat = new THREE.ShaderMaterial({ uniforms: crowdU, vertexColors: true,
-    vertexShader: `attribute vec2 ph; uniform float time; uniform float excite; uniform float psize; varying vec3 vC; void main(){ vec3 p = position; p.y += abs(sin(time*(5.0+ph.y*2.0)+ph.x))*0.45*excite*ph.y + sin(time*1.3+ph.x)*0.03; vC = color; vec4 mv = modelViewMatrix*vec4(p,1.0); gl_PointSize = psize / -mv.z; gl_Position = projectionMatrix*mv; }`,
-    fragmentShader: `varying vec3 vC; void main(){ vec2 c = gl_PointCoord - vec2(0.5); float head = length(c - vec2(0.0,-0.28)) - 0.16; float body = max(abs(c.x)-0.24, abs(c.y-0.14)-0.3); if (min(head, body) > 0.0) discard; gl_FragColor = vec4((head < 0.0 ? vec3(0.85,0.67,0.54) : vC)*0.8, 1.0); }` });
-  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts); }
+// ---------- Stadion: Ränge mit Stufen, Sitzschalen in Vereinsfarben, Treppenaufgänge, Dach mit Trägern und Lichtband ----------
+const STAND = [];
+{ const conc = new THREE.MeshStandardMaterial({ color: 0x7d828a, roughness: 0.92 }), dark = new THREE.MeshStandardMaterial({ color: 0x151920, roughness: 0.85 }), roofM = new THREE.MeshStandardMaterial({ color: 0x9aa2ad, roughness: 0.45, metalness: 0.7, side: THREE.DoubleSide }), steel = new THREE.MeshStandardMaterial({ color: 0xc9ced6, roughness: 0.35, metalness: 0.85 });
+  const lampM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2dc, emissiveIntensity: NACHT ? 9 : 0.4, roughness: 0.3 });
+  const seatA = new THREE.Color('#c8102e'), seatB = new THREE.Color('#e8e8ea'), stair = new THREE.Color('#8c9098'), riserC = new THREE.Color('#5a5f68');
+  const ROW = 0.8, RISE = 0.42, NR = 48, D0 = 3.2;
+  for (const [cx, cz, len, dx, dz, nm] of [[0, WZ(0) - 9, PL + 22, 0, -1, 'g'], [0, WZ(PW) + 9, PL + 22, 0, 1, 'h'], [WX(0) - 9, 0, PW + 16, -1, 0, 'l'], [WX(PL) + 9, 0, PW + 16, 1, 0, 'r'], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => [sx * (PL / 2 + 14), sz * (PW / 2 + 14), 46, sx * 0.7071, sz * 0.7071, sx > 0 ? 'r' : 'e'])]) { /* vier Ecktribünen schließen das Rund */
+    const g = new THREE.Group(); g.position.set(cx, 0, cz); g.rotation.y = Math.atan2(dx, dz);
+    // Stufen als ein Netz: Trittfläche (Sitzfarbe bzw. Treppengrau) + Setzstufe
+    const P = [], C = [], I = []; const quad = (a, b, c, d, col) => { const o = P.length / 3; P.push(...a, ...b, ...c, ...d); for (let k = 0; k < 4; k++) C.push(col.r, col.g, col.b); I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
+    const SEG = 12, nSeg = Math.ceil(len / SEG);
+    for (let r = 0; r < NR; r++) { const z0 = D0 + r * ROW, y0 = 1.1 + r * RISE; for (let k = 0; k < nSeg; k++) { const x0 = -len / 2 + k * SEG, x1 = Math.min(len / 2, x0 + SEG), xs = x0 + 1.3;
+        const seat = (r >= 22 && r < 24) ? riserC : ((Math.floor((x0 + len / 2) / SEG) + (r < 22 ? 0 : 1)) % 3 === 0 ? seatB : seatA);
+        quad([x0, y0, z0], [xs, y0, z0], [xs, y0, z0 + ROW], [x0, y0, z0 + ROW], stair); quad([xs, y0, z0], [x1, y0, z0], [x1, y0, z0 + ROW], [xs, y0, z0 + ROW], seat);
+        quad([x0, y0 - RISE, z0], [x1, y0 - RISE, z0], [x1, y0, z0], [x0, y0, z0], riserC); } }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); sg.setIndex(I); sg.computeVertexNormals();
+    const steps = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide })); steps.receiveShadow = true; g.add(steps);
+    const top = 1.1 + NR * RISE, back = D0 + NR * ROW;
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(len, top + 14, 1), dark); wall.position.set(0, (top + 14) / 2, back + 0.5); g.add(wall);
+    const front = new THREE.Mesh(new THREE.BoxGeometry(len, 1.1, 0.3), conc); front.position.set(0, 0.55, D0 - 0.15); g.add(front);
+    const ry = top + 12; const roof = new THREE.Mesh(new THREE.BoxGeometry(len + 2, 0.5, back + 2), roofM); roof.position.set(0, ry, back / 2); roof.rotation.x = -0.05; roof.castShadow = !NACHT; g.add(roof);
+    for (let x = -len / 2 + 6; x < len / 2; x += 12) { const tr = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, back + 2), steel); tr.position.set(x, ry - 1.1, back / 2); tr.rotation.x = -0.05; g.add(tr); }
+    const fas = new THREE.Mesh(new THREE.BoxGeometry(len + 2, 2.2, 0.4), dark); fas.position.set(0, ry - 0.2, -0.3); g.add(fas);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(len - 4, 0.6, 0.3), lampM); lamp.position.set(0, ry - 1.5, -0.4); lamp.rotation.x = 0.5; g.add(lamp);
+    scene.add(g); g.updateMatrixWorld(true); STAND.push({ g, len, nm, ROW, RISE, NR, D0, SEG }); } }
+// ---------- Zuschauer: echte 3D-Figuren (Instanzen), stehen, sitzen, springen bei Chancen, Arme hoch beim Tor ----------
+const CROWD = (() => { // einfache Figur aus wenigen Teilen; 'arm' markiert die Arme, die das Shader-Programm hochreißt
+  const parts = [], add = (geo, arm, col) => { const n = geo.attributes.position.count; geo.setAttribute('arm', new THREE.Float32BufferAttribute(new Float32Array(n).fill(arm), 1)); geo.setAttribute('skin', new THREE.Float32BufferAttribute(new Float32Array(n).fill(col), 1)); parts.push(geo.toNonIndexed()); };
+  const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+  add(box(0.42, 0.55, 0.24, 0, 1.15, 0), 0, 0); add(box(0.36, 0.5, 0.22, 0, 0.62, 0.02), 0, 2); add(new THREE.SphereGeometry(0.115, 8, 6).translate(0, 1.56, 0), 0, 1);
+  add(box(0.11, 0.5, 0.11, -0.27, 1.13, 0), -1, 0); add(box(0.11, 0.5, 0.11, 0.27, 1.13, 0), 1, 0);
+  return BufferGeometryUtils.mergeGeometries(parts); })();
+{ const pos = [], seed = []; const dens = ULTRA ? 0.86 : 0.45; const v = new THREE.Vector3(), q = new THREE.Quaternion();
+  for (const st of STAND) for (let r = 0; r < st.NR; r++) for (let x = -st.len / 2 + 1.6; x < st.len / 2 - 0.3; x += 0.55) { if (((x + st.len / 2) % st.SEG) < 1.4) continue; if (r >= 22 && r < 24) continue; if (Math.random() > dens * (r < 3 ? 0.7 : 1)) continue;
+    v.set(x + (Math.random() - 0.5) * 0.08, 1.1 + r * st.RISE, st.D0 + r * st.ROW + 0.45).applyMatrix4(st.g.matrixWorld); const rot = st.g.rotation.y + Math.PI + (Math.random() - 0.5) * 0.3; pos.push([v.x, v.y, v.z, rot, st.nm === 'r' || (st.nm === 'h' && x > 25) ? 1 : 0]); }
+  const N = pos.length, im = new THREE.InstancedMesh(CROWD, null, N); const ph = new Float32Array(N * 4), col = new Float32Array(N * 3); const m4 = new THREE.Matrix4(), sc3 = new THREE.Vector3(), c = new THREE.Color(), home = new THREE.Color('#e32219'), away = new THREE.Color('#2a7d3a');
+  pos.forEach(([x, y, z, ry, fan], i) => { const s = 0.92 + Math.random() * 0.16; m4.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), sc3.set(s, s, s)); im.setMatrixAt(i, m4);
+    if (fan && Math.random() < 0.75) c.copy(away).offsetHSL(0, -0.1, (Math.random() - 0.5) * 0.15); else if (Math.random() < 0.55) c.copy(home).offsetHSL(0, -0.1, (Math.random() - 0.5) * 0.2); else if (Math.random() < 0.3) c.setHSL(0, 0, 0.92); else c.setHSL(Math.random(), 0.25, 0.12 + Math.random() * 0.35);
+    col.set([c.r, c.g, c.b], i * 3); ph.set([Math.random() * 6.28, 0.6 + Math.random() * 0.8, fan, Math.random()], i * 4); });
+  CROWD.setAttribute('ph', new THREE.InstancedBufferAttribute(ph, 4)); CROWD.setAttribute('shirt', new THREE.InstancedBufferAttribute(col, 3));
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  mat.onBeforeCompile = sh => { sh.uniforms.time = crowdU.time; sh.uniforms.excite = crowdU.excite;
+    sh.vertexShader = 'attribute float arm; attribute float skin; attribute vec4 ph; attribute vec3 shirt; uniform float time; uniform float excite; varying vec3 vCol;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      float ex = excite * (0.55 + 0.45 * ph.y); float jump = abs(sin(time * (5.0 + ph.y * 2.0) + ph.x)) * 0.42 * ex * step(0.35, ph.w);
+      if (arm != 0.0) { float up = clamp(ex * 1.3 + step(0.93, ph.w) * (0.5 + 0.5 * sin(time * 2.0 + ph.x)) * 0.7, 0.0, 1.0); vec3 sp = vec3(arm * 0.27, 1.36, 0.0); vec3 d = transformed - sp; float a = up * 2.9 * arm; float ca = cos(a), sa = sin(a); transformed = sp + vec3(d.x * ca - d.y * sa, d.x * sa + d.y * ca, d.z); }
+      transformed.y += jump + sin(time * 1.3 + ph.x) * 0.02; transformed.x += sin(time * 0.7 + ph.x * 3.0) * 0.02;
+      vCol = skin == 1.0 ? vec3(0.78, 0.6, 0.48) * (0.7 + 0.3 * ph.w) : skin == 2.0 ? vec3(0.08, 0.09, 0.12) + shirt * 0.15 : shirt;`);
+    sh.fragmentShader = 'varying vec3 vCol;\n' + sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( vCol, opacity );'); };
+  im.material = mat; im.frustumCulled = false; scene.add(im); }
 
 // ---------- Daten der Szene, Figuren ----------
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
@@ -214,8 +260,19 @@ const crm = (p0, p1, p2, p3, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 *
 function gkBall(P) { const m = P.o.getObjectByName('hand_l').getWorldPosition(new THREE.Vector3()).add(P.o.getObjectByName('hand_r').getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
   if (!P.one || !/overhand-throw|goalie-throw|goalkeeper-pass/.test(P.one)) return m; const w = cl((P.oneT - (cOf(P.one) || 1) + 0.6) / 0.2, 0, 1); if (!w) return m;
   const ci = cInfo(P.one); const h = P.o.getObjectByName(ci ? ci.hand : 'hand_r').getWorldPosition(new THREE.Vector3()); return m.lerp(h, w); } /* beim Abwurf liegt der Ball in der Wurfhand, nicht zwischen den Händen */
+function doSeek(t) { tPlay = t; SNAP = 1; TS = null; R_SHOT = null; D.ev.forEach(e => e._done = 0); players.forEach(P => { if (P.holdT) { P.holdT.stop(); P.holdT = null; } if (P.one) { P.act[P.one].stop(); P.one = null; } P.corr = null; P.off = null; P.anc = null; P.kickAt = P.recvAt = -1; P.sched = null; P.thrPend = 0; P.thrFl = null; P.saveE = null; P.aim = null; P.cT = null; P.relT = null; P.fl = null; }); R_SHOT = null; }
+// TV-Regie: nach Toren und großen Chancen eine Wiederholung in Zeitlupe aus einem anderen Blickwinkel
+let REP = null, REPN = 0; const repEl = document.getElementById('rep'), wipeEl = document.getElementById('wipe'), l3El = document.getElementById('l3');
+const wipe = () => { if (!wipeEl) return; wipeEl.classList.remove('go'); void wipeEl.offsetWidth; wipeEl.classList.add('go'); };
+const nameOf = id => { for (const T of D.T) for (const p of T) if (p.id === id) return p; return null; };
+function regie(now) {
+  if (!REP && Q.get('rep') !== '0') for (const e of D.ev) if (/^(goal|save|post|miss)$/.test(e.t) && !e._rep && tPlay >= e.c + (e.t === 'goal' ? 5 : 2.0) && tPlay < e.c + 8) { e._rep = 1; const side = Math.sign(WX(D.F[frameAt(e.c)].b[1])) || 1; REP = { back: tPlay, end: e.c + (e.t === 'goal' ? 2.2 : 1.3), side, kind: REPN++ % 2, e }; wipe(); const t0r = e.c - (e.t === "goal" ? 3.6 : 2.9); if (MANUAL) doSeek(t0r); else setTimeout(() => doSeek(t0r), 230); if (repEl) repEl.style.opacity = 1;
+      const pl = e.k && nameOf(e.k); if (l3El && pl) { l3El.innerHTML = `<b>${e.t === 'goal' ? 'TOR' : e.t === 'save' ? 'PARADE' : 'CHANCE'}</b><span>${pl.no} · ${pl.ln}</span>`; l3El.style.opacity = 1; } break; }
+  if (REP && tPlay >= REP.end) { const b = REP.back; REP = null; wipe(); doSeek(b); if (repEl) repEl.style.opacity = 0; if (l3El) l3El.style.opacity = 0; }
+}
 function step(dt, now) {
-  tPlay += dt; const F = D.F; if (tPlay > F[F.length - 1].c) { tPlay = 0; D.ev.forEach(e => e._done = 0); players.forEach(P => { P.kickAt = P.recvAt = -1; P.sched = null; P.thrPend = 0; P.thrFl = null; P.saveE = null; P.aim = null; P.cT = null; P.relT = null; P.fl = null; }); R_SHOT = null; }
+  regie(now); if (REP) dt *= 0.4; /* Zeitlupe: alles läuft mit 40 % */
+  tPlay += dt; const F = D.F; if (tPlay > F[F.length - 1].c) { tPlay = 0; D.ev.forEach(e => { e._done = 0; e._rep = 0; }); players.forEach(P => { P.kickAt = P.recvAt = -1; P.sched = null; P.thrPend = 0; P.thrFl = null; P.saveE = null; P.aim = null; P.cT = null; P.relT = null; P.fl = null; }); R_SHOT = null; }
   const i0 = frameAt(tPlay), f0 = F[i0], f1 = F[Math.min(F.length - 1, i0 + 1)], span = Math.max(0.01, f1.c - f0.c), k = cl((tPlay - f0.c) / span, 0, 1);
   // Vorausschauend planen: Schüsse, Pässe, Ballannahmen und Paraden so starten, dass der Treffmoment der Bewegung genau auf den Ballkontakt fällt
   for (let j = i0 + 1; j < F.length && F[j].c <= tPlay + 1.4; j++) { const a = F[j - 1], b = F[j]; if (a.car === b.car) continue;
@@ -329,12 +386,16 @@ function step(dt, now) {
   ball.position.y = Math.max(0.11, ball.position.y); /* nie in den Rasen */
   { const pb = ball.userData.prev || ball.position.clone(), dv = ball.position.clone().sub(pb); dv.y = 0; const L = dv.length(); if (L > 1e-4 && L < 2) ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(dv.z, 0, -dv.x).normalize(), L / 0.11)); if (ball.userData.prev && dt > 0) ball.userData.vel = ball.position.clone().sub(ball.userData.prev).divideScalar(dt); ball.userData.prev = ball.position.clone(); } /* rollt so schnell, wie er sich bewegt */
   crowdU.time.value = now / 1000;
+  { const gd = PL / 2 - Math.abs(ball.position.x), nearG = gd < 28 && Math.abs(ball.position.z) < 26 ? (28 - gd) / 28 * 0.45 : 0; let ev = 0; for (const e of D.ev) if ((e.t === 'goal' || e.t === 'save' || e.t === 'miss' || e.t === 'post') && tPlay >= e.c - 0.2 && tPlay < e.c + (e.t === 'goal' ? 9 : 3.5)) ev = Math.max(ev, e.t === 'goal' ? 1 : 0.7);
+    const tgt = Math.max(nearG, ev); crowdU.excite.value += (tgt - crowdU.excite.value) * Math.min(1, dt * (tgt > crowdU.excite.value ? 5 : 1.2)); } /* Publikum: wird unruhig, wenn es gefährlich wird, springt bei Chancen, reißt beim Tor die Arme hoch */
+  adT.offset.x = (Math.floor(now / 7000) * 0.2) % 1 + Math.min(1, (now % 7000) / 600) * 0.2 - 0.2; /* LED-Banden wechseln alle 7 s das Motiv */
   // Kamera: Führungskamera wie im TV, Nah, oder Kino-Fahrt um den Ballführenden
   const B = ball.position; let p, t, fovH;
   if (camMode === 'tv') { p = new THREE.Vector3(cl(B.x * 0.12, -6, 6), 22, WZ(0) - 31); t = new THREE.Vector3(B.x, 0.5, B.z < 0 ? B.z * 0.95 : B.z * 0.6); fovH = 32; }
   else if (camMode === 'nah') { p = new THREE.Vector3(B.x - 2, 9, WZ(0) - 13); t = new THREE.Vector3(B.x, 0.8, B.z * 0.95); fovH = 24; }
-  else { kinoA += dt * 0.12; p = new THREE.Vector3(B.x + Math.sin(kinoA) * 11, 2.1, B.z + Math.cos(kinoA) * 11); t = new THREE.Vector3(B.x, 1.1, B.z); fovH = 46; }
-  cam.t.lerp(t, SNAP ? 1 : Math.min(1, dt * 3)); if (camMode === 'kino') p.set(cam.t.x + Math.sin(kinoA) * 11, 2.1, cam.t.z + Math.cos(kinoA) * 11); cam.p.lerp(p, camMode === 'kino' || SNAP ? 1 : Math.min(1, dt * 2)); SNAP = 0; /* Kino-Fahrt: kreist ruhig um den Ball */ camera.position.copy(cam.p); camera.lookAt(cam.t); if (FIX) { camera.position.set(FIX[0], FIX[1], FIX[2]); camera.lookAt(FIX[3], FIX[4], FIX[5]); fovH = FIX[6] || 40; }
+  if (REP) { const sd = REP.side, gx = sd * PL / 2; if (REP.kind === 0) { p = new THREE.Vector3(gx + sd * 7.5, 2.6, cl(B.z * 0.4, -5, 5)); t = new THREE.Vector3(B.x, 0.9, B.z); fovH = 44; } else { p = new THREE.Vector3(gx - sd * 16, 1.7, WZ(PW) + 3); t = new THREE.Vector3(B.x, 1.0, B.z); fovH = 30; } } /* Wiederholung: hinter dem Tor bzw. flach von der Gegengeraden */
+  else if (camMode === 'kino') { kinoA += dt * 0.12; p = new THREE.Vector3(B.x + Math.sin(kinoA) * 11, 2.1, B.z + Math.cos(kinoA) * 11); t = new THREE.Vector3(B.x, 1.1, B.z); fovH = 46; }
+  cam.t.lerp(t, SNAP ? 1 : Math.min(1, dt * 3)); if (camMode === 'kino' && !REP) p.set(cam.t.x + Math.sin(kinoA) * 11, 2.1, cam.t.z + Math.cos(kinoA) * 11); cam.p.lerp(p, camMode === 'kino' || SNAP ? 1 : Math.min(1, dt * 2)); SNAP = 0; /* Kino-Fahrt: kreist ruhig um den Ball */ camera.position.copy(cam.p); camera.lookAt(cam.t); if (FIX) { camera.position.set(FIX[0], FIX[1], FIX[2]); camera.lookAt(FIX[3], FIX[4], FIX[5]); fovH = FIX[6] || 40; }
   const vf = 2 * Math.atan(Math.tan(fovH * Math.PI / 360) / camera.aspect) * 180 / Math.PI; if (Math.abs(camera.fov - vf) > 0.01) { camera.fov = vf; camera.updateProjectionMatrix(); }
   crowdU.psize.value = 1.15 * innerHeight * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
   sun.target.position.set(cam.t.x, 0, cam.t.z); sun.position.copy(sunDir).multiplyScalar(160).add(sun.target.position);
@@ -355,5 +416,5 @@ composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight),
 composer.addPass(new OutputPass()); composer.addPass(new SMAAPass(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio()));
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => { camMode = b.dataset.cam; document.querySelectorAll('[data-cam]').forEach(x => x.classList.toggle('on', x === b)); });
-window.KINO = { smp: (name, ts) => { cInfo(name); return ts.map(t => { PRB.mx.stopAllAction(); const a = PRB.mx.clipAction(clips[name]); a.reset(); a.play(); a.time = t; PRB.mx.update(0); PRB.o.updateMatrixWorld(true); return ['hand_l', 'hand_r', 'ball_l', 'ball_r', 'pelvis'].map(n => PRB.o.getObjectByName(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(2))); }); }, fixCam: (a) => { FIX = a; }, t: () => tPlay, rs: () => R_SHOT && { shot: R_SHOT.shot, ic: R_SHOT.ic, end: R_SHOT.end, dbg: R_SHOT.dbg }, pl: () => players, ball: () => ball.position.clone(),  probe: () => players.filter(P => P.root.visible).map(P => { let pel; P.o.traverse(c => { if (c.isBone && c.name === 'pelvis') pel = c; }); const w = pel.getWorldPosition(new THREE.Vector3()); return [P.m.id, +P.root.position.x.toFixed(2), +P.root.position.z.toFixed(2), +(w.x - P.root.position.x).toFixed(2), +(w.z - P.root.position.z).toFixed(2), P.one || '']; }), manual: v => MANUAL = v, frame: (dt) => step(dt, performance.now()), cam: () => [camera.position.toArray().map(v => +v.toFixed(1)), cam.t.toArray().map(v => +v.toFixed(1)), ball.position.toArray().map(v => +v.toFixed(1))], setCam: c => camMode = c, seek: t => { tPlay = t; SNAP = 1; TS = null; R_SHOT = null; D.ev.forEach(e => e._done = 0); players.forEach(P => { if (P.holdT) { P.holdT.stop(); P.holdT = null; } if (P.one) { P.act[P.one].stop(); P.one = null; } P.corr = null; P.off = null; P.anc = null; P.kickAt = P.recvAt = -1; P.sched = null; P.thrPend = 0; P.thrFl = null; P.saveE = null; P.aim = null; P.cT = null; P.relT = null; P.fl = null; }); R_SHOT = null; }, dbg: () => { const P = players[3]; const bones = []; P.o.traverse(c => { if (c.isBone) bones.push(c.name); }); return { bones: bones.slice(0, 6), tracks: clips.jog ? clips.jog.tracks.slice(0, 6).map(t => t.name) : null, w: Object.fromEntries(Object.entries(P.act).map(([k, a]) => [k, +a.getEffectiveWeight().toFixed(2)])), nclips: Object.keys(clips) }; } };
+window.KINO = { smp: (name, ts) => { cInfo(name); return ts.map(t => { PRB.mx.stopAllAction(); const a = PRB.mx.clipAction(clips[name]); a.reset(); a.play(); a.time = t; PRB.mx.update(0); PRB.o.updateMatrixWorld(true); return ['hand_l', 'hand_r', 'ball_l', 'ball_r', 'pelvis'].map(n => PRB.o.getObjectByName(n).getWorldPosition(new THREE.Vector3()).toArray().map(v => +v.toFixed(2))); }); }, fixCam: (a) => { FIX = a; }, t: () => tPlay, rs: () => R_SHOT && { shot: R_SHOT.shot, ic: R_SHOT.ic, end: R_SHOT.end, dbg: R_SHOT.dbg }, pl: () => players, ball: () => ball.position.clone(),  probe: () => players.filter(P => P.root.visible).map(P => { let pel; P.o.traverse(c => { if (c.isBone && c.name === 'pelvis') pel = c; }); const w = pel.getWorldPosition(new THREE.Vector3()); return [P.m.id, +P.root.position.x.toFixed(2), +P.root.position.z.toFixed(2), +(w.x - P.root.position.x).toFixed(2), +(w.z - P.root.position.z).toFixed(2), P.one || '']; }), manual: v => MANUAL = v, frame: (dt) => step(dt, performance.now()), cam: () => [camera.position.toArray().map(v => +v.toFixed(1)), cam.t.toArray().map(v => +v.toFixed(1)), ball.position.toArray().map(v => +v.toFixed(1))], setCam: c => camMode = c, seek: t => doSeek(t), dbg: () => { const P = players[3]; const bones = []; P.o.traverse(c => { if (c.isBone) bones.push(c.name); }); return { bones: bones.slice(0, 6), tracks: clips.jog ? clips.jog.tracks.slice(0, 6).map(t => t.name) : null, w: Object.fromEntries(Object.entries(P.act).map(([k, a]) => [k, +a.getEffectiveWeight().toFixed(2)])), nclips: Object.keys(clips) }; } };
 init().catch(e => { info.textContent = 'Fehler: ' + e.message; console.error(e); });

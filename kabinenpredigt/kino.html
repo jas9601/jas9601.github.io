@@ -10,8 +10,14 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #ctl{position:fixed;right:2%;bottom:3%;display:flex;gap:6px}#ctl button{background:rgba(13,17,24,.8);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:7px 13px;font-weight:700;cursor:pointer}#ctl button.on{background:#2ee59d;color:#0b0f14}
 #tag{position:fixed;right:2%;top:4%;background:rgba(13,17,24,.86);color:#ffd34d;font-weight:800;font-size:12px;padding:6px 10px;border-radius:6px;letter-spacing:.5px}
 #info{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-weight:700}
+#rep{position:fixed;left:2.2%;top:calc(4% + 40px);background:#e32219;color:#fff;font-weight:900;font-size:13px;letter-spacing:2px;padding:5px 10px;border-radius:4px;opacity:0;transition:opacity .3s}
+#rep:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:8px;animation:bl 1s infinite}@keyframes bl{50%{opacity:.2}}
+#l3{position:fixed;left:6%;bottom:12%;display:flex;align-items:stretch;opacity:0;transition:opacity .4s;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
+#l3 b{background:#e32219;color:#fff;padding:9px 14px;font-weight:900;letter-spacing:1px;font-size:18px}#l3 span{background:rgba(13,17,24,.92);color:#fff;padding:9px 16px;font-weight:700;font-size:18px}
+#wipe{position:fixed;inset:0;pointer-events:none;overflow:hidden}#wipe:before{content:'KABINENPREDIGT';position:absolute;top:-20%;left:-160%;width:140%;height:140%;background:linear-gradient(100deg,transparent 0,#0d1118 12%,#0d1118 40%,#e32219 40%,#e32219 46%,transparent 58%);transform:skewX(-18deg);color:#fff;font-weight:900;font-size:5vw;display:flex;align-items:center;justify-content:center;letter-spacing:.3em}
+#wipe.go:before{animation:wp .62s ease-in-out}@keyframes wp{0%{left:-160%}100%{left:130%}}
 </style></head><body>
-<div id="stage"></div><div id="bug"></div><div id="tag">KINO-VORSCHAU · Szene aus der Simulation</div><div id="info"></div>
+<div id="stage"></div><div id="bug"></div><div id="tag">KINO-VORSCHAU · Szene aus der Simulation</div><div id="info"></div><div id="rep">WIEDERHOLUNG</div><div id="l3"></div><div id="wipe"></div>
 <div id="ctl"><button data-cam="tv" class="on">TV</button><button data-cam="nah">Nah</button><button data-cam="kino">Kino-Fahrt</button></div>
-<script type="module" src="kino.js?v=14"></script>
+<script type="module" src="kino.js?v=15"></script>
 </body></html>
