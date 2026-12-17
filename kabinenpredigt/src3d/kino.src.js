@@ -245,7 +245,7 @@ async function init() {
     o.updateMatrixWorld(true); let spine; o.traverse(c => { if (c.isBone && c.name === 'spine_03') spine = c; });
     if (spine) { const np = numberPlane(m.no, kit.shirt, lum(kit.shirt) > 0.6 ? '#111111' : '#ffffff'); const wp = new THREE.Vector3(0, bb.min.y + mh * 0.72, -0.135).multiply(o.scale); np.position.copy(wp); np.rotation.y = Math.PI; root.add(np); root.updateMatrixWorld(true); spine.attach(np); }
     const mixer = new THREE.AnimationMixer(o); const act = {}; for (const k in clips) { act[k] = mixer.clipAction(clips[k]); }
-    if (gk && act['mx:goalkeeper-idle']) act['idle-subtle'] = act['mx:goalkeeper-idle'];
+    if (gk && act['mx:goalkeeper-idle']) act['idle-subtle'] = act['mx:goalkeeper-idle']; else if (!gk && act['mx:offensive-idle'] && hsh(m.id + 'i') % 3 === 0) act['idle-subtle'] = act['mx:offensive-idle']; /* nicht alle stehen gleich herum */
     for (const [k, m] of [['jog', 'mx:jog-forward'], ['strafe-left', 'mx:jog-strafe-left'], ['strafe-right', 'mx:jog-strafe-right'], ['walk-backwards', 'mx:jog-backward']]) if (act[m]) act[k] = act[m]; /* Mixamo-Laufbewegungen sind sportlicher */
     for (const k of ['idle-subtle', 'walk', 'jog', 'sprint', 'strafe-left', 'strafe-right', 'walk-backwards']) if (act[k]) { act[k].play(); act[k].setEffectiveWeight(0); act[k].time = Math.random() * clips[k].duration; }
     const blob = new THREE.Group(); BLOBM.forEach(([r, m], q) => { const d = new THREE.Mesh(BLOBG, m); d.scale.setScalar(r); d.position.z = 0.002 * q; d.renderOrder = 2 + q; blob.add(d); }); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.03; scene.add(blob); /* Kontaktschatten direkt unter den Füßen */
@@ -257,7 +257,7 @@ async function init() {
     const mixer = new THREE.AnimationMixer(o); const act = {}; for (const k in clips) act[k] = mixer.clipAction(clips[k]); for (const [k, m] of [['jog', 'mx:jog-forward'], ['strafe-left', 'mx:jog-strafe-left'], ['strafe-right', 'mx:jog-strafe-right'], ['walk-backwards', 'mx:jog-backward']]) if (act[m]) act[k] = act[m];
     for (const k of ['idle-subtle', 'walk', 'jog', 'sprint', 'strafe-left', 'strafe-right', 'walk-backwards']) if (act[k]) { act[k].play(); act[k].setEffectiveWeight(0); }
     if (i > 0) { let hand; o.traverse(c => { if (c.isBone && c.name === 'hand_r') hand = c; }); if (hand) { const fg = new THREE.Group(); const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 6), new THREE.MeshStandardMaterial({ color: 0x222222 })); pole.position.y = 0.2; fg.add(pole); const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.26), new THREE.MeshStandardMaterial({ color: 0xffd000, side: THREE.DoubleSide, roughness: 0.6 })); cloth.position.set(0.17, 0.33, 0); fg.add(cloth); root.updateMatrixWorld(true); const hw = hand.getWorldPosition(new THREE.Vector3()); fg.position.copy(hw); root.add(fg); root.updateMatrixWorld(true); hand.attach(fg); } }
-    REFS.push({ root, o, mixer, act, yaw: 0, lw: {}, phase: Math.random(), px: null, pz: null }); }
+    root.visible = false; REFS.push({ root, o, mixer, act, yaw: 0, lw: {}, phase: Math.random(), px: null, pz: null }); }
   // Ball
   const bt = new THREE.CanvasTexture(canvas(512, 256, (g, w, h) => { g.fillStyle = '#f5f5f2'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b2a6b'; for (let i = 0; i < 14; i++) { const x = (i * 97) % w, y = (i * 53) % h; g.beginPath(); for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; g.lineTo(x + Math.cos(a) * 24, y + Math.sin(a) * 20); } g.fill(); } })); bt.colorSpace = THREE.SRGBColorSpace;
   ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 20), new THREE.MeshStandardMaterial({ map: bt, roughness: 0.35, })); ball.castShadow = true; scene.add(ball);
@@ -382,6 +382,7 @@ function step(dt, now) {
     if (sp < 0.4) W['idle-subtle'] = 1;
     else if (Math.abs(rel) > 2.2) W['walk-backwards'] = 1; else if (Math.abs(rel) > 0.9) W[rel > 0 ? 'strafe-left' : 'strafe-right'] = 1;
     else if (sp < 1.6) { const q = (sp - 0.4) / 1.2; W['idle-subtle'] = 1 - q; W.walk = q; } else if (sp < 3.4) { const q = (sp - 1.6) / 1.8; W.walk = 1 - q; W.jog = q; } else { const q = cl((sp - 3.4) / 3, 0, 1); W.jog = 1 - q; W.sprint = q; }
+    if (P.gk && !P.one && !P.sched && sp < 0.6 && Math.abs(ball.position.x - P.root.position.x) > 38 && f0.car !== P.m.id && Math.random() < dt * 0.09 && P.act['mx:goalkeeper-directing']) oneShot(P, Math.random() < 0.5 || !P.act['mx:goalkeeper-directing-1'] ? 'mx:goalkeeper-directing' : 'mx:goalkeeper-directing-1', 1, 0); /* Torwart dirigiert seine Vorderleute, wenn der Ball weit weg ist */
     const oneW = P.one ? P.oneW : P.holdT ? 1 : P.holdB || 0;
     // Alle Laufbewegungen teilen sich eine Schrittphase – sonst überlagern sich zwei Beinrhythmen und es sieht wuselig aus
     const cyc = W.sprint > 0.5 ? 5.2 : W.walk > 0.5 ? 2.4 : 2.75; P.phase = ((P.phase || Math.random()) + dt * Math.max(sp, 0.3) / cyc) % 1;
