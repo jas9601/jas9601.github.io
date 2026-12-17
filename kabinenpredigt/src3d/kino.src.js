@@ -481,8 +481,9 @@ function step(dt, now) {
     const tgt = Math.max(nearG, ev); crowdU.excite.value += (tgt - crowdU.excite.value) * Math.min(1, dt * (tgt > crowdU.excite.value ? 5 : 1.2)); } /* Publikum: wird unruhig, wenn es gefährlich wird, springt bei Chancen, reißt beim Tor die Arme hoch */
   adT.offset.x = (Math.floor(now / 7000) * 0.2) % 1 + Math.min(1, (now % 7000) / 600) * 0.2 - 0.2; /* LED-Banden wechseln alle 7 s das Motiv */
   // Kamera: Führungskamera wie im TV, Nah, oder Kino-Fahrt um den Ballführenden
-  const B = ball.position; let p, t, fovH;
-  if (camMode === 'tv') { p = new THREE.Vector3(cl(B.x * 0.12, -6, 6), 22, WZ(0) - 31); t = new THREE.Vector3(B.x, 0.5, B.z < 0 ? B.z * 0.95 : B.z * 0.6); fovH = 32; const cn = cl((Math.abs(B.x) - 44) / 6, 0, 1) * cl((Math.abs(B.z) - 22) / 8, 0, 1); if (cn > 0) { t.lerp(new THREE.Vector3(Math.sign(B.x) * 46, 0.5, 0), cn * 0.55); fovH += cn * 12; } } /* Ecke: Bild zeigt Schützen und Strafraum zugleich */
+  let B = ball.position, celW = 0; if (CEL && !CEL.none && !REP) { const sc = players.find(q => q.m.id === CEL.sc); if (sc) { celW = cl((tPlay - CEL.t0 - 0.6) / 1.2, 0, 1) * cl(1 - (tPlay - CEL.tE - 0.5) / 1.5, 0, 1); if (celW > 0) B = ball.position.clone().lerp(sc.root.position, celW); } } /* nach dem Tor folgt die Kamera dem Jubel, nicht dem Ball im Netz */
+  let p, t, fovH;
+  if (camMode === 'tv') { p = new THREE.Vector3(cl(B.x * 0.12, -6, 6), 22, WZ(0) - 31); t = new THREE.Vector3(B.x, 0.5, B.z < 0 ? B.z * 0.95 : B.z * 0.6); fovH = 32; const cn = cl((Math.abs(B.x) - 44) / 6, 0, 1) * cl((Math.abs(B.z) - 22) / 8, 0, 1); if (cn > 0) { t.lerp(new THREE.Vector3(Math.sign(B.x) * 46, 0.5, 0), cn * 0.55); fovH += cn * 12; } fovH -= celW * 11; } /* Ecke: Bild zeigt Schützen und Strafraum zugleich */
   else if (camMode === 'nah') { p = new THREE.Vector3(B.x - 2, 9, WZ(0) - 13); t = new THREE.Vector3(B.x, 0.8, B.z * 0.95); fovH = 24; }
   if (REP) { const sd = REP.side, gx = sd * PL / 2; const ph = tPlay < REP.e.c - 1.15 ? 0 : 1; if (REP.ph !== ph) { REP.ph = ph; SNAP = 1; } /* Schnitt mitten in der Zeitlupe: erst die Entstehung von oben, dann der entscheidende Moment ganz nah */
     if (ph === 0) { p = new THREE.Vector3(cl(B.x * 0.75, -40, 40) - sd * 8, 15, WZ(PW) + 24); t = new THREE.Vector3(B.x, 0.5, B.z); fovH = 46; } else if (REP.kind === 0) { p = new THREE.Vector3(gx + sd * 7.5, 2.6, cl(B.z * 0.4, -5, 5)); t = new THREE.Vector3(B.x, 0.9, B.z); fovH = 44; } else { p = new THREE.Vector3(gx - sd * 16, 1.7, WZ(PW) + 3); t = new THREE.Vector3(B.x, 1.0, B.z); fovH = 30; } } /* Wiederholung: hinter dem Tor bzw. flach von der Gegengeraden */
@@ -491,7 +492,9 @@ function step(dt, now) {
   const vf = 2 * Math.atan(Math.tan(fovH * Math.PI / 360) / camera.aspect) * 180 / Math.PI; if (Math.abs(camera.fov - vf) > 0.01) { camera.fov = vf; camera.updateProjectionMatrix(); }
   crowdU.psize.value = 1.15 * innerHeight * renderer.getPixelRatio() / (2 * Math.tan(camera.fov * Math.PI / 360));
   sun.target.position.set(cam.t.x, 0, cam.t.z); sun.position.copy(sunDir).multiplyScalar(160).add(sun.target.position);
-  document.querySelector('#bug .clk').textContent = '00:' + String(Math.floor(tPlay)).padStart(2, '0');
+  { const T0 = (D.c0 || 0) + tPlay; document.querySelector('#bug .clk').textContent = String(Math.floor(T0 / 60)).padStart(2, '0') + ':' + String(Math.floor(T0 % 60)).padStart(2, '0');
+    if (!D._sc) { const gs = D.ev.filter(e => e.t === 'goal' && e.sc); D._sc = gs.length ? gs[0].sc.slice() : [0, 0]; if (gs.length) D._sc[gs[0].side] -= 1; } const sc = D._sc.slice(); for (const e of D.ev) if (e.t === 'goal' && e.sc && tPlay >= e.c + 0.4 && !REP) { sc[0] = e.sc[0]; sc[1] = e.sc[1]; } else if (e.t === 'goal' && e.sc && REP && REP.e === e) { sc[0] = e.sc[0]; sc[1] = e.sc[1]; }
+    const el = document.querySelector('#bug .sc'); const tx = sc[0] + ':' + sc[1]; if (el.textContent !== tx) el.textContent = tx; } /* Spielstand und Spieluhr wie im Fernsehen */
   if (!NOREN) composer.render(dt);
 }
 // Treffmoment je Bewegung (Sekunden ab Start), aus den Clips abgeschätzt
