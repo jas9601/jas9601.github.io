@@ -41,8 +41,8 @@ scene.add(sun); scene.add(sun.target); scene.add(new THREE.HemisphereLight(NACHT
 scene.fog = NACHT ? new THREE.FogExp2(0x1a2230, 0.0016) : new THREE.Fog(0xcdbfa8, 380, 1100);
 // Flutlicht: Lichtband unter den Dachkanten aller vier Tribünen, dazu Strahler, die das Feld von mehreren Seiten ausleuchten – daher die typischen mehrfachen, weichen Schatten
 const FLUT = [];
-if (NACHT) { const spots = [[-34, 49], [0, 50], [34, 49], [-34, -49], [0, -50], [34, -49], [-66, 0], [66, 0]];
-  spots.forEach(([x, z], i) => { const L = new THREE.SpotLight(0xfff3e2, 5200, 0, THREE.MathUtils.degToRad(58), 0.85, 2); L.position.set(x, 36, z); L.target.position.set(x * 0.35, 0, z * 0.25); const sh = ULTRA ? i < 6 : i === 1 || i === 4; L.castShadow = sh; if (sh) { L.shadow.mapSize.set(ULTRA ? 2048 : 1024, ULTRA ? 2048 : 1024); L.shadow.bias = -0.0004; L.shadow.normalBias = 0.04; L.shadow.radius = 4; L.shadow.camera.near = 20; L.shadow.camera.far = 140; } scene.add(L); scene.add(L.target); FLUT.push(L); });
+if (NACHT) { const spots = [[-34, 49], [0, 50], [34, 49], [-34, -49], [0, -50], [34, -49], [-66, 0], [66, 0], [-60, 42], [60, 42], [-60, -42], [60, -42]];
+  spots.forEach(([x, z], i) => { const L = new THREE.SpotLight(0xfff3e2, i >= 8 ? 2600 : 4600, 0, THREE.MathUtils.degToRad(i >= 8 ? 40 : 60), 0.85, 2); L.position.set(x, 36, z); L.target.position.set(i >= 8 ? x * 0.72 : x * 0.35, 0, i >= 8 ? z * 0.62 : z < 0 && i < 6 ? 6 : z > 0 && i < 6 ? -6 : 0); /* Längsseiten leuchten jeweils die andere Hälfte aus, Eckstrahler die Eckfahnen */ const sh = ULTRA ? i < 6 : i === 1 || i === 4; L.castShadow = sh; if (sh) { L.shadow.mapSize.set(ULTRA ? 2048 : 1024, ULTRA ? 2048 : 1024); L.shadow.bias = -0.0004; L.shadow.normalBias = 0.04; L.shadow.radius = 4; L.shadow.camera.near = 20; L.shadow.camera.far = 140; } scene.add(L); scene.add(L.target); FLUT.push(L); });
   renderer.toneMappingExposure = 0.62; }
 
 // ---------- Rasen: Mähstreifen, Halmstruktur als Normalen, Linien ----------
@@ -400,7 +400,7 @@ function step(dt, now) {
   adT.offset.x = (Math.floor(now / 7000) * 0.2) % 1 + Math.min(1, (now % 7000) / 600) * 0.2 - 0.2; /* LED-Banden wechseln alle 7 s das Motiv */
   // Kamera: Führungskamera wie im TV, Nah, oder Kino-Fahrt um den Ballführenden
   const B = ball.position; let p, t, fovH;
-  if (camMode === 'tv') { p = new THREE.Vector3(cl(B.x * 0.12, -6, 6), 22, WZ(0) - 31); t = new THREE.Vector3(B.x, 0.5, B.z < 0 ? B.z * 0.95 : B.z * 0.6); fovH = 32; }
+  if (camMode === 'tv') { p = new THREE.Vector3(cl(B.x * 0.12, -6, 6), 22, WZ(0) - 31); t = new THREE.Vector3(B.x, 0.5, B.z < 0 ? B.z * 0.95 : B.z * 0.6); fovH = 32; const cn = cl((Math.abs(B.x) - 44) / 6, 0, 1) * cl((Math.abs(B.z) - 22) / 8, 0, 1); if (cn > 0) { t.lerp(new THREE.Vector3(Math.sign(B.x) * 46, 0.5, 0), cn * 0.55); fovH += cn * 12; } } /* Ecke: Bild zeigt Schützen und Strafraum zugleich */
   else if (camMode === 'nah') { p = new THREE.Vector3(B.x - 2, 9, WZ(0) - 13); t = new THREE.Vector3(B.x, 0.8, B.z * 0.95); fovH = 24; }
   if (REP) { const sd = REP.side, gx = sd * PL / 2; if (REP.kind === 0) { p = new THREE.Vector3(gx + sd * 7.5, 2.6, cl(B.z * 0.4, -5, 5)); t = new THREE.Vector3(B.x, 0.9, B.z); fovH = 44; } else { p = new THREE.Vector3(gx - sd * 16, 1.7, WZ(PW) + 3); t = new THREE.Vector3(B.x, 1.0, B.z); fovH = 30; } } /* Wiederholung: hinter dem Tor bzw. flach von der Gegengeraden */
   else if (camMode === 'kino') { kinoA += dt * 0.12; p = new THREE.Vector3(B.x + Math.sin(kinoA) * 11, 2.1, B.z + Math.cos(kinoA) * 11); t = new THREE.Vector3(B.x, 1.1, B.z); fovH = 46; }
