@@ -37,7 +37,7 @@ function simInit(M) {
   M.S = { tw: twNew(), nextPulse: 75 + rnd() * 40, sceneT: [-99, -99], lastScene: -99, k: 0, b: { x: 34, y: 52.5, z: 0, vx: 0, vy: 0, st: 'dead' }, pos: M.att, car: null, dead: 0, rs: null, nextDec: 0, chain: [], frames: [], lossAt: -99, lossV: 0, posAt: 0, lastTouch: null, fl: null, offs: 0 };
   M.sf = []; M.nextFlow = 1e9; M.st1 = ri(15, 110); M.st2 = ri(50, 190); // Nachspielzeit wächst mit Unterbrechungen
   for (const T of M.T) for (const m of T.pl) simPlace(M, T, m);
-  simKickoff(M, M.att);
+  simKickoff(M, M.att); if (M.live) simFrame(M); // Anstoßbild sofort da (2D/3D zeigen sonst kurz nichts Echtes)
 }
 // ---------- Neustarts ----------
 function setPos(M, side, m, how) {
