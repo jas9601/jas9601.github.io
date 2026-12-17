@@ -1767,7 +1767,7 @@ function simTackles(M) {
     }
     if (rnd() < pW) {
       if (rnd() < (100 - q) * (inBox ? 0.00012 : 0.0006)) { simFoul(M, car, o, inBox, true); return; } // Fehlpfiff: sauberer Zweikampf wird abgepfiffen
-      o.s.tkw++; o.sc += 0.12; M.st.tk[o._side]++; car.sc -= 0.05;
+      o.s.tkw++; o.sc += 0.12; M.st.tk[o._side]++; car.sc -= 0.05; S.tkL = { t: M.clock, o: o.id, v: car.id, f: 0 }; /* für die 3D-Ansicht: wer hat wem den Ball abgenommen */
       const deep = toT(o._side, o.x, o.y)[1] < 30;
       if (rnd() < (nearLine(o, 6) ? 0.6 : nearLine(o, 12) ? 0.3 : 0.07) * SIM_T.out) knockOut(M, o, 'tackle'); // an der Linie wird der Ball oft ins Aus gespitzelt
       else if (rnd() < (deep ? 0.55 : 0.62)) { S.b.x = o.x; S.b.y = o.y; controlBall(M, o); } else if (deep) clearBall(M, o); else { const ang = rnd() * 6.28; looseBall(M, Math.cos(ang) * 5, Math.sin(ang) * 5, 'tackle'); S.lastTouch = o; }
@@ -1781,6 +1781,7 @@ function simTackles(M) {
 }
 function simFoul(M, victim, off, inBox, wrong) {
   const S = M.S; const side = victim._side; const D = M.T[off._side]; const q = M.refQ || 80;
+  S.tkL = { t: M.clock, o: off.id, v: victim.id, f: 1 };
   off.s.fo++; off.sc -= 0.05; M.st.fo[off._side]++; if (S.tw) S.tw.fo[off._side]++;
   const [u, v] = toT(side, victim.x, victim.y);
   { const hard = D.ins.hart > 65 || (rnd() < 0.25); if (rnd() < (hard ? 0.13 : 0.05)) { const dur = 35 + rnd() * 70; S.treat = { m: victim, until: M.clock + dur }; ev(M, 'treat', side, { p: victim.id }); if (M.half === 1) M.st1 = Math.min(M.st1 + dur * 0.8, 600); else M.st2 = Math.min(M.st2 + dur * 0.8, 720); if (rnd() < 0.06) injure(M, M.T[side], victim); } }
@@ -2243,6 +2244,6 @@ function outBallPos(M) {
 function simFrame(M) {
   const S = M.S; const b = S.b; const pl = [];
   for (const T of M.T) for (const m of T.pl) pl.push(m.on ? m.x : NaN, m.on ? m.y : NaN);
-  M.sf.push({ h: M.half, c: M.clock, call: b.st === 'dead' ? S.call : null, b: b.st === 'dead' && S.outV ? outBallPos(M) : [b.x, b.y, b.z || 0], t: b.st === 'air' ? [b.x1, b.y1] : null, car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null, wf: S.wfId || 0, ih: S.inHand && b.st === 'car' && S.car && S.car.pos === 'TW' ? 1 : 0 }); S.wfId = 0;
+  M.sf.push({ h: M.half, c: M.clock, call: b.st === 'dead' ? S.call : null, b: b.st === 'dead' && S.outV ? outBallPos(M) : [b.x, b.y, b.z || 0], t: b.st === 'air' ? [b.x1, b.y1] : null, car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null, wf: S.wfId || 0, ih: S.inHand && b.st === 'car' && S.car && S.car.pos === 'TW' ? 1 : 0, tk: S.tkL && M.clock - S.tkL.t < 0.2 + 1e-6 ? [S.tkL.o, S.tkL.v, S.tkL.f] : 0 }); S.wfId = 0;
   if (M.sf.length > 1600) M.sf.splice(0, 400);
 }
