@@ -132,6 +132,12 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .dcwrap{margin-bottom:12px;border-bottom:1px dashed var(--line);padding-bottom:10px}
 .dcrow{margin:3px 0}.dcrow select{min-width:130px}
 #metroBtn.beat{background:var(--accent2)!important;color:#000!important}
+.selbar{position:fixed;left:50%;transform:translateX(-50%);top:96px;z-index:50;display:flex;gap:6px;align-items:center;background:#1b2433;border:1px solid #5aaaff;border-radius:10px;padding:6px 10px;box-shadow:0 6px 24px #000a;flex-wrap:wrap;max-width:94vw}
+.selbar b{color:#9fd0ff} .selbar span{color:var(--muted);margin-right:6px}
+.clip.insel{outline:2px solid #5aaaff;outline-offset:-2px}
+.selghost{position:fixed;z-index:40;border:2px dashed #5aaaff;background:rgba(90,170,255,.12);pointer-events:none}
+body.selmode .lane{cursor:cell}
+#toolBtn.on{background:#5aaaff;color:#000}
 .hwrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;margin-top:10px;height:66vh}
 #hNav{overflow:auto;border-right:1px solid var(--line);padding-right:8px}
 #hNav .hcat{font-family:var(--head);text-transform:uppercase;letter-spacing:1px;color:var(--accent2);font-size:12px;margin:12px 0 4px}
@@ -244,7 +250,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
   <div id="arr">
     <div id="content">
       <div class="row rulerRow">
-        <div class="corner"><button id="addTrackBtn" class="primary" data-help="Neue Spur hinzufügen">＋ Spur</button>
+        <div class="corner"><button id="addTrackBtn" class="primary" data-help="Neue Spur hinzufügen">＋ Spur</button><button id="toolBtn" class="mini" data-help="Werkzeug umschalten (Taste V): 🖌 Malen = Patterns in die Spur setzen · ⬚ Auswählen = über Takte und Spuren ziehen, dann kopieren, verschieben, duplizieren, löschen. Tipp: Umschalt + Ziehen wählt immer aus.">🖌</button>
           <input type="range" id="zoom" min="30" max="400" step="1" style="width:62px" data-help="Zoom waagerecht: Takte breiter oder schmaler (Strg + Mausrad über den Spuren, Tasten ´ / ß)"><button id="zoomFit" class="mini ghost" data-help="Ganzen Song ins Fenster einpassen (Taste 0)">⤢</button><input type="range" id="zoomV" min="48" max="200" step="1" style="width:40px" data-help="Zoom senkrecht: Spuren höher oder flacher (Strg + Umschalt + Mausrad)"></div>
         <canvas id="ruler" height="30" data-help="Lineal: Klick setzt die Abspielposition. Zahlen = Takte."></canvas>
       </div>
@@ -283,6 +289,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 <script src="help.js"></script>
 <script src="drummer.js"></script>
 <script src="separate.js"></script>
+<script src="select.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

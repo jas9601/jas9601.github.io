@@ -371,7 +371,7 @@ function renderTracks(){
     row.appendChild(lane); rows.appendChild(row);
   }
   if(!S.tracks.length) rows.appendChild(el('div','emptyHint','Noch leer hier. Klick oben links auf <b>＋ Spur</b> oder such dir unter <b>🎸 Vorlagen</b> einen fertigen Song aus.<br><br>„Ich bin ein Song – holt mich hier raus!“'));
-  drawLanes(); drawRuler();
+  drawLanes(); drawRuler(); if(typeof markClipsSel==='function'){ markClipsSel(); renderSelBar(); }
 }
 function selectTrack(id,noFocus){ if(S.sel===id) return; S.sel=id; document.querySelectorAll('.th').forEach((th,i)=>th.classList.toggle('sel',S.tracks[i]?.id===id)); renderPanel(); }
 function drawLanes(){ document.querySelectorAll('.lane').forEach(l=>drawLane(trackById(+l.dataset.id),l.querySelector('canvas'))); }
@@ -384,7 +384,7 @@ function drawLane(tr,cv){
     if(B>60){x.fillStyle='#1a1d24';for(let q=1;q<4;q++)x.fillRect(X+q*B/4,0,1,H);}
   }
   for(const m of S.marks||[]){ x.fillStyle='rgba(255,210,63,.25)'; x.fillRect(m.bar*B,0,2,H); }
-  if(tr.type==='audio') return;
+  if(tr.type==='audio'){ drawSelOn(tr,x,H); return; }
   for(let b=0;b<S.bars;b++){ const pid=tr.arr[b]; if(pid==null) continue; const pat=tr.patterns[pid]; const X=b*B+1;
     x.fillStyle=tr.color+'38'; x.fillRect(X,3,B-2,H-6); x.fillStyle=tr.color; x.fillRect(X,3,B-2,3);
     if(b===0||tr.arr[b-1]!==pid||B>70){ x.fillStyle='#fff'; x.font='bold 12px Segoe UI'; x.fillText((PATN[pid]??(pat.fill?'Fill':'🤖'))+(B>110&&pat.name&&!pat.dc?' '+pat.name:''),X+4,19); }
@@ -395,6 +395,7 @@ function drawLane(tr,cv){
       for(let s=0;s<16;s++) for(let r=0;r<n;r++){ const c=pat.cells[r+':'+s]; if(!c) continue; const y=H-10-(r/(Math.max(1,n-1)))*(H-40);
         x.globalAlpha=(c==='D'||c==='U'||c==='g')?.6:c==='s'?.3:1; x.fillRect(X+3+s*sw,y-3,Math.max(2,sw-1),6); x.globalAlpha=1; } }
   }
+  drawSelOn(tr,x,H);
 }
 function bindPatternLane(tr,lane){
   let mode=null,last=-1;
@@ -1563,6 +1564,7 @@ function wire(){
   $('#zoom').oninput=()=>{ UI.zoom=+$('#zoom').value; renderTracks(); };
   $('#zoomV').oninput=()=>{ setRowH(+$('#zoomV').value); };
   $('#zoomFit').onclick=()=>runAction('zoomFit');
+  $('#toolBtn').onclick=()=>runAction('selTool'); initSelect();
   $('#edZoom').oninput=()=>setCellW(+$('#edZoom').value);
   // Strg + Mausrad: waagerecht zoomen (dort, wo die Maus ist); Strg + Umschalt + Mausrad: Spurhöhe
   $('#arr').addEventListener('wheel',e=>{ if(!e.ctrlKey&&!e.metaKey) return; e.preventDefault();
@@ -1616,7 +1618,8 @@ const ACTIONS=[
   ['prevTrack','Spur darüber auswählen','ArrowUp'],['nextTrack','Spur darunter auswählen','ArrowDown'],
   ['zoomIn','Hineinzoomen','Equal'],['zoomOut','Herauszoomen','Minus'],['zoomFit','Ganzen Song einpassen','Digit0'],
   ['undo','Rückgängig','Ctrl+KeyZ'],['redo','Wiederholen','Ctrl+KeyY'],['save','Projekt speichern','Ctrl+KeyS'],
-  ['split','Clip am Abspielpunkt teilen','KeyS'],['dup','Clip duplizieren','Ctrl+KeyD'],['del','Clip löschen','Delete'],
+  ['split','Clip am Abspielpunkt teilen','KeyS'],['dup','Clip / Auswahl duplizieren','Ctrl+KeyD'],['del','Clip löschen / Auswahl leeren','Delete'],
+  ['selTool','Werkzeug: Malen ↔ Auswählen','KeyV'],['copy','Auswahl kopieren','Ctrl+KeyC'],['cut','Auswahl ausschneiden','Ctrl+KeyX'],['paste','Einfügen (an der Abspielposition)','Ctrl+KeyV'],['selAll','Alles auswählen','Ctrl+KeyA'],['selNone','Auswahl aufheben','Escape'],
   ['help','Hilfe öffnen','F1'],
 ];
 function keyMap(){ const m={}; for(const [id,,def] of ACTIONS) m[id]=(CFG.keys&&id in CFG.keys)?CFG.keys[id]:def; return m; }
@@ -1642,7 +1645,8 @@ function runAction(id){
     case 'zoomOut': UI.zoom=Math.max(30,Math.round(UI.zoom/1.25)); renderTop(); return renderTracks();
     case 'zoomFit': { const a=$('#arr'), bars=Math.max(4,Math.ceil(Math.max(S.bars,songLen()/barDur()))); UI.zoom=clamp(Math.floor((a.clientWidth-HW-30)/bars),30,400); a.scrollLeft=0; renderTop(); return renderTracks(); }
     case 'undo': return undo(); case 'redo': return redo(); case 'save': return saveProject();
-    case 'split': return UI.selClip&&clipAction('split'); case 'dup': return UI.selClip&&clipAction('dup'); case 'del': return UI.selClip&&clipAction('del');
+    case 'split': return UI.selClip&&clipAction('split'); case 'dup': return UI.rsel?selDup():UI.selClip&&clipAction('dup'); case 'del': return UI.rsel?selClear():UI.selClip&&clipAction('del');
+    case 'selTool': return setTool(UI.tool==='select'?'paint':'select'); case 'copy': return selCopy(); case 'cut': return selCut(); case 'paste': return selPaste(); case 'selAll': return selAll(); case 'selNone': return selNone();
     case 'help': return openHelp(contextTopic());
   }
 }
@@ -1650,7 +1654,7 @@ let KEY_CAPTURE=null;
 function onKey(e){
   if(KEY_CAPTURE){ e.preventDefault(); e.stopPropagation(); if(['ControlLeft','ControlRight','ShiftLeft','ShiftRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code)) return; KEY_CAPTURE(e.code==='Escape'?null:comboOf(e)); return; }
   const t=e.target; const typing=t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/text|number/.test(t.type))||t.tagName==='SELECT');
-  if(e.key==='Escape'){ closeMenu(); if(!$('#modal').hidden) closeModal(); return; }
+  if(e.key==='Escape'){ closeMenu(); if(!$('#modal').hidden) closeModal(); else if(UI.rsel) selNone(); return; }
   if(typing) return;
   const combo=comboOf(e), km=keyMap();
   const id=Object.keys(km).find(k=>km[k]===combo); if(!id) return;

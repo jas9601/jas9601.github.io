@@ -6,7 +6,7 @@ mv out/Krachkeller/electron.exe out/Krachkeller/Krachkeller.exe
 rm -f out/Krachkeller/resources/default_app.asar
 mkdir -p out/Krachkeller/resources/app/app
 cp src/main.js src/preload.js src/package.json icon.png out/Krachkeller/resources/app/
-cp ../app/index.html ../app/app.js ../app/engine.js ../app/presets.js ../app/sounds.js ../app/analysis.js ../app/baukasten.js ../app/help.js ../app/drummer.js ../app/separate.js ../app/version.json ../app/logo.svg out/Krachkeller/resources/app/app/
+cp ../app/index.html ../app/app.js ../app/engine.js ../app/presets.js ../app/sounds.js ../app/analysis.js ../app/baukasten.js ../app/help.js ../app/drummer.js ../app/separate.js ../app/select.js ../app/version.json ../app/logo.svg out/Krachkeller/resources/app/app/
 
 mkdir -p out/Krachkeller/resources/app/models && cp /home/claude/sep/krachkeller-trenner.kkm out/Krachkeller/resources/app/models/
 node seticon.js out/Krachkeller/Krachkeller.exe

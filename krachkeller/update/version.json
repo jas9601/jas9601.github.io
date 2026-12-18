@@ -1,12 +1,12 @@
 {
- "version": "1.17.0",
+ "version": "1.18.0",
  "shell": "1.9.0",
- "notes": "🎛 Neu: Song mit KI in Instrumente aufteilen – Schlagzeug, Bass, Gitarre, Gesang und Rest auf eigene Spuren (Rechtsklick auf einen Song). Läuft offline; das Modell steckt in der neuen ZIP.\n🔁 Loop-Bereich: oben im Lineal über Takte ziehen – der Bereich wird wiederholt.\n⏩ Spulen: unten im Lineal klicken oder ziehen.\n🔥 Neuer Regler „Biss“ und viele neue Presets: aggressiver Gesang, Gitarre, Bass, Schlagzeug und 6 neue Master-Presets.\n🕒 Klick deutlich besser hörbar, blinkt mit, Lautstärke in den Einstellungen.\n🥁 „Tempo übernehmen“ jetzt auch direkt in der Aufnahme-Spur.\n🎯 Tonkorrektur klingt weicher – Tonwechsel gleiten statt zu springen.",
+ "notes": "⬚ Mehrfachauswahl: mit dem Auswahl-Werkzeug (Taste V) oder Umschalt + Ziehen über Takte und Spuren ziehen – dann verschieben, kopieren, einfügen, duplizieren, leeren, Takte entfernen oder leere Takte einfügen. Funktioniert auch mit Aufnahmen.\nTasten: Strg+C / X / V / D, Entf, Strg+A, Esc.",
  "files": [
   {
    "name": "index.html",
-   "size": 21848,
-   "sha256": "b2a4e8ce9d62af790d793c91aec5eac4569bfc145aac2ea88adaf519bb683bd5"
+   "size": 22739,
+   "sha256": "6d9b3c816f338365bd59902fc5e951e1cc00c036344b5d7ee2cff80785ca3f09"
   },
   {
    "name": "logo.svg",
@@ -15,8 +15,8 @@
   },
   {
    "name": "app.js",
-   "size": 177109,
-   "sha256": "38f6d1d9f7889c24e5eb7ccdd96ccb2ccd503dc621057ff0a1ecb10f7be12a71"
+   "size": 177890,
+   "sha256": "d0472137c64daed13c5c6e358a2e11fbd4f2c1e092dba599eacd5268bbe27a12"
   },
   {
    "name": "engine.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 51487,
-   "sha256": "5a7f23c041eab0fe6f06d985f2e2d8492d67afafea308544897b9c2f6206765f"
+   "size": 53345,
+   "sha256": "016d51aab05e24ebcd26e62764dbd6000e74a37c3796f53378cc145a8cdb0301"
   },
   {
    "name": "drummer.js",
@@ -52,6 +52,11 @@
    "name": "separate.js",
    "size": 13114,
    "sha256": "5e17e9ba8b3fb7081389b7f6bbebde422f1159c8f3bf1578804e075a382d5ed3"
+  },
+  {
+   "name": "select.js",
+   "size": 10812,
+   "sha256": "a848d4ca7afbda91fc824d06a1ef27410088a90ed9ac7363c880e2a1cd71a1c3"
   },
   {
    "name": "sounds.js",
