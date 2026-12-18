@@ -94,6 +94,7 @@ const PRESETS = {
     {n:'Lo-Fi / Kassette', d:'Dumpf, leicht schwankend – Indie, Intro.', fx:{hpf:120,lpf:5000,comp:.5,drive:.1,rev:.12,mod:{type:'vibrato',depth:.25,mix:1,rate:'1/8',speed:.15,pos:.5}}},
   ],
   acoustic: [
+    {n:'🌊 Floating (luftig, klar)', d:'Klar und schwebend, man hört jede Saite – leicht gedoppelt, mit Raum und dezentem Echo. Wie die schöne Akustik-Begleitung bei Tom Petty, nur ganz ohne E-Gitarre. Ideal zum Zupfen.', fx:{hpf:90,low:-2,mid:-2,midF:350,high:2,comp:.2,rev:.24,dly:.08,double:.3,mod:{type:'chorus',depth:.2,mix:.25,rate:'1/8',speed:.18,pos:.5}}},
     {n:'Natürlich (Lagerfeuer)', d:'Ehrliche, ruhige Akustikgitarre mit etwas Raum.', fx:{hpf:70,low:-1,midF:250,mid:-1,high:0,comp:.22,rev:.14}},
     {n:'Singer-Songwriter', d:'Warm, nah und sanft – trägt den ganzen Song allein.', fx:{hpf:70,low:0,mid:-2,midF:300,high:1,comp:.3,rev:.18,dly:.03}},
     {n:'Im Bandmix (schlank)', d:'Dröhnen raus, nur das Schrammeln bleibt – neben E-Gitarren und Drums.', fx:{hpf:200,low:-4,mid:-2,midF:400,high:5,comp:.6,rev:.08}},

@@ -862,6 +862,9 @@ function renderGuitarEditor(body,tr){
     gs.onchange=()=>{ if(gs.value==='__imp'){ gs.value=tr.gtrSet||''; openInstrImport(tr,id=>{ mut(()=>tr.gtrSet='u:'+id); renderPanel(); },'Gitarren-Klang'); return; } const was=tr.gtrSet; mut(()=>{ tr.gtrSet=gs.value||undefined;
       if(isAcGtr(tr)){ applyPreset(tr,0); tr.fx.amp.on=false; tr.fx.double=.35; tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🪵 Akustikgitarre: Verstärker aus, Powerchords zu vollen Dur-Akkorden gemacht (bei Moll bitte umstellen).',7000); }
       else if(was==='acoustic'||was==='archtop'){ applyPreset(tr,0); } }); applyLive(tr); renderPanel(); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
+  { const ps=el('select'); ps.appendChild(new Option('Spielweise: Schrammeln (Anschlag)','strum')); for(const [k,v] of Object.entries(PICK_PAT)) ps.appendChild(new Option('🤏 Zupfen: '+v.n,k)); ps.value=tr.pick||'strum'; ps.style.marginLeft='8px';
+    ps.dataset.help='Schrammeln = alle Saiten auf einmal (↓↑). Zupfen = Fingerpicking: Der Daumen spielt Grundton und Quinte, die Finger die hohen Saiten – die Saiten klingen schön ineinander. Beim Zupfen bestimmt das Pattern nur, WANN welcher Akkord gilt; gezupft wird automatisch nach Muster.';
+    ps.onchange=()=>{ mut(()=>tr.pick=ps.value==='strum'?undefined:ps.value); if(tr.pick&&!isAcGtr(tr)) toast('Tipp: Zupfen klingt am schönsten mit „🪵 Akustikgitarre ruhig“ und Preset „Floating“.',6000); }; tb.appendChild(ps); }
   const pat=tr.patterns[tr.cur];
   const grid=el('div','grid'); grid.style.gridTemplateColumns='230px '+edCols(); grid.id='edGrid';
   stepHeader(grid);
@@ -1919,13 +1922,13 @@ function buildAcoustic(kind){
     setTimeout(()=>toast('🎤 Akustik-Projekt: Mikro unter „🎚 Eingang“ wählen, dann ● Aufnahme. Der Klick zählt vor.',8000),300); return; }
   const chords=[C(7,'maj'),C(2,'maj'),C(4,'min'),C(0,'maj')];   // G – D – Em – C
   S.bpm=kind==='piano'?68:72; S.bars=24; S.marks=[{bar:0,name:'INTRO'},{bar:4,name:'STROPHE'},{bar:12,name:'REFRAIN'},{bar:20,name:'OUTRO'}];
-  const g=newTrack('guitar'); g.gtrSet='acoustic'; g.name='Akustikgitarre'; g.chords=chords.map(c=>({...c}));
+  const g=newTrack('guitar'); g.gtrSet='acoustic'; g.name='Akustikgitarre'; g.chords=chords.map(c=>({...c})); g.pick='arp';
   g.patterns[0]={name:'Ballade',cells:{}}; const strum='D..D.UDU..UD.U..'; for(let r=0;r<4;r++){ const pc={name:'',cells:{}}; [...strum].forEach((ch,k)=>{ if(ch!=='.') pc.cells[r+':'+k]=ch==='D'?'d':'u'; }); g.patterns[r]=pc; }
   for(let b=0;b<S.bars;b++) g.arr[b]=b%4;
   const k=newTrack('keys','piano'); applyPreset(k,1); keysFollowSilent(k,g,kind==='piano'?'ballad':'hold');
   const v=newTrack('audio','vocals'); applyPreset(v,'Singer-Songwriter'); v.arm=true;
   if(kind==='piano'){ S.name='Piano-Song'; k.vol=.95; S.tracks=[k,v]; }
-  else { S.name='Akustik-Ballade'; applyPreset(g,0); g.fx.amp.on=false; g.fx.double=.35; k.vol=.55; S.tracks=[g,k,v]; }
+  else { S.name='Akustik-Ballade'; applyPreset(g,'Floating'); g.fx.amp.on=false; k.vol=.55; S.tracks=[g,k,v]; }
   S.sel=S.tracks[0].id;
 }
 function keysFollowSilent(tr,g,style){ keysFollow(tr,g,style,true); }

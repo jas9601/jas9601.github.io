@@ -471,6 +471,36 @@ function playGuitar(G,tr,code,row,time,vel=100){
     });
   }
 }
+
+/* ---------- Zupfen (Fingerpicking): Akkorde aus dem Pattern, gezupft nach Muster ----------
+   Daumen: Grundton/Quinte im Wechsel · Finger: die drei hohen Saiten. Die Saiten klingen ineinander. */
+const PICK_PAT={
+  travis:{n:'Travis-Picking (Country/Folk)',div:12,seq:[['B','t1'],['t2'],['A'],['t3'],['B'],['t2'],['A'],['t1']]},
+  arp:{n:'Arpeggio (Ballade, ruhig)',div:12,seq:[['B'],['A'],['t1'],['t2'],['t3'],['t2'],['t1'],['A']]},
+  folk:{n:'Folk-Begleitung (Bass + Griff)',div:12,seq:[['B'],['t1','t2','t3'],['A'],['t1','t2','t3'],['B'],['t1','t2','t3'],['A'],['t2','t3']]},
+  float:{n:'Floating (luftig, 16tel)',div:6,seq:[['B'],['t2'],['t3'],['t1'],['A'],['t2'],['t3'],['t1'],['B'],['t2'],['t3'],['t1'],['A'],['t3'],['t2'],['t1']]},
+  slow:{n:'Langsam (Bass + Akkord pro Viertel)',div:24,seq:[['B','t1','t2','t3'],['A','t2'],['B','t1','t3'],['A','t2']]},
+};
+function pickNotes(ch){ const v=voicing(ch).filter((x,i,a)=>a.indexOf(x)===i); const lo=v.slice(0,3), hi=v.slice(-3);
+  const B=lo[0], A=v.find(x=>x>B&&(x-B)%12===7)||lo[1]||B+7; return {B,A,t1:hi[0],t2:hi[1]??hi[0],t3:hi[2]??hi[1]??hi[0]}; }
+function schedulePick(G,tr,pat,bar,kt,time,patOverride){
+  const st=patStepT(pat), NC=patCols(pat), K=tr.id+'#pick';
+  if(kt%st===0){ const p0=kt/st; if(p0<NC){ const p=(patOverride!=null?bar%patLen(pat):patOffset(tr,bar))*NC+p0;
+    for(let r=0;r<tr.chords.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue;
+      if(c==='s'){ G.voices[K]=null; cutVoices(G.voices[tr.id]||[],time,0.06); } else if(!G.voices[K]||G.voices[K].row!==r){ G.voices[K]={row:r,vel:pat.vel?.[p]??100}; G.voices[tr.id+'#chg']=time; }
+      break; } } }
+  const P=PICK_PAT[tr.pick]||PICK_PAT.travis, cur=G.voices[K]; if(!cur||kt%P.div) return;
+  const i=Math.floor(kt/P.div)%P.seq.length, ch=tr.chords[cur.row]; if(!ch) return;
+  const N=G.tracks[tr.id]; if(!N) return; const ac=G.ac, vl=G.voices[tr.id]=G.voices[tr.id]||[];
+  const nn=pickNotes(ch), GP=packOf(tr.gtrSet), hu=S.human;
+  if(G.voices[tr.id+'#chg']===time&&vl.length) cutVoices(vl,time,0.09);   // neuer Akkord: alte Saiten weich abdämpfen
+  P.seq[i].forEach((role,j)=>{ const m=nn[role]; if(!m) return; const thumb=role==='B'||role==='A';
+    const vel=clamp((cur.vel||100)*(thumb?0.92:0.78)*(i===0?1.08:1)+rnd(hu*14),20,127), t=Math.max(0,time+j*0.012+rnd(hu*0.008));
+    const set=GP?{P:GP,vel,G,key:tr.id+'#p'+role,lp:Math.round(5200+Math.pow(vel/127,1.5)*9000)}:'gc';
+    const gv=Math.pow(vel/127,1.5)*(thumb?0.8:0.62);
+    for(let k=0;k<((tr.fx.double>0)?2:1);k++){ const v=playNote(ac,set,m,t+(k?0.011:0),gv*(k?0.8:1),k?N.in2:N.in1,0,0.004); if(v){ v.src.detune.value=(k?6:0)+rnd(2); vl.push(v); } } });
+  if(vl.length>48) vl.splice(0,vl.length-48);
+}
 function playBass(G,tr,code,row,time,vel=100){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return;
   const vl=G.voices[tr.id]=G.voices[tr.id]||[];
@@ -521,7 +551,7 @@ function scheduleAuto(G,when,from){
    plus eingebaute Klangerzeuger (Orgel, E-Piano, Synth)
    ============================================================ */
 let KEYS_READY=null;
-const KP_GAIN={piano:1.6,acoustic:1.5};   // Pegel-Abgleich der Instrumente
+const KP_GAIN={piano:1.6,steinway:1.6,acoustic:1.5,archtop:1.5};   // Pegel-Abgleich der Instrumente
 async function loadKeysBin(ac){
   try{ const r=await fetch('keys.bin'); if(!r.ok) return false; const ab=await r.arrayBuffer(), dv=new DataView(ab);
     if(new TextDecoder().decode(new Uint8Array(ab,0,4))!=='KKI1') return false; const hl=dv.getUint32(4,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,hl))), base=8+hl;
@@ -531,7 +561,8 @@ async function loadKeysBin(ac){
         jobs.push(ac.decodeAudioData(ab.slice(base+ref[0],base+ref[0]+ref[1])).then(b=>INSTP[k].zones[zi].layers[li][ri]={b,off:Array.isArray(e)?onset(b):0,ls:e.ls,le:e.le}).catch(()=>{})); }))); }
     await Promise.all(jobs); return true; }catch(e){ console.warn('keys.bin',e); return false; } }
 const KEY_INST={
-  piano:{name:'🎹 Konzertflügel',pack:'piano',rel:.35,desc:'Echter Steinway-Flügel, 3 Anschlagstärken – für Balladen, Piano-Songs, Akustik.'},
+  piano:{name:'🎹 Konzertflügel (Steinway, frei)',pack:'steinway',rel:.35,desc:'Echter Steinway-B-Flügel in Stereo, 3 Anschlagstärken – frei nutzbar, keine Namensnennung nötig.'},
+  yamaha:{name:'🎹 Konzertflügel (Yamaha C5)',pack:'piano',rel:.35,desc:'Echter Yamaha-C5-Flügel in Stereo, 4 Anschlagstärken – sehr fein, braucht beim Veröffentlichen eine Namensnennung (steht im Credits-Text).'},
   acoustic:{name:'🎸 Akustikgitarre (Einzeltöne)',pack:'acoustic',rel:.2,desc:'Echte Akustikgitarre für Melodien und gezupfte Töne. Zum Schrammeln lieber eine Gitarren-Spur mit Klang „Akustik“ nehmen.'},
   strings:{name:'🎻 Streicher',pack:'strings',rel:.5,att:.14,desc:'Echtes Streicher-Ensemble (Celli, Bratschen, Geigen) – lange Töne für Refrains und Balladen.'},
   organ:{name:'🎛 Rock-Orgel',synth:'organ',rel:.03,desc:'Hammond-artige Orgel mit Zugriegeln und Tastenklick – Deep Purple, Doors, The Hives.'},
@@ -547,15 +578,15 @@ function organWave(ac,reg){ const k='o'+reg; if(WAVES[k]&&WAVES[k].ac===ac) retu
 function playKeys(G,tr,m,vel,time,dur){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return; time=Math.max(0,time);
   const I=KEY_INST[tr.inst||'piano']||KEY_INST.piano, ped=dur;
-  const pan=ac.createStereoPanner(); const stereo=I.pack&&INSTP[I.pack]&&I.pack==='piano'; pan.pan.value=clamp((m-60)/40,-.6,.6)*(tr.spread??.7)*(stereo?.25:1); pan.connect(N.in1);
+  const pan=ac.createStereoPanner(); const stereo=I.pack==='piano'||I.pack==='steinway'; pan.pan.value=clamp((m-60)/40,-.6,.6)*(tr.spread??.7)*(stereo?.25:1); pan.connect(N.in1);
   const out=ac.createGain(); let dst=pan;
-  if(I.pack==='piano'){ const lp=bq(ac,'lowpass',Math.min(18000,1800+Math.pow(vel/127,1.6)*15000+(m-60)*60),.5); lp.connect(pan); dst=lp; }   // leiser Anschlag = weicher, dunkler
+  if(stereo){ const lp=bq(ac,'lowpass',Math.min(18000,1800+Math.pow(vel/127,1.6)*15000+(m-60)*60),.5); lp.connect(pan); dst=lp; }   // leiser Anschlag = weicher, dunkler
   out.connect(dst);
-  const end=time+Math.max(.05,ped), rel=I.pack==='piano'&&m>=90?1.5:I.rel, vg=Math.pow(vel/127,I.pack==='piano'?1.25:1.4);
+  const end=time+Math.max(.05,ped), rel=stereo&&m>=90?1.5:I.rel, vg=Math.pow(vel/127,stereo?1.25:1.4);
   if(I.pack){ const P=INSTP[I.pack]; if(!P) return; const s=sampleForPack(P,m,vel,G,tr.id+'k'+m); if(!s||!s.x) return;
     const src=ac.createBufferSource(); src.buffer=s.x.b; src.playbackRate.value=s.rate;
     if(P.loop&&s.x.le){ src.loop=true; src.loopStart=s.x.ls; src.loopEnd=s.x.le; }
-    const g=ac.createGain(), gv=vg*(I.pack==='strings'?.75:I.pack==='piano'?(KP_GAIN.piano||1):(KP_GAIN.acoustic||1));
+    const g=ac.createGain(), gv=vg*(I.pack==='strings'?.75:(KP_GAIN[I.pack]||1));
     g.gain.setValueAtTime(0,time); g.gain.linearRampToValueAtTime(gv,time+(I.att||.003));
     g.gain.setValueAtTime(gv,end); g.gain.setTargetAtTime(0,end,rel/3);
     src.connect(g); g.connect(out); src.start(time,s.x.off); src.stop(end+rel*2+.1);
@@ -609,6 +640,7 @@ function scheduleStep(G,k,time,only,patOverride,list){
     if(pid==null) continue;
     const pat=tr.patterns[pid]; if(!pat) continue;
     if(tr.type==='keys'){ const lt=(patOverride!=null?bar%patLen(pat):patOffset(tr,bar))*tpb+kt; scheduleKeys(G,tr,pat,lt,time,barLenAt(bar)/tpb); continue; }
+    if(tr.type==='guitar'&&tr.pick&&tr.pick!=='strum'){ schedulePick(G,tr,pat,bar,kt,time,patOverride); continue; }
     const st=patStepT(pat); if(kt%st) continue; const p0=kt/st, NC=patCols(pat); if(p0>=NC) continue; const p=(patOverride!=null?bar%patLen(pat):patOffset(tr,bar))*NC+p0;
     const sd=st/TPS*barLenAt(bar)/SPB();
     const sw = (st===6&&p0%2===1) ? S.swing*sd*0.66 : (st===12&&p0%2===1 ? S.swing*sd*0.33 : 0);
