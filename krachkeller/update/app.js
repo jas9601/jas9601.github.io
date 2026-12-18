@@ -27,7 +27,8 @@ function newTrack(type,role){
   t.fx=defFx(t.role);
   if(type==='drums'){t.kit=defKit();t.name='Schlagzeug';}
   if(type==='guitar'){t.chords=[C(4),C(9),C(11),C(2)];t.name='Gitarre';t.strum=1;}
-  if(type==='bass'){t.notes=[28,33,35,38,40].map(m=>({midi:m}));t.name='Bass';t.bassTone='pick';}
+  if(type==='bass'){t.notes=[28,33,35,38,40].map(m=>({midi:m}));t.name='Bass';t.bassTone='pick';t.bassSet='growly';}
+  if(type==='guitar') t.gtrSet='emily';
   if(type==='sampler'){t.notes=[60,62,64,65,67,69,71,72].map(m=>({midi:m}));t.name='Sampler';t.instr=Object.keys(INSTR)[0]||null;t.hold='ring';t.octave=0;t.role='sampler';t.fx=defFx('sampler');}
   if(type==='audio'){t.name=t.role==='guitar'?'Gitarre (Aufnahme)':t.role==='bass'?'Bass (Aufnahme)':'Gesang';}
   for(let i=0;i<NPAT;i++) t.patterns.push({name:'',cells:{}});
@@ -49,7 +50,7 @@ function applyPreset(tr,idx){
   if(tr.type!=='guitar') fx.double=0;
   tr.fx=fx; tr.preset=idx; tr.byp={};
   if(tr.type==='drums') tr.kit=Object.assign(defKit(),p.kit||{});
-  if(p.bassTone) tr.bassTone=p.bassTone;
+  if(p.bassTone) tr.bassTone=p.bassTone; if(p.bassSet!==undefined) tr.bassSet=p.bassSet||undefined;
   if(tr.type==='guitar') tr.carpet=p.carpet??0.3;
 }
 function setBars(n){ n=clamp(Math.round(n)||1,1,400); S.bars=n; for(const t of S.tracks){ if(t.arr.length<n) t.arr.push(...new Array(n-t.arr.length).fill(null)); else t.arr.length=n; } }
@@ -164,6 +165,7 @@ let METRO_NOISE=null;
 async function togglePlay(){ if(Live.playing){ const p=curPos(); if(rec.on) stopRec(); const m=Live.mode; halt(); if(m==='song') S.pos=Math.max(0,p); } else await play(S.pos,'song'); }
 function stopAll(){ const was=Live.playing&&Live.mode==='song'; if(rec.on) stopRec(); if(Live.playing) halt(); S.pos=was?Live.startPos:0; updateTransport(); }
 async function togglePatternPlay(){ if(Live.playing&&Live.mode==='pattern'){ halt(); return; } await play(0,'pattern'); }
+function previewBassNote(tr){ ensureAudio().then(()=>{ const G=Live.G; if(!G.tracks[tr.id]) buildTrack(G,tr); const t=Live.ac.currentTime+0.02; playBass(G,tr,'o',0,t,100); setTimeout(()=>cutVoices(G.voices[tr.id]||[],Live.ac.currentTime,0.1),900); }); }
 function previewDrum(tr,id){ ensureAudio().then(()=>{ if(!Live.G.tracks[tr.id]) buildTrack(Live.G,tr); playDrum(Live.G,tr,id,105,Live.ac.currentTime+0.01); }); }
 function previewGuitar(tr,row){ ensureAudio().then(()=>{ const G=Live.G; if(!G.tracks[tr.id]) buildTrack(G,tr); playGuitar(G,tr,'d',row,Live.ac.currentTime+0.01); setTimeout(()=>cutVoices(G.voices[tr.id]||[],Live.ac.currentTime,0.1),1200); }); }
 function previewBass(tr,row){ ensureAudio().then(()=>{ const G=Live.G; if(!G.tracks[tr.id]) buildTrack(G,tr); playBass(G,tr,'o',row,Live.ac.currentTime+0.01); setTimeout(()=>cutVoices(G.voices[tr.id]||[],Live.ac.currentTime,0.1),1000); }); }
@@ -748,6 +750,9 @@ function renderGuitarEditor(body,tr){
   const st=el('span'); st.innerHTML='<span style="color:var(--muted);margin-left:8px">Anschlag-Tempo</span>'; tb.appendChild(st);
   const sr=el('input'); sr.type='range'; sr.min=.3; sr.max=2.5; sr.step=.05; sr.value=tr.strum??1; sr.style.width='90px'; sr.dataset.help='Wie schnell die Saiten nacheinander erklingen. Links = hart & tight, rechts = lockeres Schrammeln.';
   bindUndoRange(sr); sr.oninput=()=>tr.strum=+sr.value; tb.appendChild(sr);
+  { const gs=el('select'); gs.appendChild(new Option('Gitarren-Klang: Standard','')); if(window.INST_PACKS?.emily) gs.appendChild(new Option('🎸 '+window.INST_PACKS.emily.name,'emily')); gs.value=tr.gtrSet||''; gs.style.marginLeft='8px';
+    gs.dataset.help='Welche Gitarre spielt. „Epiphone (echt)“: echte Aufnahmen mit vier Anschlagstärken und wechselnden Aufnahmen – jeder Anschlag klingt etwas anders. „Standard“: der bisherige Klang. Beide laufen durch den Verstärker unter 🔊 Sound & Effekte.';
+    gs.onchange=()=>{ mut(()=>tr.gtrSet=gs.value||undefined); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
   const pat=tr.patterns[tr.cur];
   const grid=el('div','grid'); grid.style.gridTemplateColumns='230px '+edCols(); grid.id='edGrid';
   stepHeader(grid);
@@ -794,6 +799,9 @@ function renderBassEditor(body,tr){
   toolBar(body,[['o','● Ton','Normaler Ton'],['g','◦ Dead Note','Abgedämpfter Ton – perkussiv, wichtig für Funk'],['s','■ Stopp','Ton abdämpfen']],UI.bTool,v=>UI.bTool=v,'NOTE');
   const tones=el('select'); [['pick','Plektrum'],['finger','Finger']].forEach(([v,n])=>tones.appendChild(new Option(n,v))); tones.value=tr.bassTone; tones.dataset.help='Plektrum = knurrig, mit Biss (Punk). Finger = weicher, runder (Funk, Soul).';
   tones.onchange=()=>mut(()=>tr.bassTone=tones.value); body.lastChild.appendChild(el('span','','<span style="color:var(--muted);margin-left:8px">Spielweise</span>')); body.lastChild.appendChild(tones);
+  { const is=el('select'); is.appendChild(new Option('Bass-Klang: Standard','')); for(const [k,P] of Object.entries(window.INST_PACKS||{})) is.appendChild(new Option('🎸 '+P.name,k)); is.value=tr.bassSet||'';
+    is.dataset.help='Welcher Bass spielt. „Squier Jazz Bass (echt)“: echte Aufnahmen mit vier Anschlagstärken und wechselnden Aufnahmen – klingt bei jedem Ton etwas anders, wie ein echter Bassist. „Standard“: der bisherige Klang.';
+    is.onchange=()=>{ mut(()=>tr.bassSet=is.value||undefined); previewBassNote(tr); }; body.lastChild.appendChild(is); }
   const pat=tr.patterns[tr.cur];
   const grid=el('div','grid'); grid.style.gridTemplateColumns='190px '+edCols(); grid.id='edGrid';
   stepHeader(grid);
@@ -944,7 +952,7 @@ function modFields(id,tr){ const f=tr&&tr.fx, k=tr&&tr.kit, M=S.master;
   switch(id){
     case 'kit1': return [[k,'kickVol',1],[k,'kickPitch',0],[k,'kickPunch',0],[k,'kickClick',0],[k,'snareVol',1],[k,'snarePitch',0],[k,'snareBody',0],[k,'snareCrack',0]];
     case 'kit2': return [[k,'tomsVol',1],[k,'tomsPitch',0],[k,'hatsVol',1],[k,'cymVol',1],[k,'fat',0],[k,'tight',0],[k,'width',1]];
-    case 'amp': { const a=f.amp, r=[[a,'on',false],[a,'type'],[a,'gain'],[a,'bass'],[a,'mid'],[a,'treble'],[a,'cab'],[a,'level']]; if(tr.type==='guitar') r.push([f,'double',0],[tr,'carpet',0]); return r; }
+    case 'amp': { const a=f.amp, r=[[a,'on',false],[a,'type'],[a,'gain'],[a,'bass'],[a,'mid'],[a,'treble'],[a,'cab'],[a,'level'],[a,'mic'],[a,'room',0]]; if(tr.type==='guitar') r.push([f,'double',0],[tr,'carpet',0]); return r; }
     case 'eq': return [[f,'hpf',20],[f,'low',0],[f,'mid',0],[f,'midF'],[f,'high',0],[f,'lpf',20000]];
     case 'dyn': return [[f,'comp',0],[f,'drive',0],[f,'bite',0]];
     case 'raum': return [[f,'rev',0],[f,'dly',0]];
@@ -1069,13 +1077,15 @@ function renderSound(body,tr){
   if(tr.role==='guitar'||tr.role==='bass'){ const a=f.amp, c=card(cards,'🔊 Verstärker'); modBar(c,'amp',tr,'🔊 Verstärker');
     const row=el('div','ctl'); row.dataset.help=H.ampOn; row.appendChild(el('label','','Amp'));
     const on=el('button',a.on?'on':'',a.on?'An':'Aus'); on.onclick=()=>{mut(()=>a.on=!a.on); live(); renderPanel();}; row.appendChild(on); row.appendChild(el('span')); c.appendChild(row);
-    const sel=(label,obj,key,opts,help)=>{ const d=el('div','ctl'); d.dataset.help=help; d.appendChild(el('label','',label)); const s=el('select'); for(const[k,v] of Object.entries(opts)) s.appendChild(new Option(v.n||v,k)); s.value=obj[key]; s.onchange=()=>{mut(()=>obj[key]=s.value); live();}; d.appendChild(s); d.appendChild(el('span')); c.appendChild(d); };
+    const sel=(label,obj,key,opts,help)=>{ const d=el('div','ctl'); d.dataset.help=help; d.appendChild(el('label','',label)); const s=el('select'); for(const[k,v] of Object.entries(opts)) s.appendChild(new Option(v.n||v,k)); s.value=obj[key]??Object.keys(opts)[0]; s.onchange=()=>{mut(()=>obj[key]=s.value); live();}; d.appendChild(s); d.appendChild(el('span')); c.appendChild(d); };
     sel('Typ',a,'type',AMP_TYPES,H.ampType);
     ctl(c,'Zerre (Gain)',a,'gain',0,1,.01,{help:H.gain,on:live,fmt:fPct});
     ctl(c,'Bässe',a,'bass',0,1,.01,{def:.5,help:H.aBass,on:live,fmt:fPct});
     ctl(c,'Mitten',a,'mid',0,1,.01,{def:.5,help:H.aMid,on:live,fmt:fPct});
     ctl(c,'Höhen',a,'treble',0,1,.01,{def:.5,help:H.aTreb,on:live,fmt:fPct});
     sel('Box',a,'cab',CABS,H.cab);
+    sel('Mikrofon',a,'mic',{mitte:'Mitte der Box (hell, bissig)',rand:'Rand der Box (weich, warm)',mix:'Beide gemischt'},'Wo das Mikrofon vor dem Lautsprecher steht – wie im Studio: in der Mitte klingt es hell und bissig, am Rand weicher und wärmer.');
+    ctl(c,'Raum-Mikro',a,'room',0,1,.01,{def:0,help:'Ein zweites Mikrofon weiter weg im Raum: macht den Verstärker größer und luftiger. Wenig = trocken und direkt.',on:live,fmt:fPct});
     ctl(c,'Amp-Lautstärke',a,'level',0,2,.01,{def:1,help:H.level,on:live,fmt:fPct});
     if(tr.type==='guitar'){ ctl(c,'Doppeln (Breite)',f,'double',0,1,.01,{def:0,help:H.double,on:live,fmt:fPct});
       ctl(c,'Teppich',tr,'carpet',0,1,.01,{def:.3,help:'Gitarren-Teppich: Anschläge gehen weich ineinander über und verschwimmen zu einer durchgehenden Wand (wie bei den Ramones). Ab 50 % wird viermal statt zweimal eingespielt. Wenig = jeder Anschlag einzeln hörbar (Funk).',on:live,fmt:fPct}); }
@@ -1607,7 +1617,7 @@ function songCredits(){ const out=[], seen=new Set();
   for(const t of S.tracks){ if(t.mute) continue;
     if(t.type==='drums'){ add('Schlagzeug',window.KITS[t.kit.set]); (t.extra||[]).forEach(x=>add('Percussion',EXTRA[x])); }
     if(t.type==='sampler') add('Instrument',INSTR[t.instr]);
-    if((t.type==='guitar'||t.type==='bass')&&!seen.has('gtr')){ seen.add('gtr'); out.push({what:BUILTIN_CREDITS.gtr.name,name:'MusyngKite',src:BUILTIN_CREDITS.gtr.src}); } }
+    if(((t.type==='guitar'&&!t.gtrSet)||(t.type==='bass'&&!t.bassSet))&&!seen.has('gtr')){ seen.add('gtr'); out.push({what:BUILTIN_CREDITS.gtr.name,name:'MusyngKite',src:BUILTIN_CREDITS.gtr.src}); } }
   return out; }
 function creditsText(){ const C=songCredits(); if(!C.length) return '';
   return `„${S.name}“ – gemacht mit Krachkeller.\nVerwendete Sounds:\n`+C.map(c=>`• ${c.what}: ${c.src}`).join('\n'); }

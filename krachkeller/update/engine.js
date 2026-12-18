@@ -71,6 +71,7 @@ function chordLabel(ch){ const n=NOTE_NAMES[ch.root];
    gc = E-Gitarre clean (DI), gm = E-Gitarre gedämpft (Palm Mute), bp = E-Bass Plektrum
    Jeder Halbton ist einzeln aufgenommen. */
 const SBUF = {gc:{},gm:{},bp:{}};
+const INSTP = {};   // echte Mehrfach-Aufnahmen (z. B. Squier-Bass): Zonen × Stärken × Wechsel-Aufnahmen
 const SRANGE = {gc:[35,76],gm:[35,69],bp:[23,60]};
 function sampleFor(set,m){
   const [lo,hi]=SRANGE[set]; let sm=clamp(m,lo,hi); let x=SBUF[set][sm];
@@ -129,6 +130,8 @@ async function loadKit(ac){
   const jobs=[];
   const dec=b64=>ac.decodeAudioData(b64ToAB(b64)).then(b=>({b,off:onset(b)}));
   for(const [set,map] of Object.entries(window.SND)) for(const [m,b64] of Object.entries(map)) jobs.push(dec(b64).then(x=>SBUF[set][+m]=x));
+  for(const [k,P] of Object.entries(window.INST_PACKS||{})){ INSTP[k]={name:P.name,zones:P.zones.map(z=>({root:z.root,layers:z.layers.map(L=>new Array(L.length))}))};
+    P.zones.forEach((z,zi)=>z.layers.forEach((L,li)=>L.forEach((b64,ri)=>jobs.push(dec(b64).then(x=>INSTP[k].zones[zi].layers[li][ri]=x))))); }
   for(const [k,kit] of Object.entries(window.KITS)){ KIT[k]={}; for(const [id,arr] of Object.entries(kit.data)){ KIT[k][id]=new Array(arr.length); arr.forEach((b64,i)=>jobs.push(dec(b64).then(x=>KIT[k][id][i]=x))); } }
   await Promise.all(jobs);
 }
@@ -153,6 +156,10 @@ function makeAmp(ac){
   A.input.connect(A.dry); A.dry.connect(A.output);
   let n=A.input; for(const x of [A.tight,A.tightShelf,A.bite,A.pre,A.ws1,A.inter,A.interHp,A.pre2,A.ws2,A.bass,A.mid,A.treb,A.cabHp,A.cabLow,A.cabPres,A.cabNotch,A.cabLp,A.cabLp2,A.level,A.wet]){n.connect(x);n=x;}
   A.wet.connect(A.output);
+  // Raum-Mikro vor dem Verstärker: zwei frühe Reflexionen, dumpfer – macht den Sound größer und luftiger
+  A.rmIn=ac.createGain(); A.level.connect(A.rmIn); A.rmLp=bq(ac,'lowpass',3800,.6); A.rmHp=bq(ac,'highpass',140,.6); A.rmIn.connect(A.rmHp); A.rmHp.connect(A.rmLp);
+  A.rmD1=ac.createDelay(0.1); A.rmD1.delayTime.value=0.0113; A.rmD2=ac.createDelay(0.1); A.rmD2.delayTime.value=0.0237; A.rmG=ac.createGain(); A.rmG.gain.value=0;
+  A.rmD2g=ac.createGain(); A.rmD2g.gain.value=0.65; A.rmLp.connect(A.rmD1); A.rmLp.connect(A.rmD2); A.rmD2.connect(A.rmD2g); A.rmD1.connect(A.rmG); A.rmD2g.connect(A.rmG); A.rmG.connect(A.output);
   return A;
 }
 /* s1/s2: Kurven der zwei Stufen, pre: Grund-Verstärkung, span: Regelbereich Gain (dB),
@@ -175,7 +182,7 @@ const CABS = {
 const LINEAR=new Float32Array([-1,1]);
 function setAmp(ac,A,amp){
   A.wet.gain.value = amp.on?1:0; A.dry.gain.value = amp.on?0:1;
-  if(!amp.on) return;
+  if(!amp.on){ if(A.rmG) A.rmG.gain.value=0; return; }
   const T=AMP_TYPES[amp.type]||AMP_TYPES.crunch, C=CABS[amp.cab]||CABS['4x12'];
   const g=amp.gain;
   A.tight.frequency.value=T.hp; A.tightShelf.gain.value=T.tight*(0.5+g*0.5); A.bite.gain.value=T.bite*(0.4+g*0.6);
@@ -191,6 +198,12 @@ function setAmp(ac,A,amp){
   A.cabPres.gain.value=C.pres; A.cabNotch.gain.value= amp.cab==='di'?0:-4;
   A.cabHp.frequency.value = amp.cab==='bass'?35:75;
   A.level.gain.value=dbToGain(T.lvl-g*T.gc)*(amp.level??1);   // mehr Gain = leiser nachregeln, damit alle Amps gleich laut sind
+  // Mikrofon-Position an der Box: Mitte = hell und bissig, Rand = weicher und wärmer
+  const mic=amp.mic||'mitte';
+  if(mic==='rand'){ A.cabPres.gain.value=C.pres-3; A.cabLp.frequency.value=C.lp*0.78; A.cabLow.gain.value=C.lowG+1.2; }
+  else if(mic==='mix'){ A.cabPres.gain.value=C.pres-1.2; A.cabLp.frequency.value=C.lp*0.9; A.cabLow.gain.value=C.lowG+0.6; }
+  else { A.cabPres.gain.value=C.pres+1; A.cabLp.frequency.value=C.lp*1.06; }
+  A.rmG.gain.value=(amp.room||0)*0.9; A.wet.gain.value=1-(amp.room||0)*0.25;
 }
 
 const MATCH_F=[40,85,170,340,680,1350,2700,5400,10800];
@@ -346,9 +359,15 @@ function playDrum(G,tr,id,vel,time){
   if(id==='hhc'||id==='hhp') cutVoices(G.voices[hk],time,0.02);
   if(id==='hho'||id==='hhs'){ cutVoices(G.voices[hk],time,0.045); G.voices[hk].push({src,g},...extra); }
 }
+/* Echte Mehrfach-Aufnahmen: nächste Zone, passende Stärke, abwechselnde Aufnahme */
+function sampleForPack(P,m,vel,G,key){ let z=P.zones[0]; for(const zz of P.zones) if(Math.abs(zz.root-m)<Math.abs(z.root-m)) z=zz;
+  const L=z.layers.length, li=clamp(Math.round((vel/127)*(L-0.6)+rnd(0.35)-0.2),0,L-1), rr=z.layers[li];
+  let ri=Math.floor(Math.random()*rr.length); const k=key+'#'+z.root; if(G&&rr.length>1&&G.voices[k]===li*10+ri) ri=(ri+1)%rr.length; if(G) G.voices[k]=li*10+ri;
+  const x=rr[ri]; return x?{x,rate:Math.pow(2,(m-z.root)/12)}:null; }
 function playNote(ac,set,m,time,gain,dest,env,att,skip){ // env: Länge (s) für kurze Töne · skip: Anschlag überspringen (s)
   time=Math.max(0,time);
-  const s=sampleFor(set,m); if(!s) return null;
+  const s=typeof set==='string'?sampleFor(set,m):sampleForPack(set.P,m,set.vel,set.G,set.key); if(!s) return null;
+  if(set&&set.lp){ const lp=bq(ac,'lowpass',set.lp,.7); lp.connect(dest); dest=lp; }
   const src=ac.createBufferSource(); src.buffer=s.x.b; src.playbackRate.value=s.rate;
   const g=ac.createGain(); g.gain.setValueAtTime(0,time); g.gain.linearRampToValueAtTime(gain,time+(att||0.003));
   if(env){ g.gain.setValueAtTime(gain,time+env); g.gain.setTargetAtTime(0,time+env,0.02); }
@@ -370,7 +389,8 @@ function playGuitar(G,tr,code,row,time,vel=100){
   const ch=tr.chords[row]; if(!ch) return;
   let notes=voicing(ch);
   if(!down){ notes=notes.slice().reverse(); if(notes.length>4) notes=notes.slice(0,4); }
-  const set=(pm||dead)?'gm':'gc';
+  const GP=INSTP[tr.gtrSet];   // echte E-Gitarre: Stärken + Wechsel-Aufnahmen; Palm Mute = abgedämpft & dumpfer
+  const set=GP?{P:GP,vel,G,key:tr.id+'#g',lp:(pm||dead)?(dead?1500:2300):0}:((pm||dead)?'gm':'gc');
   const full=(ch.type==='maj'||ch.type==='min'||ch.type==='7'||ch.type==='m7'||ch.type==='9');
   const spread=(dead?0.003: pm?0.003 : down?0.009:0.008)*(tr.strum??1)*(full?1.4:1)*(1-carpet*0.5);
   const takes=(tr.fx.double>0)?(carpet>=0.5?4:2):1;
@@ -387,7 +407,7 @@ function playGuitar(G,tr,code,row,time,vel=100){
         if(sus){ sus.src.detune.value=TAKE_DETUNE[k]+rnd(2); vl.push(sus); }
         if(attackMix>0.13){ const at=playNote(ac,set,m,nt,gv*attackMix*0.6,inp,0.06,0.004); if(at){ at.src.detune.value=TAKE_DETUNE[k]; vl.push(at);} }
       } else {
-        const v=playNote(ac,set,m,nt,gv,inp, dead?0.045:pm?0.22:0, 0.003+carpet*(pm?0.003:0.014));
+        const v=playNote(ac,set,m,nt,GP?gv*(pm?1.15:1.0):gv,inp, dead?0.045:pm?(GP?0.16:0.22):0, 0.003+carpet*(pm?0.003:0.014));
         if(v){ v.src.detune.value=TAKE_DETUNE[k]+rnd(2); vl.push(v); }
       }
     });
@@ -401,6 +421,17 @@ function playBass(G,tr,code,row,time,vel=100){
   const nt=tr.notes[row]; if(!nt) return;
   let dest=N.in1;
   if(tr.bassTone==='finger'){ const lp=bq(ac,'lowpass',1400,.6); lp.connect(N.in1); dest=lp; }
+  const P=INSTP[tr.bassSet];
+  if(P&&P.zones.length){ // echter Bass: passende Stärke, nie zweimal dieselbe Aufnahme
+    const m=nt.midi; let z=P.zones[0]; for(const zz of P.zones) if(Math.abs(zz.root-m)<Math.abs(z.root-m)) z=zz;
+    const L=z.layers.length, li=clamp(Math.round((vel/127)*(L-0.6)+rnd(0.35)-0.2),0,L-1), rr=z.layers[li], key=tr.id+'#bz';
+    let ri=Math.floor(Math.random()*rr.length); if(rr.length>1&&G.voices[key]===li*10+ri) ri=(ri+1)%rr.length; G.voices[key]=li*10+ri;
+    const x=rr[ri]; if(!x) return; const t=time+0.002;
+    const src=ac.createBufferSource(); src.buffer=x.b; src.playbackRate.value=Math.pow(2,(m-z.root)/12);
+    const g=ac.createGain(), gv=1.2*(code==='g'?0.55:1)*(0.85+0.3*vel/127)*(0.95+Math.random()*0.1);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gv,t+0.002);
+    if(code==='g'){ g.gain.setValueAtTime(gv,t+0.05); g.gain.setTargetAtTime(0,t+0.05,0.015); src.stop(t+0.3); }
+    src.connect(g); g.connect(dest); src.start(t,x.off); vl.push({src,g}); return; }
   const v=playNote(ac,'bp',nt.midi,time+0.002,(code==='g'?0.6:1)*(0.92+Math.random()*0.12)*Math.pow(vel/100,1.3),dest, code==='g'?0.06:0);
   if(v) vl.push(v);
 }

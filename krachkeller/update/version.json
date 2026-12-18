@@ -1,12 +1,12 @@
 {
- "version": "1.22.1",
+ "version": "1.23.0",
  "shell": "1.9.0",
- "notes": "🔧 Behoben: Nach Updates wurden manchmal alte Programmteile aus dem Zwischenspeicher geladen – neue Knöpfe fehlten dann. Ab jetzt lädt Krachkeller immer die aktuellen Dateien.\n📦 Sound-Pakete ganz einfach installieren: die .kkd-Datei einfach ins Krachkeller-Fenster ziehen – oder Datei → „Sound-Paket installieren“.\n🥁 Zweites Studio-Schlagzeug: Muldjord-Kit (Tama, Rock & Metal) mit zwei neuen Presets.\n📝 Credits-Text: Export → „Credits-Text“ schreibt dir die Namensnennung für genau die Sounds in deinem Song – zum Kopieren für YouTube, Spotify & Co. Liegt auch als CREDITS.txt in den Stems.",
+ "notes": "🎸 Echte Gitarre & echter Bass: neue Spuren spielen mit echten Aufnahmen (Epiphone-E-Gitarre, Squier-Jazz-Bass) – vier Anschlagstärken und wechselnde Aufnahmen pro Ton. Umschalten im Editor („Gitarren-Klang“ / „Bass-Klang“).\n🎙 Verstärker: neue Mikrofon-Wahl (Mitte / Rand / gemischt) und ein Raum-Mikro.",
  "files": [
   {
    "name": "index.html",
-   "size": 24345,
-   "sha256": "af4fea51d853bee6542f41eebf9c7b8c1cf7bce6fa87c604c6253523156008c9"
+   "size": 24386,
+   "sha256": "e96c6147c618737a3232cd703bc312e8fc9fd258a853ff2b36ab43c6711054bd"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 200607,
-   "sha256": "a25d08af08fe679b0b9f8511ced63644d97fe5308dfa0b36ac4f0c1f009f1c3b"
+   "size": 202708,
+   "sha256": "cf90b7e52516747e8aa30ae8be9eac8a983f78de7fee53b95f6b5b99df2eb17b"
   },
   {
    "name": "engine.js",
-   "size": 39382,
-   "sha256": "036c449cb55a0ac48a99e283f135659fa739c66f1c9c3f34addaa55e55825741"
+   "size": 42930,
+   "sha256": "af5c8f4ca769bcf2a07f3e45cde1b18546721adbcd1607d84a2a509402099789"
   },
   {
    "name": "presets.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 60160,
-   "sha256": "1cd3e30ea92f83e12326026758465b2f920dcd9bab0875c018f91cf69e5274c1"
+   "size": 61452,
+   "sha256": "03e83cdd50f17de5c974b025f61f09ea6f838e6552337df6d4c8fa6206a0e9e7"
   },
   {
    "name": "drummer.js",
@@ -62,6 +62,11 @@
    "name": "sounds.js",
    "size": 10602244,
    "sha256": "ada77bacd134ab3e4f8f76dfbf54460c0e2760288ac1f804fbd8026a5c67bcb3"
+  },
+  {
+   "name": "inst.js",
+   "size": 9009429,
+   "sha256": "755ff1f1776c297d1e52919fbb73d66b885383f28dc05fb48e077a642677ae8c"
   }
  ]
 }
