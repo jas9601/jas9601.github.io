@@ -81,7 +81,7 @@ const DC_FILLS={
  funk:[['S:x.gx','K:.x..'],['S:gxgx'],['T:x.x.','K:.x.x'],['S:x..x','T:.x..','K:..x.'],['S:xggx'],['F:x..x','S:..x.'],['S:.x.x','K:x.x.'],['S:x.x.','T:.x..'],['S:g.xg','K:x...'],['S:x.g.','T:...x'],['T:.x.x','K:x...'],['S:gx.x','K:..x.'],['F:.x.x','S:x.x.'],['S:xg.x','T:..x.'],['S:.gxg','K:x...']],
  jazz:[['S:x..x'],['S:..x.','K:x...'],['T:x.x.'],['S:x.g.'],['F:x...','S:..x.'],['S:gxgx'],['S:x...','F:...x'],['T:..x.','K:x...'],['S:..x.'],['T:x...','F:..x.'],['S:g.x.','K:...x'],['F:x..x'],['S:x.x.'],['T:.x..','S:...x'],['K:x..x','S:.x..']],
 };
-function dcDefaults(){ return {on:true,genre:'punk',grooves:{},human:.35,improv:.35,fills:.4,fillLen:'mix',fillSec:true,cymbals:'normal',endHit:true,seed:1}; }
+function dcDefaults(){ return {on:true,genre:'punk',grooves:{},human:.35,improv:.15,fills:.15,fillLen:'mix',fillSec:true,cymbals:'normal',endHit:true,seed:1}; }
 function dcRand(seed){ let s=(seed*2654435761)>>>0||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
 const dcPick=(r,a)=>a[Math.floor(r()*a.length)];
 /* Song-Teile aus den Markern im Lineal lesen */
@@ -138,6 +138,16 @@ function dcRealPick(pool,dc,type){ const g=dc.grooves[type]; if(g!=null&&g!=='au
   const n=idx.length, half=Math.floor(n/2), r=dcRand(dc.seed*31+type.length*7)(), loud=(type==='refrain'||type==='solo'||type==='outro');
   if(type==='bridge'||type==='breakdown'||type==='intro') return idx[Math.floor(r*Math.max(1,half))];
   return loud?idx[half+Math.floor(r*(n-half))]:idx[Math.floor(r*Math.max(1,half))]; }
+
+/* „Normaler Drummer“: ruhige Takte ohne eingebaute Fills finden und als 4- oder 2-Takt-Schleife halten */
+const DC_FILLROWS=new Set(['tom1','tom2','tomf']);
+function dcBarBusy(bar,rows){ let toms=0,sn=0; for(const h of bar){ const r=rows[h[1]]; if(DC_FILLROWS.has(r)) toms++; if(r==='snare'&&h[2]>50) sn++; } return {toms,sn}; }
+function dcCleanLoop(perf,rows,seed){ if(perf._loops) return perf._loops[seed%perf._loops.length];
+  const B=perf.bars.map(b=>dcBarBusy(b,rows)), med=B.map(x=>x.sn).sort((a,b)=>a-b)[B.length>>1]||0;
+  const clean=B.map(x=>x.toms<2&&x.sn<=med+2), loops=[];
+  for(const L of [4,2,1]){ for(let i=0;i+L<=perf.bars.length;i++){ let ok=true; for(let k=0;k<L;k++) ok=ok&&clean[i+k]; if(ok) loops.push({i,L}); } if(loops.length) break; }
+  if(!loops.length) loops.push({i:0,L:1});
+  perf._loops=loops; perf._clean=clean.map((c,i)=>c?i:-1).filter(i=>i>=0); return loops[seed%loops.length]; }
 /* Kompletten Schlagzeug-Part erzeugen */
 function dcGenerate(tr){
   const dc=tr.dc, r=dcRand(dc.seed*977+3), F=songForm(), bars=[];
@@ -146,9 +156,11 @@ function dcGenerate(tr){
   F.forEach((sec,si)=>{ if(sec.type==='count'){ for(let j=0;j<sec.bars;j++){ const c={}, bt=beatT()/TPS; for(let i=0;i<SPB();i+=bt) c['side:'+i]=100; bars[sec.start+j]={c,fill:false,name:'Einzählen'}; } return; }
     const G=dcGrooveFor(dc,sec.type), loud=sec.type==='refrain'||sec.type==='solo'?1.04:sec.type==='intro'||sec.type==='bridge'?.94:1;
     const next=F[si+1], last=si===F.length-1;
-    const perf=RP?RP.beats[dcRealPick(RP,dc,sec.type)]:null, pStart=perf?Math.floor(r()*Math.max(1,perf.bars.length-4)):0;
+    const perf=RP?RP.beats[dcRealPick(RP,dc,sec.type)]:null, loop=perf?dcCleanLoop(perf,RP.rows,dc.seed+sec.type.length):null;
     for(let j=0;j<sec.bars;j++){ const bar=sec.start+j, pp=j%4; let c, off=null, fill=false;
-      if(perf){ let bi=(pStart+j)%perf.bars.length; if(j>0&&r()<dc.improv*.35) bi=Math.floor(r()*perf.bars.length);
+      if(perf){ let bi=loop.i+(j%loop.L);   // hält seinen Groove wie ein normaler Drummer
+        if((j+1)%4===0&&r()<dc.improv*.6&&perf._clean.length>1) bi=perf._clean[Math.floor(r()*perf._clean.length)];   // nur selten: kleine Variation am Phrasenende
+        if(dc.improv>.5&&j>0&&r()<(dc.improv-.5)*.9) bi=Math.floor(r()*perf.bars.length);   // Regler weit oben: der Drummer wird wild und spielt alles, was er drauf hat
         const R=dcRealBar(perf.bars[bi],RP.rows,dc.human,loud); c=R.c; off=R.off; }
       else c=dcCells(G.p,loud);
       if(dc.cymbals==='aus') for(const k of Object.keys(c)) if(/^(crash|splash)/.test(k)) delete c[k];
@@ -156,7 +168,7 @@ function dcGenerate(tr){
       // Crash auf die Eins: am Anfang eines Teils und nach einem Fill
       const afterFill=bars[bar-1]?.fill; if(dc.cymbals!=='aus'&&(j===0&&(sec.type!=='intro'||si>0)||(afterFill&&dc.cymbals==='normal'))){ c['crash:0']=118; c['kick:0']=c['kick:0']||100; delete c['hhc:0']; delete c['hhs:0']; }
       const endOfSec=j===sec.bars-1;
-      const doFill=(beats,big)=>{ if(RP&&RP.fills.length){ const F2=RP.fills[Math.floor(r()*RP.fills.length)], R2=dcRealBar(F2.bar,RP.rows,dc.human,loud*(big?1.04:1)), st0=Math.max(0,SPB()-beats*4);
+      const doFill=(beats,big)=>{ if(RP&&RP.fills.length){ const FF=RP._fsorted||(RP._fsorted=RP.fills.slice().sort((a,b)=>Math.abs(Math.log2(a.bpm/S.bpm))-Math.abs(Math.log2(b.bpm/S.bpm)))), F2=FF[Math.floor(r()*Math.min(FF.length,Math.max(3,Math.ceil(FF.length/3))))], R2=dcRealBar(F2.bar,RP.rows,dc.human,loud*(big?1.04:1)), st0=Math.max(0,SPB()-beats*4);
           for(const k of Object.keys(c)){ if(+k.split(':')[1]>=st0&&!/^ride/.test(k)){ delete c[k]; if(off) delete off[k]; } }
           for(const [k,v] of Object.entries(R2.c)){ if(+k.split(':')[1]>=st0){ c[k]=v; if(R2.off[k]){ off=off||{}; off[k]=R2.off[k]; } } } }
         else dcFill(c,dc,r,beats,big); };

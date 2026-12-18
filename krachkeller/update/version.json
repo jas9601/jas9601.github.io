@@ -1,12 +1,12 @@
 {
- "version": "1.24.0",
+ "version": "1.24.1",
  "shell": "1.9.0",
- "notes": "🎙 Drumcomputer spielt jetzt wie ein echter Drummer: Grooves und Fills aus echten Aufnahmen von Schlagzeugern (Groove MIDI Dataset, Google) – mit echtem Timing und echten Betonungen, passend zum Tempo deines Songs.\n🥁 Neue Stile: Hip-Hop, Soul, Latin, Reggae, New Orleans, Afrobeat, Afro-Cuban.\n„Spielweise“ umschaltbar: Echter Drummer oder Baukasten. Jede Aufnahme einzeln wählbar.",
+ "notes": "🥁 Echter Drummer spielt ab Werk ruhiger – wie ein normaler Drummer: hält seinen Groove (4- oder 2-Takt-Schleife aus der Aufnahme), Fills vor allem vor neuen Song-Teilen. Wild wird er über die Regler „Improvisieren“ und „Fills in den Teilen“.\n🎙 Drumcomputer spielt jetzt wie ein echter Drummer: Grooves und Fills aus echten Aufnahmen von Schlagzeugern (Groove MIDI Dataset, Google) – mit echtem Timing und echten Betonungen, passend zum Tempo deines Songs.\n🥁 Neue Stile: Hip-Hop, Soul, Latin, Reggae, New Orleans, Afrobeat, Afro-Cuban.\n„Spielweise“ umschaltbar: Echter Drummer oder Baukasten. Jede Aufnahme einzeln wählbar.",
  "files": [
   {
    "name": "index.html",
    "size": 24430,
-   "sha256": "c51c4741c450bda2f4c764921b052e1b23d64d0a8e7fac965b4335e36f949a9e"
+   "sha256": "785bf827777e1e5781645f7103ccb5cdc096a269aa791e8c3fb13d01f7c60790"
   },
   {
    "name": "logo.svg",
@@ -40,13 +40,13 @@
   },
   {
    "name": "help.js",
-   "size": 62281,
-   "sha256": "b41cdab1f3ce644902429da6de8f396b7cebf45a03b583319319b318410686a4"
+   "size": 62595,
+   "sha256": "9b88a99125c24ee8a67e690cbdbd66b823f360730a86b1b550f131c36599c658"
   },
   {
    "name": "drummer.js",
-   "size": 25168,
-   "sha256": "e7ac0d49de136aedbc95a94faf1968bcc57bda76e95419c93423561215075424"
+   "size": 26562,
+   "sha256": "5a11d4a4e863bff6d0fe41d1771c45770d818645564a5ceeb80b9b723e616aeb"
   },
   {
    "name": "separate.js",
