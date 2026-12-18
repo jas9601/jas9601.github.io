@@ -9,7 +9,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #bug i{width:6px;height:20px;border-radius:2px;display:inline-block}#bug .sc{background:#f2f2f2;color:#0d1118;padding:0 10px;display:flex;align-items:center;font-size:17px}
 #ctl{position:fixed;right:2%;bottom:3%;display:flex;gap:6px}#ctl button{background:rgba(13,17,24,.8);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:16px;padding:7px 13px;font-weight:700;cursor:pointer}#ctl button.on{background:#2ee59d;color:#0b0f14}
 #tag{position:fixed;right:2%;top:4%;background:rgba(13,17,24,.86);color:#ffd34d;font-weight:800;font-size:12px;padding:6px 10px;border-radius:6px;letter-spacing:.5px}
-#info{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-weight:700}
+#info{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-weight:700;font-size:17px;letter-spacing:.3px}#info:not(:empty){background:rgba(10,14,20,.8);padding:16px 26px;border-radius:14px;border:1px solid rgba(255,255,255,.15)}#info:not(:empty)::before{content:"📺 Die Übertragung startet";display:block;font-size:13px;letter-spacing:2px;color:#34d399;margin-bottom:6px;text-transform:uppercase}
 #rep{position:fixed;left:2.2%;top:calc(4% + 40px);background:#e32219;color:#fff;font-weight:900;font-size:13px;letter-spacing:2px;padding:5px 10px;border-radius:4px;opacity:0;transition:opacity .3s}
 #rep:before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-right:8px;animation:bl 1s infinite}@keyframes bl{50%{opacity:.2}}
 #l3{position:fixed;left:6%;bottom:12%;display:flex;align-items:stretch;opacity:0;transition:opacity .4s;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
@@ -19,5 +19,5 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 </style></head><body>
 <div id="stage"></div><div id="bug"></div><div id="tag">KINO-VORSCHAU · Szene aus der Simulation</div><div id="info"></div><div id="rep">WIEDERHOLUNG</div><div id="l3"></div><div id="wipe"></div>
 <div id="ctl"><button data-cam="tv" class="on">TV</button><button data-cam="nah">Nah</button><button data-cam="kino">Kino-Fahrt</button></div>
-<script type="module" src="kino.js?v=47"></script>
+<script type="module" src="kino.js?v=48"></script>
 </body></html>

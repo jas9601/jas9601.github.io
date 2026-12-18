@@ -91,9 +91,10 @@ function myLiveSide(M) { const my = myClub(); const nt = G.nt && G.nt.coach ? 'N
 const liveCoach = M => { const nt = G.nt && G.nt.coach ? 'N_' + G.nt.coach.nat : null; return (nt && (M.h === nt || M.a === nt)) || canCoach(); };
 function visible(L, e) { return e.h < L.half || (e.h === L.half && e.c <= L.clock); }
 function liveTick() {
-  const L = UI.live; if (!L || UI.view !== viewLive) { clearInterval(UI.liveTimer); return; }
+  const L = UI.live; if (!L || UI.view !== viewLive) { clearInterval(UI.liveTimer); if (document.getElementById('kinoF')) closeKino(); return; }
   if (!L.playing) return;
   if (L.rp) return; // Wiederholung läuft
+  if (L.kinoRep && document.getElementById('kinoF') && document.getElementById('kinoF').style.display !== 'none') { L.tickT = performance.now(); return; } // Zeitlupe in der Übertragung: Spiel wartet
   L.tickT = performance.now();
   if (L.mode === 'hl') {
     // Nur Highlights: zwischen den Szenen vorspulen, Szenen im gewählten Tempo zeigen
@@ -115,11 +116,11 @@ function liveTick() {
     if (L.half === 1) { L.ht = true; } else { L.done = true; }
     renderLive(true); return;
   }
-  if (!document.getElementById('kinoF')) renderLive(false); /* hinter der Kino-Übertragung nichts zeichnen, das spart Rechenzeit */
+  { const kf = document.getElementById('kinoF'); if (!kf || kf.style.display === 'none') renderLive(false); } /* hinter der Kino-Übertragung nichts zeichnen, das spart Rechenzeit */
 }
 // Wiederholungen: Tore, Großchancen, strittige Szenen – einzeln in den Einstellungen abschaltbar
 function rpCheck(L) {
-  if (document.getElementById('kinoF')) return; /* die Kino-Übertragung macht ihre eigenen Wiederholungen */
+  { const kf = document.getElementById('kinoF'); if (kf && kf.style.display !== 'none') return; } /* die Kino-Übertragung macht ihre eigenen Wiederholungen */
   const M = L.Ms[L.focus]; if (!M || !M.sim || !M.sf || L.mode !== 'full' || (L.tab !== '2d' && L.tab !== '3d') || L.lab) return; const S = G.settings;
   L.rpSeen = L.rpSeen || {}; let k = L.rpSeen[L.focus] || 0;
   const tv3 = L.tab === '3d'; /* im 3D erst Jubel, Fans und Bank zeigen, dann die Zeitlupe – wie im Fernsehen */
@@ -325,11 +326,14 @@ function go3D() {
 }
 function useKino() { const st = (typeof G !== 'undefined' && G.settings && G.settings.kino3d) || 'auto'; if (st === 'on') return true; if (st === 'off') return false; const mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); return !mob && Math.max(screen.width, screen.height) >= 1100 && matchMedia('(pointer:fine)').matches; } /* PC: die große Kino-Übertragung, Handy: die leichte 3D-Ansicht */
 function openKino() {
-  const L = UI.live; if (!L || document.getElementById('kinoF')) return; if (L.spd2d == null) { L.spd2d = L.speed; L.speed = 1; } window.KINO_AHEAD = 6;
+  const L = UI.live; if (!L || document.getElementById('kinoF')) return; if (L.spd2d == null) { L.spd2d = L.speed; L.speed = 1; } window.KINO_AHEAD = 12;
   const s = document.querySelector('script[src*="live.js"]'); const q = s && s.src.includes('?') ? s.src.slice(s.src.indexOf('?') + 1) : '';
-  const f = document.createElement('iframe'); f.id = 'kinoF'; f.src = 'kino.html?live=1&' + (window.KINO_Q ? 'q=' + window.KINO_Q + '&' : '') + q; f.allow = 'fullscreen'; f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999;background:#000'; document.body.appendChild(f);
+  const f = document.createElement('iframe'); f.id = 'kinoF'; const kq = window.KINO_Q || (typeof G !== 'undefined' && G.settings && G.settings.kinoQ) || ''; f.src = 'kino.html?live=1&' + (kq ? 'q=' + kq + '&' : '') + q; f.allow = 'fullscreen'; f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999;background:#000'; document.body.appendChild(f);
 }
-function closeKino() { const f = document.getElementById('kinoF'); if (f) f.remove(); window.KINO_AHEAD = 1; const L = UI.live; if (L) { L.kinoHT = f && L.ht && !L.done ? 1 : 0; if (L.spd2d != null) { L.speed = L.spd2d; L.spd2d = null; } L.tab = '2d'; L._3dTry = 0; renderLive(true); } try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } }
+function kinoQuality(q) { if (typeof G !== 'undefined' && G.settings) { G.settings.kinoQ = q; save(); } const f = document.getElementById('kinoF'); if (!f) return; const L = UI.live, sp = L.spd2d; f.remove(); if (L) L.spd2d = sp; openKino(); } /* Bildqualität der Übertragung: mittel / hoch / ultra */
+function kinoHide() { const f = document.getElementById('kinoF'), L = UI.live; if (!f || !L) return; f.style.display = 'none'; L.kinoHid = 1; L.tab = '2d'; renderLive(true); let b = document.getElementById('kinoBack'); if (!b) { b = document.createElement('button'); b.id = 'kinoBack'; b.className = 'btn acc'; b.textContent = '📺 Zur Übertragung'; b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9998;box-shadow:0 6px 20px rgba(0,0,0,.45)'; b.onclick = kinoShow; document.body.appendChild(b); } b.style.display = ''; } /* Trainer-Eingriff: Übertragung ausblenden, 2D mit allen Knöpfen */
+function kinoShow() { const f = document.getElementById('kinoF'), L = UI.live; const b = document.getElementById('kinoBack'); if (b) b.style.display = 'none'; if (!f || !L) return; if (L.mode !== 'hl' && L.speed > 3) L.speed = 1; L.tab = '3d'; L.kinoHid = 0; f.style.display = ''; renderLive(true); }
+function closeKino() { const f = document.getElementById('kinoF'); if (f) f.remove(); { const b = document.getElementById('kinoBack'); if (b) b.remove(); } if (UI.live) { UI.live.kinoHid = 0; UI.live.kinoRep = 0; } window.KINO_AHEAD = 1; const L = UI.live; if (L) { L.kinoHT = f && L.ht && !L.done ? 1 : 0; if (L.spd2d != null) { L.speed = L.spd2d; L.spd2d = null; } L.tab = '2d'; L._3dTry = 0; if (UI.view === viewLive) renderLive(true); } try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } }
 function open3DMod() {
   if (useKino()) { openKino(); return; }
   if (window.KP3D) { window.KP3D.open3D(); return; }

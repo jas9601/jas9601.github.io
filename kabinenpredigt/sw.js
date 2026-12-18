@@ -2,8 +2,8 @@
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
 // Offline-fest: Die App startet immer sofort aus dem Speicher, ohne aufs Netz zu warten.
 // Neue Versionen kommen über ein neues sw.js, das alle Dateien zusammen im Hintergrund lädt.
-const CACHE = 'kabinenpredigt-v114';
-const V = '?v=114';
+const CACHE = 'kabinenpredigt-v115';
+const V = '?v=115';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   ...['data', 'engine', 'economy', 'youth', 'umfeld', 'medien', 'vorstand', 'cups', 'erlebnis', 'tiefe', 'tactics', 'movement', 'brain', 'match', 'sim', 'ticker', 'tkplus', 'konf', 'vorsaison', 'bericht', 'kader', 'verhandlung', 'verhandlung_ui', 'transferwelt', 'transferwelt_ui', 'statistik', 'home', 'livesave', 'taktik_ui', 'live', 'l3d', 'lab', 'transfer_ui', 'youth_ui', 'umfeld_ui', 'medien_ui', 'vorstand_ui', 'cups_ui', 'erlebnis_ui', 'nav', 'tiefe_ui', 'natcoach', 'natcoach_ui', 'app'].map(f => `./${f}.js${V}`)];
 
@@ -47,5 +47,6 @@ self.addEventListener('fetch', e => {
     })());
     return;
   }
+  if (/\/kino\//.test(url.pathname)) { e.respondWith((async () => { const c = await caches.open('kp-kino'); const hit = await c.match(e.request); const net = fetch(e.request).then(r => { if (r && r.ok) c.put(e.request, r.clone()); return r; }).catch(() => null); if (hit) { e.waitUntil(net); return hit; } return (await net) || Response.error(); })()); return; } /* 3D-Figuren und Bewegungen: einmal laden, dann sofort aus dem Speicher (im Hintergrund aktualisiert) */
   e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).catch(() => caches.match(e.request, { ignoreSearch: true }))));
 });
