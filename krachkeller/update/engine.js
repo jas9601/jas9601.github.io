@@ -465,8 +465,9 @@ function scheduleStep(G,k,time,only,patOverride,list){
     const hu=S.human+(tr.dc&&tr.dc.on?tr.dc.human*.6:0); const h=()=>rnd(hu*0.011);
     const t0=time+sw;
     if(tr.type==='drums'){
-      for(const r of DRUM_ROWS){ const v=pat.cells[r.id+':'+p];
-        if(v) playDrum(G,tr,r.id,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h()));
+      const OF=pat.off;   // echte Drummer-Aufnahmen: jeder Schlag hat seine eigene kleine Zeitverschiebung
+      for(const r of DRUM_ROWS){ const k=r.id+':'+p, v=pat.cells[k];
+        if(v) playDrum(G,tr,r.id,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h()+(OF&&OF[k]?OF[k]*sd:0)));
       }
       for(const xid of (tr.extra||[])){ const v=pat.cells['x_'+xid+':'+p]; if(v) playDrum(G,tr,'x_'+xid,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h())); }
     } else if(tr.type==='guitar'){
@@ -621,7 +622,7 @@ function buildMidi(){
       const pat=tr.patterns[pid], st=patStepT(pat), kt=k%TPB(); if(kt%st) continue; const p0=kt/st, NC=patCols(pat); if(p0>=NC) continue; const p=patOffset(tr,bar)*NC+p0;
       const t=Math.round(k*TK+(st===6&&p0%2===1?S.swing*T16*0.66:0));
       if(tr.type==='drums'){
-        for(const r of DRUM_ROWS){const v=pat.cells[r.id+':'+p]; if(v) notes.push({t,len:T16/2,midi:r.midi,vel:v});}
+        for(const r of DRUM_ROWS){const k=r.id+':'+p, v=pat.cells[k]; if(v) notes.push({t:Math.max(0,Math.round(t+(pat.off&&pat.off[k]?pat.off[k]*T16:0))),len:T16/2,midi:r.midi,vel:v});}
         for(const xid of (tr.extra||[])){ const v=pat.cells['x_'+xid+':'+p]; if(v) notes.push({t,len:T16/2,midi:EXTRA[xid]?.gm||76,vel:v}); }
       } else if(tr.type==='sampler'){
         for(let r=0;r<tr.notes.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue;

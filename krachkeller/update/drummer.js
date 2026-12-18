@@ -7,7 +7,13 @@
    Schreibweise: X = betont, x = normal, o = mittel, g = Ghost-Note, . = Pause
    ============================================================ */
 const DC_V={X:122,x:96,o:70,g:36};
-const DC_GENRES={punk:'Punk',rock:'Rock',metal:'Metal',pop:'Pop',funk:'Funk',jazz:'Jazz'};
+const DC_GENRES={punk:'Punk',rock:'Rock',metal:'Metal',pop:'Pop',funk:'Funk',jazz:'Jazz',hiphop:'Hip-Hop (nur echt)',soul:'Soul (nur echt)',latin:'Latin (nur echt)',reggae:'Reggae (nur echt)',neworleans:'New Orleans (nur echt)',afrobeat:'Afrobeat (nur echt)',afrocuban:'Afro-Cuban (nur echt)'};
+/* Echte Drummer: Groove MIDI Dataset (Google Magenta, CC-BY 4.0) – Pools je Stil */
+const DC_REAL_MAP={punk:{b:['punk','fastrock'],f:['punk','rock']},rock:{b:['rock'],f:['rock']},pop:{b:['pop','soul'],f:['pop','soul']},funk:{b:['funk'],f:['funk']},jazz:{b:['jazz'],f:['jazz']},
+  hiphop:{b:['hiphop'],f:['hiphop']},soul:{b:['soul'],f:['soul']},latin:{b:['latin'],f:['latin']},reggae:{b:['reggae'],f:['reggae']},neworleans:{b:['neworleans'],f:['neworleans']},afrobeat:{b:['afrobeat'],f:['funk']},afrocuban:{b:['afrocuban'],f:['afrocuban']}};
+function dcRealPool(g){ const R=window.REAL_GROOVES, M=DC_REAL_MAP[g]; if(!R||!M) return null;
+  const beats=M.b.flatMap(k=>R.styles[k]?.beats||[]), fills=M.f.flatMap(k=>R.styles[k]?.fills||[]); return beats.length?{beats:beats.slice().sort((a,b)=>a.d-b.d),fills,rows:R.rows}:null; }
+const dcRealOn=dc=>dc.real!==false&&!!dcRealPool(dc.genre)&&SPB()===16;
 const DC_SECS={count:'Einzählen',intro:'Intro',strophe:'Strophe',pre:'Pre-Refrain',refrain:'Refrain',bridge:'Bridge',solo:'Solo',breakdown:'Breakdown',outro:'Schluss'};
 const DC_GROOVES={
  punk:[
@@ -87,7 +93,7 @@ function songForm(){ const M=(S.marks||[]).slice().sort((a,b)=>a.bar-b.bar).filt
   M.forEach((m,i)=>{ const end=i+1<M.length?M[i+1].bar:S.bars; if(end>m.bar) F.push({type:secType(m.name),start:m.bar,bars:end-m.bar,name:m.name}); });
   return F; }
 function setSongForm(F){ let b=0; S.marks=F.map(f=>{ const m={bar:b,name:f.name||DC_SECS[f.type]}; b+=f.bars; return m; }); S.bars=Math.max(1,b); }
-function dcGrooveFor(dc,type){ const L=DC_GROOVES[dc.genre]; const g=dc.grooves[type];
+function dcGrooveFor(dc,type){ const L=DC_GROOVES[dc.genre]||DC_GROOVES.rock; const g=dc.grooves[type];
   if(g!=null&&g!=='auto'&&L[g]) return L[g];
   const fb={intro:['intro','strophe'],pre:['pre','strophe'],bridge:['bridge','breakdown','strophe'],solo:['solo','refrain'],breakdown:['breakdown','bridge'],outro:['outro','refrain'],strophe:['strophe'],refrain:['refrain']}[type]||['strophe'];
   for(const t of fb){ if(t==='strophe'&&dc.grooves.strophe!=null&&dc.grooves.strophe!=='auto') return L[dc.grooves.strophe]; if(t==='refrain'&&dc.grooves.refrain!=null&&dc.grooves.refrain!=='auto') return L[dc.grooves.refrain];
@@ -112,42 +118,65 @@ function dcVary(c,dc,r,phrasePos){
 function dcFill(c,dc,r,beats,big){
   beats=Math.min(beats,Math.floor(SPB()/4)||1); const start=Math.max(0,SPB()-beats*4), toms=['tom1','tom2','tomf'];
   for(const k of Object.keys(c)){ const [row,st]=k.split(':'); if(+st>=start&&row!=='ride'&&!(dc.genre==='jazz'&&row==='hhp')) delete c[k]; }
-  const units=DC_FILLS[dc.genre], base=dc.genre==='jazz'?.72:1;
+  const units=DC_FILLS[dc.genre]||DC_FILLS.rock, base=dc.genre==='jazz'?.72:1;
   for(let b=0;b<beats;b++){ const u=dcPick(r,units), prog=beats===1?(big?2:1):b/(beats-1);
     const tom=toms[Math.min(2,Math.floor(prog*2.99))];
     for(const part of u){ const [L,s]=part.split(':'); const row={S:'snare',T:tom,F:'tomf',K:'kick',C:'crash',g:'snare'}[L];
       for(let i=0;i<4;i++){ const ch=s[i]; if(ch==='.') continue; const step=start+b*4+i; const cres=.72+.28*((b*4+i)/(beats*4));
         c[row+':'+step]=Math.round(Math.min(127,(ch==='g'?DC_V.g:L==='K'?92:104)*cres*base*(big?1.05:1))); } } }
 }
+
+/* Echte Takte: Treffer [16tel, Zeile, Stärke, Verschiebung in % eines 16tels] */
+function dcRealBar(bar,rows,human,gain){ const c={}, off={}, sc=0.25+human*1.5;
+  for(const [st,ri,v,o] of bar){ if(st>=SPB()) continue; const k=rows[ri]+':'+st; c[k]=Math.max(8,Math.min(127,Math.round(v*gain))); if(o) off[k]=Math.max(-.48,Math.min(.48,o/100*sc)); }
+  return {c,off}; }
+function dcRealPick(pool,dc,type){ const g=dc.grooves[type]; if(g!=null&&g!=='auto'&&pool.beats[g]) return g;
+  // bevorzugt Aufnahmen, deren Tempo zum Song passt (auch halb so schnell gespielt passt)
+  const td=x=>Math.min(Math.abs(Math.log2(x.bpm/S.bpm)),Math.abs(Math.log2(x.bpm*2/S.bpm))+0.15);
+  const idx=pool.beats.map((x,i)=>i).sort((i,j)=>td(pool.beats[i])-td(pool.beats[j])).slice(0,Math.max(4,Math.ceil(pool.beats.length/3)));
+  idx.sort((i,j)=>pool.beats[i].d-pool.beats[j].d);
+  const n=idx.length, half=Math.floor(n/2), r=dcRand(dc.seed*31+type.length*7)(), loud=(type==='refrain'||type==='solo'||type==='outro');
+  if(type==='bridge'||type==='breakdown'||type==='intro') return idx[Math.floor(r*Math.max(1,half))];
+  return loud?idx[half+Math.floor(r*(n-half))]:idx[Math.floor(r*Math.max(1,half))]; }
 /* Kompletten Schlagzeug-Part erzeugen */
 function dcGenerate(tr){
   const dc=tr.dc, r=dcRand(dc.seed*977+3), F=songForm(), bars=[];
   const fl=dc.fillLen; const len=(atSec,big)=>fl==='kurz'?1:fl==='mittel'?2:fl==='lang'?4:(atSec&&big?dcPick(r,[2,4,4]):dcPick(r,[1,1,2]));
+  const RP=dcRealOn(dc)?dcRealPool(dc.genre):null;
   F.forEach((sec,si)=>{ if(sec.type==='count'){ for(let j=0;j<sec.bars;j++){ const c={}, bt=beatT()/TPS; for(let i=0;i<SPB();i+=bt) c['side:'+i]=100; bars[sec.start+j]={c,fill:false,name:'Einzählen'}; } return; }
     const G=dcGrooveFor(dc,sec.type), loud=sec.type==='refrain'||sec.type==='solo'?1.04:sec.type==='intro'||sec.type==='bridge'?.94:1;
     const next=F[si+1], last=si===F.length-1;
-    for(let j=0;j<sec.bars;j++){ const bar=sec.start+j, pp=j%4; let c=dcCells(G.p,loud), fill=false;
+    const perf=RP?RP.beats[dcRealPick(RP,dc,sec.type)]:null, pStart=perf?Math.floor(r()*Math.max(1,perf.bars.length-4)):0;
+    for(let j=0;j<sec.bars;j++){ const bar=sec.start+j, pp=j%4; let c, off=null, fill=false;
+      if(perf){ let bi=(pStart+j)%perf.bars.length; if(j>0&&r()<dc.improv*.35) bi=Math.floor(r()*perf.bars.length);
+        const R=dcRealBar(perf.bars[bi],RP.rows,dc.human,loud); c=R.c; off=R.off; }
+      else c=dcCells(G.p,loud);
       if(dc.cymbals==='aus') for(const k of Object.keys(c)) if(/^(crash|splash)/.test(k)) delete c[k];
-      if(j>0&&r()<dc.improv*.55) dcVary(c,dc,r,pp);
+      if(!perf&&j>0&&r()<dc.improv*.55) dcVary(c,dc,r,pp);
       // Crash auf die Eins: am Anfang eines Teils und nach einem Fill
       const afterFill=bars[bar-1]?.fill; if(dc.cymbals!=='aus'&&(j===0&&(sec.type!=='intro'||si>0)||(afterFill&&dc.cymbals==='normal'))){ c['crash:0']=118; c['kick:0']=c['kick:0']||100; delete c['hhc:0']; delete c['hhs:0']; }
       const endOfSec=j===sec.bars-1;
-      if(endOfSec&&!last&&dc.fillSec&&sec.bars>=1){ dcFill(c,dc,r,len(true,next&&(next.type==='refrain'||next.type==='solo'||next.type==='outro')),true); fill=true; }
+      const doFill=(beats,big)=>{ if(RP&&RP.fills.length){ const F2=RP.fills[Math.floor(r()*RP.fills.length)], R2=dcRealBar(F2.bar,RP.rows,dc.human,loud*(big?1.04:1)), st0=Math.max(0,SPB()-beats*4);
+          for(const k of Object.keys(c)){ if(+k.split(':')[1]>=st0&&!/^ride/.test(k)){ delete c[k]; if(off) delete off[k]; } }
+          for(const [k,v] of Object.entries(R2.c)){ if(+k.split(':')[1]>=st0){ c[k]=v; if(R2.off[k]){ off=off||{}; off[k]=R2.off[k]; } } } }
+        else dcFill(c,dc,r,beats,big); };
+      if(endOfSec&&!last&&dc.fillSec&&sec.bars>=1){ doFill(len(true,next&&(next.type==='refrain'||next.type==='solo'||next.type==='outro')),true); fill=true; }
       else if(!endOfSec&&j>0){ const p8=(j+1)%8===0, p4=(j+1)%4===0;
         const p2=(j+1)%2===0;
-        if((p8&&r()<dc.fills)||(p4&&!p8&&r()<dc.fills*.8)){ dcFill(c,dc,r,len(false,false),false); fill=true; }
-        else if(p2&&!p4&&r()<dc.fills*.25){ dcFill(c,dc,r,1,false); fill=true; }
-        else if(p4&&r()<dc.improv*.3){ dcFill(c,dc,r,1,false); fill=true; } }
-      if(last&&endOfSec&&dc.endHit){ c={}; c['crash:0']=124; c['kick:0']=118; if(dc.genre!=='jazz') c['snare:0']=110; }
+        if((p8&&r()<dc.fills)||(p4&&!p8&&r()<dc.fills*.8)){ doFill(len(false,false),false); fill=true; }
+        else if(p2&&!p4&&r()<dc.fills*.25){ doFill(1,false); fill=true; }
+        else if(p4&&r()<dc.improv*.3){ doFill(1,false); fill=true; } }
+      if(last&&endOfSec&&dc.endHit){ c={}; off=null; c['crash:0']=124; c['kick:0']=118; if(dc.genre!=='jazz') c['snare:0']=110; }
       // Menschlich: Lautstärken schwanken, Betonungen bleiben
-      for(const k of Object.keys(c)){ const v=c[k]+(r()*2-1)*dc.human*16; c[k]=Math.max(8,Math.min(127,Math.round(v))); }
-      bars[bar]={c,fill,name:fill?'Fill':G.n}; } });
+      for(const k of Object.keys(c)){ const v=c[k]+(r()*2-1)*dc.human*(perf?6:16); c[k]=Math.max(8,Math.min(127,Math.round(v))); }
+      if(off) for(const k of Object.keys(off)) if(c[k]==null) delete off[k];
+      bars[bar]={c,off,fill,name:fill?'Fill':perf?('Echt: '+perf.n):G.n}; } });
   tr.patterns.length=Math.max(NPAT,Math.min(tr.patterns.length,NPAT)); tr.patterns.length=NPAT;
   const seen=new Map();
   tr.arr=tr.arr||[];
   for(let b=0;b<S.bars;b++){ const x=bars[b]; if(!x){ tr.arr[b]=null; continue; }
-    const key=JSON.stringify(Object.keys(x.c).sort().map(k=>[k,x.c[k]]));
-    if(!seen.has(key)){ seen.set(key,tr.patterns.length); tr.patterns.push({name:x.name,cells:x.c,dc:true,fill:x.fill}); }
+    const key=JSON.stringify(Object.keys(x.c).sort().map(k=>[k,x.c[k],x.off&&x.off[k]||0]));
+    if(!seen.has(key)){ seen.set(key,tr.patterns.length); tr.patterns.push({name:x.name,cells:x.c,off:x.off&&Object.keys(x.off).length?x.off:undefined,dc:true,fill:x.fill}); }
     tr.arr[b]=seen.get(key); }
   tr.arr.length=Math.max(tr.arr.length,S.bars);
   for(let b=S.bars;b<tr.arr.length;b++) if(tr.arr[b]>=NPAT) tr.arr[b]=null;
@@ -161,9 +190,16 @@ function renderDrummer(body,tr){
   const c1=card(wrap,'🤖 Drumcomputer','Der Drumcomputer spielt das ganze Schlagzeug für den Song – mit Grooves je Song-Teil, Fills und kleinen Improvisationen.');
   const sel=(parent,label,val,opts,on,help)=>{ const d=el('div','ctl'); if(help) d.dataset.help=help; d.appendChild(el('label','',label)); const s=el('select'); for(const [k,v] of opts) s.appendChild(new Option(v,k)); s.value=String(val); s.onchange=()=>on(s.value); d.appendChild(s); d.appendChild(el('span')); parent.appendChild(d); return s; };
   sel(c1,'Stil',dc.genre,Object.entries(DC_GENRES),v=>{ dc.genre=v; dc.grooves={}; regen(); if(v==='jazz'&&S.swing<.3) toast('Tipp für Jazz: oben „Swing“ auf etwa 60 % stellen – dann swingt das Ride-Becken richtig.',7000); },'Welche Art Schlagzeuger: Punk, Rock, Metal, Pop, Funk oder Jazz. Grooves und Fills passen sich an.');
+  const RP=dcRealPool(dc.genre);
+  if(RP){ sel(c1,'Spielweise',dcRealOn(dc)?'1':'0',[['1','🎙 Echter Drummer (Aufnahmen)'],['0','🧩 Baukasten (generiert)']],v=>{ dc.real=v==='1'; dc.grooves={}; regen(); },'Echter Drummer: Grooves und Fills aus echten Aufnahmen von Schlagzeugern (Groove MIDI Dataset von Google, CC-BY 4.0) – mit ihrem echten Timing und ihren Betonungen. Baukasten: Krachkeller setzt Beats und Fills selbst zusammen.');
+    if(SPB()!==16) c1.appendChild(el('div','pdesc','Echte Aufnahmen gibt es nur im 4/4-Takt – hier spielt der Baukasten.')); }
   const F=songForm(), types=[...new Set(F.map(f=>f.type))].filter(t=>t!=='count'); if(!types.includes('refrain')) types.push('refrain'); if(!types.includes('strophe')) types.unshift('strophe');
-  const L=DC_GROOVES[dc.genre];
-  for(const t of types){ const cur=dc.grooves[t]??'auto'; const auto=dcGrooveFor({...dc,grooves:{...dc.grooves,[t]:'auto'}},t);
+  const L=DC_GROOVES[dc.genre]||DC_GROOVES.rock;
+  const CYM={hhc:'Hi-Hat zu',hho:'Hi-Hat offen',ride:'Ride',crash:'Crash'};
+  for(const t of types){ const cur=dc.grooves[t]??'auto';
+    if(dcRealOn(dc)){ const ai=dcRealPick(RP,{...dc,grooves:{...dc.grooves,[t]:'auto'}},t), nm=g=>`${g.n} · ${g.bpm} BPM · ${CYM[g.cym]||g.cym} · ${g.d<14?'sparsam':g.d<22?'mittel':'dicht'}`;
+      sel(c1,'Groove '+DC_SECS[t],cur,[['auto','Automatisch ('+nm(RP.beats[ai])+')'],...RP.beats.map((g,i)=>[String(i),'🎙 '+nm(g)])],v=>{ dc.grooves[t]=v==='auto'?'auto':+v; regen(); },'Welche echte Aufnahme in diesem Song-Teil gespielt wird. Die Liste ist von sparsam nach dicht sortiert.'); continue; }
+    const auto=dcGrooveFor({...dc,grooves:{...dc.grooves,[t]:'auto'}},t);
     sel(c1,'Groove '+DC_SECS[t],cur,[['auto','Automatisch ('+auto.n+')'],...L.map((g,i)=>[String(i),g.n])],v=>{ dc.grooves[t]=v==='auto'?'auto':+v; regen(); },'Welcher Beat in diesem Song-Teil gespielt wird.'); }
   const bt=el('div','tool'); const dice=el('button','primary','🎲 Neu spielen'); dice.dataset.help='Gleiche Einstellungen, aber der Drummer spielt es neu – andere Fills, andere Improvisationen.';
   dice.onclick=()=>{ dc.seed=(dc.seed%9973)+1+Math.floor(Math.random()*50); regen(); toast('🥁 Neu eingespielt – Take '+dc.seed); };

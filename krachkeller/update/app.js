@@ -1615,7 +1615,8 @@ const BUILTIN_CREDITS={
 function songCredits(){ const out=[], seen=new Set();
   const add=(what,K)=>{ if(!K||K.license!=='attrib') return; const key=(K.source||K.name); if(seen.has(key)) return; seen.add(key); out.push({what,name:K.name,src:K.source||K.name}); };
   for(const t of S.tracks){ if(t.mute) continue;
-    if(t.type==='drums'){ add('Schlagzeug',window.KITS[t.kit.set]); (t.extra||[]).forEach(x=>add('Percussion',EXTRA[x])); }
+    if(t.type==='drums'){ add('Schlagzeug',window.KITS[t.kit.set]); (t.extra||[]).forEach(x=>add('Percussion',EXTRA[x]));
+      if(t.dc&&t.patterns.some(p=>p&&p.off)) add('Schlagzeug-Grooves',{license:'attrib',name:'Groove MIDI Dataset',source:'Groove MIDI Dataset – Google Magenta (Gillick, Roberts, Engel, Tegmark, Bamman), CC-BY 4.0 · g.co/magenta/groove-dataset'}); }
     if(t.type==='sampler') add('Instrument',INSTR[t.instr]);
     if(((t.type==='guitar'&&!t.gtrSet)||(t.type==='bass'&&!t.bassSet))&&!seen.has('gtr')){ seen.add('gtr'); out.push({what:BUILTIN_CREDITS.gtr.name,name:'MusyngKite',src:BUILTIN_CREDITS.gtr.src}); } }
   return out; }
