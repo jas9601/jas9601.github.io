@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.14, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.02, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -614,7 +614,7 @@ function kiAttack(M, A, car) {
   { const gkS = onS(A).find(m => m.pos === 'TW' && m !== car); const gS = gkS ? toT(side, gkS.x, gkS.y) : null; /* steht der Torwart schon knapp hinter dem Ball, ist er selbst die Anspielstation nach hinten – keiner stellt sich direkt vor ihn */
     if (cv > 16 && !lastL) { let su = cu - sgn * 8; if (gS && gS[1] > cv - 22) { if (gS[1] > cv - 15) su = null; else if (Math.abs(su - gS[0]) < 10) su = gS[0] + (su >= gS[0] ? 10 : -10); } if (su != null) J('sicher', su, cv - 10, 90); } }
   // 3. Kurze Anspielstationen in unterschiedlichen Winkeln
-  const short = 1 - I.pass / 100; const nSup = car.pos === 'TW' ? 2 : short > 0.7 || (cv < 38 && !(S.counter > M.clock)) ? 3 : short > 0.45 || cv < 50 ? 2 : 1; // Kurzpassteams: immer ein Dreieck um den Ball
+  const short = 1 - I.pass / 100; const nSup = car.pos === 'TW' ? 2 : (short > 0.7 && cv >= 50) || (cv < 38 && !(S.counter > M.clock)) ? 3 : short > 0.45 || cv < 50 ? 2 : 1; /* im Mittelfeld reichen zwei kurze Stationen – der Rest besetzt Flügel und Halbräume vor dem Ball */ // Kurzpassteams: immer ein Dreieck um den Ball
   { const pts = []; const D0 = 9 + (1 - short) * 6;
     for (const ang of (lastL ? [-0.5, 0.5, -1.1, 1.1] : [-0.5, 0.5, -1.1, 1.1, -1.7, 1.7])) { const dd = D0 + (Math.abs(ang) > 1.5 ? -1 : 2); const u = clamp(cu + Math.sin(ang) * dd, 2, 66), v = clamp(cv + Math.cos(ang) * dd, 2, onLim); const [X, Y] = frT(side, u, v); pts.push({ u, v, sc: passRisk(M, side, car.x, car.y, X, Y, 14) * 3 + Math.min(freeAt(u, v), 8) * 0.3 + (Math.cos(ang) > 0 ? 1.1 : 0) }); } /* lieber vor dem Ball anbieten als dahinter */
     pts.sort((a, b) => b.sc - a.sc); const used = [];
@@ -628,11 +628,11 @@ function kiAttack(M, A, car) {
   const wide = Math.abs(cu - 34) > 13;
   // 6. Breite auf der ballfernen Seite (Verlagerung) und ballnah, wenn der Ball zentral ist
   const hiW = cv > 50 && !(S.counter > M.clock) ? Math.min(onLim - 1.2, Math.max(cv + 6, onLim - 7)) : null; /* Flügel als Köder: ganz außen auf Höhe der gegnerischen Kette */
-  if (!(tilt && cv > 38) || I.width >= 75) J('breite', sgn < 0 ? 64 : 4, hiW != null && !crossing ? hiW : Math.max(cv - (crossing ? -4 : 3), 26), crossing ? 74 : A.verlU > M.clock || low ? 91 : cv > 50 ? 89 : 82, 'breite'); /* im letzten Drittel werden beide Flügel besetzt: fünf Korridore, das Feld bleibt breit */
+  if (!(tilt && cv > 38) || I.width >= 75) J('breite', sgn < 0 ? 64 : 4, hiW != null && !crossing ? Math.max(hiW, cv < 60 ? cv + 12 : 0) : Math.max(cv - (crossing ? -4 : cv < 60 ? -12 : 3), 26), crossing ? 74 : A.verlU > M.clock || low ? 91 : cv > 28 ? 89 : 82, 'breite'); /* im letzten Drittel werden beide Flügel besetzt: fünf Korridore, das Feld bleibt breit */
   if (tilt && cv > 38) J('kurz', cu - sgn * 7, cv + 6, 85, 'kurz'); /* ein Mann mehr in Ballnähe statt auf dem ballfernen Flügel */
   if (stil === 'frei' && cv > 30 && !(S.counter > M.clock)) { /* feste Zonen plus Freigeister: zwei Kreative dürfen überall hin – einer bietet sich am Ball an, einer sucht den Raum vor der Abwehr */
     J('frei', clamp(cu + (34 - cu) * 0.35, 8, 60), Math.min(onLim - 2, cv + 8), 92, 'frei', { fg: 0 }); J('frei', 34 - sgn * 6, Math.min(onLim - 3, Math.max(cv + 15, cv > 52 ? 80 : 0)), 91, 'frei', { fg: 1 }); }
-  if (!wide && cv > 38) J('breite', sgn < 0 ? 4 : 64, hiW != null ? hiW : cv + 5, cv > 50 && !tilt ? 87 : 74, 'breite');
+  if (!wide && cv > 28) J('breite', sgn < 0 ? 4 : 64, hiW != null ? hiW : Math.max(cv + 5, cv < 52 ? cv + 16 : 0), !tilt ? 87 : 74, 'breite'); /* auch im Aufbau aus der eigenen Hälfte: beide Flügel besetzt und hoch – das Feld groß machen */
   // Zweiter Achter: Lauf in den ballfernen Halbraum, während der andere kurz kommt
   if (cv > 38 && cv < 85) J('tiefe2', 34 - sgn * 11, Math.min(onLim - 2.5, cv + 22), 78, 'zwischen');
   // 7. Zwischen den Linien im ballnahen Halbraum
