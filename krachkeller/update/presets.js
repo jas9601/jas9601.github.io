@@ -62,6 +62,11 @@ const PRESETS = {
     {n:'Rund & tief', d:'Weich und dunkel, Fundament.', bassTone:'finger', amp:{type:'bass',gain:.05,bass:.7,mid:.45,treble:.3,cab:'bass'}, fx:{comp:.5,lpf:3000}},
     {n:'Grunge Fuzz', d:'Fuzz-Bass, dreckig.', bassTone:'pick', amp:{type:'fuzz',gain:.5,bass:.65,mid:.6,treble:.45,cab:'bass'}, fx:{comp:.6}},
   ],
+  playback: [
+    {n:'Unverändert (wie die Datei)', d:'Der Song klingt genau wie die Datei – kein EQ, kein Kompressor, kein Hall. Richtig für Playbacks und Karaoke.', fx:{hpf:20,lpf:20000,comp:0,drive:0,rev:0,dly:0,low:0,mid:0,high:0}},
+    {n:'Platz für Gesang', d:'Nimmt die Mitten bei 2 kHz etwas zurück – deine Stimme setzt sich besser durch, das Playback bleibt voll.', fx:{hpf:20,lpf:20000,comp:0,drive:0,rev:0,dly:0,low:0,mid:-3,midF:2200,high:0}},
+    {n:'Leise im Hintergrund', d:'Etwas dumpfer und tiefer gemischt – zum Mitspielen oder Üben, damit dein Instrument vorne ist.', fx:{hpf:40,lpf:9000,comp:0,drive:0,rev:0,dly:0,low:-1,mid:-2,midF:1500,high:-2}},
+  ],
   vocals: [
     {n:'Natürlich', d:'Sauber, wenig Bearbeitung.', fx:{hpf:80,comp:.4,rev:.1}},
     {n:'Punk-Gesang', d:'Präsent, leicht angezerrt, kurzer Slapback.', fx:{hpf:120,mid:3,midF:1800,high:3,comp:.75,drive:.15,rev:.1,dly:.1}},

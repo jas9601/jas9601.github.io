@@ -115,6 +115,14 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .bkitem .nm{flex:1;min-width:0}
 .bkitem .nm small{display:block;color:var(--muted);font-size:11px}
 .bkkind{font-size:11px;padding:1px 6px;border-radius:4px;background:var(--panel3);color:var(--muted);white-space:nowrap}
+.card h3.modh{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.card h3.modh .modt{flex:1;min-width:120px}
+.card h3.modh button.mini{padding:2px 7px;font-size:12px;text-transform:none;letter-spacing:0}
+.card h3.modh .modpw{color:var(--muted)} .card h3.modh .modpw.on{color:#7dff9a;border-color:#2f6b3d}
+.card h3.modh select.modps{max-width:140px;font-size:12px;padding:2px 4px;text-transform:none;letter-spacing:0;font-family:inherit}
+.card.bypassed>*:not(h3){opacity:.35;pointer-events:none}
+.card.bypassed>.bypnote{opacity:1;color:var(--accent2)}
+.card h3.modh .modpw.on{background:#1d3a26;color:#7dff9a;border-color:#2f6b3d}
 .hwrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;margin-top:10px;height:66vh}
 #hNav{overflow:auto;border-right:1px solid var(--line);padding-right:8px}
 #hNav .hcat{font-family:var(--head);text-transform:uppercase;letter-spacing:1px;color:var(--accent2);font-size:12px;margin:12px 0 4px}
@@ -129,7 +137,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .hres{padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0}
 .hres:hover{border-color:var(--accent)}
 .hres small{display:block;color:var(--muted)} .hres span{display:block;color:#aeb2c2;font-size:13px;margin-top:3px}
-#hBody dt{font-weight:600;color:var(--accent2);margin-top:6px} #hBody dd{margin:0 0 0 12px;color:#c9ccd6}
+#hBody h4{margin:14px 0 2px;color:var(--accent2);font-family:var(--head);letter-spacing:.5px} #hBody dt{font-weight:600;color:var(--accent2);margin-top:6px} #hBody dd{margin:0 0 0 12px;color:#c9ccd6}
 .stepnum{font-size:10px;color:var(--dim);text-align:center}
 .cards{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:220px}
@@ -254,7 +262,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 <div id="modal" hidden><div class="box"><button class="x ghost" id="modalX">✕</button><div id="modalBody"></div></div></div>
 <div id="busy" hidden>Moment…</div>
 <div id="toast"></div>
-<input type="file" id="fileAudio" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" multiple hidden>
+<input type="file" id="fileAudio" accept="audio/*,video/*,.wav,.mp3,.ogg,.oga,.opus,.flac,.m4a,.aac,.mp4,.m4v,.mov,.webm,.weba,.mkv,.aif,.aiff,.aifc" multiple hidden>
 <input type="file" id="fileRef" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
 <input type="file" id="fileProj" accept=".krach,.klang,.json" hidden>
 

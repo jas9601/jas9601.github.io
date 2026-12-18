@@ -1,12 +1,12 @@
 {
- "version": "1.12.0",
+ "version": "1.13.0",
  "shell": "1.9.0",
- "notes": "📖 Neues Handbuch mit Suchfunktion: 60 Themen zu allen Funktionen – jeweils mit „Wo finde ich das?“. Suche nach Schlagwörtern wie „Palm Mute“, „Rassel“ oder „Aufnahme zu spät“.\n❓ „Hilfe zu diesem Bereich“ (oder F1) öffnet direkt die passende Seite.\nDas Handbuch wächst ab jetzt mit jedem Update mit.",
+ "notes": "🎛 Jeder Effekt hat jetzt eigene Knöpfe: ⏻ an/aus zum Vergleichen, ↶ nur diesen Effekt rückgängig machen, eigene Presets speichern, benennen, umbenennen, löschen.\n★ Kompletten Spur-Sound oder Master als „mein Preset“ speichern – für alle Projekte.\n🎵 Import fast aller Formate: WAV, MP3, FLAC, OGG, OPUS, M4A/AAC, AIFF, WebM, Ton aus MP4/MOV-Videos. Fertige Songs werden eine Playback-Spur, die genau wie die Datei klingt.\n🎤 Karaoke: Rechtsklick auf einen Song → „Gesang rausrechnen“ und „Tempo übernehmen“.\n📖 Handbuch: neues Rezept „Vom MIDI zum studioreifen Song“, Karaoke, Effekt-Presets.",
  "files": [
   {
    "name": "index.html",
-   "size": 19652,
-   "sha256": "1225f8825d8a036632f99117a6013b1e602afeea14ad9ed7010359fcf408a3ef"
+   "size": 20454,
+   "sha256": "e2e5ebf1854b14f5f416244a33975e0f119388fb8fb3b1577e4d8805bcfca1fe"
   },
   {
    "name": "logo.svg",
@@ -15,8 +15,8 @@
   },
   {
    "name": "app.js",
-   "size": 148314,
-   "sha256": "606e3764fc6acdedb1772d1f2ed4e171a9be4c305e89d60f47b7a961f8d07853"
+   "size": 166191,
+   "sha256": "a98659a88ac251c07e48905cd542cc3a738e2fb1ea5314130a23c82c6c2da06a"
   },
   {
    "name": "engine.js",
@@ -25,8 +25,8 @@
   },
   {
    "name": "presets.js",
-   "size": 24307,
-   "sha256": "e04746ba25a15a5d59e02fedab5bd3c203b206d4c970c33c5c0735e5d6005508"
+   "size": 24992,
+   "sha256": "1fda5d720b9874a63829f043a9fda30a4a1711c7177256c1c4f893f069ab0629"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 39881,
-   "sha256": "5c966fa8b869f35b2cc686cc976586bff1c40b85f2f8190e83e2f6ddc1ab1216"
+   "size": 45884,
+   "sha256": "7514c909d9c1c21a6da7d4b5253e6550416064b84a53eabb586f85b9ec864f69"
   },
   {
    "name": "sounds.js",

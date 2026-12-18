@@ -38,16 +38,16 @@ function normalizeProject(){ for(const t of S.tracks){ if(t.patterns){ while(t.p
 const selTrack=()=>S.tracks.find(t=>t.id===S.sel)||null;
 const trackById=id=>S.tracks.find(t=>t.id===id);
 const armedTrack=()=>S.tracks.find(t=>t.type==='audio'&&t.arm)||null;
-function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : PRESETS.vocals; }
+function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
 function applyPreset(tr,idx){
   const p=presetList(tr)[idx]; if(!p) return;
   const fx=Object.assign(defFx(tr.role),p.fx||{});
   fx.amp=Object.assign(defAmp(tr.role),p.amp||{});
   if(p.amp) fx.amp.on=true;
   if(tr.type==='sampler'&&!p.amp) fx.amp.on=false;
-  if(tr.role==='vocals'||tr.type==='drums') fx.amp.on=false;
+  if(tr.role==='vocals'||tr.role==='playback'||tr.type==='drums') fx.amp.on=false;
   if(tr.type!=='guitar') fx.double=0;
-  tr.fx=fx; tr.preset=idx;
+  tr.fx=fx; tr.preset=idx; tr.byp={};
   if(tr.type==='drums') tr.kit=Object.assign(defKit(),p.kit||{});
   if(p.bassTone) tr.bassTone=p.bassTone;
   if(tr.type==='guitar') tr.carpet=p.carpet??0.3;
@@ -240,16 +240,88 @@ function addBuf(buf){ const id='b'+(bufSeq++); BUF.set(id,buf); return id; }
 async function importFiles(files,trId,at){
   await ensureAudio(); let added=0;
   for(const f of files){
-    let buf; try{ buf=await Live.ac.decodeAudioData(await f.arrayBuffer()); }catch(e){ toast('„'+f.name+'“ kann ich nicht lesen. WAV oder MP3 klappt am besten.'); continue; }
+    busy(true,'Lade „'+f.name+'“…'); let buf;
+    try{ buf=await decodeAny(f); }catch(e){ busy(false); toast('„'+f.name+'“ kann ich nicht lesen ('+(f.name.split('.').pop()||'?').toUpperCase()+'). Klappt: WAV, MP3, FLAC, OGG, OPUS, M4A/AAC, AIFF, WebM sowie die Tonspur von MP4/MOV-Videos.',8000); continue; }
+    busy(false);
     const id=addBuf(buf);
     mut(()=>{ let tr=trId!=null?trackById(trId):null;
-      if(!tr||tr.type!=='audio'){ const role=/bass/i.test(f.name)?'bass':/git|gtr|guit/i.test(f.name)?'guitar':'vocals';
+      if(!tr||tr.type!=='audio'){ const role=/bass/i.test(f.name)?'bass':/git|gtr|guit/i.test(f.name)?'guitar':/vox|vocal|gesang|stimme/i.test(f.name)?'vocals':(buf.duration>25||buf.numberOfChannels>1)?'playback':'vocals';
         tr=newTrack('audio',role); applyPreset(tr,0); tr.name=f.name.replace(/\.[^.]+$/,'').slice(0,30); S.tracks.push(tr); trId=tr.id; }
       tr.clips.push({id:uid(),bufId:id,start:at??S.pos,offset:0,dur:buf.duration,gain:1,name:f.name.replace(/\.[^.]+$/,'')});
       S.sel=tr.id; });
     added++;
   }
-  if(added){ syncGraph(); renderAll(); toast(added+' Datei(en) importiert.'); }
+  if(added){ syncGraph(); renderAll(); toast(added+' Datei(en) importiert.'+(files.length===1&&S.tracks.some(t=>t.role==='playback')?' Tipp: Rechtsklick auf den Clip → „Tempo übernehmen“ oder „Gesang rausrechnen (Karaoke)“.':''),7000); }
+}
+/* Alle Formate, die Windows/Chromium kann – plus eigener AIFF-Leser */
+async function decodeAny(f){
+  const ab=await f.arrayBuffer();
+  try{ return await Live.ac.decodeAudioData(ab.slice(0)); }
+  catch(e){ const a=decodeAiff(ab); if(a) return a;
+    // Video-Container: über ein Media-Element abspielen lassen geht nicht offline-schnell – ehrlich melden
+    throw e; }
+}
+function decodeAiff(ab){
+  const v=new DataView(ab); const tag=o=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+  if(ab.byteLength<12||tag(0)!=='FORM'||!/AIF[FC]/.test(tag(8))) return null;
+  const aifc=tag(8)==='AIFC'; let ch=0,frames=0,bits=0,rate=0,ssnd=-1,comp='NONE',p=12;
+  while(p+8<=ab.byteLength){ const id=tag(p), sz=v.getUint32(p+4); const d=p+8;
+    if(id==='COMM'){ ch=v.getInt16(d); frames=v.getUint32(d+2); bits=v.getInt16(d+6);
+      const ex=v.getUint16(d+8)&0x7fff, hi=v.getUint32(d+10), lo=v.getUint32(d+14); rate=(hi*4294967296+lo)*Math.pow(2,ex-16383-63); if(aifc) comp=tag(d+18); }
+    if(id==='SSND') ssnd=d+8+v.getUint32(d);
+    p=d+sz+(sz&1); }
+  if(ssnd<0||!ch||!rate) return null;
+  const le=comp==='sowt', fl=comp==='fl32'||comp==='FL32'; if(!['NONE','sowt','fl32','FL32'].includes(comp)) return null;
+  const B=fl?4:Math.ceil(bits/8); frames=Math.min(frames,Math.floor((ab.byteLength-ssnd)/(B*ch)));
+  const buf=Live.ac.createBuffer(ch,Math.max(1,frames),Math.round(rate)); const C=[...Array(ch)].map((_,i)=>buf.getChannelData(i));
+  for(let i=0,o=ssnd;i<frames;i++) for(let c=0;c<ch;c++,o+=B){ let x;
+    if(fl) x=v.getFloat32(o,le); else if(B===1) x=v.getInt8(o)/128; else if(B===2) x=v.getInt16(o,le)/32768;
+    else if(B===3){ x=le?(v.getUint8(o)|v.getUint8(o+1)<<8|v.getInt8(o+2)<<16):(v.getInt8(o)<<16|v.getUint8(o+1)<<8|v.getUint8(o+2)); x/=8388608; }
+    else x=v.getInt32(o,le)/2147483648; C[c][i]=x; }
+  return buf;
+}
+/* Karaoke: Gesang (und alles in der Mitte zwischen 120 Hz und 8 kHz) aus einem fertigen Song rausrechnen */
+async function karaokeBuffer(src,strength,onProg){
+  const N=4096,H=1024,sr=src.sampleRate,len=src.length; const L=src.getChannelData(0), R=src.numberOfChannels>1?src.getChannelData(1):src.getChannelData(0);
+  const oL=new Float32Array(len+N), oR=new Float32Array(len+N), win=new Float64Array(N); for(let i=0;i<N;i++) win[i]=Math.sin(Math.PI*(i+.5)/N);
+  const bw=new Float64Array(N/2+1); for(let k=0;k<=N/2;k++){ const f=k*sr/N; bw[k]=f<90?0:f<160?(f-90)/70:f<7000?1:f<11000?1-(f-7000)/4000:0; }
+  const lr=new Float64Array(N),li=new Float64Array(N),rr=new Float64Array(N),ri=new Float64Array(N);
+  const frames=Math.ceil(len/H)+1;
+  for(let fI=0;fI<frames;fI++){ const s0=fI*H-N/2;
+    for(let i=0;i<N;i++){ const j=s0+i, w=win[i]; const a=j>=0&&j<len; lr[i]=a?L[j]*w:0; rr[i]=a?R[j]*w:0; li[i]=0; ri[i]=0; }
+    fft(lr,li); fft(rr,ri);
+    for(let k=0;k<=N/2;k++){ if(!bw[k]) continue;
+      const pl=lr[k]*lr[k]+li[k]*li[k], pr=rr[k]*rr[k]+ri[k]*ri[k]; const cr=lr[k]*rr[k]+li[k]*ri[k];
+      const psi=2*cr/(pl+pr+1e-12); let w=Math.min(1,Math.max(0,(psi-.55)/.4))*bw[k]*strength;
+      const mr=(lr[k]+rr[k])/2*w, mi=(li[k]+ri[k])/2*w;
+      lr[k]-=mr; li[k]-=mi; rr[k]-=mr; ri[k]-=mi;
+      if(k>0&&k<N/2){ const m=N-k; lr[m]=lr[k]; li[m]=-li[k]; rr[m]=rr[k]; ri[m]=-ri[k]; } }
+    // inverse FFT über konjugierte Vorwärts-FFT
+    for(let i=0;i<N;i++){ li[i]=-li[i]; ri[i]=-ri[i]; } fft(lr,li); fft(rr,ri);
+    const g=1/(2*N); // Sinus²-Fenster bei 75 % Überlappung summiert zu 2
+    for(let i=0;i<N;i++){ const j=s0+i; if(j>=0&&j<len){ oL[j]+=lr[i]*win[i]*g; oR[j]+=rr[i]*win[i]*g; } }
+    if(fI%200===0){ onProg&&onProg(fI/frames); await new Promise(r=>setTimeout(r,0)); } }
+  const out=Live.ac.createBuffer(2,len,sr); out.copyToChannel(oL.subarray(0,len),0); out.copyToChannel(oR.subarray(0,len),1); return out;
+}
+async function clipKaraoke(){
+  const f=findClip(UI.selClip); if(!f) return; const src=BUF.get(f.c.bufId);
+  if(src.numberOfChannels<2) return toast('Das geht nur bei Stereo-Songs: Der Gesang wird erkannt, weil er genau in der Mitte steht.',7000);
+  busy(true,'Rechne den Gesang raus… 0 %');
+  try{ const out=await karaokeBuffer(src,.95,p=>busy(true,'Rechne den Gesang raus… '+Math.round(p*100)+' %')); const id=addBuf(out);
+    mut(()=>{ const tr=newTrack('audio','playback'); applyPreset(tr,0); tr.name='Karaoke: '+f.c.name.slice(0,22);
+      tr.clips.push({...JSON.parse(JSON.stringify(f.c)),id:uid(),bufId:id,origBufId:undefined,tune:undefined,name:f.c.name+' (ohne Gesang)'});
+      f.t.mute=true; const i=S.tracks.indexOf(f.t); S.tracks.splice(i+1,0,tr); S.sel=tr.id; });
+    syncGraph(); renderAll(); toast('🎤 Fertig! Neue Spur „Karaoke“ ohne Gesang, das Original ist stummgeschaltet (M). Rausrechnen klappt bei Gesang in der Mitte – Hall und Chöre bleiben oft leise hörbar.',9000);
+  } finally{ busy(false); }
+}
+async function clipTempo(){
+  const f=findClip(UI.selClip); if(!f) return; const b=BUF.get(f.c.bufId);
+  busy(true,'Höre das Tempo heraus…');
+  try{ const SR=11025, x=await resampleMono(b,SR); const T=estimateTempo(x,SR); let bpm=T.bpm; while(bpm<75) bpm*=2; while(bpm>220) bpm/=2; bpm=Math.round(bpm);
+    const first=(T.beats.find(t=>t+f.c.offset>=0)||0);
+    mut(()=>{ S.bpm=bpm; const bd=60/bpm; const at=Math.ceil((f.c.start+first)/bd)*bd; f.c.start=Math.max(0,at-first); });
+    freshGraph(); renderAll(); toast(`🥁 Tempo übernommen: ${bpm} BPM, der Song liegt jetzt auf dem Raster. Klick (K) an und prüfen – falls die „1“ nicht passt, Clip um einen Schlag verschieben.`,9000);
+  } finally{ busy(false); }
 }
 
 /* ============================================================
@@ -371,7 +443,7 @@ function clipAction(a){
   if(a==='louder') mut(()=>{c.gain=(c.gain??1)*1.26;}); if(a==='quieter') mut(()=>{c.gain=(c.gain??1)/1.26;});
   renderTracks(); if(UI.tab==='editor') renderPanel();
 }
-function clipMenu(x,y){ showMenu(x,y,[['🎯 Tonkorrektur (Gesang)',()=>openTuner(UI.selClip)],['🎼 Akkorde erkennen',()=>{ const f=findClip(UI.selClip); if(f) openChordDetect(BUF.get(f.c.bufId),f.c.name); }],['✂ Am Abspielpunkt teilen (S)',()=>clipAction('split')],['⧉ Duplizieren (Strg+D)',()=>clipAction('dup')],['📈 Normalisieren (optimale Lautstärke)',()=>clipAction('norm')],['＋ Lauter (+2 dB)',()=>clipAction('louder')],['－ Leiser (−2 dB)',()=>clipAction('quieter')],['🗑 Löschen (Entf)',()=>clipAction('del')]]); }
+function clipMenu(x,y){ showMenu(x,y,[['🎤 Gesang rausrechnen (Karaoke)',clipKaraoke],['🥁 Tempo dieses Songs übernehmen',clipTempo],['🎯 Tonkorrektur (Gesang)',()=>openTuner(UI.selClip)],['🎼 Akkorde erkennen',()=>{ const f=findClip(UI.selClip); if(f) openChordDetect(BUF.get(f.c.bufId),f.c.name); }],['✂ Am Abspielpunkt teilen (S)',()=>clipAction('split')],['⧉ Duplizieren (Strg+D)',()=>clipAction('dup')],['📈 Normalisieren (optimale Lautstärke)',()=>clipAction('norm')],['＋ Lauter (+2 dB)',()=>clipAction('louder')],['－ Leiser (−2 dB)',()=>clipAction('quieter')],['🗑 Löschen (Entf)',()=>clipAction('del')]]); }
 function drawRuler(){
   const cv=$('#ruler'), W=tlWidth(); cv.width=W; cv.style.width=W+'px'; const x=cv.getContext('2d'), B=ppb();
   x.fillStyle='#1b1d24'; x.fillRect(0,0,W,30); x.font='11px Segoe UI';
@@ -642,7 +714,7 @@ function bassFollow(tr,g,R){
 function renderAudioEditor(body,tr){
   const cards=el('div','cards'); body.appendChild(cards);
   const c1=el('div','card'); c1.innerHTML='<h3>🎤 Aufnahme-Spur</h3>'; cards.appendChild(c1);
-  const role=el('select'); [['guitar','E-Gitarre'],['bass','E-Bass'],['vocals','Gesang / Mikrofon']].forEach(([v,n])=>role.appendChild(new Option(n,v))); role.value=tr.role;
+  const role=el('select'); [['guitar','E-Gitarre'],['bass','E-Bass'],['vocals','Gesang / Mikrofon'],['playback','Fertiger Song / Playback']].forEach(([v,n])=>role.appendChild(new Option(n,v))); role.value=tr.role;
   role.dataset.help='Was nimmst du auf? Davon hängen die passenden Presets ab (z. B. Amp-Simulator für Gitarre).';
   role.onchange=()=>{ mut(()=>{ tr.role=role.value; applyPreset(tr,0); }); applyLive(tr); renderPanel(); };
   const line=(lbl,node)=>{const d=el('div','ctl');d.style.gridTemplateColumns='110px 1fr';d.appendChild(el('label','',lbl));d.appendChild(node);c1.appendChild(d);};
@@ -652,7 +724,7 @@ function renderAudioEditor(body,tr){
   const mon=el('button',CFG.monitor?'on':'',CFG.monitor?'🎧 An':'🎧 Aus'); mon.dataset.help='Mithören: Du hörst dein Instrument live durch den Amp-Simulator. Nur mit Kopfhörern – sonst pfeift es!';
   mon.onclick=async()=>{ CFG.monitor=!CFG.monitor; saveCfg(); if(CFG.monitor) await openInput(); reconnectInput(); renderPanel(); }; line('Mithören',mon);
   const io=el('button','','🎛 Eingang einstellen'); io.onclick=openIO; line('Eingang',io);
-  const im=el('button','','📂 Audio-Datei importieren'); im.dataset.help='WAV/MP3 von der Festplatte auf diese Spur laden (oder einfach in die Spur ziehen).'; im.onclick=()=>{ $('#fileAudio').dataset.tr=tr.id; $('#fileAudio').click(); }; line('Import',im);
+  const im=el('button','','📂 Audio-Datei importieren'); im.dataset.help='Audio-Datei auf diese Spur laden: WAV, MP3, FLAC, OGG, OPUS, M4A/AAC, AIFF, WebM, Tonspur von MP4/MOV (oder einfach in die Spur ziehen).'; im.onclick=()=>{ $('#fileAudio').dataset.tr=tr.id; $('#fileAudio').click(); }; line('Import',im);
   const c2=el('div','card'); c2.style.minWidth='360px'; c2.innerHTML='<h3>Clips auf dieser Spur</h3>'; cards.appendChild(c2);
   if(!tr.clips.length) c2.appendChild(el('div','pdesc','Noch nichts aufgenommen. Spur scharf schalten (●) und oben ⏺ drücken – oder Taste R. Mit „1-2-3-4“ wird vorher ein Takt eingezählt.'));
   for(const c of tr.clips){ const d=el('div','tool');
@@ -703,18 +775,105 @@ function ctl(parent,label,obj,key,min,max,step,opt={}){
 function bindUndoRange(r){ let pre=null; r.addEventListener('pointerdown',()=>pre=ser()); r.addEventListener('change',()=>{ if(pre){pushUndo(pre);pre=null;} }); }
 const fDb=x=>(x>0?'+':'')+(+x).toFixed(1)+' dB', fHz=x=>x>=1000?(x/1000).toFixed(1)+'k':Math.round(x)+'', fPct=x=>Math.round(x*100)+'%';
 function card(parent,title,help){ const c=el('div','card'); c.innerHTML=`<h3>${title}</h3>`; if(help) c.dataset.help=help; parent.appendChild(c); return c; }
+
+/* ============================================================
+   Effekt-Module: An/Aus, eigener Rückgängig-Verlauf, eigene Presets
+   ============================================================ */
+const FXP=(()=>{try{return JSON.parse(localStorage.getItem('kk_fxp')||'{}')}catch(e){return{}}})();
+FXP.mod=FXP.mod||{}; FXP.track=FXP.track||{}; FXP.master=FXP.master||{};
+function saveFxp(){ try{ localStorage.setItem('kk_fxp',JSON.stringify(FXP)); }catch(e){ toast('Konnte Presets nicht speichern.'); } }
+const FXH={}; // Rückgängig-Verlauf je Effekt (nur für diese Sitzung)
+function modFields(id,tr){ const f=tr&&tr.fx, k=tr&&tr.kit, M=S.master;
+  switch(id){
+    case 'kit1': return [[k,'kickVol',1],[k,'kickPitch',0],[k,'kickPunch',0],[k,'kickClick',0],[k,'snareVol',1],[k,'snarePitch',0],[k,'snareBody',0],[k,'snareCrack',0]];
+    case 'kit2': return [[k,'tomsVol',1],[k,'tomsPitch',0],[k,'hatsVol',1],[k,'cymVol',1],[k,'fat',0],[k,'tight',0],[k,'width',1]];
+    case 'amp': { const a=f.amp, r=[[a,'on',false],[a,'type'],[a,'gain'],[a,'bass'],[a,'mid'],[a,'treble'],[a,'cab'],[a,'level']]; if(tr.type==='guitar') r.push([f,'double',0],[tr,'carpet',0]); return r; }
+    case 'eq': return [[f,'hpf',20],[f,'low',0],[f,'mid',0],[f,'midF'],[f,'high',0],[f,'lpf',20000]];
+    case 'dyn': return [[f,'comp',0],[f,'drive',0]];
+    case 'raum': return [[f,'rev',0],[f,'dly',0]];
+    case 'mgesamt': return [[M,'low',0],[M,'high',0],[M,'glue',0],[M,'loud',0]];
+    case 'mraum': return [[M,'revType'],[M,'dlyTime'],[M,'dlyFb',0]];
+  } return []; }
+const MOD_KIND={kit1:'kit1',kit2:'kit2',eq:'eq',dyn:'dyn',raum:'raum',mgesamt:'mgesamt',mraum:'mraum'};
+function modKind(id,tr){ return id==='amp'?'amp_'+(tr.type==='guitar'?'guitar':tr.role):MOD_KIND[id]; }
+function modOwner(tr){ return tr?tr:S.master; }
+function modByp(id,tr){ const o=modOwner(tr); return o.byp&&o.byp[id]; }
+const modSnap=(id,tr)=>JSON.stringify(modFields(id,tr).map(([o,k])=>o[k]));
+function modSet(id,tr,vals){ const F=modFields(id,tr); for(const [o,k] of F) if(vals[k]!==undefined) o[k]=vals[k]; }
+function modVals(id,tr){ const v={}; for(const [o,k] of modFields(id,tr)) v[k]=o[k]; return v; }
+function modHist(id,tr){ const key=(tr?tr.id:'master')+':'+id; return FXH[key]||(FXH[key]=[]); }
+function modPush(id,tr,snap){ const h=modHist(id,tr); if(h[h.length-1]!==snap){ h.push(snap); if(h.length>60) h.shift(); } }
+/* Kopfzeile eines Effekts: ⏻ an/aus · ↶ rückgängig · Meine Presets */
+function modBar(card,id,tr,title){
+  const live=()=>applyLive(tr||undefined), owner=modOwner(tr), byp=modByp(id,tr);
+  const h=card.querySelector('h3'); h.classList.add('modh'); h.innerHTML='';
+  h.appendChild(el('span','modt',title));
+  const pw=el('button','mini modpw'+(byp?'':' on'),byp?'⏻ Aus':'⏻ An');
+  pw.dataset.help='Diesen Effekt ein- und ausschalten – zum Vergleichen, wie es mit und ohne klingt. Deine Einstellungen bleiben dabei erhalten.';
+  pw.onclick=()=>{ modPush(id,tr,modSnap(id,tr)); mut(()=>{ owner.byp=owner.byp||{};
+      if(owner.byp[id]){ modSet(id,tr,owner.byp[id]); delete owner.byp[id]; }
+      else { owner.byp[id]=modVals(id,tr); for(const [o,k,n] of modFields(id,tr)) if(n!==undefined) o[k]=n; } });
+    live(); renderPanel(); };
+  const un=el('button','mini','↶'); const hist=modHist(id,tr); un.disabled=!hist.length;
+  un.dataset.help='Nur in DIESEM Effekt die letzte Änderung zurücknehmen (mehrmals klicken geht weiter zurück). Andere Effekte bleiben, wie sie sind.';
+  un.onclick=()=>{ const prev=hist.pop(); if(!prev) return; const arr=JSON.parse(prev); mut(()=>modFields(id,tr).forEach(([o,k],i)=>o[k]=arr[i])); live(); renderPanel(); };
+  const kind=modKind(id,tr), mine=FXP.mod[kind]||{};
+  const ps=el('select','modps'); ps.dataset.help='Deine eigenen Presets für diesen Effekt. Mit 💾 speicherst du die aktuelle Einstellung unter einem Namen.';
+  ps.appendChild(new Option(Object.keys(mine).length?'★ Meine…':'★ (leer)',''));
+  for(const n of Object.keys(mine).sort((a,b)=>a.localeCompare(b,'de'))) ps.appendChild(new Option(n,n));
+  ps.onchange=()=>{ const n=ps.value; if(!n) return; modPush(id,tr,modSnap(id,tr)); mut(()=>{ if(owner.byp) delete owner.byp[id]; modSet(id,tr,mine[n]); }); live(); renderPanel(); toast('Effekt-Preset „'+n+'“ geladen.'); };
+  const sv=el('button','mini','💾'); sv.dataset.help='Aktuelle Einstellung dieses Effekts als eigenes Preset speichern (mit Namen).';
+  sv.onclick=()=>askName('Effekt-Preset <b>speichern</b>','z. B. „Mein Punk-EQ“',ps.value||'',n=>{ if(mine[n]&&!confirm('„'+n+'“ gibt es schon. Überschreiben?')) return;
+      FXP.mod[kind]=Object.assign(mine,{[n]:byp?owner.byp[id]:modVals(id,tr)}); saveFxp(); renderPanel(); toast('Gespeichert: „'+n+'“'); });
+  const mg=el('button','mini','⋯'); mg.dataset.help='Eigene Presets dieses Effekts umbenennen oder löschen.';
+  mg.onclick=()=>manageFxp(FXP.mod,kind,title);
+  h.append(pw,un,ps,sv,mg);
+  if(byp){ card.classList.add('bypassed'); h.after(el('div','pdesc bypnote','Effekt ist aus – ⏻ drückt ihn wieder an. Deine Einstellungen sind gemerkt.')); }
+  let pre=null; const chk=()=>setTimeout(()=>{ const now=modSnap(id,tr); if(pre!==null&&now!==pre){ modPush(id,tr,pre); pre=now; un.disabled=false; } },0);
+  card.addEventListener('pointerdown',e=>{ if(!e.target.closest('h3')) pre=modSnap(id,tr); },true);
+  card.addEventListener('focusin',e=>{ if(!e.target.closest('h3')&&pre===null) pre=modSnap(id,tr); },true);
+  for(const ev of ['change','pointerup','dblclick']) card.addEventListener(ev,e=>{ if(!e.target.closest('h3')) chk(); },true);
+}
+function askName(title,ph,val,cb){
+  openModal(`<h1>${title}</h1><div class="tool" style="margin-top:12px"><input type="text" id="anIn" maxlength="40" placeholder="${esc(ph)}" style="width:340px;font-size:16px"><button class="primary" id="anOk">Speichern</button></div>`);
+  const i=$('#anIn'); i.value=val; i.focus(); i.select();
+  const ok=()=>{ const n=i.value.trim().replace(/\s+/g,' '); if(!n){ i.focus(); return; } closeModal(); cb(n); };
+  $('#anOk').onclick=ok; i.onkeydown=e=>{ if(e.key==='Enter') ok(); };
+}
+function manageFxp(store,kind,title){
+  const draw=()=>{ const mine=store[kind]||{}, names=Object.keys(mine).sort((a,b)=>a.localeCompare(b,'de'));
+    openModal(`<h1>Meine <b>Presets</b></h1><p class="pdesc">${title}</p><div id="mpL"></div>`);
+    const L=$('#mpL'); if(!names.length) L.appendChild(el('p','pdesc','Noch keine eigenen Presets. Stell den Effekt ein und drück 💾.'));
+    for(const n of names){ const d=el('div','tool'); d.appendChild(el('b','',esc(n))); d.appendChild(el('span','',''));
+      const rn=el('button','mini','✏️ Umbenennen'); rn.onclick=()=>askName('Preset <b>umbenennen</b>','',n,nn=>{ if(nn!==n){ if(mine[nn]&&!confirm('„'+nn+'“ gibt es schon. Überschreiben?')){ draw(); return; } mine[nn]=mine[n]; delete mine[n]; saveFxp(); } draw(); renderPanel(); });
+      const dl=el('button','mini','🗑 Löschen'); dl.onclick=()=>{ if(confirm('Preset „'+n+'“ löschen?')){ delete mine[n]; saveFxp(); draw(); renderPanel(); } };
+      d.append(rn,dl); L.appendChild(d); } };
+  draw();
+}
+/* ganze Spur bzw. ganzer Master als eigenes Preset */
+function trackKind(tr){ return tr.type==='drums'?'drums':tr.type==='sampler'?'sampler':tr.role; }
+function trackPresetVals(tr){ const v={fx:JSON.parse(JSON.stringify(tr.fx))}; if(tr.kit) v.kit=JSON.parse(JSON.stringify(tr.kit)); if(tr.type==='guitar') v.carpet=tr.carpet; if(tr.bassTone) v.bassTone=tr.bassTone; if(tr.byp) v.byp=JSON.parse(JSON.stringify(tr.byp)); return v; }
+function applyTrackUser(tr,n){ const v=(FXP.track[trackKind(tr)]||{})[n]; if(!v) return; const c=JSON.parse(JSON.stringify(v));
+  tr.fx=c.fx; if(c.kit&&tr.type==='drums') tr.kit=c.kit; if(c.carpet!=null) tr.carpet=c.carpet; if(c.bassTone) tr.bassTone=c.bassTone; tr.byp=c.byp||{}; tr.preset='u:'+n; }
+const MASTER_KEYS=['low','high','glue','loud','revType','dlyTime','dlyFb','byp'];
 function renderSound(body,tr){
   const live=()=>applyLive(tr);
   const top=el('div','tool presetBox'); body.appendChild(top);
   top.appendChild(el('b','','PRESET'));
-  const ps=el('select'); presetList(tr).forEach((p,i)=>ps.appendChild(new Option(p.n,i))); ps.value=tr.preset??0;
-  ps.dataset.help='Fertige Sounds. Einfach durchklicken und hören – danach kannst du alles nachregeln.';
-  ps.onchange=()=>{ mut(()=>applyPreset(tr,+ps.value)); live(); renderPanel(); toast('Preset „'+presetList(tr)[+ps.value].n+'“ geladen.'); };
+  const ps=el('select'); const og1=el('optgroup'); og1.label='Fertige Presets'; presetList(tr).forEach((p,i)=>og1.appendChild(new Option(p.n,i))); ps.appendChild(og1);
+  const myT=FXP.track[trackKind(tr)]||{}; if(Object.keys(myT).length){ const og=el('optgroup'); og.label='Meine Presets'; Object.keys(myT).sort((a,b)=>a.localeCompare(b,'de')).forEach(n=>og.appendChild(new Option('★ '+n,'u:'+n))); ps.appendChild(og); }
+  ps.value=String(tr.preset??0); if(ps.selectedIndex<0) ps.value='0';
+  ps.dataset.help='Fertige Sounds – und deine eigenen (★). Einfach durchklicken und hören – danach kannst du alles nachregeln.';
+  ps.onchange=()=>{ const v=ps.value; if(v.startsWith('u:')){ mut(()=>applyTrackUser(tr,v.slice(2))); toast('Dein Preset „'+v.slice(2)+'“ geladen.'); } else { mut(()=>{ applyPreset(tr,+v); tr.byp={}; }); toast('Preset „'+presetList(tr)[+v].n+'“ geladen.'); } live(); renderPanel(); };
   top.appendChild(ps);
+  const svT=el('button','','💾 Als mein Preset'); svT.dataset.help='Den kompletten Sound dieser Spur (alle Effekte) als eigenes Preset speichern. Es taucht dann oben in der Liste mit ★ auf – auch in anderen Projekten.';
+  svT.onclick=()=>askName('Spur-Sound <b>speichern</b>','z. B. „Meine Wand-Gitarre“',String(tr.preset||'').startsWith('u:')?tr.preset.slice(2):'',n=>{ const k=trackKind(tr); FXP.track[k]=FXP.track[k]||{}; if(FXP.track[k][n]&&!confirm('„'+n+'“ gibt es schon. Überschreiben?')) return; FXP.track[k][n]=trackPresetVals(tr); saveFxp(); tr.preset='u:'+n; renderPanel(); toast('Gespeichert: „'+n+'“'); });
+  top.appendChild(svT);
+  const mgT=el('button','ghost','⋯'); mgT.dataset.help='Eigene Spur-Presets umbenennen oder löschen.'; mgT.onclick=()=>manageFxp(FXP.track,trackKind(tr),'Spur-Sounds für '+(ICONS[tr.type]||'')+' '+esc(tr.name)); top.appendChild(mgT);
   const ac=el('button','primary','✨ Auto-Clean'); ac.dataset.help='Räumt den Sound automatisch auf: schneidet Brummen, Matsch und nervige Höhen weg (bei Aufnahmen wird der Klang analysiert).';
   ac.onclick=()=>autoCleanTrack(tr); top.appendChild(ac);
-  const rs=el('button','','↺ Preset neu laden'); rs.onclick=()=>{mut(()=>applyPreset(tr,tr.preset??0)); live(); renderPanel();}; top.appendChild(rs);
-  body.appendChild(el('div','pdesc',presetList(tr)[tr.preset??0]?.d||''));
+  const rs=el('button','','↺ Preset neu laden'); rs.dataset.help='Setzt alle Effekte dieser Spur auf das gewählte Preset zurück.'; rs.onclick=()=>{ const v=String(tr.preset??0); mut(()=>{ if(v.startsWith('u:')) applyTrackUser(tr,v.slice(2)); else { applyPreset(tr,+v); tr.byp={}; } }); live(); renderPanel();}; top.appendChild(rs);
+  body.appendChild(el('div','pdesc',String(tr.preset??'').startsWith('u:')?'★ Dein eigenes Preset.':(presetList(tr)[tr.preset??0]?.d||'')));
   const cards=el('div','cards'); cards.style.marginTop='10px'; body.appendChild(cards);
   const f=tr.fx;
   if(tr.type==='drums'){ const k=tr.kit, c=card(cards,'🥁 Drum-Kit');
@@ -724,6 +883,7 @@ function renderSound(body,tr){
       const K=window.KITS[s.value]; const li=el('div','pdesc',LIC[K.license||'free'].long+(K.source?'<br>Quelle: '+esc(K.source):'')); li.style.margin='2px 0 8px'; c.appendChild(li);
       const ib=el('button','','＋ Eigenes Schlagzeug importieren'); ib.dataset.help='Lade Schlagzeug-Samples (WAV/MP3/FLAC/OGG) von deiner Festplatte – z. B. ein heruntergeladenes Drum-Kit. Krachkeller ordnet sie automatisch zu.'; ib.onclick=openKitImport; c.appendChild(ib);
       if(K.user){ const db=el('button','ghost','🗑 Dieses Kit löschen'); db.onclick=()=>deleteUserKit(s.value,tr); c.appendChild(db); } }
+    modBar(c,'kit1',tr,'🥁 Drum-Kit');
     ctl(c,'Bassdrum laut',k,'kickVol',0,1.6,.01,{def:1,on:live,fmt:fPct});
     ctl(c,'Bassdrum Stimmung',k,'kickPitch',-6,6,.5,{def:0,on:live,help:'Tiefer = dumpfer und größer.',fmt:x=>(x>0?'+':'')+x+' HT'});
     ctl(c,'Bassdrum Druck',k,'kickPunch',-6,10,.5,{def:0,on:live,help:'Mehr Wumms im Tiefbass.',fmt:fDb});
@@ -732,7 +892,7 @@ function renderSound(body,tr){
     ctl(c,'Snare Stimmung',k,'snarePitch',-6,6,.5,{def:0,on:live,help:'Höher = knackiger (Funk), tiefer = fetter (Rock).',fmt:x=>(x>0?'+':'')+x+' HT'});
     ctl(c,'Snare Bauch',k,'snareBody',-6,8,.5,{def:0,on:live,help:'Fülle/Körper der Snare.',fmt:fDb});
     ctl(c,'Snare Knack',k,'snareCrack',-6,8,.5,{def:0,on:live,help:'Der Teppich und das Knallen obenrum.',fmt:fDb});
-    const c2=card(cards,'🥁 Kit (Fortsetzung)');
+    const c2=card(cards,'🥁 Kit (Fortsetzung)'); modBar(c2,'kit2',tr,'🥁 Kit-Feinschliff');
     ctl(c2,'Toms laut',k,'tomsVol',0,1.6,.01,{def:1,on:live,fmt:fPct});
     ctl(c2,'Toms Stimmung',k,'tomsPitch',-6,6,.5,{def:0,on:live,fmt:x=>(x>0?'+':'')+x+' HT'});
     ctl(c2,'Hi-Hat laut',k,'hatsVol',0,1.6,.01,{def:1,on:live,fmt:fPct});
@@ -741,7 +901,7 @@ function renderSound(body,tr){
     ctl(c2,'Ausklang kürzen',k,'tight',0,1,.01,{def:0,on:live,help:'Bassdrum, Snare und Toms verstummen schneller – trocken wie im Funk. Becken und Hi-Hat klingen immer natürlich aus.',fmt:fPct});
     ctl(c2,'Stereo-Breite',k,'width',0,1.6,.01,{def:1,on:live,help:'Wie weit Toms und Becken links/rechts verteilt sind.',fmt:fPct});
   }
-  if(tr.role==='guitar'||tr.role==='bass'){ const a=f.amp, c=card(cards,'🔊 Verstärker');
+  if(tr.role==='guitar'||tr.role==='bass'){ const a=f.amp, c=card(cards,'🔊 Verstärker'); modBar(c,'amp',tr,'🔊 Verstärker');
     const row=el('div','ctl'); row.dataset.help=H.ampOn; row.appendChild(el('label','','Amp'));
     const on=el('button',a.on?'on':'',a.on?'An':'Aus'); on.onclick=()=>{mut(()=>a.on=!a.on); live(); renderPanel();}; row.appendChild(on); row.appendChild(el('span')); c.appendChild(row);
     const sel=(label,obj,key,opts,help)=>{ const d=el('div','ctl'); d.dataset.help=help; d.appendChild(el('label','',label)); const s=el('select'); for(const[k,v] of Object.entries(opts)) s.appendChild(new Option(v.n||v,k)); s.value=obj[key]; s.onchange=()=>{mut(()=>obj[key]=s.value); live();}; d.appendChild(s); d.appendChild(el('span')); c.appendChild(d); };
@@ -755,21 +915,22 @@ function renderSound(body,tr){
     if(tr.type==='guitar'){ ctl(c,'Doppeln (Breite)',f,'double',0,1,.01,{def:0,help:H.double,on:live,fmt:fPct});
       ctl(c,'Teppich',tr,'carpet',0,1,.01,{def:.3,help:'Gitarren-Teppich: Anschläge gehen weich ineinander über und verschwimmen zu einer durchgehenden Wand (wie bei den Ramones). Ab 50 % wird viermal statt zweimal eingespielt. Wenig = jeder Anschlag einzeln hörbar (Funk).',on:live,fmt:fPct}); }
   }
-  const e=card(cards,'🎛 Equalizer (Klangregler)');
+  const e=card(cards,'🎛 Equalizer (Klangregler)'); modBar(e,'eq',tr,'🎛 Equalizer');
   ctl(e,'Low-Cut',f,'hpf',20,500,1,{log:true,def:20,help:H.hpf,fmt:x=>fHz(x)+' Hz',on:live});
   ctl(e,'Bässe',f,'low',-12,12,.5,{def:0,help:H.low,fmt:fDb,on:live});
   ctl(e,'Mitten',f,'mid',-12,12,.5,{def:0,help:H.mid,fmt:fDb,on:live});
   ctl(e,'Mitten-Frequenz',f,'midF',150,6000,1,{log:true,def:800,help:H.midF,fmt:x=>fHz(x)+' Hz',on:live});
   ctl(e,'Höhen',f,'high',-12,12,.5,{def:0,help:H.high,fmt:fDb,on:live});
   ctl(e,'High-Cut',f,'lpf',1500,20000,1,{log:true,def:20000,help:H.lpf,fmt:x=>fHz(x)+' Hz',on:live});
-  const d=card(cards,'💥 Dynamik & Dreck');
+  const d=card(cards,'💥 Dynamik & Dreck'); modBar(d,'dyn',tr,'💥 Dynamik & Dreck');
   ctl(d,'Kompressor',f,'comp',0,1,.01,{def:.25,help:H.comp,fmt:fPct,on:live});
   ctl(d,'Sättigung',f,'drive',0,1,.01,{def:0,help:H.drive,fmt:fPct,on:live});
-  const r=card(d===null?cards:cards,'🌌 Raum');
+  const r=card(cards,'🌌 Raum'); modBar(r,'raum',tr,'🌌 Raum');
   ctl(r,'Hall',f,'rev',0,1,.01,{def:.1,help:H.rev,fmt:fPct,on:live});
   ctl(r,'Echo',f,'dly',0,1,.01,{def:0,help:H.dly,fmt:fPct,on:live});
-  ctl(r,'Lautstärke',tr,'vol',0,1.5,.01,{def:.8,help:H.vol,fmt:fPct,on:()=>{live();}});
-  ctl(r,'Panorama',tr,'pan',-1,1,.01,{def:0,help:H.pan,fmt:x=>x<-.02?'L '+Math.round(-x*100):x>.02?'R '+Math.round(x*100):'Mitte',on:live});
+  const vp=card(cards,'🎚 Pegel');
+  ctl(vp,'Lautstärke',tr,'vol',0,1.5,.01,{def:.8,help:H.vol,fmt:fPct,on:()=>{live();}});
+  ctl(vp,'Panorama',tr,'pan',-1,1,.01,{def:0,help:H.pan,fmt:x=>x<-.02?'L '+Math.round(-x*100):x>.02?'R '+Math.round(x*100):'Mitte',on:live});
 }
 
 /* ---- Mixer ---- */
@@ -799,23 +960,28 @@ function renderMixer(body){
 function renderMaster(body){
   const M=S.master, live=()=>applyLive();
   const top=el('div','tool presetBox'); body.appendChild(top); top.appendChild(el('b','','MASTER-PRESET'));
-  const ps=el('select'); PRESETS.master.forEach((p,i)=>ps.appendChild(new Option(p.n,i))); ps.value=S.masterPreset??0;
-  ps.onchange=()=>{ mut(()=>{ S.masterPreset=+ps.value; Object.assign(S.master,PRESETS.master[+ps.value].m); }); live(); renderPanel(); };
+  const ps=el('select'); const og1=el('optgroup'); og1.label='Fertige Presets'; PRESETS.master.forEach((p,i)=>og1.appendChild(new Option(p.n,i))); ps.appendChild(og1);
+  if(Object.keys(FXP.master).length){ const og=el('optgroup'); og.label='Meine Presets'; Object.keys(FXP.master).sort((a,b)=>a.localeCompare(b,'de')).forEach(n=>og.appendChild(new Option('★ '+n,'u:'+n))); ps.appendChild(og); }
+  ps.value=String(S.masterPreset??0); if(ps.selectedIndex<0) ps.value='0';
+  ps.onchange=()=>{ const v=ps.value; mut(()=>{ if(v.startsWith('u:')){ const c=JSON.parse(JSON.stringify(FXP.master[v.slice(2)])); S.master.byp={}; Object.assign(S.master,c); S.masterPreset=v; } else { S.masterPreset=+v; S.master.byp={}; Object.assign(S.master,PRESETS.master[+v].m); } }); live(); renderPanel(); };
   top.appendChild(ps);
+  const svM=el('button','','💾 Als mein Preset'); svM.dataset.help='Die Master-Einstellungen (Gesamtklang, Raum & Echo) als eigenes Preset speichern – auch für andere Songs.';
+  svM.onclick=()=>askName('Master-Preset <b>speichern</b>','z. B. „Mein Punk-Master“',String(S.masterPreset||'').startsWith('u:')?S.masterPreset.slice(2):'',n=>{ if(FXP.master[n]&&!confirm('„'+n+'“ gibt es schon. Überschreiben?')) return; const v={}; for(const k of MASTER_KEYS) if(S.master[k]!==undefined) v[k]=JSON.parse(JSON.stringify(S.master[k])); FXP.master[n]=v; saveFxp(); S.masterPreset='u:'+n; renderPanel(); toast('Gespeichert: „'+n+'“'); });
+  top.appendChild(svM); const mgM=el('button','ghost','⋯'); mgM.dataset.help='Eigene Master-Presets umbenennen oder löschen.'; mgM.onclick=()=>manageFxp({x:FXP.master},'x','Master'); top.appendChild(mgM);
   const ac=el('button','primary','✨ Auto-Master'); ac.dataset.help='Mastering-Assistent: hört sich den ganzen Song an, gleicht Bässe und Höhen aus und bringt ihn auf eine gute, laute Lautstärke – ohne Übersteuern.'; ac.onclick=()=>autoMaster(); top.appendChild(ac);
   const am=el('button','','🎚 Auto-Mix'); am.dataset.help='Misst jede Spur einzeln und stellt die Lautstärken so ein, wie es ein Tontechniker als Startpunkt machen würde – danach gleich noch Auto-Master.'; am.onclick=autoMix; top.appendChild(am);
   const rf=el('button','primary','🎯 Referenz-Song angleichen'); rf.dataset.help='Lade einen Song, der so klingt, wie du klingen willst (MP3/WAV). Krachkeller misst Bässe, Mitten, Höhen und Lautheit und gleicht deinen Mix daran an – wie ein Profi mit Referenz-Track.';
   rf.onclick=()=>$('#fileRef').click(); top.appendChild(rf);
   if(S.master.match&&S.master.match.some(x=>x)){ const off=el('button','','Angleichen aus'); off.onclick=()=>{mut(()=>{S.master.match=null;S.master.refName='';}); live(); renderPanel();}; top.appendChild(off); }
   if(S.master.refName) body.appendChild(el('div','pdesc','🎯 Angeglichen an: <b>'+esc(S.master.refName)+'</b>'));
-  body.appendChild(el('div','pdesc',PRESETS.master[S.masterPreset??0].d+' Der Master ist die Summe aller Spuren – also der Klang, den man am Ende hört und exportiert.'));
+  body.appendChild(el('div','pdesc',(String(S.masterPreset).startsWith('u:')?'★ Dein eigenes Master-Preset.':PRESETS.master[S.masterPreset??0].d)+' Der Master ist die Summe aller Spuren – also der Klang, den man am Ende hört und exportiert.'));
   const cards=el('div','cards'); cards.style.marginTop='10px'; body.appendChild(cards);
-  const c=card(cards,'🏁 Gesamtklang');
+  const c=card(cards,'🏁 Gesamtklang'); modBar(c,'mgesamt',null,'🏁 Gesamtklang');
   ctl(c,'Bässe',M,'low',-6,6,.5,{def:0,fmt:fDb,on:live,help:'Tiefe des ganzen Songs.'});
   ctl(c,'Höhen',M,'high',-6,6,.5,{def:0,fmt:fDb,on:live,help:'Brillanz des ganzen Songs.'});
   ctl(c,'Zusammenkleben',M,'glue',0,1,.01,{def:.35,fmt:fPct,on:live,help:'Bus-Kompressor: lässt alle Instrumente wie eine Band klingen statt wie Einzelteile.'});
   ctl(c,'Lautheit',M,'loud',0,1,.01,{def:.4,fmt:fPct,on:live,help:'Macht den Song lauter, ohne dass es übersteuert (Limiter). Zu viel = platt und anstrengend.'});
-  const r=card(cards,'🌌 Raum & Echo');
+  const r=card(cards,'🌌 Raum & Echo'); modBar(r,'mraum',null,'🌌 Raum & Echo');
   const sel=(label,key,opts,help)=>{ const d=el('div','ctl'); d.dataset.help=help; d.appendChild(el('label','',label)); const s=el('select'); for(const[k,v] of Object.entries(opts)) s.appendChild(new Option(v.n||v,k)); s.value=M[key]; s.onchange=()=>{mut(()=>M[key]=s.value); live();}; d.appendChild(s); d.appendChild(el('span')); r.appendChild(d); };
   sel('Hall-Art','revType',REVERBS,'Welcher Raum für alle Spuren: kleiner Raum bis große Halle. Wie viel Hall jede Spur bekommt, stellst du bei der Spur ein.');
   sel('Echo-Zeit','dlyTime',{'1/4':'Viertel','1/8':'Achtel','1/8.':'Punktierte Achtel (U2-Style)','1/16':'16tel','1/4.':'Punktierte Viertel'},'Abstand der Echo-Wiederholungen, passend zum Tempo.');
@@ -858,7 +1024,7 @@ async function autoCleanTrack(tr){
 }
 function rmsActive(buf){ const a=buf.getChannelData(0), b=buf.getChannelData(buf.numberOfChannels>1?1:0), W=4410; let sum=0,n=0;
   for(let s=0;s+W<a.length;s+=W){ let e=0; for(let i=s;i<s+W;i++) e+=a[i]*a[i]+b[i]*b[i]; e/=2*W; if(e>1e-5){sum+=e;n++;} } return n?10*Math.log10(sum/n):-120; }
-const MIX_TARGET={drums:0,bass:-1.5,guitar:-2.5,vocals:.5};
+const MIX_TARGET={drums:0,bass:-1.5,guitar:-2.5,vocals:.5,playback:-1};
 async function autoMix(){
   if(!S.tracks.length) return toast('Noch keine Spuren zum Mischen.');
   busy(true,'Höre jede Spur einzeln an…');
@@ -1341,7 +1507,7 @@ function wire(){
     'Für Logic / Cubase / Music Maker',['📦 Stems: jede Spur als WAV (ZIP)',exportStems],['🎹 MIDI-Datei (Noten von Drums, Gitarre, Bass)',exportMidi]]); };
   $('#addTrackBtn').onclick=()=>{ const r=$('#addTrackBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
     'Programmieren (mit der Maus)',['🥁 Schlagzeug',()=>addTrack('drums')],['🎸 Gitarre',()=>addTrack('guitar')],['🪕 Bass',()=>addTrack('bass')],['🎹 Sampler (eigenes Instrument)',()=>addTrack('sampler')],
-    'Aufnehmen / Audio',['🎤 E-Gitarre aufnehmen',()=>addTrack('audio','guitar')],['🎤 E-Bass aufnehmen',()=>addTrack('audio','bass')],['🎤 Gesang / Mikrofon',()=>addTrack('audio','vocals')]]); };
+    'Aufnehmen / Audio',['🎤 E-Gitarre aufnehmen',()=>addTrack('audio','guitar')],['🎤 E-Bass aufnehmen',()=>addTrack('audio','bass')],['🎤 Gesang / Mikrofon',()=>addTrack('audio','vocals')],['🎵 Song / Playback importieren (z. B. Karaoke)…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }]]); };
   $('#fileAudio').onchange=e=>{ const f=[...e.target.files]; const tid=e.target.dataset.tr; e.target.value=''; if(f.length) importFiles(f,tid?+tid:null); };
   $('#fileRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) matchReference(f); };
   $('#fileProj').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) loadProject(f); };
