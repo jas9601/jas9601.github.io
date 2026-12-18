@@ -41,6 +41,8 @@ const PRESETS = {
     {n:'🎙 DRS Studio – trocken & direkt', d:'Echtes Studio-Schlagzeug (DRS-Kit) mit Nah-Mikros vorne, wenig Raum: knackig für Punk und Pop-Punk. Braucht das DRS-Kit-Paket.', kit:{set:'drs',micClose:1.1,micOH:.55,micRoom:.25,fat:.3,kickPunch:2,snareCrack:2}, fx:{comp:.2,rev:.06,hpf:35}},
     {n:'🎙 DRS Studio – Rock-Raum', d:'Echtes Studio-Schlagzeug mit viel Raum-Mikro: groß, wuchtig, Classic Rock. Braucht das DRS-Kit-Paket.', kit:{set:'drs',micClose:.9,micOH:.75,micRoom:.85,fat:.45,kickPunch:2}, fx:{comp:.3,rev:.08,hpf:35}},
     {n:'🎙 DRS Studio – Jazz/Overheads', d:'Fast nur Overheads, natürlich und luftig – wie ein Jazz-Trio im Raum. Braucht das DRS-Kit-Paket.', kit:{set:'drs',micClose:.45,micOH:1.1,micRoom:.5,fat:0,kickPunch:0}, fx:{comp:.1,rev:.1,hpf:35}},
+    {n:'🎙 Muldjord – Metal tight', d:'Echtes Tama-Studioset (Muldjord-Kit), Nah-Mikros vorne, straff und trocken – für Metal und Hardcore. Braucht das Muldjord-Kit-Paket.', kit:{set:'muld',micClose:1.15,micOH:.5,micRoom:.2,fat:.55,kickClick:6,kickPunch:4,snareCrack:4,tight:.1}, fx:{comp:.3,rev:.05,hpf:35}},
+    {n:'🎙 Muldjord – Rock groß', d:'Echtes Tama-Studioset mit viel Raum – groß und wuchtig. Braucht das Muldjord-Kit-Paket.', kit:{set:'muld',micClose:.9,micOH:.8,micRoom:.8,fat:.4,kickPunch:2}, fx:{comp:.25,rev:.08,hpf:35}},
   ],
   guitar: [
     {n:'Ramones-Wand (Punk \'95)', d:'Durchgehender Marshall-Teppich: nur Abschläge, viermal eingespielt, viel Biss bei 2–4 kHz, nicht zu breit.', carpet:1, amp:{type:'lead',gain:.85,bass:.55,mid:.64,treble:.6,cab:'4x12'}, fx:{double:.55,comp:.5,rev:.05,hpf:95,lpf:8000,mid:4,midF:2800}},

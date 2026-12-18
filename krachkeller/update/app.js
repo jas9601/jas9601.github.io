@@ -243,7 +243,18 @@ function finishRec(){
 function addBuf(buf){ const id='b'+(bufSeq++); BUF.set(id,buf); return id; }
 
 /* ---------------- Audio-Import ---------------- */
+
+/* Sound-Pakete (.kkd Kits, .kkm KI-Modell) installieren – per Menü oder einfach ins Fenster ziehen */
+async function installPackages(files){ let n=0;
+  for(const f of files){ const ext=f.name.split('.').pop().toLowerCase();
+    try{ if(ext==='kkd'){ busy(true,'Installiere „'+f.name+'“…'); await ensureAudio(); const buf=await f.arrayBuffer(); const hdr=await installKkd(Live.ac,buf,true);
+        await idbPut({id:hdr.id,name:hdr.name,license:hdr.license,source:hdr.source,kkd:buf}); n++; toast('🥁 „'+hdr.name+'“ installiert! Zu finden bei Schlagzeug → 🔊 Sound & Effekte → Drum-Kit.',8000); }
+      else if(ext==='kkm'){ busy(true,'Installiere das KI-Modell…'); await sepInstallFile(f); n++; toast('🎛 KI-Modell installiert – Songs aufteilen geht jetzt offline.',7000); } }
+    catch(e){ toast('„'+f.name+'“ konnte nicht installiert werden: '+e.message,8000); } finally{ busy(false); } }
+  if(n) renderPanel(); return n; }
+function pickPackages(){ const i=el('input'); i.type='file'; i.accept='.kkd,.kkm'; i.multiple=true; i.onchange=()=>installPackages([...i.files]); i.click(); }
 async function importFiles(files,trId,at){
+  const pk=files.filter(f=>/\.(kkd|kkm)$/i.test(f.name)); if(pk.length){ await installPackages(pk); files=files.filter(f=>!pk.includes(f)); if(!files.length) return; }
   await ensureAudio(); let added=0;
   for(const f of files){
     busy(true,'Lade „'+f.name+'“…'); let buf;
@@ -1449,7 +1460,7 @@ function peakLoud(b){ const d=b.getChannelData(0),W=Math.floor(b.sampleRate*0.05
 function parseKkd(buf){ const dv=new DataView(buf); if(String.fromCharCode(...new Uint8Array(buf,0,4))!=='KKD1') throw new Error('Das ist kein Krachkeller-Kit-Paket.');
   const hl=dv.getUint32(4,true), hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))); return {hdr,base:8+hl}; }
 async function installKkd(ac,buf,stored){ const {hdr,base}=parseKkd(buf), slots={};
-  const dec=async pr=>pr?await ac.decodeAudioData(buf.slice(base+pr[0],base+pr[0]+pr[1])):null;
+  const dec=async pr=>{ if(!pr||pr[1]<64) return null; try{ return await ac.decodeAudioData(buf.slice(base+pr[0],base+pr[0]+pr[1])); }catch(e){ return null; } };
   await Promise.all(hdr.hits.map(async h=>{ const [c,o,r]=await Promise.all([dec(h.parts.close),dec(h.parts.oh),dec(h.parts.room)]); if(!c) return;
     (slots[h.slot]=slots[h.slot]||[]).push({b:c,oh:o,room:r,off:onset(c),l:h.l,pk:peakLoud(c)}); }));
   const norm={}; KIT[hdr.id]={};
@@ -1466,7 +1477,7 @@ async function installUserKit(ac,kit){
   return Object.keys(slots).length;
 }
 async function loadUserKits(ac){ try{ for(const k of await idbAll('kits')) await installUserKit(ac,k);
-    if(!window.KITS.drs){ try{ const r=await fetch('models/krachkeller-drs-kit.kkd'); if(r.ok) await installKkd(ac,await r.arrayBuffer(),false); }catch(e){} } for(const k of await idbAll('perc')) await installPerc(ac,k); for(const k of await idbAll('instr')) await installInstr(ac,k); }catch(e){ console.warn('Eigene Sounds nicht geladen',e); } }
+    for(const [id,f] of [['drs','krachkeller-drs-kit.kkd'],['muld','krachkeller-muldjord-kit.kkd']]) if(!window.KITS[id]){ try{ const r=await fetch('models/'+f); if(r.ok) await installKkd(ac,await r.arrayBuffer(),false); }catch(e){} } for(const k of await idbAll('perc')) await installPerc(ac,k); for(const k of await idbAll('instr')) await installInstr(ac,k); }catch(e){ console.warn('Eigene Sounds nicht geladen',e); } }
 async function installPerc(ac,x){
   const layers=[]; for(const d of x.files){ try{ const b=await ac.decodeAudioData(d.slice(0)); layers.push({b,off:onset(b),l:peakLoud(b)}); }catch(e){} }
   layers.sort((a,b)=>a.l-b.l); EXTRA[x.id]={name:x.name,license:x.license,source:x.source,layers,norm:layers.length?Math.pow(10,(-16-layers[layers.length-1].l)/20):1,gm:gmForName(x.name),pan:x.pan||0};
@@ -1584,6 +1595,29 @@ async function loadProject(file){
     const miss=S.tracks.filter(t=>t.type==='drums'&&!window.KITS[t.kit.set]); if(miss.length) setTimeout(()=>toast('Ein Schlagzeug-Kit aus diesem Projekt ist auf diesem PC nicht importiert – ich spiele solange das Studio-Kit.',7000),500); U.stack=[];U.redo=[]; freshGraph(); renderAll(); closeModal(); toast('„'+S.name+'“ geladen. Weiter geht\'s!');
   }catch(e){ toast('Konnte die Datei nicht öffnen: '+e.message); } finally{ busy(false); }
 }
+
+/* ============================================================
+   Credits: Namensnennung für Veröffentlichungen
+   ============================================================ */
+const BUILTIN_CREDITS={
+  gtr:{name:'E-Gitarre & E-Bass',src:'MusyngKite-Soundfont (Gitarre/Bass-Samples), CC-BY-SA 3.0',url:'https://creativecommons.org/licenses/by-sa/3.0/'},
+};
+function songCredits(){ const out=[], seen=new Set();
+  const add=(what,K)=>{ if(!K||K.license!=='attrib') return; const key=(K.source||K.name); if(seen.has(key)) return; seen.add(key); out.push({what,name:K.name,src:K.source||K.name}); };
+  for(const t of S.tracks){ if(t.mute) continue;
+    if(t.type==='drums'){ add('Schlagzeug',window.KITS[t.kit.set]); (t.extra||[]).forEach(x=>add('Percussion',EXTRA[x])); }
+    if(t.type==='sampler') add('Instrument',INSTR[t.instr]);
+    if((t.type==='guitar'||t.type==='bass')&&!seen.has('gtr')){ seen.add('gtr'); out.push({what:BUILTIN_CREDITS.gtr.name,name:'MusyngKite',src:BUILTIN_CREDITS.gtr.src}); } }
+  return out; }
+function creditsText(){ const C=songCredits(); if(!C.length) return '';
+  return `„${S.name}“ – gemacht mit Krachkeller.\nVerwendete Sounds:\n`+C.map(c=>`• ${c.what}: ${c.src}`).join('\n'); }
+function openCredits(){ const t=creditsText();
+  openModal(`<h1>Credits für <b>deine Veröffentlichung</b></h1>
+  <p class="pdesc">Wenn du den Song veröffentlichst (YouTube, Spotify, Bandcamp, CD …), kopier diesen Text in die Beschreibung, die Credits oder ins Booklet. Er nennt nur die Sounds, die in diesem Song stecken und eine Namensnennung verlangen. Für dich privat musst du nichts angeben.</p>
+  ${t?`<textarea id="crT" style="width:100%;height:170px;font-size:14px">${esc(t)}</textarea><div class="tool"><button class="primary" id="crCopy">📋 Kopieren</button><button id="crSave">💾 Als Textdatei speichern</button></div>`:'<p>✅ In diesem Song steckt nichts, was eine Namensnennung verlangt – du musst nichts angeben.</p>'}
+  ${licenseWarning()?'<p class="pdesc">'+licenseWarning()+'</p>':''}`);
+  if(t){ $('#crCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText($('#crT').value); toast('Kopiert ✔'); }catch(e){ $('#crT').select(); document.execCommand('copy'); toast('Kopiert ✔'); } };
+    $('#crSave').onclick=()=>download(new Blob([$('#crT').value],{type:'text/plain'}),safeName(S.name)+'-credits.txt'); } }
 function licenseWarning(){
   const isBad=K=>K&&(K.license==='private'||K.license==='unknown');
   const bad=[...new Set([...S.tracks.filter(t=>t.type==='drums').map(t=>window.KITS[t.kit.set]), ...S.tracks.flatMap(t=>(t.extra||[]).map(x=>EXTRA[x])), ...S.tracks.filter(t=>t.type==='sampler').map(t=>INSTR[t.instr])].filter(isBad).map(K=>K.name))];
@@ -1592,13 +1626,14 @@ function licenseWarning(){
 async function exportWav(){
   if(!S.tracks.length) return toast('Erst Musik machen, dann exportieren 😉');
   const lw=licenseWarning(); if(lw) toast(lw,9000);
-  busy(true,'Mische deinen Song ab…'); try{ const b=await renderSong(); download(new Blob([encodeWav(b)],{type:'audio/wav'}),safeName(S.name)+'.wav'); toast('Song als WAV exportiert 🎉 „Läuft bei dir.“'); } finally{ busy(false); }
+  busy(true,'Mische deinen Song ab…'); try{ const b=await renderSong(); download(new Blob([encodeWav(b)],{type:'audio/wav'}),safeName(S.name)+'.wav'); toast(licenseWarning()||(songCredits().length?'Song als WAV exportiert 🎉 Zum Veröffentlichen: Export → 📝 Credits-Text.':'Song als WAV exportiert 🎉 „Läuft bei dir.“'),8000); } finally{ busy(false); }
 }
 async function exportStems(){
   if(!S.tracks.length) return toast('Keine Spuren zum Exportieren.');
   busy(true,'Exportiere Einzelspuren…'); try{ const files=[];
     for(const [i,tr] of S.tracks.entries()){ busy(true,`Spur ${i+1}/${S.tracks.length}: ${tr.name}`); const b=await renderSong({raw:true,solo:tr.id,only:tr.type==='audio'?{}:tr}); files.push({name:String(i+1).padStart(2,'0')+'-'+safeName(tr.name)+'.wav',data:encodeWav(b)}); }
     files.push({name:'LIESMICH.txt',data:new TextEncoder().encode(`Stems aus Krachkeller – "${S.name}"\nTempo: ${S.bpm} BPM\n\nAlle Dateien beginnen beim selben Zeitpunkt (Takt 1).\nIn Logic, Cubase, Music Maker & Co.: Projekt auf ${S.bpm} BPM stellen und alle WAVs gleichzeitig an den Anfang ziehen.\nDie Spuren enthalten die Effekte der Spur (inkl. Hall/Echo), aber nicht die Master-Bearbeitung.\n`).buffer});
+    { const ct=creditsText(); if(ct) files.push({name:'CREDITS.txt',data:new TextEncoder().encode(ct)}); }
     download(makeZip(files),safeName(S.name)+'-stems.zip'); toast(licenseWarning()||'Stems exportiert – als ZIP 📦',9000); } finally{ busy(false); }
 }
 function exportMidi(){ if(!S.tracks.some(t=>t.type!=='audio')) return toast('MIDI gibt\'s nur für programmierte Spuren (Drums, Gitarre, Bass).');
@@ -1693,6 +1728,9 @@ function wire(){
   $('#zoom').oninput=()=>{ UI.zoom=+$('#zoom').value; renderTracks(); };
   $('#zoomV').oninput=()=>{ setRowH(+$('#zoomV').value); };
   $('#zoomFit').onclick=()=>runAction('zoomFit');
+  document.addEventListener('dragover',e=>{ if(e.dataTransfer&&[...e.dataTransfer.items||[]].some(i=>i.kind==='file')) e.preventDefault(); });
+  document.addEventListener('drop',e=>{ if(e.defaultPrevented) return; const f=[...(e.dataTransfer?.files||[])]; if(!f.length) return; e.preventDefault();
+    const pk=f.filter(x=>/\.(kkd|kkm)$/i.test(x.name)); if(pk.length) installPackages(pk); else if(f.some(x=>/\.(krach|klang)$/i.test(x.name))) loadProject(f.find(x=>/\.(krach|klang)$/i.test(x.name))); else importFiles(f,null); });
   document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool)); initSelect(); $('#meterBtn').onclick=openMeter;
   $('#edZoom').oninput=()=>setCellW(+$('#edZoom').value);
   // Strg + Mausrad: waagerecht zoomen (dort, wo die Maus ist); Strg + Umschalt + Mausrad: Spurhöhe
@@ -1708,10 +1746,12 @@ function wire(){
     ['🆕 Neu (Vorlage oder leer)',()=>openTemplates(false)],['📂 Projekt öffnen…',()=>$('#fileProj').click()],['💾 Projekt speichern (Strg+S)',saveProject],
     ['🎵 Audio-Datei importieren…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }],
     ['🎼 Akkorde aus einem Song erkennen…',pickSongForChords],
+    ['📦 Sound-Paket installieren (.kkd / .kkm)…',pickPackages],
     ['✏️ Song umbenennen…',renameSong]]); };
   $('#expBtn').onclick=()=>{ const r=$('#expBtn').getBoundingClientRect(); showMenu(r.left-120,r.bottom,[
     'Für dich',['🎧 Song als WAV (fertige Mischung)',exportWav],
-    'Für Logic / Cubase / Music Maker',['📦 Stems: jede Spur als WAV (ZIP)',exportStems],['🎹 MIDI-Datei (Noten von Drums, Gitarre, Bass)',exportMidi]]); };
+    'Für Logic / Cubase / Music Maker',['📦 Stems: jede Spur als WAV (ZIP)',exportStems],['🎹 MIDI-Datei (Noten von Drums, Gitarre, Bass)',exportMidi],
+    'Veröffentlichen',['📝 Credits-Text (Namensnennung)',openCredits]]); };
   $('#addTrackBtn').onclick=()=>{ const r=$('#addTrackBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
     'Programmieren (mit der Maus)',['🥁 Schlagzeug',()=>addTrack('drums')],['🎸 Gitarre',()=>addTrack('guitar')],['🪕 Bass',()=>addTrack('bass')],['🎹 Sampler (eigenes Instrument)',()=>addTrack('sampler')],
     'Aufnehmen / Audio',['🎤 E-Gitarre aufnehmen',()=>addTrack('audio','guitar')],['🎤 E-Bass aufnehmen',()=>addTrack('audio','bass')],['🎤 Gesang / Mikrofon',()=>addTrack('audio','vocals')],['🎵 Song / Playback importieren (z. B. Karaoke)…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }]]); };

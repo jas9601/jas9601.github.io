@@ -1,7 +1,6 @@
 import json, sys, os, subprocess, io, struct, numpy as np, soundfile as sf
-sys.path.insert(0,'.'); from map import MAP
-R='/home/claude/kits/DrumGizmo.DRSKit/DrumGizmo/DRSKit/Samples'
-P=json.load(open('pick.json'))
+import importlib; cfg=importlib.import_module(sys.argv[1]); MAP=cfg.MAP; R=cfg.R
+P=json.load(open(sys.argv[1]+'_pick.json'))
 rd=lambda f,h,m: sf.read(f'{R}/{f}/{h}-{f}-{m}.flac',always_2d=True)
 def enc(x,sr):  # x: (n,ch) float -> ogg bytes
     b=io.BytesIO(); sf.write(b,x.astype(np.float32),sr,format='WAV',subtype='FLOAT'); 
@@ -24,6 +23,7 @@ for k,(f,mics) in MAP.items():
         pk=env.max(); st=max(0,int(np.argmax(env>pk*0.03))-int(sr*.002))
         idx=np.where(env>pk*10**(-60/20))[0]; en=min(n,idx[-1]+int(sr*.05)) if len(idx) else n
         en=min(en,st+int(sr*(6 if k in('crash','splash','ride','bell','hho') else 3)))
+        if en-st<int(sr*0.05): print('übersprungen',k,h); continue
         fade=np.ones(en-st); L=min(len(fade),int(sr*.04)); fade[-L:]=np.linspace(1,0,L)
         parts={}
         for name,a in (('close',close),('oh',None if cym else oh),('room',room)):
@@ -31,9 +31,9 @@ for k,(f,mics) in MAP.items():
             b=enc(a[st:en]*fade[:,None],sr); parts[name]=[off,len(b)]; blobs.append(b); off+=len(b)
         hits.append({'slot':k,'l':lvl,'parts':parts})
     info[k]={'hits':len(P[k]),'flip':flips}
-hdr={'v':1,'id':'drs','name':'DRS-Kit (echtes Studio-Schlagzeug, 3 Mikros)','license':'attrib','source':'DRSKit – DrumGizmo-Team & Jes Eiler (DRSDrums), CC-BY 4.0 · drumgizmo.org','multi':True,'natural':True,'hits':hits}
+hdr={'v':1,'id':cfg.ID,'name':cfg.NAME,'license':'attrib','source':cfg.SOURCE,'multi':True,'natural':True,'hits':hits}
 H=json.dumps(hdr).encode()
-with open('krachkeller-drs-kit.kkd','wb') as fo:
+with open(cfg.OUT,'wb') as fo:
     fo.write(b'KKD1'); fo.write(struct.pack('<I',len(H))); fo.write(H)
     for b in blobs: fo.write(b)
-print(json.dumps(info)); print(os.path.getsize('krachkeller-drs-kit.kkd')/1e6,'MB', len(hits),'hits')
+print(json.dumps(info)); print(os.path.getsize(cfg.OUT)/1e6,'MB', len(hits),'hits')

@@ -1,7 +1,7 @@
 {
- "version": "1.21.0",
+ "version": "1.22.0",
  "shell": "1.9.0",
- "notes": "🎙 Echtes Studio-Schlagzeug: das DRS-Kit mit bis zu 10 Aufnahmen pro Trommel und drei Mikrofonen (Nah, Overhead, Raum) – über „📦 Kit-Paket installieren“ laden.\n🎚 Neue Karte „Mikrofone“: Nah-Mikros, Overheads und Raum mischen wie im Studio.\n🥁 Drei neue Schlagzeug-Presets: DRS trocken, DRS Rock-Raum, DRS Jazz.",
+ "notes": "📦 Sound-Pakete ganz einfach installieren: die .kkd-Datei einfach ins Krachkeller-Fenster ziehen – oder Datei → „Sound-Paket installieren“.\n🥁 Zweites Studio-Schlagzeug: Muldjord-Kit (Tama, Rock & Metal) mit zwei neuen Presets.\n📝 Credits-Text: Export → „Credits-Text“ schreibt dir die Namensnennung für genau die Sounds in deinem Song – zum Kopieren für YouTube, Spotify & Co. Liegt auch als CREDITS.txt in den Stems.",
  "files": [
   {
    "name": "index.html",
@@ -15,8 +15,8 @@
   },
   {
    "name": "app.js",
-   "size": 195892,
-   "sha256": "6fed15364fbe7b244f2626c6fb1955bd38b75e6116e57106de10d6f55a900e6c"
+   "size": 200607,
+   "sha256": "a25d08af08fe679b0b9f8511ced63644d97fe5308dfa0b36ac4f0c1f009f1c3b"
   },
   {
    "name": "engine.js",
@@ -25,8 +25,8 @@
   },
   {
    "name": "presets.js",
-   "size": 30157,
-   "sha256": "287190573b230953abd22fdca1d41feeb8ce4fda4479df1728dbe95f1c016f68"
+   "size": 30709,
+   "sha256": "e5e2b010c6765c426bbe112654c760e67278c9b037f0d20b15decc001530ea24"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 58938,
-   "sha256": "08dac186d478dfe3928d1317b58abe059f0f109d5a2c3e647a7a164fdb9a9977"
+   "size": 60160,
+   "sha256": "1cd3e30ea92f83e12326026758465b2f920dcd9bab0875c018f91cf69e5274c1"
   },
   {
    "name": "drummer.js",
