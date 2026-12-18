@@ -1,6 +1,6 @@
 // Hemmungslos – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen.
-const CACHE = 'hemmungslos-v14';
+const CACHE = 'hemmungslos-v15';
 const FILES = ['./', './index.html', './manifest.json', './icon-192-v2.png', './icon-512-v2.png', './icon-maskable-512-v2.png'];
 
 async function appShell() {

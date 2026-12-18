@@ -142,7 +142,7 @@ table.mt{width:100%;border-collapse:collapse;margin:6px 0}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 14;
+const APP_V = 15;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -166,26 +166,32 @@ function toast(msg, ms = 3200) {
 /* ================= Eintragsarten ================= */
 const ARTEN = {
   kaliber: { name: 'Kaliber', mehr: 'Kaliber', icon: '⚙️', felder: [
-    ['hersteller', 'Hersteller'], ['kaliber', 'Kaliber'],
-    ['werktyp', 'Werktyp', 'wahl', ['', 'Handaufzug', 'Automatik', 'Quarz', 'Chronograph Handaufzug', 'Chronograph Automatik', 'Sonstiges']],
-    ['durchmesser_linien', 'Durchmesser (Linien)'], ['durchmesser_mm', 'Durchmesser (mm)', 'zahl'], ['hoehe_mm', 'Höhe (mm)', 'zahl'],
-    ['tidenhoehe_mm', 'Tidenhöhe (mm)', 'zahl'], ['steine', 'Steine', 'zahl'], ['frequenz_ah', 'Frequenz (A/h)', 'zahl'],
-    ['gangreserve_h', 'Gangreserve (h)', 'zahl'], ['hemmung', 'Hemmung'], ['stosssicherung', 'Stoßsicherung'],
+    ['gattung', 'Uhrengattung', 'wahl', ['', 'Kleinuhr', 'Großuhr', 'Allgemein']], ['hersteller', 'Hersteller'], ['kaliber', 'Kaliber'],
+    ['werktyp', 'Werktyp', 'wahl', ['', 'Handaufzug', 'Automatik', 'Quarz', 'Chronograph Handaufzug', 'Chronograph Automatik', 'Pendelwerk', 'Pendelwerk mit Schlagwerk', 'Unruhwerk (Großuhr)', 'Sonstiges']],
+    ['uhrform', 'Uhrform', 'wahl', ['', 'Regulator', 'Kaminuhr', 'Standuhr', 'Wanduhr', 'Tischuhr', 'Sonstige'], 'gross'],
+    ['antrieb', 'Antrieb', 'wahl', ['', 'Gewichtszug mit Kette', 'Gewichtszug mit Seil', 'Gewichtszug mit Seil und loser Rolle', 'Federzug', 'Federzug mit Kette und Schnecke', 'Elektrisch'], 'gross'],
+    ['gangdauer', 'Gangdauer', '', null, 'gross'], ['pendellaenge_mm', 'Pendellänge (mm)', 'zahl', null, 'gross'],
+    ['schlagwerk', 'Schlagwerk', 'wahl', ['', 'kein Schlagwerk', 'Stundenschlag', 'Stunden- und Halbstundenschlag', 'Viertelschlag', 'Vierviertelschlag Westminster', 'Vierviertelschlag andere Melodie'], 'gross'],
+    ['schlagsteuerung', 'Schlagwerkssteuerung', 'wahl', ['', 'Schlossscheibe', 'Rechen', 'Sonstige'], 'gross'],
+    ['klangkoerper', 'Tonfedern oder Glocken', '', null, 'gross'], ['gewichte', 'Gewichte', '', null, 'gross'],
+    ['durchmesser_linien', 'Durchmesser (Linien)', '', null, 'klein'], ['durchmesser_mm', 'Durchmesser (mm)', 'zahl'], ['hoehe_mm', 'Höhe (mm)', 'zahl'],
+    ['tidenhoehe_mm', 'Tidenhöhe (mm)', 'zahl', null, 'klein'], ['steine', 'Steine', 'zahl', null, 'klein'], ['frequenz_ah', 'Frequenz (A/h)', 'zahl'],
+    ['gangreserve_h', 'Gangreserve (h)', 'zahl', null, 'klein'], ['hemmung', 'Hemmung'], ['stosssicherung', 'Stoßsicherung', '', null, 'klein'],
     ['funktionen', 'Funktionen'], ['bauzeit', 'Bauzeit'], ['hebungswinkel', 'Hebungswinkel (°)', 'zahl'],
     ['sollwerte', 'Sollwerte (Amplitude, Gang, Lagen) laut Hersteller oder Erfahrung', 'lang'],
     ['ersatzteile', 'Ersatzteile (Teil | Nummer | Bemerkung)', 'liste'], ['schwachstellen', 'Schwachstellen', 'liste'], ['eigenheiten', 'Eigenheiten', 'lang']] },
   ablauf: { name: 'Arbeitsablauf', mehr: 'Abläufe', icon: '🛠️', felder: [
-    ['ziel', 'Ziel', 'lang'], ['schritte', 'Schritte', 'liste'], ['stolperfallen', 'Stolperfallen', 'liste'],
+    ['gattung', 'Uhrengattung', 'wahl', ['', 'Kleinuhr', 'Großuhr', 'Allgemein']], ['ziel', 'Ziel', 'lang'], ['schritte', 'Schritte', 'liste'], ['stolperfallen', 'Stolperfallen', 'liste'],
     ['schwierigkeit', 'Schwierigkeit', 'wahl', ['', 'Anfänger', 'Geselle', 'Meister']]] },
   fehler: { name: 'Fehlerbild', mehr: 'Fehlerbilder', icon: '🩺', felder: [
-    ['symptom', 'Symptom', 'lang'], ['bedingungen', 'Bedingungen (Lage, Aufzug, Temperatur)', 'lang'],
+    ['gattung', 'Uhrengattung', 'wahl', ['', 'Kleinuhr', 'Großuhr', 'Allgemein']], ['symptom', 'Symptom', 'lang'], ['bedingungen', 'Bedingungen (Lage, Aufzug, Temperatur)', 'lang'],
     ['ursachen', 'Mögliche Ursachen (häufigste zuerst)', 'liste'], ['pruefschritte', 'Prüfschritte', 'liste'], ['loesung', 'Lösung', 'lang']] },
   begriff: { name: 'Begriff', mehr: 'Begriffe', icon: '📖', felder: [
-    ['begriff', 'Begriff'], ['synonyme', 'Synonyme (Deutsch)'], ['franzoesisch', 'Französisch'], ['englisch', 'Englisch'], ['erklaerung', 'Erklärung', 'lang']] },
+    ['gattung', 'Uhrengattung', 'wahl', ['', 'Kleinuhr', 'Großuhr', 'Allgemein']], ['begriff', 'Begriff'], ['synonyme', 'Synonyme (Deutsch)'], ['franzoesisch', 'Französisch'], ['englisch', 'Englisch'], ['erklaerung', 'Erklärung', 'lang']] },
   material: { name: 'Werkzeug und Material', mehr: 'Werkzeug', icon: '🧰', felder: [
-    ['typ', 'Art', 'wahl', ['', 'Werkzeug', 'Öl', 'Fett', 'Normteil', 'Sonstiges']], ['bezeichnung', 'Hersteller und Typ'], ['zweck', 'Zweck', 'lang'], ['alternativen', 'Alternativen', 'lang']] },
+    ['gattung', 'Uhrengattung', 'wahl', ['', 'Kleinuhr', 'Großuhr', 'Allgemein']], ['typ', 'Art', 'wahl', ['', 'Werkzeug', 'Öl', 'Fett', 'Normteil', 'Sonstiges']], ['bezeichnung', 'Hersteller und Typ'], ['zweck', 'Zweck', 'lang'], ['alternativen', 'Alternativen', 'lang']] },
   grundsatz: { name: 'Grundsatz', mehr: 'Grundsätze', icon: '📐', felder: [
-    ['aussage', 'Aussage (die Physik dahinter)', 'lang'], ['formel', 'Formel'], ['bedeutung', 'Was heißt das in der Praxis?', 'lang'],
+    ['gattung', 'Uhrengattung', 'wahl', ['', 'Kleinuhr', 'Großuhr', 'Allgemein']], ['aussage', 'Aussage (die Physik dahinter)', 'lang'], ['formel', 'Formel'], ['bedeutung', 'Was heißt das in der Praxis?', 'lang'],
     ['beispiele', 'Beispiele aus der Werkstatt', 'liste'], ['grenzen', 'Wo gilt das nicht oder nur eingeschränkt?', 'lang']] },
   quelle: { name: 'Quelle', mehr: 'Quellen', icon: '📚', felder: [
     ['quellenart', 'Art der Quelle', 'wahl', ['', 'Buch', 'Person', 'Eigene Erfahrung', 'Herstellerunterlage', 'Webseite', 'Sonstiges']],
@@ -395,6 +401,7 @@ function zeige() {
   if (r === 'offen') return zeigeOffen();
   if (r === 'hilfe') return zeigeHilfe();
   if (r === 'pruefen') return zeigePruefen();
+  if (r === 'rechner') return zeigeRechner();
   if (r === 'einst') return zeigeEinstellungen();
   if (r === 'papierkorb') return zeigePapierkorb();
   return zeigeWissen();
@@ -410,7 +417,7 @@ function netz() {
 }
 
 /* ================= Ansicht: Wissen ================= */
-let suchQ = '', suchArt = '', suchSt = '';
+let suchQ = '', suchArt = '', suchSt = '', suchGatt = '';
 function zeigeWissen() {
   kopf('Hemmungslos', false);
   const n = [...E.values()].filter(e => !e.geloescht && e.art !== 'quelle').length;
@@ -419,17 +426,19 @@ function zeigeWissen() {
     ${nPruef ? `<a class="card" href="#pruefen" style="border-color:var(--brass)"><div class="ct"><span class="ai">✅</span><b>Prüfmodus</b><span class="stt st-ungeprueft">${nPruef} offen</span></div><div class="ck">Einträge der Reihe nach durchgehen: stimmt, ändern, Korrektur einsprechen, später</div></a>` : ''}
     <div class="search"><input id="q" type="search" placeholder="Suchen: Kaliber, Fehler, Begriff …" value="${esc(suchQ)}" autocomplete="off" enterkeyhint="search"></div>
     <div class="chips">${[['', 'Alle'], ...Object.entries(ARTEN).map(([k, v]) => [k, v.icon + ' ' + v.mehr])].map(([k, t]) => `<button class="chip ${suchArt === k ? 'on' : ''}" data-act="filterArt" data-art="${k}">${esc(t)}</button>`).join('')}</div>
-    <div class="row"><select id="st"><option value="">Jeder Status</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${suchSt === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <div class="row"><select id="gatt"><option value="">Alle Uhren</option>${['Kleinuhr', 'Großuhr'].map(g => `<option ${suchGatt === g ? 'selected' : ''}>${g}</option>`).join('')}</select><select id="st"><option value="">Jeder Status</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${suchSt === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
     <button class="btn" data-act="neuHand" style="flex:none">＋ Von Hand</button></div>
     <div id="res"></div>
     ${backupHinweis()}`;
   const q = $('#q');
   q.addEventListener('input', () => { suchQ = q.value; ergebnisse(); });
   $('#st').addEventListener('change', e => { suchSt = e.target.value; ergebnisse(); });
+  $('#gatt').addEventListener('change', e => { suchGatt = e.target.value; ergebnisse(); });
   ergebnisse(n);
 }
 function ergebnisse() {
-  const { liste, modus } = suche(suchQ, { art: suchArt, status: suchSt });
+  let { liste, modus } = suche(suchQ, { art: suchArt, status: suchSt });
+  if (suchGatt) liste = liste.filter(e => e.art === 'quelle' || !e.felder?.gattung || [suchGatt, 'Allgemein'].includes(e.felder.gattung));
   const res = $('#res'); if (!res) return;
   const gesamt = [...E.values()].filter(e => !e.geloescht).length;
   if (gesamt <= 1 && !suchQ && !suchArt && !suchSt) {
@@ -517,6 +526,7 @@ function zeigeEintrag(id) {
 /* ================= Erklärungen zu den Feldern ================= */
 const HILFE = {
   _: {
+    gattung: 'Für welche Uhren das gilt: Kleinuhr (Armband- und Taschenuhren), Großuhr (Pendel-, Wand-, Stand-, Kamin- und Tischuhren, Regulatoren) oder Allgemein, wenn es für beide gilt. Danach kannst du in der Suche filtern.',
     titel: 'Kurzer, eindeutiger Name, so wie du ihn suchen würdest. Beispiel: „Unruhwelle tauschen beim ETA 2824“ statt nur „Reparatur“.',
     kurz: 'Ein einziger Satz, der in der Trefferliste steht und sagt, worum es geht. Beispiel: „Abfallfehler über den Klötzchenträger einstellen.“',
     text: 'Alles, was in kein Feld passt: Hintergrund, Erfahrungen, Tipps. Aufzählungen mit „- “ am Zeilenanfang, nummerierte Listen mit „1. “, Zwischenüberschriften mit „## “.',
@@ -526,6 +536,14 @@ const HILFE = {
     links: 'Verbindet diesen Eintrag mit anderen. „gilt für“ zeigt auf ein Kaliber, „löst“ auf ein Fehlerbild, „braucht“ auf Werkzeug oder Material, „Physik dahinter“ auf einen Grundsatz, „verwandt mit“ auf ein ähnliches Kaliber, „widerspricht“ auf einen Eintrag mit anderer Aussage. Die App schlägt die passende Art mit ⭐ vor.',
   },
   kaliber: {
+    uhrform: 'Welche Art Großuhr: Regulator, Kaminuhr, Standuhr, Wanduhr oder Tischuhr.',
+    antrieb: 'Womit das Werk angetrieben wird. Bei Gewichtszug: Kette oder Seil, mit oder ohne lose Rolle. Bei Federzug: mit oder ohne Kette und Schnecke.',
+    gangdauer: 'Wie lange die Uhr mit einem Aufzug läuft. Beispiel: „8 Tage“ oder „30 Stunden“.',
+    pendellaenge_mm: 'Wirksame Pendellänge in Millimetern, von der Pendelfeder bis zum Schwerpunkt der Linse. Beispiel: „994“ für ein Sekundenpendel. Der 🧮 Rechner rechnet sie auch aus den Zähnezahlen aus.',
+    schlagwerk: 'Was die Uhr schlägt: nur Stunden, auch halbe Stunden, Viertel oder eine Vierviertel-Melodie wie Westminster.',
+    schlagsteuerung: 'Wie die Schlagzahl gesteuert wird: über eine Schlossscheibe (schlägt der Reihe nach) oder über Rechen und Staffel (schlägt passend zur Zeigerstellung).',
+    klangkoerper: 'Worauf geschlagen wird. Beispiel: „5 Tonfedern“ oder „Glocke“.',
+    gewichte: 'Anzahl und Gewicht der Antriebsgewichte, falls bekannt. Beispiel: „Gehwerk 2,5 kg, Schlagwerk 3 kg, Viertelwerk 3,5 kg“.',
     hersteller: 'Die Firma, die das Werk baut. Beispiel: ETA, Sellita, Seiko, GUB (Glashütte), Ruhla.',
     kaliber: 'Die Werkbezeichnung mit Variante, ohne Hersteller. Beispiel: „2824-2“ oder „09-20“.',
     werktyp: 'Antrieb und Bauart des Werks.',
@@ -605,7 +623,13 @@ function formular(o, mitStatus = true, mitQuellen = true) {
   fState = { links: (o.links || []).map(l => ({ ...l })), quellen: (o.quellen || []).map(q => ({ ...q })), eigeneId: o.id || '', art: o.art };
   const A = ARTEN[o.art];
   const neu = !o.titel && !o.text && !Object.keys(o.felder || {}).length;
-  const feld = ([k, l, typ, opts]) => {
+  const gatt = o.felder?.gattung || '';
+  const passt = nur => !nur || (nur === 'gross' ? gatt === 'Großuhr' : gatt !== 'Großuhr');
+  const feld = (f) => { const nur = f[4]; const html = feldInner(f);
+    if (!nur) return html;
+    return `<div class="nur-${nur}" ${istLeer(o.felder?.[f[0]]) && !passt(nur) ? 'hidden' : ''}>${html}</div>`;
+  };
+  const feldInner = ([k, l, typ, opts]) => {
     const v = o.felder?.[k];
     if (typ === 'wahl') return `${lab(o.art, k, esc(l))}<select data-f="${k}">${opts.map(x => `<option ${x === (v || '') ? 'selected' : ''}>${esc(x)}</option>`).join('')}${v && !opts.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>`;
     if (typ === 'liste') return `${lab(o.art, k, esc(l), ' <span class="muted">(eins pro Zeile)</span>')}<textarea class="auto" data-f="${k}" data-liste="1" rows="2">${esc((Array.isArray(v) ? v : (v ? [v] : [])).join('\n'))}</textarea>`;
@@ -618,7 +642,7 @@ function formular(o, mitStatus = true, mitQuellen = true) {
     ${lab(o.art, 'titel', 'Titel', o.art === 'kaliber' ? ' <span class="muted">(leer = Hersteller + Kaliber)</span>' : '')}<input id="fTitel" value="${esc(o.art === 'kaliber' && o.titel === titelVon({ ...o, titel: '' }) ? '' : o.titel || '')}">
     ${lab(o.art, 'kurz', 'Kurzfassung', ' <span class="muted">(ein Satz)</span>')}<input id="fKurz" value="${esc(o.kurz || '')}">
     ${voll.map(feld).join('')}
-    ${leer.length ? (neu ? leer.map(feld).join('') : `<details class="mehr"><summary>＋ Weitere Felder: ${leer.map(f => esc(f[1].replace(/ \(.*\)$/, ''))).join(', ')}</summary>${leer.map(feld).join('')}</details>`) : ''}
+    ${leer.length ? (neu ? leer.map(feld).join('') : `<details class="mehr"><summary>＋ Weitere Felder: ${leer.filter(f => passt(f[4])).map(f => esc(f[1].replace(/ \(.*\)$/, ''))).join(', ')}</summary>${leer.map(feld).join('')}</details>`) : ''}
     ${lab(o.art, 'text', 'Text')}<textarea class="auto" id="fText" rows="3" placeholder="Alles Weitere. Mit - für Aufzählungen.">${esc(o.text || '')}</textarea>
     ${lab(o.art, 'tags', 'Schlagworte und Synonyme', ' <span class="muted">(mit Komma)</span>')}<input id="fTags" value="${esc((o.schlagworte || []).join(', '))}">
     ${mitStatus ? `${lab(o.art, 'status', 'Status')}<select id="fStatus">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : ''}
@@ -631,7 +655,10 @@ function formChips() {
   const fq = $('#fQuellen');
   if (fq) fq.innerHTML = fState.quellen.length ? fState.quellen.map((q, i) => { const z = E.get(q.q); return `<span class="kchip"><span>📚 ${esc(z ? titelVon(z) : '?')}</span><button type="button" class="seite" data-act="seiteAendern" data-i="${i}">${q.seite ? 'S. ' + esc(q.seite) : '＋ Seite'}</button><button type="button" data-act="quelleWeg" data-i="${i}" aria-label="entfernen">×</button></span>`; }).join('') : '<p class="muted small">Noch keine.</p>';
 }
-function formBinden() { formChips(); $$('textarea.auto').forEach(autoHoehe); $$('details.mehr').forEach(d => d.addEventListener('toggle', () => d.querySelectorAll('textarea.auto').forEach(autoHoehe))); }
+function formBinden() {
+  const gs = $('[data-f=gattung]');
+  if (gs) gs.addEventListener('change', () => { const g = gs.value; $$('.nur-gross').forEach(d => { if (!d.querySelector('[data-f]')?.value) d.hidden = g !== 'Großuhr'; }); $$('.nur-klein').forEach(d => { if (!d.querySelector('[data-f]')?.value) d.hidden = g === 'Großuhr'; }); if (g === 'Großuhr') { const m = $('details.mehr'); if (m && $$('.nur-gross', m).length) m.open = true; } });
+  formChips(); $$('textarea.auto').forEach(autoHoehe); $$('details.mehr').forEach(d => d.addEventListener('toggle', () => d.querySelectorAll('textarea.auto').forEach(autoHoehe))); }
 function formLesen(art) {
   const felder = {};
   $$('[data-f]').forEach(x => {
@@ -910,6 +937,7 @@ Regeln:
 - Hinterfrage: Stelle bis zu 3 Rückfragen in "rueckfragen". Typen: "warum" (physikalischer Grund fehlt), "genauer" (Wert, Menge, Temperatur, Kaliber, Werkzeug fehlt), "widerspruch" (passt nicht zu einem vorhandenen Eintrag), "luecke" (wichtiges Wissen fehlt). Keine Fragen, deren Antwort schon in der Notiz steht. Liefere trotzdem schon alles, was sicher ist.
 - Verknüpfe Abläufe, Fehlerbilder und Begriffe mit passenden Grundsätzen über "begruendet". Enthält die Notiz einen allgemeinen physikalischen Zusammenhang, lege ihn als Art "grundsatz" an.
 - Ist die Notiz ein Werkstattfall, ergänze vor allem das passende Fehlerbild um die tatsächliche Ursache und Lösung.
+- Setze bei jedem Eintrag außer Quellen das Feld "gattung": "Kleinuhr" (Armband- und Taschenuhren), "Großuhr" (Pendel-, Wand-, Stand-, Kamin-, Tischuhren, Regulatoren) oder "Allgemein" (gilt für beide). Großuhr-Kaliber bekommen soweit bekannt die Felder uhrform, antrieb, gangdauer, pendellaenge_mm, schlagwerk, schlagsteuerung, klangkoerper, gewichte.
 - Zahlen und Einheiten so übernehmen, wie sie angegeben sind. Bei Kalibern "hersteller" und "kaliber" getrennt angeben (z. B. "ETA" und "2824-2").
 - "kurz" ist ein einziger Satz für die Trefferliste. "text" ist für alles Weitere, Aufzählungen mit "- ".
 - "schlagworte": 2 bis 6 Suchbegriffe, auch gängige Synonyme.
@@ -1148,7 +1176,7 @@ async function uebernehmen(id, still = false) {
 /* ================= Ansicht: Meister („Hier, mach mal“) ================= */
 let gespr = []; try { gespr = JSON.parse(localStorage.getItem('hm-gespraeche') || '[]'); } catch (e) { }
 let meisterText = '', meisterAllg = false, meisterLaeuft = false, messOffen = false;
-let messEntwurf = { kaliber: '', hebung: '', aufzug: 'voll', werte: {} };
+let messEntwurf = { modus: 'klein', kaliber: '', hebung: '', aufzug: 'voll', werte: {}, p: {} };
 const gesprSave = () => { gespr = gespr.slice(0, 30); localStorage.setItem('hm-gespraeche', JSON.stringify(gespr)); };
 const aktG = () => gespr.find(g => g.offen) || null;
 const LAGEN = [['ZO', 'Zifferblatt oben'], ['ZU', 'Zifferblatt unten'], ['KU', 'Krone unten'], ['KO', 'Krone oben'], ['KL', 'Krone links'], ['KR', 'Krone rechts']];
@@ -1170,7 +1198,7 @@ function zeigeMeister() {
       <p class="small muted">Der Fall wird als Notiz einsortiert und ergänzt das passende Fehlerbild. So lernt die Datenbank aus jeder Uhr.</p></div>` : ''}
     ${messOffen ? messForm() : ''}
     <textarea id="mIn" rows="3" placeholder="${g ? 'Antwort oder neue Beobachtung …' : 'z. B. „Automatik, verliert 40 s am Tag, nachts liegt sie mit Krone unten“'}">${esc(meisterText)}</textarea>
-    <div class="row" style="margin-top:8px"><button class="btn" id="micM" data-act="micM" data-label="🎙️" style="flex:none">🎙️</button><button class="btn" data-act="messen" style="flex:none">📊 Messwerte</button><button class="btn p" data-act="meisterSenden" ${meisterLaeuft ? 'disabled' : ''}>Senden</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="micM" data-act="micM" data-label="🎙️" style="flex:none">🎙️</button><button class="btn" data-act="messen" style="flex:none">📊 Messwerte</button><a class="btn" href="#rechner" style="flex:none" aria-label="Rechner">🧮</a><button class="btn p" data-act="meisterSenden" ${meisterLaeuft ? 'disabled' : ''}>Senden</button></div>
     <label style="margin:10px 0 0;display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:500"><input type="checkbox" id="allg" ${meisterAllg ? 'checked' : ''} style="width:20px;height:20px;flex:none"> Auch allgemeines KI-Wissen erlauben</label>
     ${g ? `<div class="btns"><button class="btn sm" data-act="neuerFall">＋ Neues Problem</button></div>` : ''}
     ${alt.length ? `<details style="margin-top:14px"><summary>Frühere Fälle (${alt.length})</summary>${alt.map(x => `<a class="card" href="#" data-act="fallOeffnen" data-id="${esc(x.id)}"><b>${esc(x.titel)}</b><div class="ck">${datum(x.zeit)}${x.gespeichert ? ' · in der Datenbank' : ''}</div></a>`).join('')}</details>` : ''}`;
@@ -1191,8 +1219,16 @@ function blase(n, i) {
 }
 function messForm() {
   const kal = [...E.values()].filter(e => e.art === 'kaliber' && !e.geloescht).sort((a, b) => titelVon(a).localeCompare(titelVon(b)));
-  const m = messEntwurf;
-  return `<div class="ans" id="messForm"><b>📊 Zeitwaage-Werte</b>
+  const m = messEntwurf; m.p = m.p || {};
+  const modus = `<div class="chips"><button type="button" class="chip ${m.modus !== 'pendel' ? 'on' : ''}" data-act="messModus" data-m="klein">⌚ Kleinuhr (6 Lagen)</button><button type="button" class="chip ${m.modus === 'pendel' ? 'on' : ''}" data-act="messModus" data-m="pendel">🕰️ Pendeluhr</button></div>`;
+  if (m.modus === 'pendel') return `<div class="ans" id="messForm"><b>📊 Pendeluhr messen</b>${modus}
+    <label>Kaliber</label><select id="mKal"><option value="">– unbekannt –</option>${kal.map(k => `<option value="${esc(k.id)}" ${m.kaliber === k.id ? 'selected' : ''}>${esc(titelVon(k))}</option>`).join('')}</select>
+    <div class="row"><div><label>Gang s/d</label><input data-p="gang" value="${esc(m.p.gang || '')}" placeholder="+30"></div><div><label>Abfall ms</label><input data-p="abfall" inputmode="decimal" value="${esc(m.p.abfall || '')}"></div></div>
+    <div class="row"><div><label>A/h (Halbschw.)</label><input data-p="ah" inputmode="decimal" value="${esc(m.p.ah || '')}" placeholder="3600"></div><div><label>Pendel mm</label><input data-p="laenge" inputmode="decimal" value="${esc(m.p.laenge || '')}" placeholder="994"></div></div>
+    <label>Steigung der Reguliermutter mm/Umdrehung <span class="muted">(optional)</span></label><input data-p="steig" inputmode="decimal" value="${esc(m.p.steig || '')}">
+    <p class="small muted">Gang mit Vorzeichen: plus = geht vor. Leere Felder sind okay.</p>
+    <div class="btns"><button class="btn p" data-act="messAuswerten">Auswerten</button><button class="btn" data-act="messZu">Schließen</button></div></div>`;
+  return `<div class="ans" id="messForm"><b>📊 Zeitwaage-Werte</b>${modus}
     <div class="row"><div><label>Kaliber</label><select id="mKal"><option value="">– unbekannt –</option>${kal.map(k => `<option value="${esc(k.id)}" ${m.kaliber === k.id ? 'selected' : ''}>${esc(titelVon(k))}</option>`).join('')}</select></div><div style="flex:0 0 96px"><label>Hebungsw. °</label><input id="mHeb" inputmode="decimal" value="${esc(m.hebung || '')}"></div></div>
     <label>Aufzug</label><select id="mAuf"><option value="voll" ${m.aufzug === 'voll' ? 'selected' : ''}>Voll aufgezogen</option><option value="24h" ${m.aufzug === '24h' ? 'selected' : ''}>Nach 24 Stunden</option></select>
     <table class="mt"><tr><th></th><th>Gang s/d</th><th>Ampl. °</th><th>Abfall ms</th></tr>${LAGEN.map(([k, l]) => `<tr><td title="${l}"><b>${k}</b></td>${[['g', ''], ['a', 'decimal'], ['b', 'decimal']].map(([f, im]) => `<td><input data-m="${k}.${f}" ${im ? `inputmode="${im}"` : ''} value="${esc(m.werte?.[k]?.[f] ?? '')}"></td>`).join('')}</tr>`).join('')}</table>
@@ -1201,12 +1237,30 @@ function messForm() {
 }
 function messBinden() {
   const k = $('#mKal');
-  k.addEventListener('change', () => { messEntwurf.kaliber = k.value; const e = E.get(k.value); if (e?.felder?.hebungswinkel) { messEntwurf.hebung = e.felder.hebungswinkel; $('#mHeb').value = e.felder.hebungswinkel; } });
-  $('#mHeb').addEventListener('input', e => { messEntwurf.hebung = e.target.value; });
-  $('#mAuf').addEventListener('change', e => { messEntwurf.aufzug = e.target.value; });
+  k.addEventListener('change', () => { messEntwurf.kaliber = k.value; const e = E.get(k.value);
+    if (e?.felder?.hebungswinkel && $('#mHeb')) { messEntwurf.hebung = e.felder.hebungswinkel; $('#mHeb').value = e.felder.hebungswinkel; }
+    if (e?.felder?.pendellaenge_mm && $('[data-p=laenge]')) { messEntwurf.p.laenge = e.felder.pendellaenge_mm; $('[data-p=laenge]').value = e.felder.pendellaenge_mm; }
+    if (e?.felder?.frequenz_ah && $('[data-p=ah]')) { messEntwurf.p.ah = e.felder.frequenz_ah; $('[data-p=ah]').value = e.felder.frequenz_ah; } });
+  $('#mHeb')?.addEventListener('input', e => { messEntwurf.hebung = e.target.value; });
+  $('#mAuf')?.addEventListener('change', e => { messEntwurf.aufzug = e.target.value; });
+  $$('[data-p]').forEach(x => x.addEventListener('input', () => { messEntwurf.p[x.dataset.p] = x.value.trim(); }));
   $$('[data-m]').forEach(x => x.addEventListener('input', () => { const [l, f] = x.dataset.m.split('.'); (messEntwurf.werte[l] = messEntwurf.werte[l] || {})[f] = x.value.trim(); }));
 }
+function auswertenPendel(m) {
+  const p = m.p || {}; const B = []; const ref = t => findeNachTitel(t)?.id || null;
+  const g = zahl(String(p.gang ?? '').replace(/^\+/, '')), ab = zahl(p.abfall), ah = zahl(p.ah), l = zahl(p.laenge), st = zahl(p.steig);
+  const r = { gang: g, abfall: ab, ah, laenge: l, theo: ah > 0 ? laengeAusAh(ah) : null };
+  if (r.theo) B.push([`Zu ${fmt(ah)} A/h gehört ein theoretisches Pendel von etwa ${fmt(r.theo)} mm.${l ? ` Eingetragen sind ${fmt(l)} mm.` : ''}`, ref('Schwingungsdauer des Pendels')]);
+  const lk = l || r.theo;
+  if (g != null && lk && g !== 0) { const d = korrekturMm(lk, g); r.korrektur = d; B.push([`Die Uhr geht ${fmt(Math.abs(g))} s am Tag ${g > 0 ? 'vor' : 'nach'}: Linse um etwa ${fmt(Math.abs(d))} mm ${g > 0 ? 'tiefer' : 'höher'} stellen${st > 0 ? `, das sind ungefähr ${fmt(Math.abs(d) / st)} Umdrehungen der Reguliermutter` : ''}.`, ref('Gangkorrektur über die Pendellänge')]); }
+  if (ab != null && ab > 5) B.push([`Abfall von ${fmt(ab)} ms: Der Takt ist deutlich ungleich. Uhr in den Abfall stellen.`, ref('Pendeluhr in den Abfall stellen')]);
+  const k = m.kaliber && E.get(m.kaliber);
+  if (k?.felder?.sollwerte) B.push([`Sollwerte laut ${titelVon(k)}: ${k.felder.sollwerte}`, k.id]);
+  if (!B.length) B.push(['Für eine Auswertung mindestens Gang und Pendellänge oder A/h eintragen.', null]);
+  return { r, befunde: B.map(([t, id]) => ({ t, id })) };
+}
 function auswerten(m) {
+  if (m.modus === 'pendel') return auswertenPendel(m);
   const z = v => (v == null || String(v).trim() === '') ? null : zahlDe(String(v).replace(/^\+/, '').replace('−', '-'));
   const W = {}; for (const [k] of LAGEN) { const w = m.werte?.[k] || {}; W[k] = { g: z(w.g), a: z(w.a), b: z(w.b) }; }
   const sel = (ks, f) => ks.map(k => W[k][f]).filter(x => x != null);
@@ -1233,6 +1287,7 @@ function auswerten(m) {
 }
 function messText(m) {
   const k = m.kaliber && E.get(m.kaliber);
+  if (m.modus === 'pendel') { const p = m.p || {}; return `Pendeluhr-Messung${k ? ' am ' + titelVon(k) : ''}: Gang ${p.gang || '?'} s/d, Abfall ${p.abfall || '?'} ms, ${p.ah || '?'} A/h, Pendellänge ${p.laenge || '?'} mm${p.steig ? ', Gewindesteigung ' + p.steig + ' mm' : ''}` + ((m.befunde || []).length ? '\nBerechnet und Faustregeln:\n' + m.befunde.map(b => '- ' + b.t).join('\n') : ''); }
   const zeilen = LAGEN.filter(([l]) => m.werte?.[l] && Object.values(m.werte[l]).some(v => v)).map(([l, n]) => `${n}: Gang ${m.werte[l].g || '?'} s/d, Amplitude ${m.werte[l].a || '?'}°, Abfall ${m.werte[l].b || '?'} ms`);
   const r = m.r || {};
   return `Zeitwaage-Messung${k ? ' am ' + titelVon(k) : ''} (${m.aufzug === '24h' ? 'nach 24 h' : 'voll aufgezogen'}${m.hebung ? ', Hebungswinkel ' + m.hebung + '°' : ''}):\n` + zeilen.join('\n') +
@@ -1241,6 +1296,10 @@ function messText(m) {
 }
 function messTabelle(m) {
   const r = m.r || {}; const k = m.kaliber && E.get(m.kaliber);
+  if (m.modus === 'pendel') { const p = m.p || {};
+    return `<p><b>🕰️ Pendeluhr${k ? ' · ' + esc(titelVon(k)) : ''}</b></p><p class="small">Gang ${esc(p.gang || '–')} s/d · Abfall ${esc(p.abfall || '–')} ms · ${esc(p.ah || '–')} A/h · Pendel ${esc(p.laenge || '–')} mm</p>
+      ${(m.befunde || []).map(b => `<p class="small">🔎 ${esc(b.t)}${b.id && E.get(b.id) ? ` <a href="#e/${esc(b.id)}">→ ${esc(titelVon(E.get(b.id)))}</a>` : ''}</p>`).join('')}
+      <p class="small muted">Berechnet für das ideale Pendel, Faustregeln. Am echten Pendel nachmessen.</p>`; }
   const rows = LAGEN.filter(([l]) => m.werte?.[l] && Object.values(m.werte[l]).some(v => v)).map(([l]) => `<tr><td><b>${l}</b></td><td>${esc(m.werte[l].g || '')}</td><td>${esc(m.werte[l].a || '')}</td><td>${esc(m.werte[l].b || '')}</td></tr>`).join('');
   return `<p><b>📊 Messung${k ? ' · ' + esc(titelVon(k)) : ''}</b> <span class="muted small">${m.aufzug === '24h' ? 'nach 24 h' : 'Vollaufzug'}${m.hebung ? ' · ' + esc(m.hebung) + '°' : ''}</span></p>
     <table class="mt"><tr><th></th><th>s/d</th><th>°</th><th>ms</th></tr>${rows}</table>
@@ -1308,13 +1367,13 @@ async function meisterSenden() {
 }
 async function messAuswerten() {
   const m = JSON.parse(JSON.stringify(messEntwurf));
-  if (!LAGEN.some(([l]) => m.werte?.[l] && Object.values(m.werte[l]).some(v => v))) { toast('Erst mindestens einen Wert eintragen.'); return; }
+  if (m.modus === 'pendel' ? !Object.values(m.p || {}).some(v => v) : !LAGEN.some(([l]) => m.werte?.[l] && Object.values(m.werte[l]).some(v => v))) { toast('Erst mindestens einen Wert eintragen.'); return; }
   Object.assign(m, auswerten(m));
   const k = m.kaliber && E.get(m.kaliber);
   const g = aktG() || neuerFall('Messung' + (k ? ' ' + titelVon(k) : ''));
   const t = ($('#mIn').value || '').trim(); meisterText = '';
   g.nachrichten.push({ rolle: 'ich', text: t, messung: m });
-  messOffen = false; messEntwurf = { kaliber: m.kaliber, hebung: m.hebung, aufzug: m.aufzug, werte: {} };
+  messOffen = false; messEntwurf = { modus: m.modus, kaliber: m.kaliber, hebung: m.hebung, aufzug: m.aufzug, werte: {}, p: { ah: m.p?.ah, laenge: m.p?.laenge, steig: m.p?.steig } };
   meisterKI(g);
 }
 async function fallSpeichern() {
@@ -1666,6 +1725,9 @@ function zeigeHilfe() {
       <li>Gibt es ein Thema schon, wird der Eintrag <b>ergänzt</b> statt doppelt angelegt. Abweichende Angaben werden mit Quelle festgehalten.</li>
       <li>Fehlt ein Ziel beim Verknüpfen, schlägt die App Ähnliches vor oder legt es neu an.</li>
       <li><b>Tipp:</b> Werkstattausdrücke und Synonyme gehören in die Schlagworte, dann findet die Suche sie auch.</li></ul>`)}
+    ${abschnitt('🕰️ Großuhren und Rechner', `
+      <p>Jeder Eintrag hat eine <b>Uhrengattung</b>: Kleinuhr, Großuhr oder Allgemein. In der Suche filterst du mit „Alle Uhren“. Wählst du bei einem Kaliber „Großuhr“, erscheinen Felder für Uhrform, Antrieb, Gangdauer, Pendellänge, Schlagwerk und Steuerung.</p>
+      <p>Im 🧑‍🔧 Meister gibt es unter 📊 Messwerte den Modus <b>🕰️ Pendeluhr</b>. Er rechnet aus, um wie viele Millimeter die Linse verstellt werden muss. Der <b>🧮 Rechner</b> daneben rechnet Pendellänge ↔ Halbschwingungen, das Räderwerk aus Zähnezahlen und die Gangkorrektur.</p>`)}
     ${abschnitt('✅ Prüfmodus', `
       <p>Oben unter 🔍 Wissen startest du den <b>Prüfmodus</b>. Er zeigt dir alle ungeprüften Einträge nacheinander. Unten tippst du <b>✅ Stimmt</b>, <b>✏️ Ändern</b>, <b>🎙️ Korrektur</b> (einfach sagen, was falsch ist, die KI arbeitet es im Hintergrund ein) oder <b>⏭️ Später</b>. Oben kannst du nach Art filtern.</p>`)}
     ${abschnitt('✅ Prüfstatus', `
@@ -1693,8 +1755,60 @@ function zeigeHilfe() {
     ${abschnitt('💾 Speicher und Sicherung', `
       <p>Text braucht kaum Platz: 100 Einträge sind etwa 1 MB. Einmal pro Woche räumt die App selbst auf. Zusätzlich kannst du unter ⚙️ eine <b>Sicherungsdatei</b> speichern. Das schadet nie.</p>`)}
     ${abschnitt('📦 Startpaket', `
-      <p>Rund 100 Einträge Grundwissen von Claude: Grundsätze, Begriffe, Fehlerbilder, Abläufe, Öle und Werkzeug. Alles ist „ungeprüft“ und hat die Quelle „Startpaket (Claude)“. Erneut laden schadet nicht: Deine eigenen Änderungen bleiben erhalten.</p>`)}
+      <p>Rund 145 Einträge Grundwissen von Claude für Klein- und Großuhren: Grundsätze, Begriffe, Fehlerbilder, Abläufe, Öle und Werkzeug. Alles ist „ungeprüft“ und hat die Quelle „Startpaket (Claude)“. Erneut laden schadet nicht: Deine eigenen Änderungen bleiben erhalten.</p>`)}
     <p class="muted small" style="text-align:center;margin-top:16px">Hemmungslos, Version ${APP_V}. Wissen ohne Hemmungen. ⚙️</p>`;
+}
+
+/* ================= Ansicht: Rechner (Großuhren) ================= */
+const G_ERDE = 9.81;
+const zahl = v => { const n = zahlDe(String(v ?? '').replace('−', '-')); return n == null || !isFinite(n) ? null : n; };
+const laengeAusAh = ah => G_ERDE * Math.pow((7200 / ah) / (2 * Math.PI), 2) * 1000; // mm
+const ahAusLaenge = mm => 7200 / (2 * Math.PI * Math.sqrt((mm / 1000) / G_ERDE));
+const korrekturMm = (mm, gang) => 2 * mm * gang / 86400;
+let rechner = { ah: '', laenge: '', raeder: '', triebe: '', anker: '', gang: '', rl: '', steig: '' };
+function zeigeRechner() {
+  kopf('Rechner', true);
+  const r = rechner;
+  view().innerHTML = `
+    <p class="muted small">Für Pendeluhren. Alle Ergebnisse gelten für das ideale Pendel. Ein echtes Pendel mit Stange und Linse weicht etwas ab, regulieren musst du am Ende trotzdem.</p>
+    <div class="card"><h3 style="margin-top:0">⏱️ Pendellänge ↔ Halbschwingungen</h3>
+      <div class="row"><div><label>Halbschwingungen pro Stunde</label><input id="rAh" inputmode="decimal" value="${esc(r.ah)}" placeholder="z. B. 3600"></div><div><label>Pendellänge in mm</label><input id="rL" inputmode="decimal" value="${esc(r.laenge)}" placeholder="z. B. 994"></div></div>
+      <div id="rOut1" class="box small"></div></div>
+    <div class="card"><h3 style="margin-top:0">⚙️ Räderwerk → Pendel</h3>
+      <p class="small muted">Vom Minutenrad (eine Umdrehung pro Stunde) bis zum Ankerrad. Zähnezahlen mit Komma oder Leerzeichen trennen.</p>
+      <label>Räder (Zähne): Minutenrad, Zwischenräder …</label><input id="rR" value="${esc(r.raeder)}" placeholder="z. B. 80, 75">
+      <label>Triebe (Zähne), in derselben Reihenfolge</label><input id="rT" value="${esc(r.triebe)}" placeholder="z. B. 10, 10">
+      <label>Zähne des Ankerrads</label><input id="rA" inputmode="numeric" value="${esc(r.anker)}" placeholder="z. B. 30">
+      <div id="rOut2" class="box small"></div></div>
+    <div class="card"><h3 style="margin-top:0">🔧 Gangkorrektur</h3>
+      <div class="row"><div><label>Gang in s pro Tag</label><input id="rG" value="${esc(r.gang)}" placeholder="+30 oder -20"></div><div><label>Pendellänge in mm</label><input id="rGL" inputmode="decimal" value="${esc(r.rl)}" placeholder="z. B. 994"></div></div>
+      <label>Gewindesteigung der Reguliermutter in mm pro Umdrehung <span class="muted">(optional)</span></label><input id="rS" inputmode="decimal" value="${esc(r.steig)}" placeholder="z. B. 0,5">
+      <div id="rOut3" class="box small"></div></div>
+    <p class="small muted">Die Formeln dazu stehen in den Grundsätzen „Schwingungsdauer des Pendels“, „Gangkorrektur über die Pendellänge“ und „Räderwerksberechnung“.</p>`;
+  const f = n => n == null ? '–' : fmt(n);
+  const rechne = () => {
+    r.ah = $('#rAh').value; r.laenge = $('#rL').value; r.raeder = $('#rR').value; r.triebe = $('#rT').value; r.anker = $('#rA').value; r.gang = $('#rG').value; r.rl = $('#rGL').value; r.steig = $('#rS').value;
+    const ah = zahl(r.ah), l = zahl(r.laenge);
+    let o1 = '';
+    if (ah > 0) { const mm = laengeAusAh(ah); o1 += `Bei <b>${f(ah)} A/h</b> (${fmt(ah / 3600)} pro Sekunde) ist das Pendel theoretisch <b>${f(mm)} mm</b> lang (${fmt(mm / 10)} cm).`; }
+    if (l > 0) { const a = ahAusLaenge(l); o1 += `${o1 ? '<br>' : ''}Ein Pendel mit <b>${f(l)} mm</b> macht theoretisch <b>${f(a)} A/h</b>, also eine Halbschwingung alle ${fmt(3600 / a)} s.`; }
+    $('#rOut1').innerHTML = o1 || 'Einen der beiden Werte eintragen.';
+    const R = (r.raeder.match(/\d+([.,]\d+)?/g) || []).map(zahl), T = (r.triebe.match(/\d+([.,]\d+)?/g) || []).map(zahl), az = zahl(r.anker);
+    let o2 = 'Räder, Triebe und Ankerrad eintragen.';
+    if (R.length && T.length && az > 0) {
+      if (R.length !== T.length) o2 = `Es sind ${R.length} Räder, aber ${T.length} Triebe. Zu jedem Rad gehört der Trieb, den es antreibt.`;
+      else { const u = R.reduce((a, b) => a * b, 1) / T.reduce((a, b) => a * b, 1); const ahR = 2 * az * u; o2 = `Ankerrad: <b>${f(u)} Umdrehungen pro Stunde</b>.<br>Pendel: <b>${f(ahR)} A/h</b>, theoretische Länge <b>${f(laengeAusAh(ahR))} mm</b>.`; }
+    }
+    $('#rOut2').innerHTML = o2;
+    const g = zahl(r.gang), gl = zahl(r.rl), st = zahl(r.steig);
+    let o3 = 'Gang und Pendellänge eintragen.';
+    if (g != null && gl > 0) {
+      const d = korrekturMm(gl, g);
+      o3 = g === 0 ? 'Die Uhr geht genau, nichts zu tun. 👍' : `Die Uhr geht <b>${g > 0 ? 'vor' : 'nach'}</b>. Linse um etwa <b>${f(Math.abs(d))} mm ${g > 0 ? 'tiefer' : 'höher'}</b> stellen.` + (st > 0 ? `<br>Das sind ungefähr <b>${f(Math.abs(d) / st)} Umdrehungen</b> der Reguliermutter (${g > 0 ? 'herunter' : 'hinauf'}).` : '');
+    }
+    $('#rOut3').innerHTML = o3;
+  };
+  $$('#view input').forEach(i => i.addEventListener('input', rechne)); rechne();
 }
 
 /* ================= Ansicht: Einstellungen ================= */
@@ -1723,7 +1837,7 @@ function zeigeEinstellungen() {
     <p class="muted small">Text braucht kaum Platz. Damit nichts unnötig wächst, räumt Hemmungslos einmal pro Woche selbst auf: pro Eintrag bleiben die 15 neuesten Versionen, erledigte Rohnotizen werden nach einem halben Jahr gekürzt, Fotos werden nach dem Einsortieren gelöscht.</p>
     <div class="btns"><button class="btn sm" data-act="aufraeumen">🧹 Jetzt aufräumen</button></div>
     <h3>Startpaket</h3>
-    <p class="muted small">Rund 100 Einträge Grundwissen: physikalische Grundsätze, Begriffe mit Französisch und Englisch, Fehlerbilder, Arbeitsabläufe, Öle und Werkzeug. Alles als „ungeprüft“ markiert. Doppelt laden schadet nicht.</p>
+    <p class="muted small">Rund 145 Einträge Grundwissen für Klein- und Großuhren: physikalische Grundsätze, Begriffe mit Französisch und Englisch, Fehlerbilder, Arbeitsabläufe, Öle und Werkzeug. Alles als „ungeprüft“ markiert. Doppelt laden schadet nicht.</p>
     <div class="btns"><button class="btn" data-act="startpaket">📦 Startpaket ${meta.startpaket ? 'erneut ' : ''}laden</button></div>
     <h3>Papierkorb</h3>
     <p><a href="#papierkorb">${papier} gelöschte Einträge ansehen</a></p>
@@ -1782,7 +1896,16 @@ async function datenLaden(d, was) {
     if (!e || !e.id || !ARTEN[e.art]) continue;
     e.geaendert = zeitNorm(e.geaendert) || jetzt();
     const alt = E.get(e.id);
+    const vonHand = alt && ((alt.geaendertVon && alt.geaendertVon !== 'Claude (Startpaket)') || alt.status === 'geprueft' || alt.geloescht);
     if (!alt) { await dbPut('eintraege', e); E.set(e.id, e); indexiere(e); neu++; }
+    else if (was === 'Startpaket geladen' && vonHand) {
+      if (alt.geloescht) continue;
+      // Eigene Änderungen behalten, nur Fehlendes ergänzen
+      const m = JSON.parse(JSON.stringify(alt)); let dazu = false;
+      for (const [k, v] of Object.entries(e.felder || {})) if (istLeer(m.felder?.[k])) { (m.felder = m.felder || {})[k] = v; dazu = true; }
+      for (const l of e.links || []) if (!(m.links || []).some(x => x.art === l.art && x.ziel === l.ziel)) { (m.links = m.links || []).push(l); dazu = true; }
+      if (dazu) { await eintragSpeichern(m, 'Startpaket ergänzt'); aktual++; }
+    }
     else if (Date.parse(e.geaendert) > Date.parse(alt.geaendert || 0)) { await dbPut('versionen', { eintragId: alt.id, version: alt.version || 1, daten: alt, zeit: jetzt(), grund: 'durch Sicherung ersetzt', von: meta.name || '' }); await dbPut('eintraege', e); E.set(e.id, e); indexiere(e); aktual++; }
   }
   const vorhanden = new Set((await dbAll('versionen')).map(v => v.eintragId + '/' + v.version + '/' + v.zeit));
@@ -1924,6 +2047,7 @@ const AKT = {
   messen: () => { messOffen = !messOffen; zeigeMeister(); if (messOffen) $('#messForm')?.scrollIntoView({ block: 'start' }); },
   messZu: () => { messOffen = false; zeigeMeister(); },
   messAuswerten: () => messAuswerten(),
+  messModus: b => { messEntwurf.modus = b.dataset.m; zeigeMeister(); $('#messForm')?.scrollIntoView({ block: 'start' }); },
   neuerFall: () => { for (const g of gespr) g.offen = false; gesprSave(); meisterText = ''; zeigeMeister(); },
   fallOeffnen: b => { for (const g of gespr) g.offen = g.id === b.dataset.id; gesprSave(); zeigeMeister(); },
   fallAbschluss: () => { const g = aktG(); if (g) { g.abschluss = !g.abschluss; gesprSave(); zeigeMeister(); $('#fErg')?.focus(); } },
