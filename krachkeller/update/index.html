@@ -98,6 +98,15 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .cell.now{outline:2px solid var(--accent2)}
 .cell.v1{background:#6b3343}.cell.v2{background:#d9334f}.cell.v3{background:#ff6a3d;color:#111}
 .cell.g{background:#d9334f}.cell.gpm{background:#8a3a4b}.cell.gx{background:#555b6e}.cell.gs{background:#2a2e3a;color:var(--accent)}
+.grid.tall .cell{height:28px}
+.velcell{height:72px;background:#16181e;border-radius:3px;position:relative;cursor:ns-resize;display:flex;align-items:flex-end;overflow:hidden}
+.velcell.b4{background:#1c1f27}
+.velcell .velbar{width:100%;background:#3a3e4c;border-radius:3px 3px 0 0;transition:height .05s}
+.velcell.has .velbar{background:linear-gradient(to top,#d9334f,#ff6a3d)}
+.velcell:hover{outline:1px solid #6d7390}
+.keyrow{display:grid;grid-template-columns:1fr 170px 90px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)}
+.keycap{font-family:Consolas,monospace;background:var(--bg);border:1px solid var(--line);border-bottom-width:3px;border-radius:6px;padding:4px 10px;text-align:center;min-height:30px}
+.keycap.wait{border-color:var(--accent2);color:var(--accent2)}
 .stepnum{font-size:10px;color:var(--dim);text-align:center}
 .cards{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:220px}
@@ -186,6 +195,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
     <button id="tplBtn" data-help="Song-Vorlagen: fertige Songs in verschiedenen Stilen zum Loslegen.">🎸 Vorlagen</button>
     <button id="fileBtn" data-help="Neu, Öffnen, Speichern">📁 Datei</button>
     <button id="expBtn" data-help="Exportieren: WAV, Stems (Einzelspuren) oder MIDI für Logic/Cubase/Music Maker">⬇ Export</button>
+    <button id="setBtn" data-help="Einstellungen: Tastenkürzel und mehr">⚙ Einstellungen</button>
     <button id="ioBtn" data-help="Audio-Eingang einstellen: Audio-Interface, Klinke in Mikro-Eingang oder Mikrofon">🎛 Eingang</button>
     <button id="helpBtn" data-help="Hilfe und Erklärungen">❓ Hilfe</button>
     <canvas id="meter" width="220" height="44" data-help="Lautstärke-Anzeige des ganzen Songs. Rot = zu laut."></canvas>

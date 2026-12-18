@@ -337,7 +337,7 @@ function playNote(ac,set,m,time,gain,dest,env,att,skip){ // env: Länge (s) für
   return {src,g};
 }
 const TAKE_DETUNE=[0,7,-6,11], TAKE_OFF=[0,0.012,0.007,0.019];
-function playGuitar(G,tr,code,row,time){
+function playGuitar(G,tr,code,row,time,vel=100){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return;
   const vl=G.voices[tr.id]=G.voices[tr.id]||[];
   const carpet=tr.carpet??0;
@@ -355,7 +355,7 @@ function playGuitar(G,tr,code,row,time){
   const full=(ch.type==='maj'||ch.type==='min'||ch.type==='7'||ch.type==='m7'||ch.type==='9');
   const spread=(dead?0.003: pm?0.003 : down?0.009:0.008)*(tr.strum??1)*(full?1.4:1)*(1-carpet*0.5);
   const takes=(tr.fx.double>0)?(carpet>=0.5?4:2):1;
-  const base=(down?1:0.85)*(pm?1.2:1)/Math.sqrt(notes.length)*(takes===4?0.75:1);
+  const base=(down?1:0.85)*(pm?1.2:1)/Math.sqrt(notes.length)*(takes===4?0.75:1)*Math.pow(vel/100,1.3);
   const attackMix = legato ? Math.max(0.12,1-carpet*1.05) : 1;   // wie viel „Plektrum-Knack“ bleibt
   for(let k=0;k<takes;k++){
     const inp=(k%2===0)?N.in1:N.in2;
@@ -374,7 +374,7 @@ function playGuitar(G,tr,code,row,time){
     });
   }
 }
-function playBass(G,tr,code,row,time){
+function playBass(G,tr,code,row,time,vel=100){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return;
   const vl=G.voices[tr.id]=G.voices[tr.id]||[];
   cutVoices(vl,time, code==='s'?0.03:0.008);
@@ -382,7 +382,7 @@ function playBass(G,tr,code,row,time){
   const nt=tr.notes[row]; if(!nt) return;
   let dest=N.in1;
   if(tr.bassTone==='finger'){ const lp=bq(ac,'lowpass',1400,.6); lp.connect(N.in1); dest=lp; }
-  const v=playNote(ac,'bp',nt.midi,time+0.002,(code==='g'?0.6:1)*(0.92+Math.random()*0.12),dest, code==='g'?0.06:0);
+  const v=playNote(ac,'bp',nt.midi,time+0.002,(code==='g'?0.6:1)*(0.92+Math.random()*0.12)*Math.pow(vel/100,1.3),dest, code==='g'?0.06:0);
   if(v) vl.push(v);
 }
 
@@ -404,9 +404,11 @@ function scheduleStep(G,s,time,sd,only,patOverride){
         if(v) playDrum(G,tr,r.id,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h()+(r.g==='kick'?0:0)));
       }
     } else if(tr.type==='guitar'){
-      for(let r=0;r<tr.chords.length;r++){ const c=pat.cells[r+':'+p]; if(c){ playGuitar(G,tr,c,r,Math.max(0,t0+h())); break; } }
+      const vv=clamp((pat.vel?.[p]??100)+rnd(S.human*10),5,127);
+      for(let r=0;r<tr.chords.length;r++){ const c=pat.cells[r+':'+p]; if(c){ playGuitar(G,tr,c,r,Math.max(0,t0+h()),vv); break; } }
     } else if(tr.type==='bass'){
-      for(let r=0;r<tr.notes.length;r++){ const c=pat.cells[r+':'+p]; if(c){ playBass(G,tr,c,r,Math.max(0,t0+h())); break; } }
+      const vv=clamp((pat.vel?.[p]??100)+rnd(S.human*10),5,127);
+      for(let r=0;r<tr.notes.length;r++){ const c=pat.cells[r+':'+p]; if(c){ playBass(G,tr,c,r,Math.max(0,t0+h()),vv); break; } }
     }
   }
 }
@@ -522,9 +524,9 @@ function buildMidi(){
           if(tr.type==='guitar'){
             let vs=voicing(rows[r]); const down=(c==='d'||c==='D'||c==='x'); if(!down) vs=vs.slice().reverse();
             const pm=(c==='D'||c==='U'||c==='x');
-            vs.forEach((m,i)=>notes.push({t:t+i*8,len:pm?T16:PPQ*4,midi:m,vel:down?100:84,open:!pm}));
+            const pv=(pat.vel?.[p]??100)/100; vs.forEach((m,i)=>notes.push({t:t+i*8,len:pm?T16:PPQ*4,midi:m,vel:(down?100:84)*pv,open:!pm}));
           } else {
-            notes.push({t,len:c==='g'?T16/2:PPQ*4,midi:rows[r].midi,vel:c==='g'?60:100,open:c!=='g'});
+            notes.push({t,len:c==='g'?T16/2:PPQ*4,midi:rows[r].midi,vel:(c==='g'?60:100)*(pat.vel?.[p]??100)/100,open:c!=='g'});
           }
           break;
         }

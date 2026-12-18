@@ -422,12 +422,31 @@ function toolBar(body,items,cur,set,label){
 }
 function gridPaint(grid,getCode,setCell){ // generisches Malen im Raster
   let mode=null; const done=new Set();
-  const act=c=>{ const k=c.dataset.k; if(!k||done.has(k)) return; done.add(k); setCell(c,mode); };
+  const act=(c,e)=>{ const k=c.dataset.k; if(!k||done.has(k)) return; done.add(k); setCell(c,mode,e); };
   grid.onpointerdown=e=>{ const c=e.target.closest('.cell'); if(!c) return; e.preventDefault(); pushUndo(); done.clear();
-    mode=(e.button===2||getCode(c))?'erase':'set'; if(e.button!==2&&getCode(c)&&getCode(c)!==getCode(c,true)) mode='set'; act(c); grid.setPointerCapture(e.pointerId); };
-  grid.onpointermove=e=>{ if(!mode) return; const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell'); if(c&&grid.contains(c)) act(c); };
+    mode=(e.button===2||getCode(c))?'erase':'set'; if(e.button!==2&&getCode(c)&&getCode(c)!==getCode(c,true)) mode='set'; act(c,e); grid.setPointerCapture(e.pointerId); };
+  grid.onpointermove=e=>{ if(!mode) return; const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell'); if(c&&grid.contains(c)) act(c,e); };
   grid.onpointerup=()=>{ if(mode){ mode=null; drawLanes(); } };
   grid.oncontextmenu=e=>e.preventDefault();
+}
+function velFromY(e,el){ const r=el.getBoundingClientRect(); return Math.round(clamp((1-(e.clientY-r.top)/r.height)*127,8,127)); }
+function paintVelCell(c,v,s,palette){ const base=s%4===0?'#272b36':'#1f222b';
+  if(!v){ c.style.background=''; return; } const col=palette?palette(v):(v>=115?'#ff6a3d':v>=70?'#d9334f':'#8a3a4b'); const pct=Math.round(v/127*100);
+  c.style.background=`linear-gradient(to top, ${col} ${pct}%, ${base} ${pct}%)`; }
+/* Lautstärke-Balken unter dem Raster: hoch = laut. Klicken/Ziehen in der Höhe stellt die Lautstärke ein. */
+function velLane(body,cols,label,help,get,set,onChange){
+  const lane=el('div','grid'); lane.style.gridTemplateColumns=cols; lane.style.marginTop='6px'; lane.dataset.help=help;
+  const lb=el('div','rl',label); lb.style.height='72px'; lb.style.alignItems='flex-start'; lb.style.whiteSpace='normal'; lane.appendChild(lb);
+  const cells=[];
+  for(let s=0;s<16;s++){ const c=el('div','velcell'+(s%4===0?' b4':'')); const bar=el('div','velbar'); c.appendChild(bar); c.dataset.s=s; lane.appendChild(c); cells.push(c); }
+  const draw=s=>{ const v=get(s), c=cells[s]; c.firstChild.style.height=v?Math.round(v/127*100)+'%':'0'; c.classList.toggle('has',!!v); c.title=v?('Lautstärke '+Math.round(v/127*100)+' %'):'kein Schlag'; };
+  for(let s=0;s<16;s++) draw(s);
+  let on=false;
+  const act=e=>{ const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.velcell'); if(!c||!lane.contains(c)) return; const st=+c.dataset.s; if(!get(st)) return; set(st,velFromY(e,c)); draw(st); onChange&&onChange(st); };
+  lane.onpointerdown=e=>{ if(!e.target.closest('.velcell')) return; e.preventDefault(); pushUndo(); on=true; lane.setPointerCapture(e.pointerId); act(e); };
+  lane.onpointermove=e=>{ if(on) act(e); };
+  lane.onpointerup=()=>{ if(on){ on=false; drawLanes(); } };
+  body.appendChild(lane); return {draw};
 }
 function stepHeader(grid,labelW){ grid.appendChild(el('div')); for(let s=0;s<16;s++) grid.appendChild(el('div','stepnum',s%4===0?String(s/4+1):'·')); }
 
@@ -438,20 +457,25 @@ function renderDrumEditor(body,tr){
     lib.onclick=()=>{const r=lib.getBoundingClientRect(); showMenu(r.left,r.bottom,GROOVES.map(g=>[g.n,()=>{mut(()=>{tr.patterns[tr.cur].cells=drumCells(g.p); if(!tr.patterns[tr.cur].name) tr.patterns[tr.cur].name=g.n.split(' (')[0];}); renderPanel(); drawLanes();}]));}; bar.appendChild(lib);
     const rz=el('button','','🎲 Zufall'); rz.dataset.help='Würfelt einen Beat aus – „Der Würfel hat entschieden.“'; rz.onclick=()=>{ randomDrums(tr); renderPanel(); drawLanes(); }; bar.appendChild(rz);
   });
-  toolBar(body,[[100,'● Normal','Normaler Schlag'],[127,'⬤ Betont','Betonter, harter Schlag (Akzent)'],[45,'· Leise (Ghost)','Ganz leiser Schlag – Ghost-Notes machen Funk-Grooves lebendig']],UI.drumVel,v=>UI.drumVel=v,'SCHLAG');
+  toolBar(body,[['h','↕ Nach Klickhöhe','Lautstärke hängt davon ab, wie weit oben du ins Kästchen klickst: oben = laut, unten = leise. Rechtsklick löscht.'],[100,'● Normal','Normaler Schlag'],[127,'⬤ Betont','Betonter, harter Schlag (Akzent)'],[45,'· Leise (Ghost)','Ganz leiser Schlag – Ghost-Notes machen Funk-Grooves lebendig']],UI.drumVel,v=>UI.drumVel=v,'SCHLAG');
   const pat=tr.patterns[tr.cur];
-  const grid=el('div','grid'); grid.style.gridTemplateColumns='150px repeat(16,minmax(22px,40px))'; grid.id='edGrid';
+  const grid=el('div','grid tall'); const COLS='150px repeat(16,minmax(22px,40px))'; grid.style.gridTemplateColumns=COLS; grid.id='edGrid';
   stepHeader(grid);
+  if(!UI.velRow||!DRUM_MAP[UI.velRow]) UI.velRow=(DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')&&r.id==='snare'))||DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')))||DRUM_MAP.snare).id;
   for(const r of DRUM_ROWS){
-    const lb=el('div','rl','▶ '+r.n); lb.dataset.help=`${r.n}: Klick zum Probehören`; lb.onclick=()=>previewDrum(tr,r.id); grid.appendChild(lb);
-    for(let s=0;s<16;s++){ const v=pat.cells[r.id+':'+s]||0; const c=el('div','cell'+(s%4===0?' b4':'')+(v?(v>=115?' v3':v>=70?' v2':' v1'):''));
-      c.dataset.k=r.id+':'+s; c.dataset.s=s; grid.appendChild(c); }
+    const lb=el('div','rl'+(r.id===UI.velRow?' focus':''),'▶ '+r.n); lb.dataset.help=`${r.n}: Klick = probehören und unten die Lautstärke-Balken dieser Trommel zeigen`; lb.onclick=()=>{ previewDrum(tr,r.id); UI.velRow=r.id; renderPanel(); }; grid.appendChild(lb);
+    for(let s=0;s<16;s++){ const v=pat.cells[r.id+':'+s]||0; const c=el('div','cell'+(s%4===0?' b4':''));
+      c.dataset.k=r.id+':'+s; c.dataset.s=s; paintVelCell(c,v,s); grid.appendChild(c); }
   }
-  gridPaint(grid,(c,cur)=>{ const v=pat.cells[c.dataset.k]; if(cur) return v===UI.drumVel?v:null; return v===UI.drumVel?v:(v?null:null); },(c,mode)=>{
-    const k=c.dataset.k; if(mode==='erase') delete pat.cells[k]; else pat.cells[k]=UI.drumVel;
-    const v=pat.cells[k]; c.className='cell'+(+c.dataset.s%4===0?' b4':'')+(v?(v>=115?' v3':v>=70?' v2':' v1'):'');
-    if(mode!=='erase') previewDrum(tr,k.split(':')[0]); });
+  let VL=null;
+  gridPaint(grid,(c,cur)=>{ if(UI.drumVel==='h') return null; const v=pat.cells[c.dataset.k]; if(cur) return v===UI.drumVel?v:null; return v===UI.drumVel?v:null; },(c,mode,e)=>{
+    const k=c.dataset.k; if(mode==='erase') delete pat.cells[k]; else pat.cells[k]= UI.drumVel==='h' ? velFromY(e,c) : UI.drumVel;
+    paintVelCell(c,pat.cells[k],+c.dataset.s);
+    const [rid,st]=k.split(':'); if(rid===UI.velRow&&VL) VL.draw(+st);
+    if(mode!=='erase') previewDrum(tr,rid); });
   body.appendChild(grid);
+  VL=velLane(body,COLS,'Lautstärke:<br><b style="color:var(--accent2)">'+DRUM_MAP[UI.velRow].n+'</b>','Lautstärke jedes Schlags: Balken hoch = laut, runter = leise. Klicken oder über mehrere Balken ziehen (z. B. für ein Crescendo). Welche Trommel: links auf den Namen klicken.',
+    st=>pat.cells[UI.velRow+':'+st]||0, (st,v)=>{ pat.cells[UI.velRow+':'+st]=v; const c=grid.querySelector(`[data-k="${UI.velRow}:${st}"]`); if(c) paintVelCell(c,v,st); });
   body.appendChild(el('div','pdesc','So geht\'s: Klick in ein Kästchen = Schlag setzen, nochmal = weg. Ziehen = mehrere auf einmal. Jede Spalte ist eine 16tel, die Zahlen oben sind die 4 Schläge des Takts. Die offene Hi-Hat klingt natürlich aus – nur die geschlossene Hi-Hat würgt sie ab, wie beim echten Fußpedal.'));
 }
 function randomDrums(tr){
@@ -466,7 +490,7 @@ function randomDrums(tr){
 /* ---- Gitarren-Editor ---- */
 const GT_SYM={d:'↓',u:'↑',D:'↓',U:'↑',x:'✕',s:'■'};
 const GT_CLS={d:'g',u:'g',D:'gpm',U:'gpm',x:'gx',s:'gs'};
-function cellGt(c,code,s){ c.className='cell'+(s%4===0?' b4':'')+(code?' '+GT_CLS[code]:''); c.innerHTML=code?(GT_SYM[code]+((code==='D'||code==='U')?'<small style="font-size:8px">pm</small>':'')):''; }
+function cellGt(c,code,s,v){ c.className='cell'+(s%4===0?' b4':'')+(code?' '+GT_CLS[code]:''); c.innerHTML=code?(GT_SYM[code]+((code==='D'||code==='U')?'<small style="font-size:8px">pm</small>':'')):''; c.style.opacity=code&&code!=='s'?(0.4+0.6*(v??100)/127).toFixed(2):''; }
 function gtToolCode(s){ const t=UI.gTool; if(t==='auto') return s%2?'u':'d'; if(t==='autoPM') return s%2?'U':'D'; return t; }
 function renderGuitarEditor(body,tr){
   patternBar(body,tr,bar=>{
@@ -494,15 +518,18 @@ function renderGuitarEditor(body,tr){
     const del=el('button','mini ghost','✕'); del.dataset.help='Akkord-Zeile entfernen'; del.onclick=()=>{ if(tr.chords.length<2) return; mut(()=>{ tr.chords.splice(r,1); for(const p of tr.patterns){ const n={}; for(const [k,v] of Object.entries(p.cells)){ const [rr,ss]=k.split(':').map(Number); if(rr<r) n[k]=v; else if(rr>r) n[(rr-1)+':'+ss]=v; } p.cells=n; } }); renderPanel(); drawLanes(); };
     lb.append(pb,rs,ts,del); lb.onclick=e=>{ if(e.target===lb){UI.focusRow=r;renderPanel();} };
     grid.appendChild(lb);
-    for(let s=0;s<16;s++){ const c=el('div'); c.dataset.k=r+':'+s; c.dataset.s=s; cellGt(c,pat.cells[r+':'+s],s); grid.appendChild(c); }
+    for(let s=0;s<16;s++){ const c=el('div'); c.dataset.k=r+':'+s; c.dataset.s=s; cellGt(c,pat.cells[r+':'+s],s,pat.vel?.[s]); grid.appendChild(c); }
   });
   gridPaint(grid,(c,cur)=>{ const v=pat.cells[c.dataset.k]; if(cur) return v===gtToolCode(+c.dataset.s)?v:null; return v; },(c,mode)=>{
     const [r,s]=c.dataset.k.split(':').map(Number);
     if(mode==='erase'){ delete pat.cells[c.dataset.k]; cellGt(c,null,s); return; }
     for(let rr=0;rr<tr.chords.length;rr++){ if(pat.cells[rr+':'+s]){ delete pat.cells[rr+':'+s]; const o=grid.querySelector(`[data-k="${rr}:${s}"]`); if(o) cellGt(o,null,s);} }
-    const code=gtToolCode(s); pat.cells[c.dataset.k]=code; cellGt(c,code,s); UI.focusRow=r;
+    const code=gtToolCode(s); pat.cells[c.dataset.k]=code; cellGt(c,code,s,pat.vel?.[s]); UI.focusRow=r; if(VLg) VLg.draw(s);
   });
   body.appendChild(grid);
+  const hasEv=st=>{ for(let rr=0;rr<tr.chords.length;rr++){ const cc=pat.cells[rr+':'+st]; if(cc&&cc!=='s') return true; } return false; };
+  let VLg=velLane(body,'230px repeat(16,minmax(22px,40px))','Lautstärke<br>der Anschläge','Wie hart jeder Anschlag gespielt wird: Balken hoch = kräftig, runter = sanft. Klicken oder ziehen.',
+    st=>hasEv(st)?(pat.vel?.[st]??100):0, (st,v)=>{ pat.vel=pat.vel||{}; pat.vel[st]=v; for(let rr=0;rr<tr.chords.length;rr++){ const c=grid.querySelector(`[data-k="${rr}:${st}"]`); if(c&&pat.cells[rr+':'+st]) cellGt(c,pat.cells[rr+':'+st],st,v); } });
   const add=el('button','','＋ Akkord'); add.dataset.help='Neue Akkord-Zeile hinzufügen'; add.style.marginTop='8px';
   add.onclick=()=>{ if(tr.chords.length>=10) return toast('Maximal 10 Akkorde – „Mehr geht nicht, mehr ist nicht drin.“'); mut(()=>tr.chords.push(C(7))); renderPanel(); };
   body.appendChild(add);
@@ -511,7 +538,7 @@ function renderGuitarEditor(body,tr){
 
 /* ---- Bass-Editor ---- */
 const BS_SYM={o:'●',g:'◦',s:'■'}, BS_CLS={o:'g',g:'gx',s:'gs'};
-function cellBs(c,code,s){ c.className='cell'+(s%4===0?' b4':'')+(code?' '+BS_CLS[code]:''); c.textContent=code?BS_SYM[code]:''; }
+function cellBs(c,code,s,v){ c.className='cell'+(s%4===0?' b4':'')+(code?' '+BS_CLS[code]:''); c.textContent=code?BS_SYM[code]:''; c.style.opacity=code&&code!=='s'?(0.4+0.6*(v??100)/127).toFixed(2):''; }
 function renderBassEditor(body,tr){
   patternBar(body,tr,bar=>{
     const lib=el('button','','📚 Rhythmen'); lib.dataset.help='Fertige Bass-Rhythmen – nimmt den gelb markierten Ton.';
@@ -534,15 +561,18 @@ function renderBassEditor(body,tr){
     ns.dataset.help='Welcher Ton auf dem Bass. Zahl = Oktave (1 = tief, 2 = mittel).'; ns.onchange=()=>{mut(()=>nt.midi=+ns.value); previewBass(tr,r);};
     const del=el('button','mini ghost','✕'); del.onclick=()=>{ if(tr.notes.length<2) return; mut(()=>{ tr.notes.splice(r,1); for(const p of tr.patterns){ const n={}; for(const [k,v] of Object.entries(p.cells)){ const [rr,ss]=k.split(':').map(Number); if(rr<r) n[k]=v; else if(rr>r) n[(rr-1)+':'+ss]=v; } p.cells=n; } }); renderPanel(); drawLanes(); };
     lb.append(pb,ns,del); lb.onclick=e=>{ if(e.target===lb){UI.focusRow=r;renderPanel();} }; grid.appendChild(lb);
-    for(let s=0;s<16;s++){ const c=el('div'); c.dataset.k=r+':'+s; c.dataset.s=s; cellBs(c,pat.cells[r+':'+s],s); grid.appendChild(c); }
+    for(let s=0;s<16;s++){ const c=el('div'); c.dataset.k=r+':'+s; c.dataset.s=s; cellBs(c,pat.cells[r+':'+s],s,pat.vel?.[s]); grid.appendChild(c); }
   });
   gridPaint(grid,(c,cur)=>{ const v=pat.cells[c.dataset.k]; if(cur) return v===UI.bTool?v:null; return v; },(c,mode)=>{
     const [r,s]=c.dataset.k.split(':').map(Number);
     if(mode==='erase'){ delete pat.cells[c.dataset.k]; cellBs(c,null,s); return; }
     for(let rr=0;rr<tr.notes.length;rr++){ if(pat.cells[rr+':'+s]){ delete pat.cells[rr+':'+s]; const o=grid.querySelector(`[data-k="${rr}:${s}"]`); if(o) cellBs(o,null,s);} }
-    pat.cells[c.dataset.k]=UI.bTool; cellBs(c,UI.bTool,s); UI.focusRow=r; if(UI.bTool!=='s') previewBass(tr,r);
+    pat.cells[c.dataset.k]=UI.bTool; cellBs(c,UI.bTool,s,pat.vel?.[s]); UI.focusRow=r; if(UI.bTool!=='s') previewBass(tr,r); if(VLb) VLb.draw(s);
   });
   body.appendChild(grid);
+  const hasB=st=>{ for(let rr=0;rr<tr.notes.length;rr++){ const cc=pat.cells[rr+':'+st]; if(cc&&cc!=='s') return true; } return false; };
+  let VLb=velLane(body,'190px repeat(16,minmax(22px,40px))','Lautstärke<br>der Töne','Wie kräftig jeder Ton gespielt wird: Balken hoch = laut, runter = leise. Klicken oder ziehen.',
+    st=>hasB(st)?(pat.vel?.[st]??100):0, (st,v)=>{ pat.vel=pat.vel||{}; pat.vel[st]=v; for(let rr=0;rr<tr.notes.length;rr++){ const c=grid.querySelector(`[data-k="${rr}:${st}"]`); if(c&&pat.cells[rr+':'+st]) cellBs(c,pat.cells[rr+':'+st],st,v); } });
   const add=el('button','','＋ Ton'); add.style.marginTop='8px'; add.onclick=()=>{ if(tr.notes.length>=12) return; mut(()=>tr.notes.push({midi:31})); renderPanel(); }; body.appendChild(add);
   body.appendChild(el('div','pdesc','Tipp: „🔗 Aus Gitarre“ baut dir in einer Sekunde eine passende Basslinie zur programmierten Gitarre – danach kannst du sie hier verfeinern.'));
 }
@@ -1146,7 +1176,7 @@ function openHelp(){ setTimeout(()=>{ const b=$('#helpUpd'); if(b) b.onclick=()=
   <h2>7. Akkorde erkennen</h2><p><b>📁 Datei → 🎼 Akkorde aus einem Song erkennen</b> (oder Rechtsklick auf einen Audio-Clip): Krachkeller hört den Song an und schreibt Tonart, Tempo und Akkorde Takt für Takt auf. Mit einem Klick wird daraus ein Projekt mit Gitarre, Bass und Schlagzeug – auf Wunsch mit dem Original als Spur zum Mitspielen. Es ist ein Spickzettel: bei schnellen Riffs und Soli immer mit dem Ohr gegenchecken.</p>
   <h2>8. Tonkorrektur für Gesang</h2><p>Bei einer Gesangs-Aufnahme auf <b>🎯 Tonkorrektur</b> klicken. Du siehst jeden gesungenen Ton als Balken (rot = daneben). Krachkeller schiebt jeden Ton als Ganzes Richtung richtigen Ton – Vibrato, Gleiten und deine Stimmfarbe bleiben, deshalb hört man es nicht. Stärke 60–85 % klingt am natürlichsten. Einzelne Töne kannst du mit der Maus hoch/runter ziehen.</p>
   <h2>9. Eigene Sounds</h2><p>Im Sound-Tab des Schlagzeugs: <b>＋ Eigenes Schlagzeug importieren</b>. Gib beim Import die Lizenz an – Krachkeller zeigt sie überall an und warnt beim Export, wenn „nur private“ Sounds im Song sind.</p>
-  <h2>10. Tastenkürzel</h2><p><span class="kbd">Leertaste</span> Play/Pause · <span class="kbd">R</span> Aufnahme · <span class="kbd">Pos1</span> Anfang · <span class="kbd">Strg+Z</span>/<span class="kbd">Strg+Y</span> Rückgängig/Wiederholen · <span class="kbd">Strg+S</span> Speichern · <span class="kbd">Entf</span> Clip löschen · <span class="kbd">S</span> Clip teilen · <span class="kbd">Strg+D</span> Clip duplizieren</p>
+  <h2>10. Tastenkürzel</h2><p>Alle Tasten kannst du unter <b>⚙ Einstellungen</b> selbst festlegen. Standard: <span class="kbd">Leertaste</span> Play/Pause · <span class="kbd">R</span> Aufnahme · <span class="kbd">Pos1</span> Anfang · <span class="kbd">Strg+Z</span>/<span class="kbd">Strg+Y</span> Rückgängig/Wiederholen · <span class="kbd">Strg+S</span> Speichern · <span class="kbd">Entf</span> Clip löschen · <span class="kbd">S</span> Clip teilen · <span class="kbd">Strg+D</span> Clip duplizieren</p>
   <h2>Updates</h2><p>Krachkeller schaut beim Start im Internet nach, ob es eine neue Version gibt, und fragt dich dann. Ohne Internet läuft alles ganz normal weiter.</p><h2>Über die Sounds</h2><p>Alles echte Aufnahmen: Studio-Kit = Virtuosity Drums (Versilian Studios, CC0), Black Pearl &amp; Red Zeppelin = AVL Drumkits (Glen MacArthur, CC-BY-SA 4.0). E-Gitarre clean &amp; gedämpft und E-Bass = MusyngKite-Soundfont (CC-BY-SA 3.0) – jeder Halbton einzeln aufgenommen, verzerrt wird im eingebauten Amp. Die Gitarren klingen dadurch wie in Krachkladde.</p>`);
 }
 let IO_TIMER=null;
@@ -1216,7 +1246,7 @@ function wire(){
   $('#undoBtn').onclick=undo; $('#redoBtn').onclick=redo;
   $('#zoom').oninput=()=>{ UI.zoom=+$('#zoom').value; renderTracks(); };
   $('#tplBtn').onclick=()=>openTemplates(false);
-  $('#helpBtn').onclick=openHelp; $('#ioBtn').onclick=openIO;
+  $('#helpBtn').onclick=openHelp; $('#ioBtn').onclick=openIO; $('#setBtn').onclick=openSettings;
   $('#fileBtn').onclick=()=>{ const r=$('#fileBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
     ['🆕 Neu (Vorlage oder leer)',()=>openTemplates(false)],['📂 Projekt öffnen…',()=>$('#fileProj').click()],['💾 Projekt speichern (Strg+S)',saveProject],
     ['🎵 Audio-Datei importieren…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }],
@@ -1238,18 +1268,7 @@ function wire(){
   // Panel-Höhe
   const sp=$('#split'); sp.onpointerdown=e=>{ sp.setPointerCapture(e.pointerId); const sy=e.clientY, h=$('#panel').offsetHeight; sp.onpointermove=ev=>{$('#panel').style.height=clamp(h-(ev.clientY-sy),120,innerHeight-200)+'px';}; sp.onpointerup=()=>sp.onpointermove=null; };
   // Tastatur
-  document.addEventListener('keydown',e=>{
-    const t=e.target; const typing=t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/text|number/.test(t.type))||t.tagName==='SELECT');
-    if(e.key==='Escape'){ closeMenu(); if(!$('#modal').hidden) closeModal(); return; }
-    if(typing) return;
-    const k=e.key.toLowerCase();
-    if(e.ctrlKey||e.metaKey){ if(k==='z'){e.preventDefault();e.shiftKey?redo():undo();} else if(k==='y'){e.preventDefault();redo();} else if(k==='s'){e.preventDefault();saveProject();} else if(k==='d'){e.preventDefault();clipAction('dup');} return; }
-    if(!$('#modal').hidden) return;
-    if(e.code==='Space'){ e.preventDefault(); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); togglePlay(); }
-    else if(k==='r'){ toggleRec(); } else if(e.key==='Home'){ setPos(0); }
-    else if(e.key==='Delete'||e.key==='Backspace'){ if(UI.selClip) clipAction('del'); }
-    else if(k==='s'){ if(UI.selClip) clipAction('split'); }
-  });
+  document.addEventListener('keydown',onKey);
   window.addEventListener('beforeunload',e=>{ if(U.stack.length){ e.preventDefault(); e.returnValue=''; } });
   // Audio nach erstem Klick aufwecken
   document.addEventListener('pointerdown',()=>{ ensureAudio(); },{once:true});
@@ -1260,6 +1279,75 @@ function renameSong(){
   const ok=()=>{ const n=i.value.trim(); if(n){ mut(()=>S.name=n); renderTop(); } closeModal(); };
   $('#rnOk').onclick=ok; i.onkeydown=e=>{ if(e.key==='Enter') ok(); };
 }
+/* ============================================================
+   Tastenkürzel (frei einstellbar unter ⚙ Einstellungen)
+   ============================================================ */
+const ACTIONS=[
+  ['playPause','Abspielen / Pause','Space'],['stop','Stopp (zurück zum Startpunkt)','Enter'],['rec','Aufnahme','KeyR'],
+  ['toStart','Zum Anfang','Home'],['toEnd','Zum Ende','End'],['barBack','1 Takt zurück','ArrowLeft'],['barFwd','1 Takt vor','ArrowRight'],
+  ['loop','Schleife an/aus','KeyL'],['metro','Klick (Metronom) an/aus','KeyK'],['patPlay','Pattern anhören','KeyP'],
+  ['prevPat','Vorheriges Pattern (A, B, …)','PageUp'],['nextPat','Nächstes Pattern','PageDown'],
+  ['prevTrack','Spur darüber auswählen','ArrowUp'],['nextTrack','Spur darunter auswählen','ArrowDown'],
+  ['zoomIn','Hineinzoomen','Equal'],['zoomOut','Herauszoomen','Minus'],
+  ['undo','Rückgängig','Ctrl+KeyZ'],['redo','Wiederholen','Ctrl+KeyY'],['save','Projekt speichern','Ctrl+KeyS'],
+  ['split','Clip am Abspielpunkt teilen','KeyS'],['dup','Clip duplizieren','Ctrl+KeyD'],['del','Clip löschen','Delete'],
+  ['help','Hilfe öffnen','F1'],
+];
+function keyMap(){ const m={}; for(const [id,,def] of ACTIONS) m[id]=(CFG.keys&&id in CFG.keys)?CFG.keys[id]:def; return m; }
+function comboOf(e){ const mods=[]; if(e.ctrlKey||e.metaKey) mods.push('Ctrl'); if(e.altKey) mods.push('Alt'); if(e.shiftKey) mods.push('Shift'); return [...mods,e.code].join('+'); }
+const KEYNAMES={Space:'Leertaste',Enter:'Enter',NumpadEnter:'Num Enter',Home:'Pos1',End:'Ende',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',PageUp:'Bild ↑',PageDown:'Bild ↓',Delete:'Entf',Backspace:'Rücktaste',Insert:'Einfg',Equal:'´ / +',Minus:'ß / −',NumpadAdd:'Num +',NumpadSubtract:'Num −',Tab:'Tab',Period:'.',Comma:',',Slash:'-',BracketRight:'+',Backquote:'^',Escape:'Esc'};
+function keyLabel(c){ if(!c) return '– keine –'; return c.split('+').map(p=>p==='Ctrl'?'Strg':p==='Shift'?'Umschalt':p==='Alt'?'Alt':KEYNAMES[p]||p.replace(/^Key/,'').replace(/^Digit/,'').replace(/^Numpad/,'Num ')).join(' + '); }
+function runAction(id){
+  const tr=selTrack();
+  switch(id){
+    case 'playPause': return togglePlay();
+    case 'stop': return stopAll();
+    case 'rec': return toggleRec();
+    case 'toStart': return setPos(0);
+    case 'toEnd': return setPos(Math.max(0,songLen()-0.01));
+    case 'barBack': { const p=curPos(), bd=barDur(); return setPos(Math.max(0,(Math.ceil(p/bd-0.05)-1)*bd)); }
+    case 'barFwd': { const p=curPos(), bd=barDur(); return setPos((Math.floor(p/bd+0.05)+1)*bd); }
+    case 'loop': S.loop=!S.loop; renderTop(); return toast('Schleife '+(S.loop?'an':'aus'));
+    case 'metro': S.metro=!S.metro; renderTop(); return toast('Klick '+(S.metro?'an':'aus'));
+    case 'patPlay': return togglePatternPlay().then(()=>renderPanel());
+    case 'prevPat': case 'nextPat': if(tr&&tr.type!=='audio'){ tr.cur=(tr.cur+(id==='nextPat'?1:NPAT-1))%NPAT; if(Live.mode==='pattern') Live.ppat=tr.cur; renderPanel(); drawLanes(); } return;
+    case 'prevTrack': case 'nextTrack': { if(!S.tracks.length) return; let i=S.tracks.findIndex(t=>t.id===S.sel); i=clamp(i+(id==='nextTrack'?1:-1),0,S.tracks.length-1); S.sel=S.tracks[i].id; renderTracks(); renderPanel(); return; }
+    case 'zoomIn': UI.zoom=Math.min(400,Math.round(UI.zoom*1.25)); renderTop(); return renderTracks();
+    case 'zoomOut': UI.zoom=Math.max(30,Math.round(UI.zoom/1.25)); renderTop(); return renderTracks();
+    case 'undo': return undo(); case 'redo': return redo(); case 'save': return saveProject();
+    case 'split': return UI.selClip&&clipAction('split'); case 'dup': return UI.selClip&&clipAction('dup'); case 'del': return UI.selClip&&clipAction('del');
+    case 'help': return openHelp();
+  }
+}
+let KEY_CAPTURE=null;
+function onKey(e){
+  if(KEY_CAPTURE){ e.preventDefault(); e.stopPropagation(); if(['ControlLeft','ControlRight','ShiftLeft','ShiftRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code)) return; KEY_CAPTURE(e.code==='Escape'?null:comboOf(e)); return; }
+  const t=e.target; const typing=t&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/text|number/.test(t.type))||t.tagName==='SELECT');
+  if(e.key==='Escape'){ closeMenu(); if(!$('#modal').hidden) closeModal(); return; }
+  if(typing) return;
+  const combo=comboOf(e), km=keyMap();
+  const id=Object.keys(km).find(k=>km[k]===combo); if(!id) return;
+  if(!$('#modal').hidden&&!['save','undo','redo'].includes(id)) return;
+  e.preventDefault(); if(document.activeElement&&document.activeElement.blur&&document.activeElement!==document.body) document.activeElement.blur();
+  runAction(id);
+}
+function openSettings(){
+  openModal(`<h1>⚙ <b>Einstellungen</b></h1>
+  <h2>Tastenkürzel</h2><p class="pdesc">Auf „Ändern“ klicken, dann die gewünschte Taste drücken (gern auch mit Strg, Umschalt oder Alt). Esc = keine Taste. Ist die Taste schon vergeben, wird sie dort entfernt.</p>
+  <div id="keyList"></div>
+  <div class="tool" style="margin-top:12px"><button id="keyReset">↺ Alle auf Standard</button></div>
+  <h2>Audio</h2><div class="tool"><button id="setIO">🎛 Eingang &amp; Latenz einstellen</button><button id="setUpd">🔄 Nach Updates suchen</button></div>`);
+  const draw=()=>{ const km=keyMap(), L=$('#keyList'); L.innerHTML='';
+    for(const [id,name,def] of ACTIONS){ const r=el('div','keyrow'); r.appendChild(el('div','',esc(name)+(km[id]!==def?' <span style="color:var(--dim);font-size:11px">(Standard: '+keyLabel(def)+')</span>':'')));
+      const cap=el('div','keycap',keyLabel(km[id])); r.appendChild(cap);
+      const b=el('button','','Ändern'); b.onclick=()=>{ cap.classList.add('wait'); cap.textContent='Taste drücken…';
+        KEY_CAPTURE=combo=>{ KEY_CAPTURE=null; const keys=Object.assign({},keyMap()); if(combo) for(const k of Object.keys(keys)) if(keys[k]===combo) keys[k]=''; keys[id]=combo||''; CFG.keys=keys; saveCfg(); draw(); }; };
+      r.appendChild(b); L.appendChild(r); } };
+  draw();
+  $('#keyReset').onclick=()=>{ delete CFG.keys; saveCfg(); draw(); toast('Tastenkürzel zurückgesetzt.'); };
+  $('#setIO').onclick=openIO; $('#setUpd').onclick=()=>{ closeModal(); checkUpdate(true); };
+}
+
 function addTrack(type,role){
   let tr; mut(()=>{ tr=newTrack(type,role); applyPreset(tr,0);
     if(type==='drums'){ tr.patterns[0]={name:'Rock Standard',cells:drumCells(GROOVES[0].p)}; }

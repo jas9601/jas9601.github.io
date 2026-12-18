@@ -1,12 +1,12 @@
 {
- "version": "1.9.0",
+ "version": "1.10.0",
  "shell": "1.9.0",
- "notes": "Klangkeller heißt jetzt Krachkeller – mit neuem Logo (Gitarre und Bass gekreuzt hinter der Bassdrum).\nProjekte werden jetzt als .krach gespeichert, alte .klang-Dateien öffnen weiterhin.",
+ "notes": "Lautstärke pro Schlag: Unter jedem Editor gibt es jetzt Lautstärke-Balken (hoch = laut). Klicken oder ziehen – auch für Gitarre und Bass.\nSchlagzeug: neues Werkzeug „Nach Klickhöhe“ – oben ins Kästchen klicken = laut, unten = leise.\nTastenkürzel frei einstellbar unter ⚙ Einstellungen (Play, Stopp, 1 Takt vor/zurück, Schleife, Klick, Zoom, Pattern wechseln …).",
  "files": [
   {
    "name": "index.html",
-   "size": 16480,
-   "sha256": "1fe97596c2aaf973f77e57511fb4026ceffc7cf197d172e4f940ccaf14250357"
+   "size": 17381,
+   "sha256": "cee55bd521a8585dfed1f30022206b38780368fead9915eab84771cdbb4b9039"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 127171,
-   "sha256": "20069b9c77a1e8f332e14426d944822ce91ec3b66402882cf1fe3f3325e83da3"
+   "size": 136835,
+   "sha256": "8e3b2a4b5f2865003774974def5b74ce1c678dab022308e0266d65215723bc83"
   },
   {
    "name": "engine.js",
-   "size": 30558,
-   "sha256": "c3bf84f8af6e304f430f006d99e85edc6bc241dfcef3a0d5baa65b67599ab1eb"
+   "size": 30819,
+   "sha256": "92a4f4949db49d249ccccd01415330167bba938e7f5d25c0f24fc07eb6c12140"
   },
   {
    "name": "presets.js",
