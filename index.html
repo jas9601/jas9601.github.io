@@ -453,7 +453,7 @@ const ortTxt=it=>it.ort?(it.ort==='Uhrenbeweger'&&it.platz?'Uhrenbeweger · Plat
 const platzBel=(p,it)=>S.items.find(x=>x.id!==it.id&&x.status==='fertig'&&x.ort==='Uhrenbeweger'&&String(x.platz)===String(p));
 const plaetze=()=>Array.isArray(S.set.plaetze)&&S.set.plaetze.length?S.set.plaetze.map(String):Array.from({length:12},(_,i)=>String(i+1));
 const platzOpts=it=>plaetze().map(p=>{const b=platzBel(p,it);return [p,p,b?'Tüte '+(b.tuete||'—'):'']});
-function askPlatz(it){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p>Tüte ${esc(it.tuete||'—')}: Welcher Platz am Uhrenbeweger?</p><div class="pgrid">${platzOpts(it).map(([p,l,b])=>`<button type="button" class="${String(it.platz)===p?'cur':''} ${b?'bel':''}" data-c="${p}"><b>${p}</b>${b?`<small>${esc(b)}</small>`:'<small>frei</small>'}</button>`).join('')}</div><div class="actions"><button class="btn ghost" data-c="">Ohne Platz</button><button class="btn ghost" data-c="__x">Abbrechen</button></div></div>`;
+function askPlatz(it){return new Promise(res=>{const m=$('#modal');m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><p>Tüte ${esc(it.tuete||'—')}${it.gruppe&&it.gnr?' – Uhr '+esc(it.gnr)+(it.marke?' ('+esc(it.marke)+')':''):''}: Welcher Platz am Uhrenbeweger?</p><div class="pgrid">${platzOpts(it).map(([p,l,b])=>`<button type="button" class="${String(it.platz)===p?'cur':''} ${b?'bel':''}" data-c="${p}"><b>${p}</b>${b?`<small>${esc(b)}</small>`:'<small>frei</small>'}</button>`).join('')}</div><div class="actions"><button class="btn ghost" data-c="">Ohne Platz</button><button class="btn ghost" data-c="__x">Abbrechen</button></div></div>`;
  m.hidden=false;const done=v=>{m.hidden=true;m.innerHTML='';m.onclick=null;res(v)};m.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;done(b.dataset.c==='__x'?null:b.dataset.c)}})}
 const askOrt=async it=>{const o=await choose('Tüte '+(it.tuete||'—')+': Wo befindet sie sich während der Kontrolle?',ORTE.map(o=>[o,o]).concat([['','Ohne Ort']]),ortDef(it));if(o==='Uhrenbeweger'){const p=await askPlatz(it);if(p==null)return null;it.platz=p}else if(o!=null)it.platz='';return o};
 const KVA=[['','kein KV'],['erstellen','KV noch erstellen'],['erstellt','KV erstellt, wartet auf Kunde'],['angenommen','bestätigt'],['abgelehnt','abgelehnt']];
@@ -697,8 +697,8 @@ function wzDef(k,it,tg){const kv=it._mode==='kv';tg=tg||it;return ({
  typ:{q:'Klein- oder Großuhr?',t:'pick',f:'typ',o:[['klein','Kleinuhr','Armband- oder Taschenuhr'],['gross','Großuhr','Stand-, Wand-, Tischuhr, Wecker, Spieluhr']]},
  gart:tg.typ==='klein'?{q:'Was für eine Kleinuhr?',t:'pick',f:'gart',o:KART.map(g=>[g,g,'']).concat([['','Andere Kleinuhr','']])}:{q:'Was für eine Großuhr?',t:'pick',f:'gart',o:GART.map(g=>[g,g,'']).concat([['','Andere Großuhr','']])},
  was:{q:'Was soll gemacht werden?',t:'pick',f:'_was',o:[['rep','Reparatur',''],['kv','Kostenvoranschlag','']]},
- ort:{q:'Wo liegt sie während der Kontrolle?',t:'pick',f:'ort',o:ORTE.map(o=>[o,o,'']).concat([['','Ohne Ort','']])},
- platz:{q:'Welcher Platz am Uhrenbeweger?',t:'pick',f:'platz',o:platzOpts(it).map(([p,l,b])=>[p,'Platz '+p,b?'belegt: '+b:'frei']).concat([['','Ohne Platz','']])},
+ ort:{q:'Wo befindet sie sich während der Kontrolle?',t:'pick',f:'ort',o:ORTE.map(o=>[o,o,'']).concat([['','Ohne Ort','']])},
+ platz:{q:'Welcher Platz am Uhrenbeweger?'+(+it._anz>1?' (für Uhr 1'+(it.marke?' – '+it.marke:'')+')':''),t:'pick',f:'platz',o:platzOpts(it).map(([p,l,b])=>[p,'Platz '+p,b?'belegt: '+b:'frei']).concat([['','Ohne Platz','']])},
  aufzug:{q:'Täglich ans Aufziehen erinnern?',t:'pick',f:'aufzug',o:[['1','Ja, täglich','erscheint jeden Tag auf der Startseite'],['','Nein','']]},
  zub:{q:'Ist noch was mit dabei?',t:'multi',f:'zub',list:ZUB,txt:'zubText',skip:'Nichts dabei'},
  tuete:{q:'Tütennummer?',t:'text',f:'tuete',im:'numeric'},
@@ -747,7 +747,7 @@ async function wzFinish(){const base={...S.edit},n=Math.max(1,Math.min(10,+base.
  const gid='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);base.gruppe=gid;base.gnr='1';
  const extra=subs.map((x,i)=>{const e={...base,...JSON.parse(JSON.stringify(x)),id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+i,gnr:String(i+2),zub:(base.zub||[]).slice(),fotos:(x.fotos||[]).slice()};gartFix(e);return e});
  const ok=await wzFinish1(base,true);if(!ok)return;
- for(const e of extra){wzPrep(e);for(const k of Object.keys(e))if(k[0]==='_')delete e[k];e.geaendert=new Date().toISOString();await put(e)}
+ for(const e of extra){wzPrep(e);for(const k of Object.keys(e))if(k[0]==='_')delete e[k];if(e.status==='fertig'&&e.ort==='Uhrenbeweger'){e.platz='';const fr=plaetze().find(p=>!platzBel(p,e));e.platz=fr||'';const p=await askPlatz(e);e.platz=p==null?(fr||''):p}e.geaendert=new Date().toISOString();await put(e)}
  render();toast('Tüte '+(base.tuete||'')+': '+n+' Uhren angelegt')}
 function wzPrep(it){const kv=it._mode==='kv',t=today(),s=it._stand;if(!it.typ)it.typ='klein';
  if(it._mode==='reg'){it.status='angenommen';if(it._was==='kv'){it.work=['Kostenvoranschlag'];it.kva='erstellen'}else it.work=[];if(it.termin!=='datum')it.bis='';return}
