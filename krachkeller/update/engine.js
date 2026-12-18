@@ -72,7 +72,9 @@ function chordLabel(ch){ const n=NOTE_NAMES[ch.root];
    gc = E-Gitarre clean (DI), gm = E-Gitarre gedämpft (Palm Mute), bp = E-Bass Plektrum
    Jeder Halbton ist einzeln aufgenommen. */
 const SBUF = {gc:{},gm:{},bp:{}};
-const INSTP = {};   // echte Mehrfach-Aufnahmen (z. B. Squier-Bass): Zonen × Stärken × Wechsel-Aufnahmen
+const INSTP = {};
+const USERP = {};   // eigene importierte Klänge als Gitarre/Bass: 'u:<id>' → Pack aus INSTR
+function packOf(id){ if(!id) return null; if(INSTP[id]) return INSTP[id]; if(id.startsWith('u:')){ const I=INSTR[id.slice(2)]; if(!I||!I.zones.length) return null; const c=USERP[id]; if(c&&c.src===I) return c.p; const p={name:I.name,zones:I.zones.map(z=>({root:z.root,layers:[[{b:z.b,off:z.off||0}]]}))}; USERP[id]={src:I,p}; return p; } return null; }   // echte Mehrfach-Aufnahmen (z. B. Squier-Bass): Zonen × Stärken × Wechsel-Aufnahmen
 const SRANGE = {gc:[35,76],gm:[35,69],bp:[23,60]};
 function sampleFor(set,m){
   const [lo,hi]=SRANGE[set]; let sm=clamp(m,lo,hi); let x=SBUF[set][sm];
@@ -223,7 +225,7 @@ function buildGraph(ac, dest, opt={}){
   G.match=MATCH_F.map(f=>bq(ac,'peaking',f,1.1,0));
   if(opt.raw){ G.mix.connect(G.out); }
   else { let n=G.mix; for(const x of [G.mLow,G.mHigh,...G.match,G.glue,G.glueMk,G.limPre,G.lim,G.clip,G.out]){n.connect(x);n=x;} }
-  G.aM=ac.createGain(); G.out.connect(G.aM); G.aM.connect(G.an); G.aM.connect(dest);
+  G.aM=ac.createGain(); G.abG=ac.createGain(); G.out.connect(G.aM); G.aM.connect(G.abG); G.abG.connect(G.an); G.abG.connect(dest);
   G.kHs=bq(ac,'highshelf',1500,null,4); G.kHp=bq(ac,'highpass',38,.5); G.kAn=ac.createAnalyser(); G.kAn.fftSize=4096; G.out.connect(G.kHs); G.kHs.connect(G.kHp); G.kHp.connect(G.kAn);
   G.revIn=ac.createGain(); G.conv=ac.createConvolver(); G.revRet=ac.createGain();
   G.revIn.connect(G.conv); G.conv.connect(G.revRet); G.revRet.connect(G.mix);
@@ -442,7 +444,7 @@ function playGuitar(G,tr,code,row,time,vel=100){
   const ch=tr.chords[row]; if(!ch) return;
   let notes=voicing(ch);
   if(!down){ notes=notes.slice().reverse(); if(notes.length>4) notes=notes.slice(0,4); }
-  const GP=INSTP[tr.gtrSet];   // echte E-Gitarre: Stärken + Wechsel-Aufnahmen; Palm Mute = abgedämpft & dumpfer
+  const GP=packOf(tr.gtrSet);   // echte E-Gitarre: Stärken + Wechsel-Aufnahmen; Palm Mute = abgedämpft & dumpfer
   const set=GP?{P:GP,vel,G,key:tr.id+'#g',lp:(pm||dead)?(dead?1500:2300):0}:((pm||dead)?'gm':'gc');
   const full=(ch.type==='maj'||ch.type==='min'||ch.type==='7'||ch.type==='m7'||ch.type==='9');
   const spread=(dead?0.003: pm?0.003 : down?0.009:0.008)*(tr.strum??1)*(full?1.4:1)*(1-carpet*0.5)*(tr.gtrSet==='acoustic'?1.7:1);
@@ -474,7 +476,7 @@ function playBass(G,tr,code,row,time,vel=100){
   const nt=tr.notes[row]; if(!nt) return;
   let dest=N.in1;
   if(tr.bassTone==='finger'){ const lp=bq(ac,'lowpass',1400,.6); lp.connect(N.in1); dest=lp; }
-  const P=INSTP[tr.bassSet];
+  const P=packOf(tr.bassSet);
   if(P&&P.zones.length){ // echter Bass: passende Stärke, nie zweimal dieselbe Aufnahme
     const m=nt.midi; let z=P.zones[0]; for(const zz of P.zones) if(Math.abs(zz.root-m)<Math.abs(z.root-m)) z=zz;
     const L=z.layers.length, li=clamp(Math.round((vel/127)*(L-0.6)+rnd(0.35)-0.2),0,L-1), rr=z.layers[li], key=tr.id+'#bz';

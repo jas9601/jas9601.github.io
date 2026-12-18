@@ -136,12 +136,12 @@ async function play(from,mode='song'){
   Object.assign(Live,{playing:true,t0:when,pos0:from,mode});
   if(mode==='song'){ Live.startPos=Math.max(0,from);
     for(const tr of S.tracks) if(tr.type==='audio') for(const c of tr.clips) scheduleClip(Live.G,tr,c,when,from);
-    scheduleAuto(Live.G,when,Math.max(0,from)); }
+    scheduleAuto(Live.G,when,Math.max(0,from)); if(Live.ab==='B'&&REF.buf){ Live.G.abG.gain.value=0; refStart(when,Math.max(0,from)); } }
   else { Live.ptrack=selTrack(); Live.ppat=Live.ptrack?Live.ptrack.cur:0; }
   Live.next=Math.ceil(timeToTick(from)-1e-7);
   clearInterval(Live.timer); Live.timer=setInterval(tick,25); tick(); updateTransport();
 }
-function halt(skipFresh){ clearInterval(Live.timer); Live.playing=false; if(Live.ac&&!skipFresh) freshGraph(); else if(Live.ac) freshGraph(); updateTransport(); }
+function halt(skipFresh){ clearInterval(Live.timer); refStop(); Live.playing=false; if(Live.ac&&!skipFresh) freshGraph(); else if(Live.ac) freshGraph(); updateTransport(); }
 function tick(){
   const ac=Live.ac, hz=ac.currentTime+0.16, tpb=TPB(), total=S.bars*tpb;
   const ktime=k=>(Live.mode==='song'?tickTime(k):k/tpb*barLenAt(0));
@@ -744,6 +744,7 @@ function patternBar(body,tr,extra){
   bar.appendChild(cp);
   const cl=el('button','','🗑 Leeren'); cl.dataset.help='Löscht alle Noten in diesem Pattern.'; cl.onclick=()=>{mut(()=>{ tr.patterns[tr.cur].cells={}; if(tr.type==='keys') tr.patterns[tr.cur].notes=[]; }); renderPanel(); drawLanes();}; bar.appendChild(cl);
   const fill=el('button','','🖌 Überall'); fill.dataset.help='Setzt dieses Pattern in alle leeren Takte des Songs.'; fill.onclick=()=>{mut(()=>{for(let b=0;b<S.bars;b++) if(tr.arr[b]==null) tr.arr[b]=tr.cur;}); drawLanes(); renderPanel();}; bar.appendChild(fill);
+  if(tr.type==='guitar'||tr.type==='bass'){ const tb=el('button','','🎼 Tabs'); tb.dataset.help='Zeigt die Spur als Tabs (Griffschrift mit Bundzahlen) – zum Nachspielen, Drucken oder an die Band schicken.'; tb.onclick=()=>openTabs(tr); bar.appendChild(tb); }
   if(extra) extra(bar);
   body.appendChild(bar);
 }
@@ -856,9 +857,9 @@ function renderGuitarEditor(body,tr){
   const st=el('span'); st.innerHTML='<span style="color:var(--muted);margin-left:8px">Anschlag-Tempo</span>'; tb.appendChild(st);
   const sr=el('input'); sr.type='range'; sr.min=.3; sr.max=2.5; sr.step=.05; sr.value=tr.strum??1; sr.style.width='90px'; sr.dataset.help='Wie schnell die Saiten nacheinander erklingen. Links = hart & tight, rechts = lockeres Schrammeln.';
   bindUndoRange(sr); sr.oninput=()=>tr.strum=+sr.value; tb.appendChild(sr);
-  { const gs=el('select'); gs.appendChild(new Option('Gitarren-Klang: Standard','')); if(window.INST_PACKS?.emily) gs.appendChild(new Option('🎸 '+window.INST_PACKS.emily.name,'emily')); gs.appendChild(new Option('🪵 Akustikgitarre (echt, ohne Verstärker)','acoustic')); gs.value=tr.gtrSet||''; gs.style.marginLeft='8px';
+  { const gs=el('select'); gs.appendChild(new Option('Gitarren-Klang: Standard','')); if(window.INST_PACKS?.emily) gs.appendChild(new Option('🎸 '+window.INST_PACKS.emily.name,'emily')); gs.appendChild(new Option('🪵 Akustikgitarre (echt, ohne Verstärker)','acoustic')); for(const [id,I] of Object.entries(INSTR)) gs.appendChild(new Option('⭐ Eigener Klang: '+I.name,'u:'+id)); gs.appendChild(new Option('＋ Eigenen Gitarren-Klang importieren…','__imp')); gs.value=tr.gtrSet||''; gs.style.marginLeft='8px';
     gs.dataset.help='Welche Gitarre spielt. „Epiphone (echt)“: echte Aufnahmen mit vier Anschlagstärken und wechselnden Aufnahmen – jeder Anschlag klingt etwas anders. „Standard“: der bisherige Klang. Beide laufen durch den Verstärker unter 🔊 Sound & Effekte.';
-    gs.onchange=()=>{ const was=tr.gtrSet; mut(()=>{ tr.gtrSet=gs.value||undefined;
+    gs.onchange=()=>{ if(gs.value==='__imp'){ gs.value=tr.gtrSet||''; openInstrImport(tr,id=>{ mut(()=>tr.gtrSet='u:'+id); renderPanel(); },'Gitarren-Klang'); return; } const was=tr.gtrSet; mut(()=>{ tr.gtrSet=gs.value||undefined;
       if(tr.gtrSet==='acoustic'){ applyPreset(tr,0); tr.fx.amp.on=false; tr.fx.double=.35; tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🪵 Akustikgitarre: Verstärker aus, Powerchords zu vollen Dur-Akkorden gemacht (bei Moll bitte umstellen).',7000); }
       else if(was==='acoustic'){ applyPreset(tr,0); } }); applyLive(tr); renderPanel(); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
   const pat=tr.patterns[tr.cur];
@@ -907,9 +908,9 @@ function renderBassEditor(body,tr){
   toolBar(body,[['o','● Ton','Normaler Ton'],['g','◦ Dead Note','Abgedämpfter Ton – perkussiv, wichtig für Funk'],['s','■ Stopp','Ton abdämpfen']],UI.bTool,v=>UI.bTool=v,'NOTE');
   const tones=el('select'); [['pick','Plektrum'],['finger','Finger']].forEach(([v,n])=>tones.appendChild(new Option(n,v))); tones.value=tr.bassTone; tones.dataset.help='Plektrum = knurrig, mit Biss (Punk). Finger = weicher, runder (Funk, Soul).';
   tones.onchange=()=>mut(()=>tr.bassTone=tones.value); body.lastChild.appendChild(el('span','','<span style="color:var(--muted);margin-left:8px">Spielweise</span>')); body.lastChild.appendChild(tones);
-  { const is=el('select'); is.appendChild(new Option('Bass-Klang: Standard','')); for(const [k,P] of Object.entries(window.INST_PACKS||{})) is.appendChild(new Option('🎸 '+P.name,k)); is.value=tr.bassSet||'';
+  { const is=el('select'); is.appendChild(new Option('Bass-Klang: Standard','')); for(const [k,P] of Object.entries(window.INST_PACKS||{})) if(k!=='emily') is.appendChild(new Option('🎸 '+P.name,k)); for(const [id,I] of Object.entries(INSTR)) is.appendChild(new Option('⭐ Eigener Klang: '+I.name,'u:'+id)); is.appendChild(new Option('＋ Eigenen Bass-Klang importieren…','__imp')); is.value=tr.bassSet||'';
     is.dataset.help='Welcher Bass spielt. „Squier Jazz Bass (echt)“: echte Aufnahmen mit vier Anschlagstärken und wechselnden Aufnahmen – klingt bei jedem Ton etwas anders, wie ein echter Bassist. „Standard“: der bisherige Klang.';
-    is.onchange=()=>{ mut(()=>tr.bassSet=is.value||undefined); previewBassNote(tr); }; body.lastChild.appendChild(is); }
+    is.onchange=()=>{ if(is.value==='__imp'){ is.value=tr.bassSet||''; openInstrImport(tr,id=>{ mut(()=>tr.bassSet='u:'+id); renderPanel(); },'Bass-Klang'); return; } mut(()=>tr.bassSet=is.value||undefined); previewBassNote(tr); }; body.lastChild.appendChild(is); }
   const pat=tr.patterns[tr.cur];
   const grid=el('div','grid'); grid.style.gridTemplateColumns='190px '+edCols(); grid.id='edGrid';
   stepHeader(grid);
@@ -1389,6 +1390,12 @@ function renderMaster(body){
   ctl(c,'Höhen',M,'high',-6,6,.5,{def:0,fmt:fDb,on:live,help:'Brillanz des ganzen Songs.'});
   ctl(c,'Zusammenkleben',M,'glue',0,1,.01,{def:.35,fmt:fPct,on:live,help:'Bus-Kompressor: lässt alle Instrumente wie eine Band klingen statt wie Einzelteile.'});
   ctl(c,'Lautheit',M,'loud',0,1,.01,{def:.4,fmt:fPct,on:live,help:'Macht den Song lauter, ohne dass es übersteuert (Limiter). Zu viel = platt und anstrengend.'});
+  { const ab=card(cards,'🎧 A/B-Vergleich','Deinen Mix direkt mit einem Lieblingssong vergleichen – an derselben Stelle, gleich laut.');
+    const r=el('div','l2'); const ld=el('button',REF.buf?'':'primary',REF.buf?'📂 Andere Referenz…':'📂 Referenz-Song laden…'); ld.dataset.help='Einen fertigen Song laden (MP3/WAV), der so klingt, wie du klingen willst. Er bleibt nur hier zum Vergleichen und wird nicht ins Projekt gespeichert.';
+    ld.onclick=()=>{ const i=document.createElement('input'); i.type='file'; i.accept='audio/*'; i.onchange=()=>{ if(i.files[0]) loadRefAB(i.files[0]); }; i.click(); }; r.appendChild(ld);
+    if(REF.buf){ const t=el('button','abBtn'+(Live.ab==='B'?' on':''),Live.ab==='B'?'🅱 Referenz':'🅰 Dein Mix'); t.dataset.help='Umschalten zwischen deinem Mix (A) und dem Referenz-Song (B) – auch während des Abspielens. Taste A.'; t.onclick=toggleAB; r.appendChild(t);
+      const mt=el('label','chk'); mt.innerHTML=`<input type="checkbox" ${CFG.abMatch!==false?'checked':''}> gleich laut machen`; mt.dataset.help='Lautere Songs klingen immer „besser“. Damit der Vergleich fair ist, wird die Referenz auf die Lautheit deines Mixes gebracht.'; mt.querySelector('input').onchange=e=>{ CFG.abMatch=e.target.checked; saveCfg(); REF.mix=null; }; r.appendChild(mt); }
+    ab.appendChild(r); if(REF.buf) ab.appendChild(el('div','pdesc','Referenz: <b>'+esc(REF.name)+'</b> · '+(REF.lufs??0).toFixed(1)+' LUFS')); }
   { const fc=card(cards,'📈 Verlauf & Ausblenden','Lautstärke des ganzen Songs im Verlauf – z. B. sanft ausblenden am Ende.');
     const row=el('div','l2'); for(const b of [2,4,8]){ const x=el('button','',`🏁 Ausblenden (${b} Takte)`); x.dataset.help=`Der Song wird über die letzten ${b} Takte immer leiser bis zur Stille (Fade-out).`; x.onclick=()=>masterFadeOut(b); row.appendChild(x); }
     const sh=el('button','','📈 Master-Automation zeigen'); sh.dataset.help='Zeigt unter den Spuren eine Zeile, in der du die Gesamtlautstärke mit Punkten frei zeichnen kannst.'; sh.onclick=()=>{ UI.showMAuto=true; renderTracks(); }; row.appendChild(sh);
@@ -1733,7 +1740,7 @@ async function installUserKit(ac,kit){
   return Object.keys(slots).length;
 }
 async function loadUserKits(ac){ try{ for(const k of await idbAll('kits')) await installUserKit(ac,k);
-    for(const [id,f] of [['drs','krachkeller-drs-kit.kkd'],['muld','krachkeller-muldjord-kit.kkd']]) if(!window.KITS[id]||(window.KITS[id].ver||1)<2){ try{ const r=await fetch('models/'+f); if(r.ok) await installKkd(ac,await r.arrayBuffer(),false); }catch(e){} } for(const k of await idbAll('perc')) await installPerc(ac,k); for(const k of await idbAll('instr')) await installInstr(ac,k); }catch(e){ console.warn('Eigene Sounds nicht geladen',e); } }
+    for(const [id,f] of [['drs','krachkeller-drs-kit.kkd'],['muld','krachkeller-muldjord-kit.kkd'],['naked','krachkeller-naked-kit.kkd']]) if(!window.KITS[id]||(window.KITS[id].ver||1)<2){ try{ const r=await fetch('models/'+f); if(r.ok) await installKkd(ac,await r.arrayBuffer(),false); }catch(e){} } for(const k of await idbAll('perc')) await installPerc(ac,k); for(const k of await idbAll('instr')) await installInstr(ac,k); }catch(e){ console.warn('Eigene Sounds nicht geladen',e); } }
 async function installPerc(ac,x){
   const layers=[]; for(const d of x.files){ try{ const b=await ac.decodeAudioData(d.slice(0)); layers.push({b,off:onset(b),l:peakLoud(b)}); }catch(e){} }
   layers.sort((a,b)=>a.l-b.l); EXTRA[x.id]={name:x.name,license:x.license,source:x.source,layers,norm:layers.length?Math.pow(10,(-16-layers[layers.length-1].l)/20):1,gm:gmForName(x.name),pan:x.pan||0};
@@ -1762,8 +1769,8 @@ function openPercImport(tr){
       closeModal(); renderPanel(); drawLanes(); toast('„'+x.name+'“ ist jetzt eine eigene Zeile im Schlagzeug 🥁');
     }catch(e){ toast('Import fehlgeschlagen: '+e.message); } finally{ busy(false); } };
 }
-function openInstrImport(tr){
-  openModal(`<h1>Eigenes <b>Instrument</b> für den Sampler</h1>
+function openInstrImport(tr,onDone,what){
+  openModal(`<h1>Eigenes <b>${what||'Instrument'}</b>${what?'':' für den Sampler'}</h1>${what?`<p><b>Tipp für ${what}:</b> Nimm einzelne Töne deiner eigenen ${what==='Gitarren-Klang'?'Gitarre (z. B. jede Saite leer und am 5., 12. Bund)':'Bass-Gitarre (z. B. jede Saite leer und am 7. Bund)'} auf – trocken, ohne Effekte, jeden Ton ausklingen lassen. Datei-Namen wie „E2.wav“, „A2.wav“ helfen bei der Erkennung. Verstärker und Effekte kommen dann aus Krachkeller.</p>`:''}
   <p>Ein einzelner Ton reicht (z. B. ein Klavier-C) – Krachkeller macht daraus alle anderen Töne. Klingt noch echter mit mehreren Tönen (z. B. C2, C3, C4 …). Die Tonhöhe erkennt Krachkeller am Dateinamen (z. B. „Piano_C4.wav“) oder durch Hinhören – du kannst sie unten korrigieren.</p>
   <div class="tool"><button class="primary" id="xiF">📂 Datei(en) wählen</button></div>
   <div id="xiList" class="pdesc">noch nichts gewählt</div>
@@ -1778,7 +1785,7 @@ function openInstrImport(tr){
     busy(false); if(!$('#xiName').value) $('#xiName').value=fs[0].name.replace(/\.[^.]+$/,'').replace(/[_ -]*[a-h](#|is|s|b|es)?-?\d$/i,'').replace(/[_-]+/g,' ').slice(0,24); draw(); });
   $('#xiOk').onclick=async()=>{ if(!zones.length) return toast('Erst Datei(en) wählen.'); busy(true,'Speichere Instrument…');
     try{ const x={id:'i'+uid(),name:$('#xiName').value.trim()||'Mein Instrument',license:$('#xiLic').value,source:$('#xiSrc').value.trim(),zones:zones.map(z=>({root:z.root,data:z.data}))};
-      await installInstr(Live.ac,x); await idbPut(x,'instr'); if(tr) mut(()=>tr.instr=x.id);
+      await installInstr(Live.ac,x); await idbPut(x,'instr'); if(onDone) onDone(x.id); else if(tr) mut(()=>tr.instr=x.id);
       closeModal(); renderPanel(); toast('Instrument „'+x.name+'“ gespeichert 🎹');
     }catch(e){ toast('Import fehlgeschlagen: '+e.message); } finally{ busy(false); } };
 }
@@ -2032,7 +2039,7 @@ function wire(){
     ['♻ Automatische Sicherungen…',openBackups],
     ['✏️ Song umbenennen…',renameSong]]); };
   $('#expBtn').onclick=()=>{ const r=$('#expBtn').getBoundingClientRect(); showMenu(r.left-120,r.bottom,[
-    'Für dich',['🎧 Song als WAV (fertige Mischung)',exportWav],['🎵 Song als MP3 (mit Lautheits-Ziel)…',openExportMp3],
+    'Für dich',['🎧 Song als WAV (fertige Mischung)',exportWav],['🎵 Song als MP3 (mit Lautheits-Ziel)…',openExportMp3],['🎼 Tabs für Gitarre / Bass…',()=>openTabs(selTrack())],
     'Für Logic / Cubase / Music Maker',['📦 Stems: jede Spur als WAV (ZIP)',exportStems],['🎹 MIDI-Datei (Noten von Drums, Gitarre, Bass)',exportMidi],
     'Veröffentlichen',['📝 Credits-Text (Namensnennung)',openCredits]]); };
   $('#addTrackBtn').onclick=()=>{ const r=$('#addTrackBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
@@ -2072,7 +2079,7 @@ const ACTIONS=[
   ['undo','Rückgängig','Ctrl+KeyZ'],['redo','Wiederholen','Ctrl+KeyY'],['save','Projekt speichern','Ctrl+KeyS'],
   ['split','Clip am Abspielpunkt teilen','KeyS'],['dup','Clip / Auswahl duplizieren','Ctrl+KeyD'],['del','Clip löschen / Auswahl leeren','Delete'],
   ['toolZeiger','Werkzeug: Zeiger','KeyV'],['toolMalen','Werkzeug: Malen','KeyB'],['toolAuswahl','Werkzeug: Auswahl-Rechteck','KeyM'],['toolSchere','Werkzeug: Schere','KeyT'],['toolRadierer','Werkzeug: Radierer','KeyE'],['copy','Auswahl kopieren','Ctrl+KeyC'],['cut','Auswahl ausschneiden','Ctrl+KeyX'],['paste','Einfügen (an der Abspielposition)','Ctrl+KeyV'],['selAll','Alles auswählen','Ctrl+KeyA'],['selNone','Auswahl aufheben','Escape'],
-  ['help','Hilfe öffnen','F1'],
+  ['help','Hilfe öffnen','F1'],['ab','A/B: Referenz-Song ↔ dein Mix','KeyA'],
 ];
 function keyMap(){ const m={}; for(const [id,,def] of ACTIONS) m[id]=(CFG.keys&&id in CFG.keys)?CFG.keys[id]:def; return m; }
 function comboOf(e){ const mods=[]; if(e.ctrlKey||e.metaKey) mods.push('Ctrl'); if(e.altKey) mods.push('Alt'); if(e.shiftKey) mods.push('Shift'); return [...mods,e.code].join('+'); }
@@ -2082,6 +2089,7 @@ function runAction(id){
   const tr=selTrack();
   switch(id){
     case 'playPause': return togglePlay();
+    case 'ab': return toggleAB();
     case 'stop': return stopAll();
     case 'rec': return toggleRec();
     case 'toStart': return setPos(0);

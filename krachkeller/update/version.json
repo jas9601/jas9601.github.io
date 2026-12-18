@@ -1,12 +1,12 @@
 {
- "version": "1.31.0",
+ "version": "1.32.0",
  "shell": "1.9.0",
- "notes": "🧙 Song-Assistent (Vorlagen → Song-Assistent): Stil, Stimmung, Tonart, Akkorde wählen – Krachkeller baut den kompletten Song.\n🩺 Mix-Check im Master: hört den Mix ab und gibt konkrete Tipps.",
+ "notes": "🎼 Tabs für Gitarre und Bass (Editor → 🎼 Tabs).\n⭐ Eigene Gitarren- und Bass-Klänge importieren.\n🎧 A/B-Vergleich mit einem Referenz-Song (Master, Taste A).\n🥁 Drittes Studio-Kit „Naked Drums“ (in der neuen ZIP oder als Paket).\n⚡ Mit der neuen ZIP werden Updates schlank: nur geänderte Dateien.",
  "files": [
   {
    "name": "index.html",
-   "size": 29022,
-   "sha256": "8165db3af035a83302c8114b7c529fc0331414ac474128263cc706a8674748b7"
+   "size": 29191,
+   "sha256": "afc95036f45c078c941558fcc276978827be3ace5e5d139ebc8f80780bf61146"
   },
   {
    "name": "logo.svg",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 243251,
-   "sha256": "b42df2a8eade15e6657f98bbfa7f5081adcb009b474395ac899fc67691d0c001"
+   "size": 246397,
+   "sha256": "55441f4fc70bdb2853425f75eeb4bd18a73b34bc1a0b4d02e6cc3fd3f387d9cb"
   },
   {
    "name": "engine.js",
-   "size": 59127,
-   "sha256": "b3d3083e8e082c4b994a3e1634118a8776c79989bfcc31454f04652ed67afd9e"
+   "size": 59624,
+   "sha256": "b455618528aaa06878a2ef9db35ef37969c8a3ab9e94f13c78cfccdf2c5146d5"
   },
   {
    "name": "presets.js",
-   "size": 32947,
-   "sha256": "87aba3af71b99c03ccb826c0427737c45629efcdf59f668e6a2b415383ab531e"
+   "size": 33447,
+   "sha256": "6027db31ed1a542eecd298e5808debf6064a87c4ee2be56d04f3f43cbc178d00"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 92217,
-   "sha256": "d8fbc2fdf6cec0805ff2057f3d9cee48dedf998187fe16f757aced82ab450514"
+   "size": 95128,
+   "sha256": "4bb73c3355fc725172536b158e525bf15ea793e00874989ec585dd0406ffe979"
   },
   {
    "name": "drummer.js",
@@ -80,8 +80,8 @@
   },
   {
    "name": "tools.js",
-   "size": 16871,
-   "sha256": "4233781ac2a14656e745674010ad527de599b6f08e31dfaeb376ed4cbbdbfb3d"
+   "size": 24150,
+   "sha256": "d242a6fb14d4c5b08f52c79bc28c649507b15f2d396b3abe366163e64a9e882a"
   },
   {
    "name": "assist.js",
