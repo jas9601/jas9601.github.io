@@ -415,7 +415,7 @@ function scheduleStep(G,s,time,sd,only,patOverride,list){
     const pid = patOverride!=null ? patOverride : tr.arr[bar];
     if(pid==null) continue;
     const pat=tr.patterns[pid]; if(!pat) continue;
-    const h=()=>rnd(S.human*0.011);
+    const hu=S.human+(tr.dc&&tr.dc.on?tr.dc.human*.6:0); const h=()=>rnd(hu*0.011);
     const t0=time+sw;
     if(tr.type==='drums'){
       for(const r of DRUM_ROWS){ const v=pat.cells[r.id+':'+p];

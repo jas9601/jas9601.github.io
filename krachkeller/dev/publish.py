@@ -1,7 +1,7 @@
 # Veröffentlicht die Programm-Dateien als Update auf jas9601.github.io/krachkeller/update/
 import hashlib, json, os, shutil, sys
 SRC='/home/claude/kk/app'; DST=sys.argv[1] if len(sys.argv)>1 else '/home/claude/jas9601.github.io/krachkeller/update'
-FILES=['index.html','logo.svg','app.js','engine.js','presets.js','analysis.js','baukasten.js','help.js','sounds.js']
+FILES=['index.html','logo.svg','app.js','engine.js','presets.js','analysis.js','baukasten.js','help.js','drummer.js','sounds.js']
 v=json.load(open(f'{SRC}/version.json'))
 os.makedirs(DST,exist_ok=True); files=[]
 for f in FILES:

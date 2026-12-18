@@ -1,0 +1,198 @@
+'use strict';
+/* ============================================================
+   KRACHKELLER – Drumcomputer
+   Spielt aus Groove-Wahl je Song-Teil, Menschlichkeit, Improvisation
+   und einem Fill-Baukasten einen kompletten Schlagzeug-Part.
+   Die erzeugten Takte liegen als Patterns ab Platz 27 in der Spur.
+   Schreibweise: X = betont, x = normal, o = mittel, g = Ghost-Note, . = Pause
+   ============================================================ */
+const DC_V={X:122,x:96,o:70,g:36};
+const DC_GENRES={punk:'Punk',rock:'Rock',metal:'Metal',pop:'Pop',funk:'Funk',jazz:'Jazz'};
+const DC_SECS={count:'Einzählen',intro:'Intro',strophe:'Strophe',pre:'Pre-Refrain',refrain:'Refrain',bridge:'Bridge',solo:'Solo',breakdown:'Breakdown',outro:'Schluss'};
+const DC_GROOVES={
+ punk:[
+  {n:'Punk-Achtel (Ramones)',s:'strophe intro pre',p:{kick:'x.......x.x.....',snare:'....X.......X...',hhc:'X.x.X.x.X.x.X.x.'}},
+  {n:'Punk-Achtel, offene Hi-Hat',s:'refrain solo outro',p:{kick:'x.......x.x.....',snare:'....X.......X...',hhs:'X.x.X.x.X.x.X.x.'}},
+  {n:'Kick auf jedem Schlag',s:'refrain',p:{kick:'x...x...x...x...',snare:'....X.......X...',hhs:'X.x.X.x.X.x.X.x.'}},
+  {n:'Polka (Pop-Punk)',s:'refrain strophe',p:{kick:'x...x...x...x...',snare:'..X...X...X...X.',hhc:'x.x.x.x.x.x.x.x.'}},
+  {n:'Skate-Beat',s:'strophe',p:{kick:'x.....x.x.x.....',snare:'....X.......X...',hhc:'X.x.X.x.X.x.X.x.'}},
+  {n:'D-Beat',s:'refrain solo',p:{kick:'x.....x.x.....x.',snare:'....X.......X...',crash:'x.x.x.x.x.x.x.x.'}},
+  {n:'Hardcore-Galopp',s:'refrain breakdown',p:{kick:'x.x.x.x.x.x.x.x.',snare:'....X.......X...',crash:'x...x...x...x...'}},
+  {n:'Half-Time',s:'bridge breakdown',p:{kick:'x.......x.x.....',snare:'........X.......',hhs:'X.x.X.x.X.x.X.x.'}},
+  {n:'Tom-Teppich (Surf)',s:'intro bridge',p:{kick:'x.......x.......',snare:'....X.......X...',tomf:'x.x.x.x.x.x.x.x.'}},
+ ],
+ rock:[
+  {n:'Rock Standard',s:'strophe pre intro',p:{kick:'x.....x.x.......',snare:'....X.......X...',hhc:'X.x.X.x.X.x.X.x.'}},
+  {n:'Rock 16tel-Hi-Hat',s:'strophe',p:{kick:'x......x..x.....',snare:'....X.......X...',hhc:'XoooXoooXoooXooo'}},
+  {n:'Rock offen',s:'refrain solo outro',p:{kick:'x...x.x.x.......',snare:'....X.......X...',hhs:'X.x.X.x.X.x.X.x.'}},
+  {n:'Rock Ride',s:'refrain solo',p:{kick:'x.....x.x.......',snare:'....X.......X...',ride:'X.x.X.x.X.x.X.x.'}},
+  {n:'Rock mit Doppel-Kick',s:'refrain',p:{kick:'x......xx.x.....',snare:'....X.......X...',hhs:'X.x.X.x.X.x.X.x.'}},
+  {n:'Half-Time',s:'bridge breakdown',p:{kick:'x......x.x......',snare:'........X.......',hhc:'X.x.X.x.X.x.X.x.'}},
+  {n:'Standtom-Groove (Grunge)',s:'bridge strophe',p:{kick:'x.......x.......',snare:'....X.......X...',tomf:'x.x.x.x.x.x.x.x.'}},
+  {n:'Rock-Shuffle-Gefühl',s:'strophe',p:{kick:'x.....x...x.....',snare:'....X.......X...',hhc:'X..xX..xX..xX..x'}},
+ ],
+ metal:[
+  {n:'Thrash (Skank-Beat)',s:'strophe refrain',p:{kick:'x...x...x...x...',snare:'..X...X...X...X.',hhc:'x.x.x.x.x.x.x.x.'}},
+  {n:'Double-Bass Achtel',s:'refrain solo',p:{kick:'x.x.x.x.x.x.x.x.',snare:'....X.......X...',crash:'X...X...X...X...'}},
+  {n:'Double-Bass 16tel',s:'refrain solo outro',p:{kick:'xxxxxxxxxxxxxxxx',snare:'....X.......X...',ride:'X.x.X.x.X.x.X.x.'}},
+  {n:'Galopp',s:'strophe pre',p:{kick:'x.xxx.xxx.xxx.xx',snare:'....X.......X...',hhc:'X.x.X.x.X.x.X.x.'}},
+  {n:'Groove-Metal',s:'strophe intro',p:{kick:'x..x..x...x.x...',snare:'....X.......X...',hhc:'X.x.X.x.X.x.X.x.'}},
+  {n:'Breakdown (Half-Time)',s:'breakdown bridge',p:{kick:'x..x..x...x..x..',snare:'........X.......',crash:'X.......X.......'}},
+  {n:'Blastbeat',s:'refrain',p:{kick:'x.x.x.x.x.x.x.x.',snare:'.x.x.x.x.x.x.x.x',crash:'x.x.x.x.x.x.x.x.'}},
+  {n:'Moderner Metal-Groove',s:'strophe refrain',p:{kick:'xx..x.xx..x.x...',snare:'....X.......X...',hhc:'X.x.X.x.X.x.X.x.'}},
+ ],
+ pop:[
+  {n:'Pop Standard',s:'strophe pre',p:{kick:'x.......x.x.....',snare:'....X.......X...',hhc:'X.o.X.o.X.o.X.o.'}},
+  {n:'Pop Sidestick',s:'strophe intro',p:{kick:'x.......x.x.....',side:'....x.......x...',hhc:'o.o.o.o.o.o.o.o.'}},
+  {n:'Four on the Floor',s:'refrain outro',p:{kick:'x...x...x...x...',snare:'....X.......X...',hhc:'x...x...x...x...',hho:'..x...x...x...x.'}},
+  {n:'Pop Refrain offen',s:'refrain solo',p:{kick:'x.....x.x.x.....',snare:'....X.......X...',hhs:'X.x.X.x.X.x.X.x.'}},
+  {n:'Pop Klatschen',s:'refrain',p:{kick:'x..x..x...x.....',snare:'....X.......X...',clap:'....x.......x...',hhc:'x.x.x.x.x.x.x.x.'}},
+  {n:'Tom-Groove',s:'bridge intro',p:{kick:'x.......x.......',tomf:'x..x..x...x..x..',snare:'....X.......X...'}},
+  {n:'Half-Time Pop',s:'bridge breakdown',p:{kick:'x.........x.....',snare:'........X.......',hhc:'X.o.X.o.X.o.X.o.'}},
+ ],
+ funk:[
+  {n:'Funk Ghost-Notes',s:'strophe intro',p:{kick:'x.....x...x..x..',snare:'....X..g.g..X..g',hhc:'XoxoXoxoXoxoXoxo'}},
+  {n:'Funk offene Hi-Hat',s:'refrain',p:{kick:'x..x..x...x.....',snare:'....X.......X...',hhc:'x.x.x.x.x.x.x...',hho:'..............x.'}},
+  {n:'Disco',s:'refrain outro',p:{kick:'x...x...x...x...',snare:'....X.......X...',hhc:'x...x...x...x...',hho:'..x...x...x...x.'}},
+  {n:'Linear Funk',s:'strophe bridge',p:{kick:'x..x....x.x.....',snare:'....X..g....X.g.',hhc:'.x.x.x.x.x.x.x.x'}},
+  {n:'Half-Time Groove',s:'bridge breakdown',p:{kick:'x.....x...x.....',snare:'..g.g.g.X.g.g.g.',hhc:'x.x.x.x.x.x.x.x.'}},
+  {n:'Funk Ride',s:'solo refrain',p:{kick:'x.....x...x..x..',snare:'....X..g....X...',bell:'x.x.x.x.x.x.x.x.'}},
+ ],
+ jazz:[
+  {n:'Swing-Ride',s:'strophe refrain solo intro',p:{ride:'X...x.x.X...x.x.',hhp:'....x.......x...',kick:'g...g...g...g...'}},
+  {n:'Two-Feel',s:'strophe intro',p:{ride:'X...x.x.X...x.x.',hhp:'....x.......x...',kick:'o.......o.......'}},
+  {n:'Swing mit Comping',s:'refrain solo',p:{ride:'X...x.x.X...x.x.',hhp:'....x.......x...',snare:'......g.......g.',kick:'g...g...g...g...'}},
+  {n:'Bossa Nova',s:'strophe bridge',p:{kick:'x..xx..xx..xx..x',side:'x..x..x...x..x..',hhc:'o.o.o.o.o.o.o.o.'}},
+  {n:'Jazz-Rock (gerade)',s:'refrain bridge',p:{kick:'x.....x...x.....',snare:'....X..g....X...',ride:'x.x.x.x.x.x.x.x.'}},
+ ],
+};
+/* Fill-Bausteine: je ein Schlag (4×16tel). S=Snare, T=Tom (wandert beim Fill von hoch nach tief), F=Standtom, K=Bassdrum, C=Crash, g=Ghost-Snare */
+const DC_FILLS={
+ punk:[['S:x.x.'],['S:xxxx'],['T:x.x.'],['S:x.x.','K:x.x.'],['T:xxxx'],['S:xx.x'],['F:x.x.','K:x.x.'],['S:x...','T:..x.'],['S:xxxx','K:x...']],
+ rock:[['S:xxxx'],['T:xxxx'],['S:xx..','T:..xx'],['T:x.x.'],['S:x..x','T:.xx.'],['F:xxxx'],['S:x.xx'],['T:xx.x','K:..x.'],['S:xxx.','K:...x'],['T:x.xx']],
+ metal:[['S:xxxx','K:xxxx'],['T:xxxx','K:xxxx'],['S:x.x.','T:.x.x','K:xxxx'],['F:xxxx','K:xxxx'],['S:xxxx'],['T:x.xx','K:x.x.'],['S:x..x','F:.xx.','K:xxxx'],['C:x...','K:x.x.','S:..x.']],
+ pop:[['S:x.x.'],['S:xxxx'],['T:x.x.'],['S:x.xx'],['T:x..x','K:..x.'],['S:x...','K:..x.'],['S:..xx'],['T:xx..','S:..x.']],
+ funk:[['S:x.gx','K:.x..'],['S:gxgx'],['T:x.x.','K:.x.x'],['S:x..x','T:.x..','K:..x.'],['S:xggx'],['F:x..x','S:..x.'],['S:.x.x','K:x.x.'],['S:x.x.','T:.x..']],
+ jazz:[['S:x..x'],['S:..x.','K:x...'],['T:x.x.'],['S:x.g.'],['F:x...','S:..x.'],['S:gxgx'],['S:x...','F:...x'],['T:..x.','K:x...']],
+};
+function dcDefaults(){ return {on:true,genre:'punk',grooves:{},human:.35,improv:.35,fills:.4,fillLen:'mix',fillSec:true,cymbals:'normal',endHit:true,seed:1}; }
+function dcRand(seed){ let s=(seed*2654435761)>>>0||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
+const dcPick=(r,a)=>a[Math.floor(r()*a.length)];
+/* Song-Teile aus den Markern im Lineal lesen */
+function secType(name){ const n=String(name).toLowerCase();
+  return /1-2-3|einz|count|sticks/.test(n)?'count':/intro|anfang/.test(n)?'intro':/pre/.test(n)?'pre':/refrain|chorus|hook/.test(n)?'refrain':/bridge|zwischen/.test(n)?'bridge':/solo/.test(n)?'solo':/break/.test(n)?'breakdown':/schluss|ende|outro/.test(n)?'outro':'strophe'; }
+function songForm(){ const M=(S.marks||[]).slice().sort((a,b)=>a.bar-b.bar).filter(m=>m.bar<S.bars);
+  if(!M.length) return [{type:'strophe',start:0,bars:S.bars,name:'Strophe'}];
+  const F=[]; if(M[0].bar>0) F.push({type:'intro',start:0,bars:M[0].bar,name:'Intro'});
+  M.forEach((m,i)=>{ const end=i+1<M.length?M[i+1].bar:S.bars; if(end>m.bar) F.push({type:secType(m.name),start:m.bar,bars:end-m.bar,name:m.name}); });
+  return F; }
+function setSongForm(F){ let b=0; S.marks=F.map(f=>{ const m={bar:b,name:f.name||DC_SECS[f.type]}; b+=f.bars; return m; }); S.bars=Math.max(1,b); }
+function dcGrooveFor(dc,type){ const L=DC_GROOVES[dc.genre]; const g=dc.grooves[type];
+  if(g!=null&&g!=='auto'&&L[g]) return L[g];
+  const fb={intro:['intro','strophe'],pre:['pre','strophe'],bridge:['bridge','breakdown','strophe'],solo:['solo','refrain'],breakdown:['breakdown','bridge'],outro:['outro','refrain'],strophe:['strophe'],refrain:['refrain']}[type]||['strophe'];
+  for(const t of fb){ if(t==='strophe'&&dc.grooves.strophe!=null&&dc.grooves.strophe!=='auto') return L[dc.grooves.strophe]; if(t==='refrain'&&dc.grooves.refrain!=null&&dc.grooves.refrain!=='auto') return L[dc.grooves.refrain];
+    const x=L.find(g=>g.s.split(' ').includes(t)); if(x) return x; }
+  return L[0]; }
+function dcCells(p,gain){ const c={}; for(const [k,s] of Object.entries(p)) for(let i=0;i<16&&i<s.length;i++){ const v=DC_V[s[i]]; if(v) c[k+':'+i]=Math.round(Math.min(127,v*gain)); } return c; }
+const DC_CYM=['crash','splash','china'];
+/* Variationen eines Takts (Improvisation) */
+function dcVary(c,dc,r,phrasePos){
+  const g=dc.genre, has=(k,i)=>c[k+':'+i]!=null, set=(k,i,v)=>{ c[k+':'+i]=v; };
+  const ops=[];
+  ops.push(()=>{ const i=dcPick(r,[3,7,11,14,15]); if(!has('snare',i)&&!has('kick',i)) set('kick',i,84); });            // Extra-Bassdrum
+  if(g!=='metal') ops.push(()=>{ for(const i of [2,6,10,14,7,15]) if(!has('snare',i)&&r()<.35) set('snare',i,DC_V.g); });   // Ghost-Notes
+  if(g==='punk'||g==='rock'||g==='pop') ops.push(()=>{ const hk=Object.keys(c).find(k=>/^hh[cs]:/.test(k)); if(hk){ delete c['hhc:14']; delete c['hhs:14']; set('hho',14,90); } }); // Hi-Hat öffnen
+  if(g==='funk') ops.push(()=>{ set('hho',dcPick(r,[6,14]),88); delete c['hhc:'+6]; });
+  if(g==='jazz') ops.push(()=>{ set('snare',dcPick(r,[3,6,10,11,14]),DC_V.g+14); });
+  if(g==='metal') ops.push(()=>{ for(let i=12;i<16;i++) set('kick',i,96); });
+  if(phrasePos===3) ops.push(()=>{ set('snare',15,80); set('snare',14,60); });                                          // Vorschlag ins nächste Viertel
+  dcPick(r,ops)();
+}
+/* Fill bauen: Länge in Schlägen (1–4), ersetzt das Ende des Takts */
+function dcFill(c,dc,r,beats,big){
+  const start=16-beats*4, toms=['tom1','tom2','tomf'];
+  for(const k of Object.keys(c)){ const [row,st]=k.split(':'); if(+st>=start&&row!=='ride'&&!(dc.genre==='jazz'&&row==='hhp')) delete c[k]; }
+  const units=DC_FILLS[dc.genre], base=dc.genre==='jazz'?.72:1;
+  for(let b=0;b<beats;b++){ const u=dcPick(r,units), prog=beats===1?(big?2:1):b/(beats-1);
+    const tom=toms[Math.min(2,Math.floor(prog*2.99))];
+    for(const part of u){ const [L,s]=part.split(':'); const row={S:'snare',T:tom,F:'tomf',K:'kick',C:'crash',g:'snare'}[L];
+      for(let i=0;i<4;i++){ const ch=s[i]; if(ch==='.') continue; const step=start+b*4+i; const cres=.72+.28*((b*4+i)/(beats*4));
+        c[row+':'+step]=Math.round(Math.min(127,(ch==='g'?DC_V.g:L==='K'?92:104)*cres*base*(big?1.05:1))); } } }
+}
+/* Kompletten Schlagzeug-Part erzeugen */
+function dcGenerate(tr){
+  const dc=tr.dc, r=dcRand(dc.seed*977+3), F=songForm(), bars=[];
+  const fl=dc.fillLen; const len=(atSec,big)=>fl==='kurz'?1:fl==='mittel'?2:fl==='lang'?4:(atSec&&big?dcPick(r,[2,4,4]):dcPick(r,[1,1,2]));
+  F.forEach((sec,si)=>{ if(sec.type==='count'){ for(let j=0;j<sec.bars;j++) bars[sec.start+j]={c:{'side:0':100,'side:4':100,'side:8':100,'side:12':110},fill:false,name:'Einzählen'}; return; }
+    const G=dcGrooveFor(dc,sec.type), loud=sec.type==='refrain'||sec.type==='solo'?1.04:sec.type==='intro'||sec.type==='bridge'?.94:1;
+    const next=F[si+1], last=si===F.length-1;
+    for(let j=0;j<sec.bars;j++){ const bar=sec.start+j, pp=j%4; let c=dcCells(G.p,loud), fill=false;
+      if(dc.cymbals==='aus') for(const k of Object.keys(c)) if(/^(crash|splash)/.test(k)) delete c[k];
+      if(j>0&&r()<dc.improv*.55) dcVary(c,dc,r,pp);
+      // Crash auf die Eins: am Anfang eines Teils und nach einem Fill
+      const afterFill=bars[bar-1]?.fill; if(dc.cymbals!=='aus'&&(j===0&&(sec.type!=='intro'||si>0)||(afterFill&&dc.cymbals==='normal'))){ c['crash:0']=118; c['kick:0']=c['kick:0']||100; delete c['hhc:0']; delete c['hhs:0']; }
+      const endOfSec=j===sec.bars-1;
+      if(endOfSec&&!last&&dc.fillSec&&sec.bars>=1){ dcFill(c,dc,r,len(true,next&&(next.type==='refrain'||next.type==='solo'||next.type==='outro')),true); fill=true; }
+      else if(!endOfSec&&j>0){ const p8=(j+1)%8===0, p4=(j+1)%4===0;
+        const p2=(j+1)%2===0;
+        if((p8&&r()<dc.fills)||(p4&&!p8&&r()<dc.fills*.8)){ dcFill(c,dc,r,len(false,false),false); fill=true; }
+        else if(p2&&!p4&&r()<dc.fills*.25){ dcFill(c,dc,r,1,false); fill=true; }
+        else if(p4&&r()<dc.improv*.3){ dcFill(c,dc,r,1,false); fill=true; } }
+      if(last&&endOfSec&&dc.endHit){ c={}; c['crash:0']=124; c['kick:0']=118; if(dc.genre!=='jazz') c['snare:0']=110; }
+      // Menschlich: Lautstärken schwanken, Betonungen bleiben
+      for(const k of Object.keys(c)){ const v=c[k]+(r()*2-1)*dc.human*16; c[k]=Math.max(8,Math.min(127,Math.round(v))); }
+      bars[bar]={c,fill,name:fill?'Fill':G.n}; } });
+  tr.patterns.length=Math.max(NPAT,Math.min(tr.patterns.length,NPAT)); tr.patterns.length=NPAT;
+  const seen=new Map();
+  tr.arr=tr.arr||[];
+  for(let b=0;b<S.bars;b++){ const x=bars[b]; if(!x){ tr.arr[b]=null; continue; }
+    const key=JSON.stringify(Object.keys(x.c).sort().map(k=>[k,x.c[k]]));
+    if(!seen.has(key)){ seen.set(key,tr.patterns.length); tr.patterns.push({name:x.name,cells:x.c,dc:true,fill:x.fill}); }
+    tr.arr[b]=seen.get(key); }
+  tr.arr.length=Math.max(tr.arr.length,S.bars);
+  for(let b=S.bars;b<tr.arr.length;b++) if(tr.arr[b]>=NPAT) tr.arr[b]=null;
+  if(tr.cur>=tr.patterns.length) tr.cur=0;
+}
+/* ---------- Oberfläche ---------- */
+function renderDrummer(body,tr){
+  const dc=tr.dc, regen=()=>{ mut(()=>dcGenerate(tr)); syncGraph&&syncGraph(); drawLanes(); renderTracks(); renderPanel(); };
+  const wrap=el('div','cards dcwrap'); body.appendChild(wrap);
+  /* Stil & Grooves */
+  const c1=card(wrap,'🤖 Drumcomputer','Der Drumcomputer spielt das ganze Schlagzeug für den Song – mit Grooves je Song-Teil, Fills und kleinen Improvisationen.');
+  const sel=(parent,label,val,opts,on,help)=>{ const d=el('div','ctl'); if(help) d.dataset.help=help; d.appendChild(el('label','',label)); const s=el('select'); for(const [k,v] of opts) s.appendChild(new Option(v,k)); s.value=String(val); s.onchange=()=>on(s.value); d.appendChild(s); d.appendChild(el('span')); parent.appendChild(d); return s; };
+  sel(c1,'Stil',dc.genre,Object.entries(DC_GENRES),v=>{ dc.genre=v; dc.grooves={}; regen(); if(v==='jazz'&&S.swing<.3) toast('Tipp für Jazz: oben „Swing“ auf etwa 60 % stellen – dann swingt das Ride-Becken richtig.',7000); },'Welche Art Schlagzeuger: Punk, Rock, Metal, Pop, Funk oder Jazz. Grooves und Fills passen sich an.');
+  const F=songForm(), types=[...new Set(F.map(f=>f.type))].filter(t=>t!=='count'); if(!types.includes('refrain')) types.push('refrain'); if(!types.includes('strophe')) types.unshift('strophe');
+  const L=DC_GROOVES[dc.genre];
+  for(const t of types){ const cur=dc.grooves[t]??'auto'; const auto=dcGrooveFor({...dc,grooves:{...dc.grooves,[t]:'auto'}},t);
+    sel(c1,'Groove '+DC_SECS[t],cur,[['auto','Automatisch ('+auto.n+')'],...L.map((g,i)=>[String(i),g.n])],v=>{ dc.grooves[t]=v==='auto'?'auto':+v; regen(); },'Welcher Beat in diesem Song-Teil gespielt wird.'); }
+  const bt=el('div','tool'); const dice=el('button','primary','🎲 Neu spielen'); dice.dataset.help='Gleiche Einstellungen, aber der Drummer spielt es neu – andere Fills, andere Improvisationen.';
+  dice.onclick=()=>{ dc.seed=(dc.seed%9973)+1+Math.floor(Math.random()*50); regen(); toast('🥁 Neu eingespielt – Take '+dc.seed); };
+  const lis=el('button','','▶ Anhören'); lis.onclick=()=>{ if(!Live.playing) play(); };
+  bt.append(dice,lis); c1.appendChild(bt);
+  /* Spielweise */
+  const c2=card(wrap,'🎚 Spielweise');
+  const rg=(label,key,help,fmt)=>{ const r=ctl(c2,label,dc,key,0,1,.01,{help,fmt:fmt||fPct,on:()=>{}}); r.addEventListener('change',regen); };
+  rg('Menschlich','human','Wie lebendig gespielt wird: Lautstärken schwanken und das Timing ist minimal ungenau – wie bei einem echten Drummer. 0 = Maschine.');
+  rg('Improvisieren','improv','Wie oft der Drummer kleine Extras einbaut: zusätzliche Bassdrums, Ghost-Notes, offene Hi-Hat, kleine Vorschläge.');
+  rg('Fills in den Teilen','fills','Wie oft innerhalb eines Song-Teils ein Fill kommt (am Ende von 4er- und 8er-Gruppen). 0 = nur vor neuen Teilen.');
+  sel(c2,'Fill-Länge',dc.fillLen,[['mix','Gemischt (vor Refrain länger)'],['kurz','Kurz (1 Schlag)'],['mittel','Mittel (2 Schläge)'],['lang','Lang (ganzer Takt)']],v=>{ dc.fillLen=v; regen(); },'Wie lang die Fills sind. „Gemischt“ macht es wie echte Drummer: innen kurz, vor dem Refrain lang.');
+  sel(c2,'Fill vor neuem Teil',dc.fillSec?'1':'0',[['1','Ja'],['0','Nein']],v=>{ dc.fillSec=v==='1'; regen(); },'Vor jedem neuen Song-Teil (z. B. Strophe → Refrain) einen Fill spielen.');
+  sel(c2,'Becken',dc.cymbals,[['normal','Crash am Teil-Anfang und nach Fills'],['sparsam','Crash nur am Teil-Anfang'],['aus','Keine Crash-Becken']],v=>{ dc.cymbals=v; regen(); },'Wie viele Crash-Becken der Drummer spielt. Hi-Hat und Ride kommen aus dem gewählten Groove.');
+  sel(c2,'Schlussschlag',dc.endHit?'1':'0',[['1','Ja – Crash am Ende'],['0','Nein']],v=>{ dc.endHit=v==='1'; regen(); },'Im letzten Takt ein großer Schlussschlag statt Groove.');
+  /* Song-Aufbau */
+  const c3=card(wrap,'🧩 Song-Aufbau','Aus welchen Teilen dein Song besteht. Die Teile stehen auch oben im Lineal.');
+  const FF=F.map(f=>({type:f.type,bars:f.bars,name:f.name}));
+  const save=()=>{ mut(()=>{ setSongForm(FF); dcGenerate(tr); }); renderAll(); };
+  FF.forEach((f,i)=>{ const d=el('div','tool dcrow');
+    const s=el('select'); for(const [k,v] of Object.entries(DC_SECS)) s.appendChild(new Option(v,k)); s.value=f.type; s.onchange=()=>{ f.type=s.value; f.name=DC_SECS[s.value]; save(); };
+    const n=el('input'); n.type='number'; n.min=1; n.max=64; n.value=f.bars; n.style.width='56px'; n.onchange=()=>{ f.bars=Math.max(1,Math.min(64,+n.value||1)); save(); };
+    const up=el('button','mini','↑'); up.disabled=!i; up.onclick=()=>{ [FF[i-1],FF[i]]=[FF[i],FF[i-1]]; save(); };
+    const x=el('button','mini','✕'); x.disabled=FF.length<2; x.onclick=()=>{ FF.splice(i,1); save(); };
+    d.append(s,n,el('span','pdesc','Takte'),up,x); c3.appendChild(d); });
+  const add=el('button','','＋ Teil'); add.onclick=()=>{ const lastT=FF[FF.length-1]?.type; const t=lastT==='strophe'?'refrain':'strophe'; FF.push({type:t,bars:8,name:DC_SECS[t]}); save(); };
+  c3.appendChild(add);
+  c3.appendChild(el('div','pdesc',`Insgesamt ${S.bars} Takte. Andere Spuren bleiben, wie sie sind – Gitarre und Bass musst du für neue Takte selbst ergänzen (z. B. im 🧱 Baukasten).`));
+  const off=el('button','ghost','Drumcomputer aus (Beat bleibt, wird zu normalen Patterns)'); off.dataset.help='Schaltet den Drumcomputer ab. Der zuletzt gespielte Beat bleibt erhalten, ändert sich aber nicht mehr.';
+  off.onclick=()=>{ mut(()=>{ tr.dc.on=false; }); renderPanel(); toast('Drumcomputer aus – der Beat bleibt so, wie er ist.'); };
+  c3.appendChild(off);
+}

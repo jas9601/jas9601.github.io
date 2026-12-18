@@ -1,12 +1,12 @@
 {
- "version": "1.13.0",
+ "version": "1.14.0",
  "shell": "1.9.0",
- "notes": "🎛 Jeder Effekt hat jetzt eigene Knöpfe: ⏻ an/aus zum Vergleichen, ↶ nur diesen Effekt rückgängig machen, eigene Presets speichern, benennen, umbenennen, löschen.\n★ Kompletten Spur-Sound oder Master als „mein Preset“ speichern – für alle Projekte.\n🎵 Import fast aller Formate: WAV, MP3, FLAC, OGG, OPUS, M4A/AAC, AIFF, WebM, Ton aus MP4/MOV-Videos. Fertige Songs werden eine Playback-Spur, die genau wie die Datei klingt.\n🎤 Karaoke: Rechtsklick auf einen Song → „Gesang rausrechnen“ und „Tempo übernehmen“.\n📖 Handbuch: neues Rezept „Vom MIDI zum studioreifen Song“, Karaoke, Effekt-Presets.",
+ "notes": "🤖 Neu: Drumcomputer! Ein virtueller Schlagzeuger spielt den ganzen Song – Schlagzeug-Spur → Editor → 🤖 Drumcomputer.\nStil (Punk, Rock, Metal, Pop, Funk, Jazz), Groove je Song-Teil, Regler für Menschlichkeit, Improvisation und Fill-Häufigkeit, Fill-Länge, Becken, Schlussschlag – und 🎲 Neu spielen für einen neuen Take.\n🧩 Song-Aufbau: Intro, Strophe, Refrain usw. mit Länge festlegen.\n📖 Handbuch-Thema „Drumcomputer“.",
  "files": [
   {
    "name": "index.html",
-   "size": 20454,
-   "sha256": "e2e5ebf1854b14f5f416244a33975e0f119388fb8fb3b1577e4d8805bcfca1fe"
+   "size": 20625,
+   "sha256": "9a80738753c7eef16d21b587a40428d13889dbfd75d759176e4aaa02d770b6b5"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 166191,
-   "sha256": "a98659a88ac251c07e48905cd542cc3a738e2fb1ea5314130a23c82c6c2da06a"
+   "size": 167293,
+   "sha256": "00477fc8bee8b4c7afe87ebdadcfd9265e2aa8e82898b1ab8f82a3590a947014"
   },
   {
    "name": "engine.js",
-   "size": 33598,
-   "sha256": "cbe49713db569e4c74a0bf4a78eff340f80908768e679898d3397350904b22b7"
+   "size": 33646,
+   "sha256": "cded7f855ec45ce47fe72d2567efbdfccf04708a0c70ddd8c1e47a5ba9af6eaa"
   },
   {
    "name": "presets.js",
@@ -40,8 +40,13 @@
   },
   {
    "name": "help.js",
-   "size": 45884,
-   "sha256": "7514c909d9c1c21a6da7d4b5253e6550416064b84a53eabb586f85b9ec864f69"
+   "size": 47780,
+   "sha256": "9b14e8ab99535cc7e45e1f75dd412953db97db8df81b6bdd3087de1f387d3431"
+  },
+  {
+   "name": "drummer.js",
+   "size": 19674,
+   "sha256": "6c07800f61f72f62f41a0b346201367246a45189fc93db06969a3bc96a39b93b"
   },
   {
    "name": "sounds.js",

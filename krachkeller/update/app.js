@@ -380,7 +380,7 @@ function drawLane(tr,cv){
   if(tr.type==='audio') return;
   for(let b=0;b<S.bars;b++){ const pid=tr.arr[b]; if(pid==null) continue; const pat=tr.patterns[pid]; const X=b*B+1;
     x.fillStyle=tr.color+'38'; x.fillRect(X,3,B-2,H-6); x.fillStyle=tr.color; x.fillRect(X,3,B-2,3);
-    if(b===0||tr.arr[b-1]!==pid||B>70){ x.fillStyle='#fff'; x.font='bold 12px Segoe UI'; x.fillText(PATN[pid]+(B>110&&pat.name?' '+pat.name:''),X+4,19); }
+    if(b===0||tr.arr[b-1]!==pid||B>70){ x.fillStyle='#fff'; x.font='bold 12px Segoe UI'; x.fillText((PATN[pid]??(pat.fill?'Fill':'🤖'))+(B>110&&pat.name&&!pat.dc?' '+pat.name:''),X+4,19); }
     x.fillStyle=tr.color; const sw=(B-6)/16;
     if(tr.type==='drums'){ const rows=[['crash','ride','hho','hhs','hhc','hhp','bell','splash','cow'],['snare','rim','side','clap','tom1','tom2','tomf',...(tr.extra||[]).map(x=>'x_'+x)],['kick']];
       rows.forEach((ids,ri)=>{ for(let s=0;s<16;s++) if(ids.some(id=>pat.cells[id+':'+s])) x.fillRect(X+3+s*sw,26+ri*13,Math.max(2,sw-1),8); });
@@ -531,7 +531,15 @@ function stepHeader(grid,labelW){ grid.appendChild(el('div')); for(let s=0;s<16;
 
 /* ---- Schlagzeug-Editor ---- */
 function renderDrumEditor(body,tr){
+  if(tr.dc&&tr.dc.on) renderDrummer(body,tr);
   patternBar(body,tr,bar=>{
+    const dcb=el('button',tr.dc&&tr.dc.on?'on':'primary',tr.dc&&tr.dc.on?'🤖 Drumcomputer an':'🤖 Drumcomputer');
+    dcb.dataset.help='Ein virtueller Schlagzeuger spielt den ganzen Song: Groove je Song-Teil, Fills, Becken, Improvisation – alles einstellbar.';
+    dcb.onclick=()=>{ if(tr.dc&&tr.dc.on){ $('.dcwrap')?.scrollIntoView({block:'start'}); return; }
+      const pn=(presetList(tr)[tr.preset]?.n||'')+' '+(S.name||''); const g=/metal|thrash|hardcore/i.test(pn)?'metal':/funk|disco/i.test(pn)?'funk':/jazz|swing/i.test(pn)?'jazz':/pop/i.test(pn)&&!/punk/i.test(pn)?'pop':/rock|grunge|stoner|doom/i.test(pn)?'rock':'punk';
+      mut(()=>{ tr.dc=Object.assign(dcDefaults(),tr.dc||{},{on:true}); if(!tr.dc.genre||!(tr.dc.genre in DC_GENRES)) tr.dc.genre=g; if(!tr.dc._g){ tr.dc.genre=g; tr.dc._g=1; } dcGenerate(tr); });
+      syncGraph(); drawLanes(); renderTracks(); renderPanel(); toast('🤖 Der Drumcomputer spielt jetzt den ganzen Song. Oben einstellen, dann ▶!',6000); };
+    bar.appendChild(dcb);
     const lib=el('button','','📚 Grooves'); lib.dataset.help='Fertige Beats: Rock, Punk, Skate, D-Beat, Funk, Fills … einfach auswählen und anpassen.';
     lib.onclick=()=>{const r=lib.getBoundingClientRect(); showMenu(r.left,r.bottom,GROOVES.map(g=>[g.n,()=>{mut(()=>{tr.patterns[tr.cur].cells=drumCells(g.p); if(!tr.patterns[tr.cur].name) tr.patterns[tr.cur].name=g.n.split(' (')[0];}); renderPanel(); drawLanes();}]));}; bar.appendChild(lib);
     const rz=el('button','','🎲 Zufall'); rz.dataset.help='Würfelt einen Beat aus – „Der Würfel hat entschieden.“'; rz.onclick=()=>{ randomDrums(tr); renderPanel(); drawLanes(); }; bar.appendChild(rz);
