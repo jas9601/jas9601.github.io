@@ -419,9 +419,9 @@ function scheduleStep(G,k,time,only,patOverride,list){
     const pid = patOverride!=null ? patOverride : tr.arr[bar];
     if(pid==null) continue;
     const pat=tr.patterns[pid]; if(!pat) continue;
-    const st=patStepT(pat); if(kt%st) continue; const p=kt/st; if(p>=patCols(pat)) continue;
+    const st=patStepT(pat); if(kt%st) continue; const p0=kt/st, NC=patCols(pat); if(p0>=NC) continue; const p=(patOverride!=null?bar%patLen(pat):patOffset(tr,bar))*NC+p0;
     const sd=st/TPS*barLenAt(bar)/SPB();
-    const sw = (st===6&&p%2===1) ? S.swing*sd*0.66 : (st===12&&p%2===1 ? S.swing*sd*0.33 : 0);
+    const sw = (st===6&&p0%2===1) ? S.swing*sd*0.66 : (st===12&&p0%2===1 ? S.swing*sd*0.33 : 0);
     const hu=S.human+(tr.dc&&tr.dc.on?tr.dc.human*.6:0); const h=()=>rnd(hu*0.011);
     const t0=time+sw;
     if(tr.type==='drums'){
@@ -474,7 +474,14 @@ const SPB=()=>{ const m=meterOf(); return Math.max(1,Math.round(m.n*16/m.d)); };
 const TPB=()=>SPB()*TPS;                                                           // Ticks pro Takt
 const beatT=()=>{ const m=meterOf(); return m.d===8?(m.n%3===0&&m.n>3?36:12):24*4/m.d; }; // Ticks pro Zählzeit
 const patStepT=pat=>(RES[pat&&pat.res]||RES.n16).t;
-const patCols=pat=>Math.max(1,Math.floor(TPB()/patStepT(pat)));
+const patCols=pat=>Math.max(1,Math.floor(TPB()/patStepT(pat)));           // Kästchen pro Takt
+const patLen=pat=>Math.max(1,(pat&&pat.len)||1);                                   // Länge in Takten
+/* Der wievielte Takt seines Patterns ist dieser Takt? (Block = aufeinanderfolgende Takte mit demselben Pattern) */
+function patOffset(tr,bar){ const pid=tr.arr[bar], pat=tr.patterns[pid], L=patLen(pat); if(L===1) return 0;
+  let b=bar; while(b>0&&tr.arr[b-1]===pid) b--; return (bar-b)%L; }
+function blockAt(tr,bar){ const pid=tr.arr?tr.arr[bar]:null; if(pid==null) return null; const L=patLen(tr.patterns[pid]);
+  let rs=bar; while(rs>0&&tr.arr[rs-1]===pid) rs--; let re=bar+1; while(re<tr.arr.length&&tr.arr[re]===pid) re++;
+  if(L===1) return {a:rs,b:re,pid}; const a=rs+Math.floor((bar-rs)/L)*L; return {a,b:Math.min(a+L,re),pid}; }
 function bpmAtBar(b){ let v=S.bpm; for(const x of (S.tempos||[])) if(x.bar<=b&&x.bar>0) v=x.bpm; return v; }
 const barLenAt=b=>SPB()*60/bpmAtBar(Math.max(0,Math.floor(b)))/4;
 let TMAP={key:'',st:[0]};
@@ -571,8 +578,8 @@ function buildMidi(){
     const notes=[]; // {t,len,midi,vel}
     for(let k=0;k<total;k++){
       const bar=Math.floor(k/TPB()),pid=tr.arr[bar]; if(pid==null) continue;
-      const pat=tr.patterns[pid], st=patStepT(pat), kt=k%TPB(); if(kt%st) continue; const p=kt/st; if(p>=patCols(pat)) continue;
-      const t=Math.round(k*TK+(st===6&&p%2===1?S.swing*T16*0.66:0));
+      const pat=tr.patterns[pid], st=patStepT(pat), kt=k%TPB(); if(kt%st) continue; const p0=kt/st, NC=patCols(pat); if(p0>=NC) continue; const p=patOffset(tr,bar)*NC+p0;
+      const t=Math.round(k*TK+(st===6&&p0%2===1?S.swing*T16*0.66:0));
       if(tr.type==='drums'){
         for(const r of DRUM_ROWS){const v=pat.cells[r.id+':'+p]; if(v) notes.push({t,len:T16/2,midi:r.midi,vel:v});}
         for(const xid of (tr.extra||[])){ const v=pat.cells['x_'+xid+':'+p]; if(v) notes.push({t,len:T16/2,midi:EXTRA[xid]?.gm||76,vel:v}); }

@@ -142,7 +142,7 @@ function tick(){
   const ktime=k=>(Live.mode==='song'?tickTime(k):k/tpb*barLenAt(0));
   for(let guard=0;guard<1536;guard++){
     const s=Live.next, tt=Live.t0+(ktime(s)-Live.pos0); if(tt>hz) break;
-    if(Live.mode==='pattern'){ if(Live.ptrack) scheduleStep(Live.G,((s%tpb)+tpb)%tpb,tt,Live.ptrack,Live.ptrack.cur); metro(s,tt,true); }
+    if(Live.mode==='pattern'){ if(Live.ptrack){ const L=patLen(Live.ptrack.patterns[Live.ptrack.cur])*tpb; scheduleStep(Live.G,((s%L)+L)%L,tt,Live.ptrack,Live.ptrack.cur); } metro(s,tt,true); }
     else if(Live.mode==='preview'){ const L=Live.plen*tpb; if(s>=0) scheduleStep(Live.G,((s%L)+L)%L,tt,null,null,Live.ptracks); }
     else { if(s>=total&&!rec.on) break; if(loopRange()&&!rec.on&&s>=loopRange().b*tpb) break; if(s>=0) scheduleStep(Live.G,s,tt); metro(s,tt,false); }
     Live.next++;
@@ -387,14 +387,17 @@ function drawLane(tr,cv){
   }
   for(const m of S.marks||[]){ x.fillStyle='rgba(255,210,63,.25)'; x.fillRect(m.bar*B,0,2,H); }
   if(tr.type==='audio'){ drawSelOn(tr,x,H); return; }
-  for(let b=0;b<S.bars;b++){ const pid=tr.arr[b]; if(pid==null) continue; const pat=tr.patterns[pid]; const X=b*B+1;
-    x.fillStyle=tr.color+'38'; x.fillRect(X,3,B-2,H-6); x.fillStyle=tr.color; x.fillRect(X,3,B-2,3);
-    if(b===0||tr.arr[b-1]!==pid||B>70){ x.fillStyle='#fff'; x.font='bold 12px Segoe UI'; x.fillText((PATN[pid]??(pat.fill?'Fill':'🤖'))+(B>110&&pat.name&&!pat.dc?' '+pat.name:''),X+4,19); }
-    x.fillStyle=tr.color; const NC=patCols(pat), sw=(B-6)/NC;
+  for(let b=0;b<S.bars;b++){ const pid=tr.arr[b]; if(pid==null) continue; const pat=tr.patterns[pid]; const X=b*B;
+    const blk=blockAt(tr,b), first=blk.a===b, last=blk.b-1===b, off=patOffset(tr,b);
+    x.fillStyle=tr.color+'38'; x.fillRect(X+(first?1:0),3,B-(first?1:0)-(last?1:0),H-6); x.fillStyle=tr.color; x.fillRect(X+(first?1:0),3,B-(first?1:0)-(last?1:0),3);
+    if(first){ x.fillStyle=tr.color; x.fillRect(X+1,3,2,H-6); }
+    if(last){ x.fillStyle='#0008'; x.fillRect(X+B-1,3,1,H-6); } else { x.fillStyle=tr.color+'55'; x.fillRect(X+B-1,8,1,H-16); }
+    if(first||B>70){ x.fillStyle='#fff'; x.font='bold 12px Segoe UI'; const L=patLen(pat); x.fillText((PATN[pid]??(pat.fill?'Fill':'🤖'))+(L>1?' ·'+(off+1)+'/'+L:'')+(first&&(blk.b-blk.a)*B>110&&pat.name&&!pat.dc?' '+pat.name:''),X+5,19); }
+    x.fillStyle=tr.color; const NC=patCols(pat), sw=(B-6)/NC, o0=off*NC;
     if(tr.type==='drums'){ const rows=[['crash','ride','hho','hhs','hhc','hhp','bell','splash','cow'],['snare','rim','side','clap','tom1','tom2','tomf',...(tr.extra||[]).map(x=>'x_'+x)],['kick']];
-      rows.forEach((ids,ri)=>{ for(let s=0;s<NC;s++) if(ids.some(id=>pat.cells[id+':'+s])) x.fillRect(X+3+s*sw,26+ri*13,Math.max(2,sw-1),8); });
+      rows.forEach((ids,ri)=>{ for(let s=0;s<NC;s++) if(ids.some(id=>pat.cells[id+':'+(o0+s)])) x.fillRect(X+3+s*sw,26+ri*13,Math.max(2,sw-1),8); });
     } else { const n=(tr.type==='guitar'?tr.chords:tr.notes).length||1;
-      for(let s=0;s<NC;s++) for(let r=0;r<n;r++){ const c=pat.cells[r+':'+s]; if(!c) continue; const y=H-10-(r/(Math.max(1,n-1)))*(H-40);
+      for(let s=0;s<NC;s++) for(let r=0;r<n;r++){ const c=pat.cells[r+':'+(o0+s)]; if(!c) continue; const y=H-10-(r/(Math.max(1,n-1)))*(H-40);
         x.globalAlpha=(c==='D'||c==='U'||c==='g')?.6:c==='s'?.3:1; x.fillRect(X+3+s*sw,y-3,Math.max(2,sw-1),6); x.globalAlpha=1; } }
   }
   drawSelOn(tr,x,H);
@@ -402,16 +405,68 @@ function drawLane(tr,cv){
 function bindPatternLane(tr,lane){
   let mode=null,last=-1;
   const barAt=e=>Math.floor((e.clientX-lane.getBoundingClientRect().left)/ppb());
-  const apply=b=>{ if(b<0||b>=S.bars||b===last) return; last=b; tr.arr[b]= mode==='erase'?null:tr.cur; drawLane(tr,lane.querySelector('canvas')); };
-  lane.onpointerdown=e=>{ selectTrack(tr.id); const b=barAt(e);
+  const paint=b=>{ if(b<0||b>=S.bars||b===last) return; last=b;
+    if(mode==='erase'){ const blk=blockAt(tr,b); if(blk&&patLen(tr.patterns[blk.pid])>1) for(let i=blk.a;i<blk.b;i++) tr.arr[i]=null; else tr.arr[b]=null; }
+    else { const L=patLen(tr.patterns[tr.cur]); for(let i=0;i<L&&b+i<S.bars;i++) tr.arr[b+i]=tr.cur; last=b+L-1; }
+    drawLane(tr,lane.querySelector('canvas')); };
+  lane.onpointerdown=e=>{ selectTrack(tr.id); const b=barAt(e); const tool=UI.tool||'zeiger';
+    if(e.button===2) return;
     if(b>=S.bars){ toast('Hier ist der Song zu Ende. Mehr Takte? Oben bei „Takte“ erhöhen.'); return; }
-    pushUndo(); mode=(e.button===2||tr.arr[b]===tr.cur)?'erase':'paint'; last=-1; apply(b); lane.setPointerCapture(e.pointerId); };
-  lane.onpointermove=e=>{ if(mode) apply(barAt(e)); };
+    if(tool==='malen'||tool==='radierer'){ pushUndo(); mode=(tool==='radierer'||tr.arr[b]===tr.cur&&patOffset(tr,b)===0&&false)?'erase':'paint'; last=-1; paint(b); lane.setPointerCapture(e.pointerId); return; }
+    if(tool==='schere'){ splitBlockAt(tr,b); return; }
+    // Zeiger: Block auswählen (Verschieben übernimmt die Auswahl-Logik)
+  };
+  lane.onpointermove=e=>{ if(mode) paint(barAt(e)); };
   lane.onpointerup=()=>{ mode=null; };
-  lane.oncontextmenu=e=>e.preventDefault();
-  lane.ondblclick=e=>{ const b=barAt(e); if(tr.arr[b]!=null){ tr.cur=tr.arr[b]; UI.tab='editor'; renderPanel(); } };
-  lane.dataset.help=`Takte malen: Klick/Ziehen setzt Pattern ${PATN[tr.cur]} (im Editor wählbar). Nochmal klicken oder Rechtsklick = löschen. Doppelklick = Pattern bearbeiten.`;
+  lane.oncontextmenu=e=>{ e.preventDefault(); const b=barAt(e); selectTrack(tr.id); blockMenu(tr,b,e.clientX,e.clientY); };
+  lane.dataset.help=`MIDI-Spur. 👆 Zeiger: Klick = Block auswählen, ziehen = verschieben, Doppelklick = bearbeiten (auf leerem Takt: neuen Block anlegen), Rechtsklick = Menü. 🖌 Malen: Pattern ${PATN[tr.cur]??''} setzen. ✂ Schere: Block teilen. 🧽 Radierer: löschen.`;
 }
+/* ---------- Blöcke ---------- */
+function freePattern(tr){ const used=new Set(tr.arr.filter(x=>x!=null)); for(let i=0;i<NPAT;i++) if(!used.has(i)&&!Object.keys(tr.patterns[i].cells).length) return i; return null; }
+function newBlockHere(tr,b,len){ const i=freePattern(tr); if(i==null) return toast('Alle 26 Pattern-Plätze dieser Spur sind belegt.');
+  const L=len||CFG.newLen||1; mut(()=>{ tr.patterns[i]={name:'',cells:{},len:L>1?L:undefined}; for(let k=0;k<L&&b+k<S.bars;k++) tr.arr[b+k]=i; tr.cur=i; });
+  drawLanes(); openBlockEditor(tr,blockAt(tr,b)); }
+function setPatLen(tr,pat,len){ const L=patLen(pat), NC=patCols(pat); if(len===L) return;
+  if(len>L){ const c={}; for(const [k,v] of Object.entries(pat.cells)){ const i=k.lastIndexOf(':'), row=k.slice(0,i), col=+k.slice(i+1); for(let r=0;r*L<len;r++){ const nc=col+r*L*NC; if(nc<len*NC) c[row+':'+nc]=v; } } pat.cells=c;
+    if(pat.vel){ const v2={}; for(const [cc,v] of Object.entries(pat.vel)) for(let r=0;r*L<len;r++){ const nc=+cc+r*L*NC; if(nc<len*NC) v2[nc]=v; } pat.vel=v2; } }
+  else { for(const k of Object.keys(pat.cells)){ const col=+k.slice(k.lastIndexOf(':')+1); if(col>=len*NC) delete pat.cells[k]; } if(pat.vel) for(const k of Object.keys(pat.vel)) if(+k>=len*NC) delete pat.vel[k]; }
+  pat.len=len>1?len:undefined; }
+function uniqueCopy(tr,blk){ const i=freePattern(tr); if(i==null){ toast('Alle 26 Pattern-Plätze sind belegt.'); return null; }
+  tr.patterns[i]=JSON.parse(JSON.stringify(tr.patterns[blk.pid])); tr.patterns[i].name=(tr.patterns[i].name||PATN[blk.pid]||'')+' (Kopie)'; tr.patterns[i].dc=undefined;
+  for(let k=blk.a;k<blk.b;k++) tr.arr[k]=i; return i; }
+function splitBlockAt(tr,b){ const blk=blockAt(tr,b); if(!blk) return; if(b===blk.a) return toast('✂ In einen Block hinein klicken – geteilt wird am Anfang des angeklickten Takts.');
+  const pat=tr.patterns[blk.pid], L=patLen(pat), NC=patCols(pat);
+  if(L===1){ mut(()=>{ const i=uniqueCopy(tr,{a:b,b:blk.b,pid:blk.pid}); }); drawLanes(); return toast('✂ Geteilt – der hintere Teil ist jetzt ein eigener Block.'); }
+  const off=patOffset(tr,b), i1=freePattern(tr); if(i1==null) return toast('Alle 26 Pattern-Plätze sind belegt.');
+  mut(()=>{ const mk=(from,to)=>{ const c={}; for(const [k,v] of Object.entries(pat.cells)){ const j=k.lastIndexOf(':'), col=+k.slice(j+1); if(col>=from*NC&&col<to*NC) c[k.slice(0,j)+':'+(col-from*NC)]=v; } return c; };
+    const p2={...JSON.parse(JSON.stringify(pat)),cells:mk(off,L),len:L-off>1?L-off:undefined,name:(pat.name||PATN[blk.pid])+' (2)'};
+    tr.patterns[i1]=p2; const p1=uniqueCopy(tr,blk); if(p1!=null){ tr.patterns[p1].cells=mk(0,off); tr.patterns[p1].len=off>1?off:undefined; tr.patterns[p1].name=(pat.name||PATN[blk.pid])+' (1)'; }
+    for(let k=b;k<blk.b;k++) tr.arr[k]=i1; });
+  drawLanes(); toast('✂ Block geteilt.'); }
+function blockMenu(tr,b,x,y){ const blk=blockAt(tr,b);
+  if(!blk){ const items=['Leerer Takt']; for(const L of [1,2,4,8]) items.push([`＋ Neuer Block (${L} Takt${L>1?'e':''})`,()=>newBlockHere(tr,b,L)]);
+    if(UI.clipboard) items.push(['📥 Hier einfügen',()=>{ S.pos=barToTime(b); selPaste(); }]); return showMenu(x,y,items); }
+  UI.rsel={a:blk.a,b:blk.b,ids:[tr.id]}; afterSel(true);
+  const pat=tr.patterns[blk.pid], uses=tr.arr.filter(v=>v===blk.pid).length/patLen(pat);
+  const items=[`Block ${PATN[blk.pid]??''}${pat.name?' „'+pat.name+'“':''} · Takt ${blk.a+1}${blk.b-blk.a>1?'–'+blk.b:''}`,
+    ['✏️ Bearbeiten …',()=>openBlockEditor(tr,blk)],
+    ...(uses>1?[['🧬 Nur diesen Block ändern (eigene Kopie)',()=>{ mut(()=>uniqueCopy(tr,blk)); drawLanes(); toast('Dieser Block hat jetzt ein eigenes Pattern – Änderungen betreffen nur ihn.'); }]]:[]),
+    ['📋 Kopieren',()=>selCopy()],['⧉ Duplizieren (dahinter)',selDup],['✂ Teilen hier',()=>splitBlockAt(tr,b)],['🗑 Löschen',selClear],
+    'Länge des Patterns', ...[1,2,4,8].map(L=>[(patLen(pat)===L?'● ':'○ ')+L+' Takt'+(L>1?'e':''),()=>{ mut(()=>{ setPatLen(tr,pat,L); for(let k=blk.a;k<blk.a+L&&k<S.bars;k++) if(tr.arr[k]==null||k<blk.b) tr.arr[k]=blk.pid; if(L<blk.b-blk.a&&patLen(pat)===L){} }); drawLanes(); renderPanel(); toast('Pattern ist jetzt '+L+' Takt'+(L>1?'e':'')+' lang.'); }]),
+    ['🔁 Als Loop',()=>{ mut(()=>{ S.lr={a:blk.a,b:blk.b}; S.loop=true; }); drawRuler(); renderTop(); }],
+    ['✏️ Umbenennen …',()=>askName('Block <b>umbenennen</b>','z. B. Refrain-Riff',pat.name||'',n=>{ mut(()=>pat.name=n); drawLanes(); renderPanel(); })]];
+  showMenu(x,y,items); }
+/* ---------- Bearbeiten-Fenster ---------- */
+function openBlockEditor(tr,blk){ if(!blk) return; S.sel=tr.id; tr.cur=blk.pid; UI.tab='editor'; UI.rsel={a:blk.a,b:blk.b,ids:[tr.id]};
+  const P=$('#panel'); P.classList.add('floating'); let fb=$('#floatBar');
+  if(!fb){ fb=el('div','floatbar'); fb.id='floatBar'; P.insertBefore(fb,P.firstChild); }
+  const pat=tr.patterns[blk.pid];
+  fb.innerHTML=`<b>✏️ ${esc(tr.name)} – Block ${PATN[blk.pid]??''}${pat.name?' „'+esc(pat.name)+'“':''}</b><span>Takt ${blk.a+1}${blk.b-blk.a>1?'–'+blk.b:''}${tr.arr.filter(v=>v===blk.pid).length>blk.b-blk.a?' · ⚠ dieses Pattern steht noch an anderen Stellen im Song – Änderungen gelten überall':''}</span>`;
+  const pl=el('button','','▶ Anhören'); pl.onclick=()=>togglePatternPlay(); fb.appendChild(pl);
+  const dk=el('button','','⤓ Unten andocken'); dk.dataset.help='Fenster schließen – der Editor bleibt unten offen.'; dk.onclick=closeBlockEditor; fb.appendChild(dk);
+  const x=el('button','ghost','✕'); x.onclick=closeBlockEditor; fb.appendChild(x);
+  renderTracks(); renderPanel(); }
+function closeBlockEditor(){ const P=$('#panel'); P.classList.remove('floating'); $('#floatBar')?.remove(); renderAll(); }
 function snapT(t,free){ if(free) return t; return tickTime(Math.round(timeToTick(t)/TPS)*TPS); }
 function buildAudioLane(tr,lane){
   lane.dataset.help='Aufnahme-Spur: Klick setzt die Abspielposition. Audio-Dateien kannst du hier reinziehen. Clips verschieben mit Ziehen, Rechtsklick = Menü.';
@@ -440,7 +495,11 @@ function buildAudioLane(tr,lane){
         hIn.style.left=Math.max(0,tX(c.start+c.fadeIn)-tX(c.start)-6)+'px'; hOut.style.right=Math.max(0,tX(c.start+c.dur)-tX(c.start+c.dur-c.fadeOut)-6)+'px'; };
       h.onpointerup=()=>{ h.onpointermove=null; if(moved){ if(Live.playing){ const p=curPos(); halt(); setPos(p); play(); } renderTracks(); if(UI.tab==='editor') renderPanel(); } }; }; };
     handle(tL,'l'); handle(tR,'r'); handle(hIn,'fi'); handle(hOut,'fo');
-    d.onpointerdown=e=>{ if(e.button!==0) return; e.stopPropagation(); selectTrack(tr.id); UI.selClip=c.id; renderClipsSel();
+    d.ondblclick=e=>{ e.stopPropagation(); UI.selClip=c.id; S.sel=tr.id; UI.tab='editor'; renderPanel(); };
+    d.onpointerdown=e=>{ if(e.button!==0) return; e.stopPropagation(); selectTrack(tr.id); UI.selClip=c.id;
+      if(UI.tool==='schere'&&!e.shiftKey){ const t=snapT(xT(e.clientX-d.parentElement.getBoundingClientRect().left),e.altKey); if(t>c.start+0.02&&t<c.start+c.dur-0.02){ mut(()=>{ const n={...c,id:uid(),start:t,offset:c.offset+(t-c.start),dur:c.start+c.dur-t,name:c.name+' (2)',fadeIn:0}; c.dur=t-c.start; c.fadeOut=0; tr.clips.push(n); }); renderTracks(); toast('✂ Aufnahme geteilt.'); } return; }
+      if(UI.tool==='radierer'&&!e.shiftKey){ mut(()=>{ tr.clips=tr.clips.filter(x=>x!==c); }); UI.selClip=null; renderTracks(); return; }
+      renderClipsSel();
       const sx=e.clientX, o=c.start; let moved=false; d.setPointerCapture(e.pointerId);
       d.onpointermove=ev=>{ const dx=ev.clientX-sx; if(!moved&&Math.abs(dx)<3) return; if(!moved){pushUndo();moved=true;}
         c.start=Math.max(0,snapT(xT(tX(o)+dx),ev.altKey)); d.style.left=tX(c.start)+'px'; };
@@ -535,9 +594,10 @@ function renderPanel(){
   else renderAudioEditor(body,tr);
 }
 const edPat=()=>{ const tr=selTrack(); return tr&&tr.patterns?tr.patterns[tr.cur]:null; };
-const EDN=()=>patCols(edPat());
+const EDN=()=>patCols(edPat())*patLen(edPat());
 const edCols=()=>{ const n=EDN(); return `repeat(${n},minmax(${n>24?11:n>16?16:22}px,var(--cw)))`; };
-const isBeat=s=>(s*patStepT(edPat()))%beatT()===0;
+const isBeat=s=>((s%patCols(edPat()))*patStepT(edPat()))%beatT()===0;
+const isBarStart=s=>s>0&&s%patCols(edPat())===0;
 /* Raster eines Patterns umstellen – vorhandene Noten wandern auf die nächstliegende Position */
 function setPatRes(tr,pat,res){ const o=patStepT(pat), n=(RES[res]||RES.n16).t; if(o===n) return;
   const cells={}, vel={}; const cols=Math.floor(TPB()/n);
@@ -556,6 +616,9 @@ function patternBar(body,tr,extra){
   { const rs=el('select'); for(const [k,v] of Object.entries(RES)) rs.appendChild(new Option('Raster: '+v.n,k)); rs.value=tr.patterns[tr.cur].res||'n16';
     rs.dataset.help='Raster dieses Patterns: 16tel (Standard), 32tel (schnelle Wirbel, Double-Bass), 16tel-Triolen (Shuffle, Metal-Galopp in Triolen), Achtel-Triolen (Blues-Shuffle, 6/8-Gefühl) oder Achtel. Vorhandene Noten rutschen auf die nächste passende Stelle.';
     rs.onchange=()=>{ mut(()=>setPatRes(tr,tr.patterns[tr.cur],rs.value)); renderPanel(); drawLanes(); toast('Raster: '+RES[rs.value].n+' – '+patCols(tr.patterns[tr.cur])+' Kästchen pro Takt.'); }; bar.appendChild(rs); }
+  { const ls=el('select'); for(const L of [1,2,3,4,6,8,12,16]) ls.appendChild(new Option('Länge: '+L+' Takt'+(L>1?'e':''),L)); ls.value=String(patLen(tr.patterns[tr.cur]));
+    ls.dataset.help='Wie viele Takte dieses Pattern lang ist – z. B. ein 4-Takt-Riff am Stück. Beim Verlängern wird der Inhalt wiederholt, damit du gleich variieren kannst.';
+    ls.onchange=()=>{ const L=+ls.value, pat=tr.patterns[tr.cur]; mut(()=>{ setPatLen(tr,pat,L); }); renderPanel(); drawLanes(); toast('Pattern ist jetzt '+L+' Takt'+(L>1?'e':'')+' lang. In der Spur mit 🖌 setzen oder bestehende Blöcke werden automatisch länger.'); }; bar.appendChild(ls); }
   bar.appendChild(el('div','sep'));
   const pl=el('button',Live.playing&&Live.mode==='pattern'?'on':'',Live.playing&&Live.mode==='pattern'?'⏹ Stopp':'▶ Anhören');
   pl.dataset.help='Spielt nur dieses Pattern in Schleife – zum Ausprobieren. Änderungen hörst du sofort.'; pl.onclick=()=>togglePatternPlay().then(()=>renderPanel()); bar.appendChild(pl);
@@ -590,7 +653,7 @@ function velLane(body,cols,label,help,get,set,onChange){
   const lane=el('div','grid'); lane.style.gridTemplateColumns=cols; lane.style.marginTop='6px'; lane.dataset.help=help;
   const lb=el('div','rl',label); lb.style.height='72px'; lb.style.alignItems='flex-start'; lb.style.whiteSpace='normal'; lane.appendChild(lb);
   const cells=[];
-  for(let s=0;s<EDN();s++){ const c=el('div','velcell'+(isBeat(s)?' b4':'')); const bar=el('div','velbar'); c.appendChild(bar); c.dataset.s=s; lane.appendChild(c); cells.push(c); }
+  for(let s=0;s<EDN();s++){ const c=el('div','velcell'+(isBeat(s)?(isBarStart(s)?' b4 bs':' b4'):'')); const bar=el('div','velbar'); c.appendChild(bar); c.dataset.s=s; lane.appendChild(c); cells.push(c); }
   const draw=s=>{ const v=get(s), c=cells[s]; c.firstChild.style.height=v?Math.round(v/127*100)+'%':'0'; c.classList.toggle('has',!!v); c.title=v?('Lautstärke '+Math.round(v/127*100)+' %'):'kein Schlag'; };
   for(let s=0;s<EDN();s++) draw(s);
   let on=false;
@@ -600,7 +663,7 @@ function velLane(body,cols,label,help,get,set,onChange){
   lane.onpointerup=()=>{ if(on){ on=false; drawLanes(); } };
   body.appendChild(lane); return {draw};
 }
-function stepHeader(grid,labelW){ grid.appendChild(el('div')); const st=patStepT(edPat()); for(let s=0;s<EDN();s++) grid.appendChild(el('div','stepnum'+(isBeat(s)?' beat':''),isBeat(s)?String(Math.round(s*st/beatT())+1):'·')); }
+function stepHeader(grid,labelW){ grid.appendChild(el('div')); const st=patStepT(edPat()); for(let s=0;s<EDN();s++) { const NC=patCols(edPat()), bi=Math.floor(s/NC), c=s%NC; grid.appendChild(el('div','stepnum'+(isBeat(s)?' beat':'')+(isBarStart(s)?' barst':''),c===0&&bi>0?'T'+(bi+1):isBeat(s)?String(Math.round(c*st/beatT())+1):'·')); } }
 
 /* ---- Schlagzeug-Editor ---- */
 function renderDrumEditor(body,tr){
@@ -625,7 +688,7 @@ function renderDrumEditor(body,tr){
   if(!UI.velRow||!(DRUM_MAP[UI.velRow]||(UI.velRow.startsWith('x_')&&(tr.extra||[]).includes(UI.velRow.slice(2))))) UI.velRow=(DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')&&r.id==='snare'))||DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')))||DRUM_MAP.snare).id;
   for(const r of DRUM_ROWS){
     const lb=el('div','rl'+(r.id===UI.velRow?' focus':''),'▶ '+r.n); lb.dataset.help=`${r.n}: Klick = probehören und unten die Lautstärke-Balken dieser Trommel zeigen`; lb.onclick=()=>{ previewDrum(tr,r.id); UI.velRow=r.id; renderPanel(); }; grid.appendChild(lb);
-    for(let s=0;s<EDN();s++){ const v=pat.cells[r.id+':'+s]||0; const c=el('div','cell'+(isBeat(s)?' b4':''));
+    for(let s=0;s<EDN();s++){ const v=pat.cells[r.id+':'+s]||0; const c=el('div','cell'+(isBeat(s)?(isBarStart(s)?' b4 bs':' b4'):''));
       c.dataset.k=r.id+':'+s; c.dataset.s=s; paintVelCell(c,v,s); grid.appendChild(c); }
   }
   for(const xid of (tr.extra||[])){ const X=EXTRA[xid], id='x_'+xid;
@@ -634,7 +697,7 @@ function renderDrumEditor(body,tr){
     nm.onclick=()=>{ if(X) previewDrum(tr,id); UI.velRow=id; renderPanel(); };
     const del=el('button','mini ghost','✕'); del.dataset.help='Zeile aus diesem Schlagzeug entfernen (der Sound bleibt in deiner Bibliothek)'; del.onclick=()=>{ mut(()=>{ tr.extra=tr.extra.filter(x=>x!==xid); }); renderPanel(); drawLanes(); };
     lb.append(nm,del); lb.dataset.help=X?`Eigener Sound „${X.name}“ – ${LIC[X.license||'unknown'].short}`:'Dieser Sound ist auf diesem PC nicht vorhanden.'; grid.appendChild(lb);
-    for(let s=0;s<EDN();s++){ const v=pat.cells[id+':'+s]||0; const c=el('div','cell'+(isBeat(s)?' b4':'')); c.dataset.k=id+':'+s; c.dataset.s=s; paintVelCell(c,v,s,()=>'#4fc3ff'); grid.appendChild(c); } }
+    for(let s=0;s<EDN();s++){ const v=pat.cells[id+':'+s]||0; const c=el('div','cell'+(isBeat(s)?(isBarStart(s)?' b4 bs':' b4'):'')); c.dataset.k=id+':'+s; c.dataset.s=s; paintVelCell(c,v,s,()=>'#4fc3ff'); grid.appendChild(c); } }
   let VL=null;
   gridPaint(grid,(c,cur)=>{ if(UI.drumVel==='h') return null; const v=pat.cells[c.dataset.k]; if(cur) return v===UI.drumVel?v:null; return v===UI.drumVel?v:null; },(c,mode,e)=>{
     const k=c.dataset.k; if(mode==='erase') delete pat.cells[k]; else pat.cells[k]= UI.drumVel==='h' ? velFromY(e,c) : UI.drumVel;
@@ -659,7 +722,7 @@ function randomDrums(tr){
 /* ---- Gitarren-Editor ---- */
 const GT_SYM={d:'↓',u:'↑',D:'↓',U:'↑',x:'✕',s:'■'};
 const GT_CLS={d:'g',u:'g',D:'gpm',U:'gpm',x:'gx',s:'gs'};
-function cellGt(c,code,s,v){ c.className='cell'+(isBeat(s)?' b4':'')+(code?' '+GT_CLS[code]:''); c.innerHTML=code?(GT_SYM[code]+((code==='D'||code==='U')?'<small style="font-size:8px">pm</small>':'')):''; c.style.opacity=code&&code!=='s'?(0.4+0.6*(v??100)/127).toFixed(2):''; }
+function cellGt(c,code,s,v){ c.className='cell'+(isBeat(s)?(isBarStart(s)?' b4 bs':' b4'):'')+(code?' '+GT_CLS[code]:''); c.innerHTML=code?(GT_SYM[code]+((code==='D'||code==='U')?'<small style="font-size:8px">pm</small>':'')):''; c.style.opacity=code&&code!=='s'?(0.4+0.6*(v??100)/127).toFixed(2):''; }
 function gtToolCode(s){ const t=UI.gTool; if(t==='auto') return s%2?'u':'d'; if(t==='autoPM') return s%2?'U':'D'; return t; }
 function renderGuitarEditor(body,tr){
   patternBar(body,tr,bar=>{
@@ -707,7 +770,7 @@ function renderGuitarEditor(body,tr){
 
 /* ---- Bass-Editor ---- */
 const BS_SYM={o:'●',g:'◦',s:'■'}, BS_CLS={o:'g',g:'gx',s:'gs'};
-function cellBs(c,code,s,v){ c.className='cell'+(isBeat(s)?' b4':'')+(code?' '+BS_CLS[code]:''); c.textContent=code?BS_SYM[code]:''; c.style.opacity=code&&code!=='s'?(0.4+0.6*(v??100)/127).toFixed(2):''; }
+function cellBs(c,code,s,v){ c.className='cell'+(isBeat(s)?(isBarStart(s)?' b4 bs':' b4'):'')+(code?' '+BS_CLS[code]:''); c.textContent=code?BS_SYM[code]:''; c.style.opacity=code&&code!=='s'?(0.4+0.6*(v??100)/127).toFixed(2):''; }
 function renderBassEditor(body,tr){
   patternBar(body,tr,bar=>{
     const lib=el('button','','📚 Rhythmen'); lib.dataset.help='Fertige Bass-Rhythmen – nimmt den gelb markierten Ton.';
@@ -1609,7 +1672,7 @@ function wire(){
   $('#zoom').oninput=()=>{ UI.zoom=+$('#zoom').value; renderTracks(); };
   $('#zoomV').oninput=()=>{ setRowH(+$('#zoomV').value); };
   $('#zoomFit').onclick=()=>runAction('zoomFit');
-  $('#toolBtn').onclick=()=>runAction('selTool'); initSelect(); $('#meterBtn').onclick=openMeter;
+  document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool)); initSelect(); $('#meterBtn').onclick=openMeter;
   $('#edZoom').oninput=()=>setCellW(+$('#edZoom').value);
   // Strg + Mausrad: waagerecht zoomen (dort, wo die Maus ist); Strg + Umschalt + Mausrad: Spurhöhe
   $('#arr').addEventListener('wheel',e=>{ if(!e.ctrlKey&&!e.metaKey) return; e.preventDefault();
@@ -1664,7 +1727,7 @@ const ACTIONS=[
   ['zoomIn','Hineinzoomen','Equal'],['zoomOut','Herauszoomen','Minus'],['zoomFit','Ganzen Song einpassen','Digit0'],
   ['undo','Rückgängig','Ctrl+KeyZ'],['redo','Wiederholen','Ctrl+KeyY'],['save','Projekt speichern','Ctrl+KeyS'],
   ['split','Clip am Abspielpunkt teilen','KeyS'],['dup','Clip / Auswahl duplizieren','Ctrl+KeyD'],['del','Clip löschen / Auswahl leeren','Delete'],
-  ['selTool','Werkzeug: Malen ↔ Auswählen','KeyV'],['copy','Auswahl kopieren','Ctrl+KeyC'],['cut','Auswahl ausschneiden','Ctrl+KeyX'],['paste','Einfügen (an der Abspielposition)','Ctrl+KeyV'],['selAll','Alles auswählen','Ctrl+KeyA'],['selNone','Auswahl aufheben','Escape'],
+  ['toolZeiger','Werkzeug: Zeiger','KeyV'],['toolMalen','Werkzeug: Malen','KeyB'],['toolAuswahl','Werkzeug: Auswahl-Rechteck','KeyM'],['toolSchere','Werkzeug: Schere','KeyT'],['toolRadierer','Werkzeug: Radierer','KeyE'],['copy','Auswahl kopieren','Ctrl+KeyC'],['cut','Auswahl ausschneiden','Ctrl+KeyX'],['paste','Einfügen (an der Abspielposition)','Ctrl+KeyV'],['selAll','Alles auswählen','Ctrl+KeyA'],['selNone','Auswahl aufheben','Escape'],
   ['help','Hilfe öffnen','F1'],
 ];
 function keyMap(){ const m={}; for(const [id,,def] of ACTIONS) m[id]=(CFG.keys&&id in CFG.keys)?CFG.keys[id]:def; return m; }
@@ -1691,7 +1754,7 @@ function runAction(id){
     case 'zoomFit': { const a=$('#arr'), bars=Math.max(4,Math.ceil(Math.max(S.bars,timeToBar(songLen())))); UI.zoom=clamp(Math.floor((a.clientWidth-HW-30)/bars),30,400); a.scrollLeft=0; renderTop(); return renderTracks(); }
     case 'undo': return undo(); case 'redo': return redo(); case 'save': return saveProject();
     case 'split': return UI.selClip&&clipAction('split'); case 'dup': return UI.rsel?selDup():UI.selClip&&clipAction('dup'); case 'del': return UI.rsel?selClear():UI.selClip&&clipAction('del');
-    case 'selTool': return setTool(UI.tool==='select'?'paint':'select'); case 'copy': return selCopy(); case 'cut': return selCut(); case 'paste': return selPaste(); case 'selAll': return selAll(); case 'selNone': return selNone();
+    case 'toolZeiger': return setTool('zeiger'); case 'toolMalen': return setTool('malen'); case 'toolAuswahl': return setTool('auswahl'); case 'toolSchere': return setTool('schere'); case 'toolRadierer': return setTool('radierer'); case 'copy': return selCopy(); case 'cut': return selCut(); case 'paste': return selPaste(); case 'selAll': return selAll(); case 'selNone': return selNone();
     case 'help': return openHelp(contextTopic());
   }
 }
@@ -1767,7 +1830,7 @@ function frame(){
   // Schritt im Editor hervorheben
   const grid=$('#edGrid'); let step=-1;
   if(grid&&Live.playing){ const tr=selTrack(), tpb=TPB(); const k=Math.floor(Live.mode==='song'?timeToTick(pos):pos/barLenAt(0)*tpb), pat=tr&&tr.patterns?tr.patterns[tr.cur]:null, st=patStepT(pat);
-    if(Live.mode==='pattern') step=Math.floor((((k%tpb)+tpb)%tpb)/st); else if(tr&&k>=0&&tr.arr&&tr.arr[Math.floor(k/tpb)]===tr.cur) step=Math.floor((k%tpb)/st); }
+    if(Live.mode==='pattern'){ const L=patLen(pat); step=Math.floor((((k%(tpb*L))+tpb*L)%(tpb*L))/st); } else if(tr&&k>=0&&tr.arr&&tr.arr[Math.floor(k/tpb)]===tr.cur) step=patOffset(tr,Math.floor(k/tpb))*patCols(pat)+Math.floor((k%tpb)/st); }
   if(grid&&grid._step!==step){ grid._step=step; grid.querySelectorAll('.cell.now').forEach(c=>c.classList.remove('now')); if(step>=0) grid.querySelectorAll(`.cell[data-s="${step}"]`).forEach(c=>c.classList.add('now')); }
   // Song-Ende
   const LR=loopRange();

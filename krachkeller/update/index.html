@@ -137,7 +137,12 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .clip.insel{outline:2px solid #5aaaff;outline-offset:-2px}
 .selghost{position:fixed;z-index:40;border:2px dashed #5aaaff;background:rgba(90,170,255,.12);pointer-events:none}
 body.selmode .lane{cursor:cell}
-#toolBtn.on{background:#5aaaff;color:#000}
+#tools button{padding:3px 7px;font-size:15px} #tools button.on{background:#5aaaff;color:#000}
+#panel.floating{position:fixed;left:3vw;top:9vh;width:94vw;height:80vh;z-index:70;border:1px solid #5aaaff;border-radius:12px;box-shadow:0 20px 60px #000c}
+.floatbar{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#1b2433;border-bottom:1px solid #5aaaff;border-radius:12px 12px 0 0}
+.floatbar b{color:#9fd0ff} .floatbar span{color:var(--muted);flex:1;font-size:13px}
+.stepnum.barst{color:var(--accent2);font-weight:700} .cell.bs,.velcell.bs{margin-left:6px}
+body.tool-malen .lane{cursor:crosshair} body.tool-schere .lane{cursor:col-resize} body.tool-radierer .lane{cursor:not-allowed} body.tool-auswahl .lane{cursor:cell} body.tool-zeiger .lane{cursor:default}
 .hwrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;margin-top:10px;height:66vh}
 #hNav{overflow:auto;border-right:1px solid var(--line);padding-right:8px}
 #hNav .hcat{font-family:var(--head);text-transform:uppercase;letter-spacing:1px;color:var(--accent2);font-size:12px;margin:12px 0 4px}
@@ -244,13 +249,19 @@ body.selmode .lane{cursor:cell}
     <button id="setBtn" data-help="Einstellungen: Tastenkürzel und mehr">⚙ Einstellungen</button>
     <button id="ioBtn" data-help="Audio-Eingang einstellen: Audio-Interface, Klinke in Mikro-Eingang oder Mikrofon">🎛 Eingang</button>
     <button id="helpBtn" data-help="Hilfe und Erklärungen">❓ Hilfe</button>
+    <div class="grp tools" id="tools"><label>Werkzeug</label>
+      <button data-tool="zeiger" data-help="👆 Zeiger (Taste V): Klick = Block auswählen, ziehen = verschieben, Doppelklick = bearbeiten (auf leerem Takt: neuen Block anlegen), Rechtsklick = Menü.">👆</button>
+      <button data-tool="malen" data-help="🖌 Malen (Taste B): Klick oder Ziehen setzt das aktuelle Pattern in die Takte.">🖌</button>
+      <button data-tool="auswahl" data-help="⬚ Auswahl-Rechteck (Taste M): über Takte und Spuren ziehen – dann kopieren, verschieben, duplizieren, löschen. Umschalt + Ziehen geht mit jedem Werkzeug.">⬚</button>
+      <button data-tool="schere" data-help="✂ Schere (Taste T): Block oder Aufnahme an der angeklickten Stelle teilen.">✂</button>
+      <button data-tool="radierer" data-help="🧽 Radierer (Taste E): Klick oder Ziehen löscht Blöcke, Klick auf eine Aufnahme löscht sie.">🧽</button></div>
     <canvas id="meter" width="220" height="44" data-help="Lautstärke-Anzeige des ganzen Songs. Rot = zu laut."></canvas>
   </header>
 
   <div id="arr">
     <div id="content">
       <div class="row rulerRow">
-        <div class="corner"><button id="addTrackBtn" class="primary" data-help="Neue Spur hinzufügen">＋ Spur</button><button id="toolBtn" class="mini" data-help="Werkzeug umschalten (Taste V): 🖌 Malen = Patterns in die Spur setzen · ⬚ Auswählen = über Takte und Spuren ziehen, dann kopieren, verschieben, duplizieren, löschen. Tipp: Umschalt + Ziehen wählt immer aus.">🖌</button>
+        <div class="corner"><button id="addTrackBtn" class="primary" data-help="Neue Spur hinzufügen">＋ Spur</button>
           <input type="range" id="zoom" min="30" max="400" step="1" style="width:62px" data-help="Zoom waagerecht: Takte breiter oder schmaler (Strg + Mausrad über den Spuren, Tasten ´ / ß)"><button id="zoomFit" class="mini ghost" data-help="Ganzen Song ins Fenster einpassen (Taste 0)">⤢</button><input type="range" id="zoomV" min="48" max="200" step="1" style="width:40px" data-help="Zoom senkrecht: Spuren höher oder flacher (Strg + Umschalt + Mausrad)"></div>
         <canvas id="ruler" height="30" data-help="Lineal: Klick setzt die Abspielposition. Zahlen = Takte."></canvas>
       </div>

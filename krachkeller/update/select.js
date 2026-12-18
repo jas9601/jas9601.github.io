@@ -79,18 +79,27 @@ function renderSelBar(){ let bar=$('#selBar'); const R=UI.rsel;
   B('🔁 Als Loop','Die markierten Takte als Loop-Bereich nehmen.',()=>{ mut(()=>{ S.lr={a:R.a,b:R.b}; S.loop=true; }); drawRuler(); renderTop(); toast('🔁 Loop gesetzt.'); });
   B('✕','Auswahl aufheben (Esc).',selNone,'ghost');
   bar.dataset.help='Auswahl: ziehen in der Auswahl = verschieben. Strg+C/X/V/D, Entf. Esc = aufheben.';
+  if($('#panel')?.classList.contains('floating')){ bar.style.display='none'; return; } bar.style.display='';
   const tabs=$('#tabs'); if(tabs){ bar.style.top=Math.max(60,tabs.getBoundingClientRect().top-bar.offsetHeight-10)+'px'; }
 }
 /* ---------- Ziehen in den Spuren ---------- */
 function initSelect(){
-  UI.tool='paint'; UI.rsel=null; UI.clipboard=null;
+  UI.tool='zeiger'; UI.rsel=null; UI.clipboard=null; setTool('zeiger',true);
   const rows=$('#rows');
   const hit=e=>{ const lane=e.target.closest('.lane'); if(!lane) return null; const r=lane.getBoundingClientRect();
     return {tr:trackById(+lane.dataset.id), bar:Math.max(0,Math.floor((e.clientX-r.left)/ppb()))}; };
+  rows.addEventListener('dblclick',e=>{ const lane=document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList&&x.classList.contains('lane')); if(!lane) return;
+    const tr=trackById(+lane.dataset.id); if(!tr||tr.type==='audio') return; e.stopPropagation();
+    const b=Math.floor((e.clientX-lane.getBoundingClientRect().left)/ppb()); const blk=blockAt(tr,b);
+    if(blk) openBlockEditor(tr,blk); else if(b<S.bars) newBlockHere(tr,b); },true);
   rows.addEventListener('pointerdown',e=>{
     if(e.button!==0) return; const h=hit(e); if(!h||!h.tr) return;
-    const inSel=UI.rsel&&UI.rsel.ids.includes(h.tr.id)&&h.bar>=UI.rsel.a&&h.bar<UI.rsel.b;
-    if(!(UI.tool==='select'||e.shiftKey||(inSel&&!e.target.closest('.clip')))) { if(UI.rsel&&!e.target.closest('.clip')) selNone(); return; }
+    let inSel=UI.rsel&&UI.rsel.ids.includes(h.tr.id)&&h.bar>=UI.rsel.a&&h.bar<UI.rsel.b;
+    const tool=UI.tool||'zeiger', onClip=!!e.target.closest('.clip');
+    if(tool==='zeiger'&&!e.shiftKey&&!onClip&&h.tr.type!=='audio'&&!inSel){ const blk=blockAt(h.tr,h.bar);
+      if(blk){ UI.rsel={a:blk.a,b:blk.b,ids:[h.tr.id]}; inSel=true; selectTrack(h.tr.id); afterSel(true); }
+      else { if(UI.rsel) selNone(); return; } }
+    if(!(tool==='auswahl'||e.shiftKey||(inSel&&!onClip&&(tool==='zeiger'||tool==='auswahl')))) { if(UI.rsel&&!onClip&&tool!=='schere') selNone(); return; }
     e.preventDefault(); e.stopPropagation(); rows.setPointerCapture(e.pointerId);
     const idx0=S.tracks.indexOf(h.tr), b0=h.bar;
     if(inSel&&!e.shiftKey){ // verschieben
@@ -111,5 +120,7 @@ function initSelect(){
 }
 function drawSelOn(tr,x,H){ const R=UI.rsel; if(!R||!R.ids.includes(tr.id)) return; const B=ppb();
   x.fillStyle='rgba(90,170,255,.22)'; x.fillRect(R.a*B,0,(R.b-R.a)*B,H); x.strokeStyle='#5aaaff'; x.lineWidth=2; x.strokeRect(R.a*B+1,1,(R.b-R.a)*B-2,H-2); }
-function setTool(t){ UI.tool=t; const b=$('#toolBtn'); if(b){ b.textContent=t==='select'?'⬚':'🖌'; b.classList.toggle('on',t==='select'); }
-  document.body.classList.toggle('selmode',t==='select'); toast(t==='select'?'⬚ Auswählen: über Takte und Spuren ziehen (Esc = aufheben).':'🖌 Malen: Klick in die Spur setzt Patterns.'); }
+function setTool(t,quiet){ if(t==='select') t='auswahl'; if(t==='paint') t='malen'; UI.tool=t;
+  document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));
+  document.body.className=document.body.className.replace(/\btool-\w+/g,'').trim()+' tool-'+t;
+  if(!quiet) toast({zeiger:'👆 Zeiger: Klick wählt aus, Doppelklick bearbeitet, Rechtsklick = Menü.',malen:'🖌 Malen: Klick/Ziehen setzt das aktuelle Pattern.',auswahl:'⬚ Auswahl: über Takte und Spuren ziehen (Esc = aufheben).',schere:'✂ Schere: in einen Block oder eine Aufnahme klicken = dort teilen.',radierer:'🧽 Radierer: Klick/Ziehen löscht.'}[t]); }

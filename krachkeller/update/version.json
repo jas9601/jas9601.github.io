@@ -1,12 +1,12 @@
 {
- "version": "1.19.0",
+ "version": "1.20.0",
  "shell": "1.9.0",
- "notes": "🎼 Taktarten: 4/4, 3/4, 2/4, 5/4, 6/8, 7/8, 9/8, 12/8 – Knopf neben dem Tempo.\n♩ Tempowechsel im Song: ab einem Takt langsamer oder schneller, im Lineal sichtbar, auch im Export und MIDI.\n🔺 Raster pro Pattern: 16tel, 32tel, 16tel-Triolen, Achtel-Triolen, Achtel – im Editor in der Pattern-Leiste.",
+ "notes": "🧰 Werkzeuge oben: 👆 Zeiger (V), 🖌 Malen (B), ⬚ Auswahl (M), ✂ Schere (T), 🧽 Radierer (E).\n👆 Zeiger: Klick wählt einen Block aus, Ziehen verschiebt, Doppelklick öffnet das große Bearbeiten-Fenster, Rechtsklick öffnet ein Menü.\n📏 Blöcke über mehrere Takte: Patterns können 1–16 Takte lang sein (z. B. ein 4-Takt-Riff). Doppelklick auf einen leeren Takt legt einen neuen Block an.\n🧬 „Nur diesen Block ändern“ macht eine eigene Kopie für Varianten.",
  "files": [
   {
    "name": "index.html",
-   "size": 22862,
-   "sha256": "1cd9d89c1238174ad767a4819b260d2b3bb6859a5b746f2f1b6b48c56d13ffa1"
+   "size": 24255,
+   "sha256": "86ebb0cfa0514e87f65eb977acfa3f3ab6adb45e076da388ae2640a7cbc2c757"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 183986,
-   "sha256": "68fc6dfff5a924887335566f005f4a74929bea6b3ad70fa687e3321e6b7daccd"
+   "size": 192839,
+   "sha256": "2063ce1900b919b6b0246ce1561179e8b6b15b3184e01ab46a65314721e5aa90"
   },
   {
    "name": "engine.js",
-   "size": 37238,
-   "sha256": "15b743313c73e51539a5314655221a00ab7aae31f03f2469f48a0172ee6d69d7"
+   "size": 38134,
+   "sha256": "67c133d5334d95b4902e6432fdf901716dd38dcfac545e9d7be24ba90602e9ae"
   },
   {
    "name": "presets.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 55071,
-   "sha256": "25b36999f5921080af1e44609284ad50cd0b2b30afa3dbe6cf0c0c8c0ab07e3f"
+   "size": 57573,
+   "sha256": "a4d281eabc43b57b64de9ca2666aaf5d6ca6d755c96788e42857d292836d1241"
   },
   {
    "name": "drummer.js",
@@ -55,8 +55,8 @@
   },
   {
    "name": "select.js",
-   "size": 10861,
-   "sha256": "c1b307beba31a3d96624b417bd407619cca6f91377a76a1310ff8de73e1e8ded"
+   "size": 12117,
+   "sha256": "ede8b99f35f8082c3aac6f15573726c9410f529e1109bcac8e1755af666cd0dc"
   },
   {
    "name": "sounds.js",
