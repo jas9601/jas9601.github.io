@@ -1,7 +1,7 @@
 {
- "version": "1.8.0",
- "shell": "1.8.0",
- "notes": "Update-Funktion: Klangkeller sucht ab jetzt selbst nach neuen Versionen.",
+ "version": "1.9.0",
+ "shell": "1.9.0",
+ "notes": "Klangkeller heißt jetzt Krachkeller! Bitte einmalig die neue ZIP „Krachkeller-Windows.zip“ herunterladen – danach kommen Updates wieder automatisch.",
  "files": [
   {
    "name": "index.html",

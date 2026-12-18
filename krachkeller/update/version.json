@@ -1,0 +1,42 @@
+{
+ "version": "1.9.0",
+ "shell": "1.9.0",
+ "notes": "Klangkeller heißt jetzt Krachkeller – mit neuem Logo (Gitarre und Bass gekreuzt hinter der Bassdrum).\nProjekte werden jetzt als .krach gespeichert, alte .klang-Dateien öffnen weiterhin.",
+ "files": [
+  {
+   "name": "index.html",
+   "size": 16480,
+   "sha256": "1fe97596c2aaf973f77e57511fb4026ceffc7cf197d172e4f940ccaf14250357"
+  },
+  {
+   "name": "logo.svg",
+   "size": 4274,
+   "sha256": "a7d984fa96e6dbfbb27159b9adc310cb5354da9589f29f0edcf93d8ace01bc9c"
+  },
+  {
+   "name": "app.js",
+   "size": 127171,
+   "sha256": "20069b9c77a1e8f332e14426d944822ce91ec3b66402882cf1fe3f3325e83da3"
+  },
+  {
+   "name": "engine.js",
+   "size": 30558,
+   "sha256": "c3bf84f8af6e304f430f006d99e85edc6bc241dfcef3a0d5baa65b67599ab1eb"
+  },
+  {
+   "name": "presets.js",
+   "size": 23759,
+   "sha256": "0c1eef80f0b806a3d996a2c20f94fadc482fdffb935dd01ed8fb08d159b0b07a"
+  },
+  {
+   "name": "analysis.js",
+   "size": 14274,
+   "sha256": "582b09a1bcdd0b285388754515d577bdace0b463edca93212fa0403598868d40"
+  },
+  {
+   "name": "sounds.js",
+   "size": 10602244,
+   "sha256": "ada77bacd134ab3e4f8f76dfbf54460c0e2760288ac1f804fbd8026a5c67bcb3"
+  }
+ ]
+}
