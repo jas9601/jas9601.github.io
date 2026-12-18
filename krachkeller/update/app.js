@@ -41,7 +41,7 @@ function normalizeProject(){ if(!S.meter) S.meter={n:4,d:4}; if(!S.tempos) S.tem
 const selTrack=()=>S.tracks.find(t=>t.id===S.sel)||null;
 const trackById=id=>S.tracks.find(t=>t.id===id);
 const armedTrack=()=>S.tracks.find(t=>t.type==='audio'&&t.arm)||null;
-function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.type==='keys'?PRESETS.keys : tr.role==='acoustic'||isAcGtr(tr)?PRESETS.acoustic : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
+function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.type==='keys'?(KEY_INST[tr.inst]?.amp?(tr.inst==='ebass'?PRESETS.bass:PRESETS.guitar):PRESETS.keys) : tr.role==='acoustic'||isAcGtr(tr)?PRESETS.acoustic : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
 function presetIdx(tr,start){ const i=presetList(tr).findIndex(p=>p.n.includes(start)); return i<0?0:i; }
 function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   const p=presetList(tr)[idx]; if(!p) return;
@@ -49,7 +49,7 @@ function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   fx.amp=Object.assign(defAmp(tr.role),p.amp||{});
   if(p.amp) fx.amp.on=true;
   if(tr.type==='sampler'&&!p.amp) fx.amp.on=false;
-  if(tr.role==='vocals'||tr.role==='playback'||tr.role==='acoustic'||tr.role==='keys'||tr.type==='drums'||isAcGtr(tr)) fx.amp.on=false;
+  if(tr.role==='vocals'||tr.role==='playback'||tr.role==='acoustic'||(tr.role==='keys'&&!KEY_INST[tr.inst]?.amp)||tr.type==='drums'||isAcGtr(tr)) fx.amp.on=false;
   if(tr.type!=='guitar') fx.double=0;
   tr.fx=fx; tr.preset=idx; tr.byp={};
   if(tr.type==='drums') tr.kit=Object.assign(defKit(),p.kit||{});
@@ -536,7 +536,7 @@ function bindPatternLane(tr,lane){
   lane.dataset.help=`MIDI-Spur. 👆 Zeiger: Klick = Block auswählen, ziehen = verschieben, Doppelklick = bearbeiten (auf leerem Takt: neuen Block anlegen), Rechtsklick = Menü. 🖌 Malen: Pattern ${PATN[tr.cur]??''} setzen. ✂ Schere: Block teilen. 🧽 Radierer: löschen.`;
 }
 /* ---------- Blöcke ---------- */
-function freePattern(tr){ const used=new Set(tr.arr.filter(x=>x!=null)); for(let i=0;i<NPAT;i++) if(!used.has(i)&&!Object.keys(tr.patterns[i].cells).length) return i; return null; }
+function freePattern(tr){ const used=new Set(tr.arr.filter(x=>x!=null)); for(let i=0;i<NPAT;i++) if(!used.has(i)&&!Object.keys(tr.patterns[i].cells).length&&!(tr.patterns[i].notes||[]).length) return i; return null; }
 function newBlockHere(tr,b,len){ const i=freePattern(tr); if(i==null) return toast('Alle 26 Pattern-Plätze dieser Spur sind belegt.');
   const L=len||CFG.newLen||1; mut(()=>{ tr.patterns[i]={name:'',cells:{},len:L>1?L:undefined}; for(let k=0;k<L&&b+k<S.bars;k++) tr.arr[b+k]=i; tr.cur=i; });
   drawLanes(); openBlockEditor(tr,blockAt(tr,b)); }
@@ -744,6 +744,7 @@ function patternBar(body,tr,extra){
   bar.appendChild(cp);
   const cl=el('button','','🗑 Leeren'); cl.dataset.help='Löscht alle Noten in diesem Pattern.'; cl.onclick=()=>{mut(()=>{ tr.patterns[tr.cur].cells={}; if(tr.type==='keys') tr.patterns[tr.cur].notes=[]; }); renderPanel(); drawLanes();}; bar.appendChild(cl);
   const fill=el('button','','🖌 Überall'); fill.dataset.help='Setzt dieses Pattern in alle leeren Takte des Songs.'; fill.onclick=()=>{mut(()=>{for(let b=0;b<S.bars;b++) if(tr.arr[b]==null) tr.arr[b]=tr.cur;}); drawLanes(); renderPanel();}; bar.appendChild(fill);
+  if(tr.type==='guitar'||tr.type==='bass'){ const nb=el('button','','🎹 Als Einzelnoten bearbeiten'); nb.dataset.help='Wandelt die Spur in Einzelnoten um (wie MIDI im Profi-Studio): Jeder Ton liegt einzeln im Klavier-Editor – verschieben, länger/kürzer, Anschlag, Töne dazu oder weg. Gleicher Klang und Effekte. Das Original bleibt stumm zum Vergleich.'; nb.onclick=()=>convertToNotes(tr); bar.appendChild(nb); }
   if(tr.type==='guitar'||tr.type==='bass'){ const tb=el('button','','🎼 Tabs'); tb.dataset.help='Zeigt die Spur als Tabs (Griffschrift mit Bundzahlen) – zum Nachspielen, Drucken oder an die Band schicken.'; tb.onclick=()=>openTabs(tr); bar.appendChild(tb); }
   if(extra) extra(bar);
   body.appendChild(bar);
@@ -862,9 +863,9 @@ function renderGuitarEditor(body,tr){
     gs.onchange=()=>{ if(gs.value==='__imp'){ gs.value=tr.gtrSet||''; openInstrImport(tr,id=>{ mut(()=>tr.gtrSet='u:'+id); renderPanel(); },'Gitarren-Klang'); return; } const was=tr.gtrSet; mut(()=>{ tr.gtrSet=gs.value||undefined;
       if(isAcGtr(tr)){ applyPreset(tr,0); tr.fx.amp.on=false; tr.fx.double=.35; tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🪵 Akustikgitarre: Verstärker aus, Powerchords zu vollen Dur-Akkorden gemacht (bei Moll bitte umstellen).',7000); }
       else if(was==='acoustic'||was==='archtop'){ applyPreset(tr,0); } }); applyLive(tr); renderPanel(); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
-  { const ps=el('select'); ps.appendChild(new Option('Spielweise: Schrammeln (Anschlag)','strum')); for(const [k,v] of Object.entries(PICK_PAT)) ps.appendChild(new Option('🤏 Zupfen: '+v.n,k)); ps.value=tr.pick||'strum'; ps.style.marginLeft='8px';
+  { const ps=el('select'); ps.appendChild(new Option('Spielweise: Schrammeln (Anschlag)','strum')); for(const [k,v] of Object.entries(PICK_PAT)) ps.appendChild(new Option('🤏 Zupfen: '+v.n,k)); const up={...(CFG.userPicks||{}),...(S.picks||{})}; for(const [k,v] of Object.entries(up)) ps.appendChild(new Option('⭐ Mein Muster: '+v.n,k)); ps.appendChild(new Option('✏️ Eigenes Zupfmuster bauen…','__new')); if(tr.pick&&up[tr.pick]) ps.appendChild(new Option('✏️ „'+up[tr.pick].n+'“ bearbeiten…','__edit')); ps.value=tr.pick||'strum'; ps.style.marginLeft='8px';
     ps.dataset.help='Schrammeln = alle Saiten auf einmal (↓↑). Zupfen = Fingerpicking: Der Daumen spielt Grundton und Quinte, die Finger die hohen Saiten – die Saiten klingen schön ineinander. Beim Zupfen bestimmt das Pattern nur, WANN welcher Akkord gilt; gezupft wird automatisch nach Muster.';
-    ps.onchange=()=>{ mut(()=>tr.pick=ps.value==='strum'?undefined:ps.value); if(tr.pick&&!isAcGtr(tr)) toast('Tipp: Zupfen klingt am schönsten mit „🪵 Akustikgitarre ruhig“ und Preset „Floating“.',6000); }; tb.appendChild(ps); }
+    ps.onchange=()=>{ if(ps.value==='__new'||ps.value==='__edit'){ const ed=ps.value==='__edit'; ps.value=tr.pick||'strum'; openPickEditor(tr,ed?tr.pick:null); return; } if(up[ps.value]){ S.picks=S.picks||{}; S.picks[ps.value]=up[ps.value]; } mut(()=>tr.pick=ps.value==='strum'?undefined:ps.value); if(tr.pick&&!isAcGtr(tr)) toast('Tipp: Zupfen klingt am schönsten mit „🪵 Akustikgitarre ruhig“ und Preset „Floating“.',6000); }; tb.appendChild(ps); }
   const pat=tr.patterns[tr.cur];
   const grid=el('div','grid'); grid.style.gridTemplateColumns='230px '+edCols(); grid.id='edGrid';
   stepHeader(grid);
@@ -1005,7 +1006,7 @@ function renderKeysEditor(body,tr){
   const tb=el('div','tool');
   const is=el('select'); for(const [k,v] of Object.entries(KEY_INST)) is.appendChild(new Option(v.name,k)); is.value=tr.inst||'piano';
   is.dataset.help='Welches Instrument diese Spur spielt. '+Object.values(KEY_INST).map(v=>v.name+': '+v.desc).join(' · ');
-  is.onchange=()=>{ mut(()=>{ tr.inst=is.value; tr.pedal=tr.inst==='piano'; if(tr.inst==='organ'){ tr.fx.mod={type:'chorus',depth:.6,mix:.5,rate:'1/8',speed:.55,pos:.5}; tr.fx.drive=Math.max(tr.fx.drive,.15);} }); applyLive(tr); renderPanel(); drawLanes(); };
+  is.onchange=()=>{ mut(()=>{ const was=KEY_INST[tr.inst]?.amp; tr.inst=is.value; tr.pedal=tr.inst==='piano'||tr.inst==='yamaha'; if(KEY_INST[tr.inst].amp&&!was) applyPreset(tr,0); else if(!KEY_INST[tr.inst].amp&&was) applyPreset(tr,0); if(tr.inst==='organ'){ tr.fx.mod={type:'chorus',depth:.6,mix:.5,rate:'1/8',speed:.55,pos:.5}; tr.fx.drive=Math.max(tr.fx.drive,.15);} }); applyLive(tr); renderPanel(); drawLanes(); };
   tb.appendChild(el('span','','<b style="color:var(--muted)">INSTRUMENT</b>')); tb.appendChild(is);
   if(tr.inst==='organ'){ const os=el('select'); for(const [k,v] of [['rock','Register: Rock (888)'],['full','Register: Volles Werk'],['jazz','Register: Jazz'],['gospel','Register: Gospel'],['soft','Register: Sanft']]) os.appendChild(new Option(v,k)); os.value=tr.organ||'rock';
     os.dataset.help='Die Zugriegel der Orgel: welche Obertöne mitklingen. Rock = satt und druckvoll, Volles Werk = schreiend (Deep Purple), Sanft = weich.'; os.onchange=()=>mut(()=>tr.organ=os.value); tb.appendChild(os); }
@@ -1036,7 +1037,7 @@ function renderKeysEditor(body,tr){
     if(Live.playing&&Live.mode==='pattern'&&Live.ptrack===tr){ } };
   drawKeys(); draw();
   // in die Mitte der vorhandenen Noten scrollen
-  requestAnimationFrame(()=>{ const ms=pat.notes.map(n=>n.m); const c=ms.length?(Math.min(...ms)+Math.max(...ms))/2:60; wrap.scrollTop=yOf(c)-wrap.clientHeight/2; });
+  requestAnimationFrame(()=>{ const ms=pat.notes.map(n=>n.m); const c=ms.length?(Math.min(...ms)+Math.max(...ms))/2:60; let y=yOf(c)-wrap.clientHeight/2; if(ms.length) y=Math.max(Math.min(y,yOf(Math.min(...ms))-wrap.clientHeight+RH*3),yOf(Math.max(...ms))-RH*2); wrap.scrollTop=y; });
   kc.onpointerdown=e=>{ const r=kc.getBoundingClientRect(); previewKey(tr,mOf(e.clientY-r.top)); };
   const hit=(t,m)=>pat.notes.slice().reverse().find(n=>n.m===m&&t>=n.t&&t<n.t+n.len);
   let drag=null;
@@ -1083,6 +1084,47 @@ function keysFollow(tr,g,style,silent){
     tr.arr=g.arr.slice(); });
   if(silent) return; renderPanel(); drawLanes(); toast('🎹 Begleitung aus der Gitarre gebaut – Song-Struktur gleich mit übernommen.');
 }
+
+/* ---------- Gitarre/Bass → Einzelnoten (Piano-Roll): alles im Detail selbst programmieren ---------- */
+function notesFromGuitar(tr,pat){ if(tr.pick&&tr.pick!=='strum') return pickEvents(tr,pat).map(n=>({...n}));
+  const st=patStepT(pat), NC=patCols(pat)*patLen(pat), L=NC*st, out=[]; let open=[];
+  const close=t=>{ open.forEach(n=>n.len=Math.max(1,t-n.t)); open=[]; };
+  for(let p=0;p<NC;p++){ for(let r=0;r<tr.chords.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue; const t=p*st; close(t); if(c==='s') break;
+      const down=c==='d'||c==='D'||c==='x', pm=c==='D'||c==='U', dead=c==='x'; let vs=voicing(tr.chords[r]); if(!down){ vs=vs.slice().reverse(); if(vs.length>4) vs=vs.slice(0,4); }
+      const v0=(pat.vel?.[p]??100)*(down?1:.85)*(pm?.9:1), sp=(dead||pm?0.003:0.009)*(tr.strum??1)*(isAcGtr(tr)?1.7:1);
+      vs.forEach((m,i)=>{ const n={t,len:dead?2:pm?st:L-t,m,v:Math.round(clamp(v0*(1-i*.05),10,127)),d:+(i*sp).toFixed(4)}; out.push(n); if(!dead&&!pm) open.push(n); }); break; } }
+  return out; }
+function notesFromBass(tr,pat){ const st=patStepT(pat), NC=patCols(pat)*patLen(pat), L=NC*st, out=[]; let open=null;
+  for(let p=0;p<NC;p++){ for(let r=0;r<tr.notes.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue; const t=p*st; if(open){ open.len=Math.max(1,t-open.t); open=null; } if(c==='s') break;
+      const n={t,len:c==='g'?2:L-t,m:tr.notes[r].midi+(tr.octave||0)*12,v:Math.round((c==='g'?60:100)*(pat.vel?.[p]??100)/100)}; out.push(n); if(c!=='g') open=n; break; } }
+  return out; }
+function convertToNotes(tr){
+  const isB=tr.type==='bass', inst=isB?'ebass':(tr.gtrSet==='acoustic'?'acoustic':tr.gtrSet==='archtop'?'archtop':'egtr');
+  let k; mut(()=>{ k=newTrack('keys',inst); k.name=tr.name+' (Noten)'; k.inst=inst; k.pedal=false; k.fx=JSON.parse(JSON.stringify(tr.fx)); k.vol=tr.vol; k.pan=tr.pan; k.color=tr.color; k.group=tr.group; k.auto=tr.auto?JSON.parse(JSON.stringify(tr.auto)):undefined;
+    if(isB) k.octave=0;
+    for(let i=0;i<tr.patterns.length;i++){ const pat=tr.patterns[i]; if(!pat) continue; k.patterns[i]={name:pat.name,len:pat.len,res:pat.res,cells:{},notes:isB?notesFromBass(tr,pat):notesFromGuitar(tr,pat)}; }
+    k.arr=tr.arr.slice(); tr.mute=true; S.tracks.splice(S.tracks.indexOf(tr)+1,0,k); S.sel=k.id; });
+  syncGraph(); UI.tab='editor'; renderAll();
+  toast(`🎹 „${k.name}“ ist fertig: jeder Ton einzeln im Klavier-Editor – verschieben, verlängern, Anschlag ändern, Töne dazu/weg. Die Original-Spur ist stumm geschaltet (M) und bleibt zum Vergleich erhalten.`,10000); }
+
+/* ---------- Eigenes Zupfmuster bauen ---------- */
+function openPickEditor(tr,id){ const src=id?pickPattern(id):{n:'Mein Zupfmuster',div:12,seq:PICK_PAT.travis.seq.map(x=>x.slice())};
+  let P=JSON.parse(JSON.stringify(src)); const ROWS=[['t3','hohe Saite (e)'],['t2','H-Saite'],['t1','G-Saite'],['A','Quinte (Daumen)'],['B','Grundton (Daumen)']];
+  const draw=()=>{ const n=P.seq.length;
+    openModal(`<h1>✏️ Eigenes <b>Zupfmuster</b></h1><p>Klick in die Kästchen: Welche Saite wird wann gezupft? Unten die Daumen-Saiten (Bass), oben die Finger. Mehrere Kästchen übereinander = gleichzeitig (Pinch). Das Muster wiederholt sich jeden Takt – mit dem jeweils aktuellen Akkord.</p>
+      <div class="tool"><input type="text" id="pkN" value="${esc(P.n)}" style="width:220px;background:#15171d;color:#fff;border:1px solid #3a3f4c;border-radius:6px;padding:6px 8px"><select id="pkD"><option value="12" ${P.div===12?'selected':''}>Achtel (8 pro Takt)</option><option value="6" ${P.div===6?'selected':''}>16tel (16 pro Takt)</option><option value="24" ${P.div===24?'selected':''}>Viertel (4 pro Takt)</option><option value="8" ${P.div===8?'selected':''}>Achtel-Triolen (12 pro Takt)</option></select>
+      <button id="pkClr">🗑 Leeren</button><button id="pkPlay">▶ Anhören</button></div>
+      <div class="pkgrid" style="grid-template-columns:150px repeat(${n},1fr)">${ROWS.map(([r,l])=>`<div class="pkl">${l}</div>`+P.seq.map((c,i)=>`<div class="pkc ${c.includes(r)?'on':''} ${i%(P.div===6?4:P.div===8?3:P.div===24?1:2)===0?'beat':''}" data-r="${r}" data-i="${i}"></div>`).join('')).join('')}</div>
+      <div class="tool"><button class="primary" id="pkOk">💾 Speichern & benutzen</button></div>`);
+    document.querySelectorAll('.pkc').forEach(c=>c.onclick=()=>{ const a=P.seq[+c.dataset.i], r=c.dataset.r; const j=a.indexOf(r); if(j<0) a.push(r); else a.splice(j,1); c.classList.toggle('on'); if(j<0){ const ch=tr.chords[0]; if(ch) ensureAudio().then(()=>{ const G=Live.G; if(!G.tracks[tr.id]) buildTrack(G,tr); playNote(Live.ac,{P:packOf(tr.gtrSet)||packOf('acoustic'),vel:90,G,key:'pk'},pickNotes(ch)[r],Live.ac.currentTime+.01,.5,G.tracks[tr.id].in1); }); } });
+    $('#pkN').oninput=e=>P.n=e.target.value;
+    $('#pkD').onchange=e=>{ const d=+e.target.value, n2=Math.round(TPB()/d); const old=P.seq; P.seq=[...Array(n2)].map((_,i)=>(old[Math.floor(i*old.length/n2)]||[]).slice()); P.div=d; draw(); };
+    $('#pkClr').onclick=()=>{ P.seq=P.seq.map(()=>[]); draw(); };
+    $('#pkPlay').onclick=async()=>{ const was=tr.pick; S.picks=S.picks||{}; S.picks.__try=P; tr.pick='__try'; await togglePatternPlay(); setTimeout(()=>{ if(tr.pick==='__try') tr.pick=was; },100); };
+    $('#pkOk').onclick=()=>{ if(Live.playing) halt(); const key=id&&id.startsWith('u_')?id:'u_'+Date.now().toString(36); P.n=(P.n||'Mein Zupfmuster').slice(0,40);
+      CFG.userPicks=CFG.userPicks||{}; CFG.userPicks[key]=P; saveCfg(); mut(()=>{ S.picks=S.picks||{}; delete S.picks.__try; S.picks[key]=P; tr.pick=key; }); closeModal(); renderPanel(); toast('⭐ Zupfmuster „'+P.n+'“ gespeichert – steht jetzt bei allen Gitarren-Spuren zur Auswahl.'); };
+  };
+  draw(); }
 /* ---- Aufnahme-Spur ---- */
 function renderAudioEditor(body,tr){
   const cards=el('div','cards'); body.appendChild(cards);

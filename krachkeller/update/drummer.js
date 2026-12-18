@@ -245,4 +245,7 @@ function renderDrummer(body,tr){
   const off=el('button','ghost','Drumcomputer aus (Beat bleibt, wird zu normalen Patterns)'); off.dataset.help='Schaltet den Drumcomputer ab. Der zuletzt gespielte Beat bleibt erhalten, ändert sich aber nicht mehr.';
   off.onclick=()=>{ mut(()=>{ tr.dc.on=false; }); renderPanel(); toast('Drumcomputer aus – der Beat bleibt so, wie er ist.'); };
   c3.appendChild(off);
+  const ed=el('button','primary','✏️ Beat Takt für Takt selbst bearbeiten'); ed.dataset.help='Übernimmt den Beat des Drumcomputers als normale Patterns – danach kannst du jeden Schlag einzeln ändern (Stärke, dazu, weg). Doppelklick auf einen Takt in der Schlagzeug-Spur öffnet ihn im Raster.';
+  ed.onclick=()=>{ mut(()=>{ tr.dc.on=false; }); const b0=tr.arr.findIndex(x=>x!=null); if(b0>=0) tr.cur=tr.arr[b0]; renderPanel(); drawLanes(); toast('✏️ Jetzt gehört der Beat dir: Doppelklick auf einen Takt in der Schlagzeug-Spur öffnet ihn im Raster. Gleiche Takte teilen sich ein Pattern – per Rechtsklick „🧬 Nur diesen Block ändern“ machst du einen Takt unabhängig.',10000); };
+  c3.appendChild(ed);
 }

@@ -1,12 +1,12 @@
 {
- "version": "1.34.0",
+ "version": "1.35.0",
  "shell": "1.9.0",
- "notes": "🤏 Gitarre zupfen (Fingerpicking): Travis, Arpeggio, Folk, Floating – klar und luftig, ideal für Singer-Songwriter-Begleitung.\n🌊 Neues Akustik-Preset „Floating“.\n🎹 Steinway-Flügel jetzt in Stereo und Standard – frei, ohne Namensnennung. Der Yamaha-Flügel bleibt als zweite Wahl.",
+ "notes": "🤏 9 neue Zupfmuster (Pinch-Travis, Boom-Chick, Rolle, Harfe, Walzer, Bossa …) und eigene Zupfmuster bauen.\n🎹 Gitarre und Bass „Als Einzelnoten bearbeiten“ – jeder Ton einzeln wie MIDI, gleicher Klang.\n🥁 Drumcomputer-Beat übernehmen und Takt für Takt selbst bearbeiten.\n💾 MIDI-Export mit Klavier, Streichern und gezupfter Gitarre.",
  "files": [
   {
    "name": "index.html",
-   "size": 29191,
-   "sha256": "21fbde62a3a853009a96a9c9f2cf9c452a30b9b3d7a52de70aa4b831d93a79d4"
+   "size": 29421,
+   "sha256": "2d6dca129129ccf7043b09792942b1818b10ddc1c8b4d9ef8f03d9b78eb4ee69"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 247434,
-   "sha256": "4c4bf9c5cdb2d5520b9fa4539520dfe4fcf4197ac5d99022803bedfcd2fe1611"
+   "size": 254533,
+   "sha256": "26d89d0f52a8278f7c9dbdf8d127b72f16c6e88718b1a658c97b357ca574abbd"
   },
   {
    "name": "engine.js",
-   "size": 63455,
-   "sha256": "d289fe13f53e0fd1e8b7c4b6f8f350acc218a996a8031ab4f62047ee3b9cf63a"
+   "size": 68019,
+   "sha256": "911954627adcb60aebbd227e45c1122dd0d7bcf116ef06909ca46b58635dfc1d"
   },
   {
    "name": "presets.js",
@@ -40,13 +40,13 @@
   },
   {
    "name": "help.js",
-   "size": 97076,
-   "sha256": "e1861163c411a62c7702b492cbecc04b7714cbba5e77e3c26d9c417d36e5a42d"
+   "size": 99061,
+   "sha256": "6155ed83a36fb88b373f3dcb6f1d90090ce5a985107785a22478834fdefd9406"
   },
   {
    "name": "drummer.js",
-   "size": 26757,
-   "sha256": "3b3de220fbd4d1b3beb322cbbfee5246ef9c1a18bbe5c778f2d877adf6a39008"
+   "size": 27484,
+   "sha256": "0d3208fc58ace9e4ca60eb9c2a6711cf03157c52219ded0c03fc3e00983d0548"
   },
   {
    "name": "separate.js",
