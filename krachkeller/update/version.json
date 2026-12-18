@@ -1,12 +1,12 @@
 {
- "version": "1.30.0",
+ "version": "1.31.0",
  "shell": "1.9.0",
- "notes": "🎙 Takes: Nochmal aufnehmen hebt die alten Versuche auf – am Clip umschalten.\n⤓ Punch-in: nur den markierten Bereich neu aufnehmen (mit 2 Takten Vorlauf).\n⏱ Time-Stretch: Tempo ändern, Tonhöhe bleibt (Rechtsklick auf einen Clip).",
+ "notes": "🧙 Song-Assistent (Vorlagen → Song-Assistent): Stil, Stimmung, Tonart, Akkorde wählen – Krachkeller baut den kompletten Song.\n🩺 Mix-Check im Master: hört den Mix ab und gibt konkrete Tipps.",
  "files": [
   {
    "name": "index.html",
-   "size": 27775,
-   "sha256": "347679e5a6c8d7730e1e2aab2527878aeca577ffd6356e1354610e8c395d4ed5"
+   "size": 29022,
+   "sha256": "8165db3af035a83302c8114b7c529fc0331414ac474128263cc706a8674748b7"
   },
   {
    "name": "logo.svg",
@@ -15,8 +15,8 @@
   },
   {
    "name": "app.js",
-   "size": 242576,
-   "sha256": "b1f2a7a29606572ea8f102ccda7a4e43ec00eb08a9394960e1b6fc79dc778485"
+   "size": 243251,
+   "sha256": "b42df2a8eade15e6657f98bbfa7f5081adcb009b474395ac899fc67691d0c001"
   },
   {
    "name": "engine.js",
@@ -26,7 +26,7 @@
   {
    "name": "presets.js",
    "size": 32947,
-   "sha256": "e8eb1651a573b3fbe1d3bb6f99fee9ca49293f7088b666ba71e5da2cd6792071"
+   "sha256": "87aba3af71b99c03ccb826c0427737c45629efcdf59f668e6a2b415383ab531e"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 90243,
-   "sha256": "6afa9708070c86cc6d054c7c338cfcad18d772c0d327f406f2b80ccd1cde0fc8"
+   "size": 92217,
+   "sha256": "d8fbc2fdf6cec0805ff2057f3d9cee48dedf998187fe16f757aced82ab450514"
   },
   {
    "name": "drummer.js",
@@ -82,6 +82,11 @@
    "name": "tools.js",
    "size": 16871,
    "sha256": "4233781ac2a14656e745674010ad527de599b6f08e31dfaeb376ed4cbbdbfb3d"
+  },
+  {
+   "name": "assist.js",
+   "size": 17989,
+   "sha256": "1cc5be664b536dca7ec387abf65d49e2610639c14a2a9cbac7e266ed70671be6"
   },
   {
    "name": "keys.bin",

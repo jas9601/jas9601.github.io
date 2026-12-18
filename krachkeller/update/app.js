@@ -42,7 +42,8 @@ const selTrack=()=>S.tracks.find(t=>t.id===S.sel)||null;
 const trackById=id=>S.tracks.find(t=>t.id===id);
 const armedTrack=()=>S.tracks.find(t=>t.type==='audio'&&t.arm)||null;
 function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.type==='keys'?PRESETS.keys : tr.role==='acoustic'||(tr.type==='guitar'&&tr.gtrSet==='acoustic')?PRESETS.acoustic : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
-function applyPreset(tr,idx){
+function presetIdx(tr,start){ const i=presetList(tr).findIndex(p=>p.n.includes(start)); return i<0?0:i; }
+function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   const p=presetList(tr)[idx]; if(!p) return;
   const fx=Object.assign(defFx(tr.role),JSON.parse(JSON.stringify(p.fx||{})));
   fx.amp=Object.assign(defAmp(tr.role),p.amp||{});
@@ -1400,7 +1401,8 @@ function renderMaster(body){
     mb.onclick=async()=>{ busy(true,'Messe die Lautheit…'); try{ const b=await renderSong({tail:.5}); const L=measureLufs(b), P=truePeak(b); $('#lufsI').textContent=L.toFixed(1)+' LUFS'; $('#lufsP').textContent=P.toFixed(1)+' dB';
       $('#lufsHint').innerHTML=L>-9?'🔥 <b>Sehr laut</b> – wie moderne Metal-/Punk-Platten. Streaming-Dienste drehen ihn deutlich leiser; achte darauf, dass es nicht platt klingt.':L>-12?'💪 <b>Laut</b> – typisch für Rock. Spotify & Co. regeln ihn etwas leiser.':L>-16?'✅ <b>Streaming-gerecht</b> (Spotify/YouTube ca. −14 LUFS).':'🌙 <b>Eher leise/dynamisch</b> – für Streaming evtl. mit Lautheit (oben) oder beim MP3-Export auf −14 LUFS bringen.';
       if(P>-1) $('#lufsHint').innerHTML+='<br>⚠️ Spitze über −1 dB: beim MP3-Umwandeln kann es knacken – MP3-Export begrenzt das automatisch.'; }finally{ busy(false); } };
-    an.appendChild(mb); an.appendChild(el('div','pdesc','<span id="lufsHint">Ziel-Werte: Spotify/YouTube/Apple ca. −14 LUFS · laute Rock-Platte −9 bis −8 LUFS.</span>')); }
+    an.appendChild(mb); { const mc=el('button','','🩺 Mix-Check'); mc.dataset.help='Hört den ganzen Song ab und sagt dir konkret, was du verbessern kannst: Bass zu fett? Zu dumpf? Zu leise? Phasenprobleme?'; mc.onclick=mixCheck; an.appendChild(mc); }
+    an.appendChild(el('div','pdesc','<span id="lufsHint">Ziel-Werte: Spotify/YouTube/Apple ca. −14 LUFS · laute Rock-Platte −9 bis −8 LUFS.</span>')); }
   const r=card(cards,'🌌 Raum & Echo'); modBar(r,'mraum',null,'🌌 Raum & Echo');
   const sel=(label,key,opts,help)=>{ const d=el('div','ctl'); d.dataset.help=help; d.appendChild(el('label','',label)); const s=el('select'); for(const[k,v] of Object.entries(opts)) s.appendChild(new Option(v.n||v,k)); s.value=M[key]; s.onchange=()=>{mut(()=>M[key]=s.value); live();}; d.appendChild(s); d.appendChild(el('span')); r.appendChild(d); };
   sel('Hall-Art','revType',REVERBS,'Welcher Raum für alle Spuren: kleiner Raum bis große Halle. Wie viel Hall jede Spur bekommt, stellst du bei der Spur ein.');
@@ -1904,7 +1906,7 @@ function closeModal(){ $('#modal').hidden=true; if(IO_TIMER){clearInterval(IO_TI
 function buildAcoustic(kind){
   S=newProject(); normalizeProject(); S.tracks=[];
   if(kind==='acrec'){ S.name='Akustik-Aufnahme'; S.bpm=90; S.bars=32; S.metro=true;
-    const g=newTrack('audio','acoustic'); applyPreset(g,0); g.arm=true; const v=newTrack('audio','vocals'); applyPreset(v,0); S.tracks=[g,v]; S.sel=g.id;
+    const g=newTrack('audio','acoustic'); applyPreset(g,0); g.arm=true; const v=newTrack('audio','vocals'); applyPreset(v,'Singer-Songwriter'); S.tracks=[g,v]; S.sel=g.id;
     setTimeout(()=>toast('🎤 Akustik-Projekt: Mikro unter „🎚 Eingang“ wählen, dann ● Aufnahme. Der Klick zählt vor.',8000),300); return; }
   const chords=[C(7,'maj'),C(2,'maj'),C(4,'min'),C(0,'maj')];   // G – D – Em – C
   S.bpm=kind==='piano'?68:72; S.bars=24; S.marks=[{bar:0,name:'INTRO'},{bar:4,name:'STROPHE'},{bar:12,name:'REFRAIN'},{bar:20,name:'OUTRO'}];
@@ -1912,7 +1914,7 @@ function buildAcoustic(kind){
   g.patterns[0]={name:'Ballade',cells:{}}; const strum='D..D.UDU..UD.U..'; for(let r=0;r<4;r++){ const pc={name:'',cells:{}}; [...strum].forEach((ch,k)=>{ if(ch!=='.') pc.cells[r+':'+k]=ch==='D'?'d':'u'; }); g.patterns[r]=pc; }
   for(let b=0;b<S.bars;b++) g.arr[b]=b%4;
   const k=newTrack('keys','piano'); applyPreset(k,1); keysFollowSilent(k,g,kind==='piano'?'ballad':'hold');
-  const v=newTrack('audio','vocals'); applyPreset(v,0); v.arm=true;
+  const v=newTrack('audio','vocals'); applyPreset(v,'Singer-Songwriter'); v.arm=true;
   if(kind==='piano'){ S.name='Piano-Song'; k.vol=.95; S.tracks=[k,v]; }
   else { S.name='Akustik-Ballade'; applyPreset(g,0); g.fx.amp.on=false; g.fx.double=.35; k.vol=.55; S.tracks=[g,k,v]; }
   S.sel=S.tracks[0].id;
@@ -1922,6 +1924,7 @@ function openTemplates(first){
   openModal(`<h1>Krach<b>keller</b> ${first?'– willkommen!':'– Vorlagen'}</h1>
   <p>${first?'Dein Mini-Studio für Punk, Rock und alles, was laut ist. Such dir eine Vorlage aus – dann läuft sofort ein kompletter Song mit Schlagzeug, Gitarre und Bass, den du umbauen kannst. Oder fang mit einem leeren Projekt an.':'Achtung: Eine Vorlage ersetzt dein aktuelles Projekt (Strg+Z holt es zurück).'}</p>
   <div class="tgrid">${TEMPLATES.map((t,i)=>`<button class="tcard" data-t="${i}"><b>${esc(t.n)}</b><span>${esc(t.vibe)}</span><i>${t.bpm} BPM</i></button>`).join('')}
+  <button class="tcard as" data-t="assist"><b>🧙 Song-Assistent</b><span>Stil, Stimmung, Tonart wählen – ich baue dir einen kompletten eigenen Song.</span><i>„Mach mal, Krachkeller!“</i></button>
   <button class="tcard ac" data-t="acrec"><b>🎤 Akustik aufnehmen</b><span>Zwei Mikro-Spuren: Akustikgitarre + Gesang, Klick an. Einfach einstöpseln und loslegen.</span><i>„Unplugged im Keller“</i></button>
   <button class="tcard ac" data-t="acballad"><b>🪵 Akustik-Ballade</b><span>Programmierte Akustikgitarre + Klavier, dazu eine Gesangsspur zum Draufsingen.</span><i>72 BPM</i></button>
   <button class="tcard ac" data-t="piano"><b>🎹 Piano-Song</b><span>Nur Konzertflügel (Ballade) + Gesangsspur – leicht um Streicher erweiterbar.</span><i>68 BPM</i></button>
@@ -1930,7 +1933,7 @@ function openTemplates(first){
   <button class="tcard" data-t="open"><b>📂 Projekt öffnen</b><span>Eine gespeicherte .klang-Datei laden.</span></button></div>
   <p style="color:var(--dim);font-size:12px;margin-top:14px">„XY-Vibe“ heißt: inspiriert vom Sound dieser Bands – eigene Riffs, keine Kopien.</p>`);
   document.querySelectorAll('.tcard').forEach(b=>b.onclick=()=>{
-    const t=b.dataset.t; if(t==='open'){ $('#fileProj').click(); return; } if(t==='lesson'){ startLesson('first'); return; }
+    const t=b.dataset.t; if(t==='open'){ $('#fileProj').click(); return; } if(t==='lesson'){ startLesson('first'); return; } if(t==='assist'){ openAssistant(); return; }
     if(Live.playing) halt(); if(S&&S.tracks.length) pushUndo();
     if(t==='empty'){ S=newProject(); const d=newTrack('drums'); d.patterns[0]={name:'Rock Standard',cells:drumCells(GROOVES[0].p)}; S.tracks=[d]; S.sel=d.id; }
     else if(t==='acrec'||t==='acballad'||t==='piano') buildAcoustic(t);

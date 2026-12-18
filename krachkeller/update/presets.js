@@ -99,7 +99,6 @@ const PRESETS = {
     {n:'Folk-Punk roh', d:'Hart angeschlagen, komprimiert, wenig Hall – Against Me!, Frank Turner.', fx:{hpf:100,mid:2,midF:2000,high:3,comp:.75,bite:.25,rev:.06}},
   ],
   vocals: [
-    {n:'🎙 Singer-Songwriter (akustisch)', d:'Nah, warm und klar – für ruhige Akustik-Songs. Zischlaute gezähmt.', fx:{hpf:90,low:-1,mid:-2,midF:350,high:3,comp:.55,deess:.4,rev:.2,dly:.06}},
     {n:'Natürlich', d:'Sauber, wenig Bearbeitung.', fx:{hpf:80,comp:.4,rev:.1}},
     {n:'Punk-Gesang', d:'Präsent, leicht angezerrt, kurzer Slapback.', fx:{hpf:120,mid:3,midF:1800,high:3,comp:.75,drive:.15,rev:.1,dly:.1}},
     {n:'Shout / Hardcore', d:'Aggressiv, komprimiert, Zerre.', fx:{hpf:130,mid:4,midF:1500,comp:.85,drive:.35,rev:.06}},
@@ -115,6 +114,7 @@ const PRESETS = {
     {n:'Rock-Gesang (Stadion)', d:'Kräftig, präsent, mit großem Raum.', fx:{hpf:110,mid:3,midF:2000,high:2,comp:.75,drive:.12,bite:.35,rev:.25,dly:.12}},
     {n:'Flüstern / intim', d:'Ganz nah am Ohr: viel Höhen, kaum Raum.', fx:{hpf:90,mid:-2,midF:500,high:6,comp:.6,rev:.04}},
     {n:'Chor / Backing weit', d:'Für Hintergrund-Stimmen: weich, mit viel Raum, macht Platz für den Leadgesang.', fx:{hpf:180,mid:-3,midF:2500,high:-1,comp:.6,rev:.35,dly:.15}},
+    {n:'🎙 Singer-Songwriter (akustisch)', d:'Nah, warm und klar – für ruhige Akustik-Songs. Zischlaute gezähmt.', fx:{hpf:90,low:-1,mid:-2,midF:350,high:3,comp:.55,deess:.4,rev:.2,dly:.06}},
   ],
   sampler: [
     {n:'Natürlich', d:'Wie aufgenommen, nur leicht aufgeräumt.', fx:{hpf:40,comp:.2,rev:.1}},

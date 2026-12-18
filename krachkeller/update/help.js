@@ -10,6 +10,8 @@ const HELP=[
 /* ---------- Los geht's ---------- */
 {id:'start',cat:'Los geht\'s',t:'Erste Schritte',k:'anfang beginnen einstieg tutorial schnellstart',wo:'Beim Start · oben „🎸 Vorlagen“',
  x:`<ol><li>Beim Start eine <b>Vorlage</b> wählen (z. B. „Punk '95“) – dann steht sofort ein ganzer Song mit Schlagzeug, Gitarre und Bass da.</li><li><span class="kbd">Leertaste</span> drücken und zuhören.</li><li>Eine Spur links anklicken – unten im <b>✏️ Editor</b> siehst du ihre Noten und kannst sie ändern.</li><li>Unter <b>🔊 Sound &amp; Effekte</b> den Klang ändern, im <b>🧱 Baukasten</b> neue Teile dazubauen.</li><li>Speichern mit <span class="kbd">Strg+S</span>.</li></ol>Tipp: Wenn du mit der Maus über etwas fährst, erklärt die Leiste ganz unten, was es macht.`,see:['aufbau','vorlagen','baukasten']},
+{id:'assistent',cat:'Los geht\'s',t:'Song-Assistent: kompletten Song bauen lassen',k:'assistent song bauen automatisch akkordfolge tonart stimmung stil idee songwriting schreibblockade',wo:'🎸 Vorlagen → 🧙 Song-Assistent',
+ x:`Keine Idee? Der <b>Song-Assistent</b> baut dir einen eigenen Song in sechs Schritten:<ol><li><b>Stil</b>: Punk, Pop-Punk, Rock, Grunge, Metal, Pop-Rock, Ballade, Akustik.</li><li><b>Stimmung</b> (hell/Dur oder düster/Moll), <b>Tonart</b> und <b>Tempo</b>. E, A, G und D sind besonders gitarrenfreundlich.</li><li><b>Form</b>: kurz, klassisch mit Pre-Refrain, mit Solo oder Liedermacher.</li><li><b>Akkorde für die Strophe</b> und</li><li><b>für den Refrain</b> – jeweils mit Erklärung, wie sie klingen. 🎲 „Überrasch mich“ würfelt.</li><li><b>Instrumente</b>: echter Drummer, Gitarre, Bass, Klavier, Streicher im Refrain, Gesangsspur.</li></ol>Dann <b>🧙 Song bauen!</b> – alles ist danach ganz normal bearbeitbar.`},
 {id:'tutorial',cat:'Los geht\'s',t:'Das eingebaute Tutorial',k:'tutorial lektion lernen anleitung übersicht alle funktionen was ist neu zeig mir wo geführt',wo:'Oben: ❓ Hilfe',
  x:`Unter <b>❓ Hilfe</b> findest du vier Bereiche:<ul><li><b>📖 Handbuch</b> – jedes Thema einzeln, mit Suche.</li><li><b>📚 Alle Funktionen</b> – alles, was Krachkeller kann, nach Bereichen sortiert. Mit <b>📍</b> leuchtet die Stelle im Programm auf.</li><li><b>🎓 Lektionen</b> – geführte Touren Schritt für Schritt: der nächste Knopf leuchtet gelb.</li><li><b>✨ Was ist neu</b> – erscheint nach jedem Update von selbst.</li></ul>Außerdem: Maus über ein Bedienelement halten – unten in der Tipp-Zeile steht, was es macht.`},
 {id:'aufbau',cat:'Los geht\'s',t:'Der Bildschirm im Überblick',k:'oberfläche fenster aufbau bereiche layout',wo:'—',
@@ -197,6 +199,8 @@ Für den <b>kompletten Sound einer Spur</b> (alle Effekte zusammen) gibt es oben
  x:`Verspielt im zweiten Refrain? Musst du nicht alles neu aufnehmen:<ol><li>Oben im <b>Lineal</b> den Bereich ziehen, der neu soll.</li><li><b>⤓</b> (Punch) einschalten.</li><li><b>⏺ Aufnahme</b>: Die Wiedergabe startet <b>2 Takte vorher</b>, damit du reinkommst. Aufgenommen wird <b>nur im Bereich</b>, danach stoppt es von selbst.</li></ol>Der alte Teil bleibt als <a data-go="takes">Take</a> erhalten. Die Übergänge werden weich überblendet.`},
 {id:'stretch',cat:'Aufnehmen',t:'Tempo ändern ohne Tonhöhe (Time-Stretch)',k:'time stretch tempo langsamer schneller üben tonhöhe gleich anpassen bpm',wo:'Rechtsklick auf einen Clip → ⏱ Tempo ändern',
  x:`Macht eine Aufnahme oder einen importierten Song schneller oder langsamer, <b>ohne dass er höher oder tiefer klingt</b>.<ul><li><b>Üben:</b> Song importieren → 75 % → in Ruhe mitspielen.</li><li><b>Anpassen:</b> Original-Tempo eintragen (oder 🥁 heraushören lassen) und „= Song-Tempo“ wählen.</li></ul>80–125 % klingt am natürlichsten. Strg+Z macht es rückgängig.`},
+{id:'mixcheck',cat:'Mischen & Master',t:'Mix-Check: Tipps für deinen Mix',k:'mix check prüfen analyse tipps zu dumpf zu viel bass phase mono dynamik verbessern',wo:'🏁 Master → 📊 Analyse → 🩺 Mix-Check',
+ x:`Der <b>Mix-Check</b> hört deinen ganzen Song ab und vergleicht ihn mit einem typischen, fertig gemischten Rock-Song. Du bekommst konkrete Tipps: zu viel Tiefbass, mulmige Mitten, zu scharf, zu dumpf, zu leise/laut, Phasenprobleme, zu mono, zu wenig Dynamik – jeweils mit Link zur passenden Erklärung. Darunter siehst du die Klangverteilung als Balken (0 = wie ein typischer Mix).<br>Das ist eine Orientierung, kein Gesetz: Wenn's dir gefällt, ist es richtig.`},
 {id:'gruppen',cat:'Mischen & Master',t:'Gruppen: mehrere Spuren mit einem Regler',k:'gruppe bus subgruppe gitarren zusammenfassen gemeinsam regler mixer',wo:'Unten: 🎚 Mixer → ＋ Gruppe',
  x:`Eine <b>Gruppe</b> fasst mehrere Spuren zusammen – z. B. alle Gitarren oder Gesang + Chor. Dann machst du sie mit <b>einem</b> Regler lauter/leiser, stummschalten (M) oder solo (S).<ul><li>Im Mixer oben <b>＋ Gruppe</b> klicken und benennen.</li><li>Bei jeder Spur im Mixer im Auswahlfeld die Gruppe wählen.</li><li>Die blaue Gruppen-Leiste erscheint rechts neben den Spuren.</li><li>✕ löst die Gruppe auf – die Spuren bleiben erhalten.</li></ul>Profi-Wort dafür: „Bus“ oder „Subgruppe“.`},
 {id:'deesser',cat:'Sound & Effekte',t:'De-Esser: Zischlaute zähmen',k:'deesser de-esser zischen s laute scharf sibilanten gesang',wo:'🔊 Sound & Effekte → Dynamik → De-Esser',
@@ -302,7 +306,7 @@ function openHelp(topic){
 const HELP_WHERE={
   start:{sel:'#tplBtn'}, tutorial:{sel:'#helpBtn'}, vorlagen:{sel:'#tplBtn'}, akustik:{sel:'#tplBtn'}, mp3:{sel:'#expBtn'}, credits:{sel:'#expBtn'}, autosave:{sel:'#fileBtn'},
   keys:{sel:'#addTrackBtn'}, akustikmidi:{tab:'editor',sel:'#panelBody select'}, pianoroll:{tab:'editor',sel:'.proll'}, keysfollow:{tab:'editor',sel:'#panelBody .tool'},
-  gruppen:{tab:'mixer',sel:'#panelBody'}, punch:{sel:'#punchBtn'}, automation:{sel:'.th .mini.au'}, mixer:{tab:'mixer',sel:'#panelBody'}, analyse:{tab:'master',sel:'#specCv'}, master:{tab:'master',sel:'#panelBody'},
+  gruppen:{tab:'mixer',sel:'#panelBody'}, assistent:{sel:'#tplBtn'}, mixcheck:{tab:'master',sel:'#specCv'}, punch:{sel:'#punchBtn'}, automation:{sel:'.th .mini.au'}, mixer:{tab:'mixer',sel:'#panelBody'}, analyse:{tab:'master',sel:'#specCv'}, master:{tab:'master',sel:'#panelBody'},
   deesser:{tab:'sound',sel:'#panelBody'}, modulation:{tab:'sound',sel:'#panelBody'}, presets:{tab:'sound',sel:'#panelBody'}, amp:{tab:'sound',sel:'#panelBody'},
   baukasten:{tab:'kasten',sel:'#panelBody'}, taktart:{sel:'#meterBtn'}, klick:{sel:'#metroBtn'}, metro:{sel:'#metroBtn'}, loop:{sel:'#ruler'}, eingang:{sel:'#ioBtn'}, aufnehmen:{sel:'#recBtn'},
   werkzeuge:{sel:'#tools'}, zoom:{sel:'#zoom'}, settings:{sel:'#setBtn'}, undo:{sel:'#undoBtn'},
@@ -315,7 +319,7 @@ function helpSummary(h){ const d=document.createElement('div'); d.innerHTML=h.x.
 /* ---------- Lektionen ---------- */
 const LESSONS=[
  {id:'first',t:'Dein erster Song in 10 Minuten',d:'Vorlage laden, anhören, Akkorde ändern, Teile umbauen, exportieren.',steps:[
-  {x:'Willkommen! 🤘 Wir bauen jetzt zusammen deinen ersten Song. Klick oben auf <b>🎸 Vorlagen</b> und such dir eine aus (z. B. „Punk \'95“).',sel:'#tplBtn',done:()=>S.tracks.length>=3},
+  {x:'Willkommen! 🤘 Wir bauen jetzt zusammen deinen ersten Song. Klick oben auf <b>🎸 Vorlagen</b> und such dir eine aus (z. B. „Punk \'95“) – oder lass dir mit dem <b>🧙 Song-Assistenten</b> einen eigenen bauen.',sel:'#tplBtn',done:()=>S.tracks.length>=3},
   {x:'Stark! Drück jetzt die <b>Leertaste</b> (oder ▶), um den Song zu hören. Nochmal Leertaste = Stopp.',sel:'#playBtn',done:()=>Live.playing},
   {x:'Oben siehst du die <b>Spuren</b>: Schlagzeug, Gitarre, Bass. Jeder farbige Kasten ist ein <b>Block</b> (ein Takt oder mehr). Klick auf die <b>Gitarren-Spur</b>.',sel:'#rows',done:()=>selTrack()?.type==='guitar'},
   {x:'Unten im <b>✏️ Editor</b> siehst du die Gitarre: links die Akkorde, rechts der Anschlag. Ändere einen Akkord in der Liste links – dein Song bekommt sofort eine neue Melodie.',tab:'editor',sel:'#panelBody'},
@@ -362,6 +366,7 @@ function endTour(){ if(TOUR) clearInterval(TOUR.poll); TOUR=null; document.query
 
 /* ---------- Was ist neu (bei jedem Update oben ergänzen!) ---------- */
 const WHATSNEW=[
+ {v:'1.31.0',items:[['🧙 Song-Assistent: Stil, Stimmung, Tonart → kompletter eigener Song.','assistent'],['🩺 Mix-Check: konkrete Tipps für deinen Mix.','mixcheck']]},
  {v:'1.30.0',items:[['🎙 Takes: Nochmal aufnehmen hebt alte Versuche auf.','takes'],['⤓ Punch-in: nur eine Stelle neu aufnehmen.','punch'],['⏱ Tempo ändern ohne Tonhöhe.','stretch']]},
  {v:'1.29.0',items:[['📈 Automation: Lautstärke, Panorama, Filter und Hall im Song-Verlauf ändern – plus Song-Ausblenden im Master.','automation']]},
  {v:'1.28.0',items:[['🎓 Integriertes Tutorial: Alle Funktionen, geführte Lektionen, „Zeig mir wo“ und diese „Was ist neu“-Seite.','start']]},
