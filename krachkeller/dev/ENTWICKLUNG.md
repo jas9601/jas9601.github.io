@@ -22,3 +22,12 @@ Krachkeller ist ein Mini-Studio für Windows (Electron-Hülle + Web-Audio-App).
 ## Bauen / Veröffentlichen
 - `build.sh` baut `Krachkeller-Windows.zip` (Electron v33.2.1 win32-x64, Icon via resedit).
 - `publish.py` kopiert die Programm-Dateien nach `krachkeller/update/` und schreibt `version.json` mit Prüfsummen.
+
+## KI-Trennung (ab 1.17 / Hülle 1.10)
+- Modell: Demucs v4 `htdemucs_6s` (MIT). `modell-export.py` exportiert den Kern (ohne STFT) nach ONNX,
+  `modell-pack.py` packt Graph + fp16-Gewichte + ONNX-Runtime-Web (WASM/WebGPU) in `krachkeller-trenner.kkm`.
+- STFT/iSTFT, Stückelung (7,8 s, 25 % Überlappung) und Normalisierung macht `separate.js` – exakt wie Demucs
+  (getestet: Abweichung < −42 dB).
+- Die Hülle liefert `klang://app/models/…` aus dem Programmordner und setzt COOP/COEP (→ alle CPU-Kerne).
+  Ohne neue Hülle: .kkm über den Knopf im Aufteilen-Fenster installieren (liegt dann in IndexedDB „models“).
+- Die .kkm-Datei gehört NICHT ins Pages-Repo (zu groß) – sie steckt in der Windows-ZIP.

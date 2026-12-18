@@ -5,7 +5,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 
-const SHELL_VERSION = '1.9.0';   // Version dieser Hülle (main.js/preload.js). Programm-Dateien kommen per Update.
+const SHELL_VERSION = '1.10.0';   // Version dieser Hülle (main.js/preload.js). Programm-Dateien kommen per Update.
 const UPDATE_URL = process.env.KK_UPDATE_URL || 'https://jas9601.github.io/krachkeller/update/';
 
 // Daten (eigene Kits, Einstellungen, Updates) bleiben im bisherigen Ordner – so geht beim Umbenennen nichts verloren
@@ -55,6 +55,7 @@ ipcMain.handle('kk-install', async (e) => {
   return { ok: true, version: v.version };
 });
 
+
 function createWindow() {
   const w = new BrowserWindow({
     width: 1500, height: 920, minWidth: 1100, minHeight: 650, show: false,
@@ -75,12 +76,18 @@ function createWindow() {
 app.whenReady().then(() => {
   updRoot = path.join(app.getPath('userData'), 'update-app');
   ROOT = activeRoot();
-  protocol.handle('klang', (req) => {
+  protocol.handle('klang', async (req) => {
     let p = decodeURIComponent(new URL(req.url).pathname || '/');
     if (p === '/') p = '/index.html';
-    const file = path.normalize(path.join(ROOT, p));
-    if (!file.startsWith(ROOT)) return new Response('nope', { status: 403 });
-    return net.fetch(pathToFileURL(file).toString());
+    // Das KI-Trennmodell liegt fest im Programmordner (nicht im Update-Ordner)
+    const base = p.startsWith('/models/') ? path.join(__dirname, 'models') : ROOT;
+    const file = path.normalize(path.join(base, p.startsWith('/models/') ? p.slice(8) : p));
+    if (!file.startsWith(base)) return new Response('nope', { status: 403 });
+    if (!fs.existsSync(file)) return new Response('fehlt', { status: 404 });
+    const r = await net.fetch(pathToFileURL(file).toString());
+    // Isolation: erlaubt der KI-Trennung, alle Prozessorkerne zu nutzen
+    const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp');
+    return new Response(r.body, { status: r.status, headers: h });
   });
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media'));
   session.defaultSession.setPermissionCheckHandler((wc, perm) => perm === 'media');

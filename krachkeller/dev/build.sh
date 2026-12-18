@@ -6,11 +6,12 @@ mv out/Krachkeller/electron.exe out/Krachkeller/Krachkeller.exe
 rm -f out/Krachkeller/resources/default_app.asar
 mkdir -p out/Krachkeller/resources/app/app
 cp src/main.js src/preload.js src/package.json icon.png out/Krachkeller/resources/app/
-cp ../app/index.html ../app/app.js ../app/engine.js ../app/presets.js ../app/sounds.js ../app/analysis.js ../app/baukasten.js ../app/help.js ../app/drummer.js ../app/version.json ../app/logo.svg out/Krachkeller/resources/app/app/
+cp ../app/index.html ../app/app.js ../app/engine.js ../app/presets.js ../app/sounds.js ../app/analysis.js ../app/baukasten.js ../app/help.js ../app/drummer.js ../app/separate.js ../app/version.json ../app/logo.svg out/Krachkeller/resources/app/app/
 
+mkdir -p out/Krachkeller/resources/app/models && cp /home/claude/sep/krachkeller-trenner.kkm out/Krachkeller/resources/app/models/
 node seticon.js out/Krachkeller/Krachkeller.exe
 cat > out/Krachkeller/LIESMICH.txt <<'TXT'
-KLANGKELLER – Mini-Studio
+KRACHKELLER – Mini-Studio
 =========================
 Starten: Doppelklick auf "Krachkeller.exe".
 Tipp: Rechtsklick auf Krachkeller.exe -> "Senden an" -> "Desktop (Verknüpfung erstellen)".
@@ -23,6 +24,7 @@ Falls Windows "Der Computer wurde durch Windows geschützt" meldet:
 Updates: Krachkeller sucht beim Start selbst nach neuen Versionen.
 
 Sounds: Virtuosity Drums (Versilian Studios, CC0) · AVL Drumkits Black Pearl & Red Zeppelin (Glen MacArthur, CC-BY-SA 4.0) · MusyngKite-Soundfont E-Gitarre/E-Bass (CC-BY-SA 3.0).
+KI-Trennung: Demucs v4 / htdemucs_6s (Meta Platforms, MIT-Lizenz) · ONNX Runtime Web (Microsoft, MIT-Lizenz).
 Programm-Hülle: Electron (MIT-Lizenz).
 TXT
 cd out && rm -f ../Krachkeller-Windows.zip && zip -qr -9 ../Krachkeller-Windows.zip Krachkeller && cd .. && ls -la Krachkeller-Windows.zip

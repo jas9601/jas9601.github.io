@@ -174,6 +174,8 @@ function psolaShift(buf,P,shiftAt){
       marks.push({t:best,T,v:true}); t=best+T; }
     else { const T=Math.round(sr*0.005); marks.push({t:Math.floor(t),T,v:false}); t+=T; } }
   const shiftArr=new Float32Array(n); for(let i=0;i<n;i+=64){ const v=shiftAt(i/sr); for(let k=i;k<Math.min(n,i+64);k++) shiftArr[k]=v; }
+  // Verschiebung weich machen (vorwärts + rückwärts geglättet, ~25 ms): Tonwechsel gleiten statt zu springen
+  { const a=1-Math.exp(-1/(0.025*sr)); let z=shiftArr[0]; for(let i=0;i<n;i++){ z+=a*(shiftArr[i]-z); shiftArr[i]=z; } z=shiftArr[n-1]; for(let i=n-1;i>=0;i--){ z+=a*(shiftArr[i]-z); shiftArr[i]=z; } }
   for(let c=0;c<buf.numberOfChannels;c++){
     const x=buf.getChannelData(c), y=new Float32Array(n), ws=new Float32Array(n);
     let ts=marks.length?marks[0].t:0, mi=0;
@@ -185,13 +187,13 @@ function psolaShift(buf,P,shiftAt){
     }
     // Wo nichts korrigiert wird, bleibt das Original 1:1 – weiche Übergänge
     const dst=res.getChannelData(c); let g=0;
-    for(let i=0;i<n;i++){ const tgt=Math.abs(shiftArr[i])>0.005?1:0; g+=(tgt-g)*0.004; const ps=ws[i]>0.05?y[i]/ws[i]:x[i]; dst[i]=x[i]*(1-g)+ps*g; }
+    for(let i=0;i<n;i++){ const tgt=Math.abs(shiftArr[i])>0.003?1:0; g+=(tgt-g)*0.0012; const w=ws[i], ps=w>=1?y[i]/w:y[i]+x[i]*(1-w); dst[i]=x[i]*(1-g)+ps*g; }
   }
   return res;
 }
 /* Verschiebung je Zeitpunkt aus den Noten (konstant pro Note -> Vibrato & Gleiten bleiben natürlich) */
 function makeShiftFn(notes,strength){
   const segs=notes.map(nt=>({s:nt.s,e:nt.e,d:nt.target!=null?(nt.target-nt.pitch):(nt._snap!=null?(nt._snap-nt.pitch)*strength:0)})).filter(x=>Math.abs(x.d)>0.01);
-  const R=0.03;
+  const R=0.05;
   return t=>{ for(const g of segs){ if(t>=g.s-R&&t<=g.e+R){ const k=t<g.s?(t-(g.s-R))/R : t>g.e?((g.e+R)-t)/R : 1; return g.d*Math.max(0,Math.min(1,k)); } } return 0; };
 }

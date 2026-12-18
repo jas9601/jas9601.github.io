@@ -251,6 +251,10 @@ function buildTrack(G,tr){
   let n=N.hpf; for(const x of [N.hpf2,N.low,N.mid,N.high,N.lpf,N.comp,N.mk]){n.connect(x);n=x;}
   N.mk.connect(N.dDry); N.dDry.connect(N.fader);
   N.mk.connect(N.ws); N.ws.connect(N.dTone); N.dTone.connect(N.dWet); N.dWet.connect(N.fader);
+  // Biss: paralleler Exciter – Präsenzbereich hart komprimiert und angezerrt dazugemischt (macht leisen Gesang aggressiv)
+  N.bHp=bq(ac,'highpass',1600,.7); N.bCo=ac.createDynamicsCompressor(); N.bCo.threshold.value=-42; N.bCo.ratio.value=16; N.bCo.attack.value=0.001; N.bCo.release.value=0.08; N.bCo.knee.value=2;
+  N.bWs=ac.createWaveShaper(); N.bWs.oversample='4x'; N.bWs.curve=makeCurve('soft',6); N.bLp=bq(ac,'lowpass',9000,.7); N.bG=ac.createGain(); N.bG.gain.value=0;
+  N.mk.connect(N.bHp); N.bHp.connect(N.bCo); N.bCo.connect(N.bWs); N.bWs.connect(N.bLp); N.bLp.connect(N.bG); N.bG.connect(N.fader);
   N.fader.connect(N.pan); N.pan.connect(G.mix); N.pan.connect(N.an);
   N.fader.connect(N.sR); N.sR.connect(G.revIn); N.fader.connect(N.sD); N.sD.connect(G.dlyIn);
   if(tr.type==='drums'){
@@ -281,6 +285,7 @@ function applyTrack(G,tr){
   N.comp.threshold.value=-f.comp*30; N.comp.ratio.value=1+f.comp*7; N.comp.knee.value=6;
   N.comp.attack.value= tr.type==='drums'?0.012:0.006; N.comp.release.value=0.16; N.mk.gain.value=dbToGain(f.comp*10);
   N.ws.curve=makeCurve('soft',1+f.drive*12); N.dWet.gain.value=f.drive*0.7; N.dDry.gain.value=1-f.drive*0.45;
+  N.bG.gain.value=(f.bite||0)*0.55;
   const vol = (G.opt.solo!=null) ? (G.opt.solo===tr.id ? tr.vol : 0) : (audible(tr)?tr.vol:0);
   N.fader.gain.setTargetAtTime(vol, now, 0.012);
   N.pan.pan.value=tr.pan;

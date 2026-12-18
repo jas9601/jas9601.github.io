@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Krachkeller – Mini-Studio</title>
 <link rel="icon" href="logo.svg">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; media-src 'self' blob: data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; media-src 'self' blob: data:">
 <style>
 :root{
   --bg:#0f1013; --bg2:#15171c; --panel:#1b1d24; --panel2:#23262f; --panel3:#2c3040; --line:#2e3240;
@@ -131,6 +131,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .card h3.modh .modpw.on{background:#1d3a26;color:#7dff9a;border-color:#2f6b3d}
 .dcwrap{margin-bottom:12px;border-bottom:1px dashed var(--line);padding-bottom:10px}
 .dcrow{margin:3px 0}.dcrow select{min-width:130px}
+#metroBtn.beat{background:var(--accent2)!important;color:#000!important}
 .hwrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:16px;margin-top:10px;height:66vh}
 #hNav{overflow:auto;border-right:1px solid var(--line);padding-right:8px}
 #hNav .hcat{font-family:var(--head);text-transform:uppercase;letter-spacing:1px;color:var(--accent2);font-size:12px;margin:12px 0 4px}
@@ -281,6 +282,7 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 <script src="baukasten.js"></script>
 <script src="help.js"></script>
 <script src="drummer.js"></script>
+<script src="separate.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

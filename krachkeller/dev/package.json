@@ -1,1 +1,8 @@
-{ "name": "krachkeller", "productName": "Krachkeller", "version": "1.9.0", "description": "Krachkeller Mini-Studio", "main": "main.js", "author": "Krachkeller" }
+{
+  "name": "krachkeller",
+  "productName": "Krachkeller",
+  "version": "1.10.0",
+  "description": "Krachkeller Mini-Studio",
+  "main": "main.js",
+  "author": "Krachkeller"
+}

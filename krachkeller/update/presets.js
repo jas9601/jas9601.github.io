@@ -12,7 +12,7 @@ function defAmp(role){
 function defFx(role){
   return {amp:defAmp(role), hpf: role==='bass'?50:role==='drums'?40:role==='guitar'?80:60, lpf:20000,
     low:0, mid:0, midF:800, high:0, comp: role==='drums'?.2: role==='bass'?.4 : .2, drive:0,
-    rev: role==='drums'?.12:.08, dly:0, double: role==='guitar'?.8:0};
+    rev: role==='drums'?.12:.08, dly:0, bite:0, double: role==='guitar'?.8:0};
 }
 function defKit(){
   return {set:'virt',kickVol:1,kickPitch:0,kickPunch:3,kickClick:0,snareVol:1,snarePitch:0,snareBody:0,snareCrack:0,
@@ -35,6 +35,9 @@ const PRESETS = {
     {n:'Doom schwer', d:'Tief gestimmt, langsam, riesig.', kit:{set:'rz',kickPitch:-2,snarePitch:-2,tomsPitch:-3,kickPunch:3}, fx:{comp:0.35,rev:.35}},
     {n:'Lo-Fi Keller', d:'Wie im Proberaum mit Handy aufgenommen.', kit:{set:'virt',}, fx:{lpf:4500,hpf:120,drive:.5,comp:0.65,rev:.15}},
     {n:'Jazz-Club weich', d:'Leise, weich, natürlicher Raum.', kit:{set:'virt',hatsVol:0.91,cymVol:0.91}, fx:{comp:0.1,high:-2,rev:.22}},
+    {n:'Pop modern', d:'Sauber, punchy und breit – Radio-Schlagzeug.', kit:{set:'virt',kickPunch:4,kickClick:3,snareCrack:4,snareBody:1,fat:.4,width:1.2}, fx:{comp:.3,rev:.14,high:1.5,hpf:40}},
+    {n:'Raum-Monster (Bonham)', d:'Riesiger Raum, schwerer Bauch – 70er-Rock-Wucht.', kit:{set:'rz',kickPunch:6,snareBody:4,tomsPitch:-1,fat:.55,width:1.3}, fx:{comp:.4,rev:.32,low:2,hpf:35}},
+    {n:'Punk-Garage roh', d:'Kaum bearbeitet, viel Becken, laut und dreckig.', kit:{set:'bp',kickPunch:2,snareCrack:5,cymVol:1.1,hatsVol:1,fat:.2}, fx:{comp:.15,drive:.25,rev:.1,hpf:50}},
   ],
   guitar: [
     {n:'Ramones-Wand (Punk \'95)', d:'Durchgehender Marshall-Teppich: nur Abschläge, viermal eingespielt, viel Biss bei 2–4 kHz, nicht zu breit.', carpet:1, amp:{type:'lead',gain:.85,bass:.55,mid:.64,treble:.6,cab:'4x12'}, fx:{double:.55,comp:.5,rev:.05,hpf:95,lpf:8000,mid:4,midF:2800}},
@@ -53,6 +56,10 @@ const PRESETS = {
     {n:'Surf Hall', d:'Clean mit viel Federhall-Gefühl.', amp:{type:'clean',gain:.25,bass:.45,mid:.5,treble:.72,cab:'combo'}, fx:{double:0,rev:.55,dly:.12}},
     {n:'Shoegaze Watte', d:'Fuzz, viel Hall und Echo.', amp:{type:'fuzz',gain:.6,bass:.55,mid:.5,treble:.35,cab:'2x12'}, fx:{double:.9,rev:.7,dly:.35}},
     {n:'Clean natürlich', d:'Unverzerrt, neutral.', amp:{type:'clean',gain:.1,bass:.5,mid:.5,treble:.55,cab:'combo'}, fx:{double:0,rev:.12}},
+    {n:'Solo singend (Lead)', d:'Viel Sustain, etwas Echo – damit das Solo über der Band schwebt.', amp:{type:'lead',gain:.8,bass:.45,mid:.7,treble:.6,cab:'4x12'}, fx:{hpf:100,mid:2,midF:1200,comp:.4,rev:.18,dly:.28,double:0}},
+    {n:'Akustik-Ersatz (clean hell)', d:'Glasklar und perlig – wenn es nach Akustikgitarre klingen soll.', amp:{type:'clean',gain:.1,bass:.35,mid:.45,treble:.8,cab:'combo'}, fx:{hpf:120,low:-3,high:4,comp:.5,rev:.15,double:.5}},
+    {n:'Djent / Modern tief', d:'Extrem straff und trocken, tiefe Mitten weg – für moderne Metal-Riffs.', amp:{type:'metal',gain:.85,bass:.6,mid:.35,treble:.6,cab:'4x12'}, fx:{hpf:90,mid:-4,midF:500,high:1,comp:.35,rev:.04,double:.9}},
+    {n:'Indie jangle', d:'Hell, leicht angecruncht und luftig – Strokes, Arctic Monkeys.', amp:{type:'crunch',gain:.35,bass:.4,mid:.6,treble:.7,cab:'2x12'}, fx:{hpf:110,high:2,comp:.3,rev:.12,double:.6}},
   ],
   bass: [
     {n:'Plektrum Punk', d:'Knurrig, mit Plektrum, Druck statt Wummern.', bassTone:'pick', amp:{type:'bass',gain:.5,bass:.5,mid:.7,treble:.68,cab:'bass'}, fx:{comp:.6,hpf:55,mid:4,midF:900,high:3,low:3}},
@@ -61,6 +68,9 @@ const PRESETS = {
     {n:'Metal Knurr', d:'Verzerrt, präsent, eng.', bassTone:'pick', amp:{type:'bass',gain:.65,bass:.6,mid:.6,treble:.7,cab:'bass'}, fx:{comp:.5,hpf:50,low:3,mid:3,midF:1000,high:3}},
     {n:'Rund & tief', d:'Weich und dunkel, Fundament.', bassTone:'finger', amp:{type:'bass',gain:.05,bass:.7,mid:.45,treble:.3,cab:'bass'}, fx:{comp:.5,lpf:3000}},
     {n:'Grunge Fuzz', d:'Fuzz-Bass, dreckig.', bassTone:'pick', amp:{type:'fuzz',gain:.5,bass:.65,mid:.6,treble:.45,cab:'bass'}, fx:{comp:.6}},
+    {n:'Motown weich', d:'Rund, warm und alt – Finger mit Dämpfer.', fx:{hpf:40,high:-4,mid:-1,midF:800,comp:.5,rev:.02}},
+    {n:'Pop-Punk knackig', d:'Plektrum mit Klack und klarem Ton, setzt sich unter verzerrten Gitarren durch.', fx:{hpf:45,mid:3,midF:900,high:2,comp:.6,drive:.15}},
+    {n:'Sub-Wumms', d:'Viel Tiefbass, kaum Höhen – für ruhige Strophen oder Doom.', fx:{hpf:30,low:4,high:-5,comp:.5}},
   ],
   playback: [
     {n:'Unverändert (wie die Datei)', d:'Der Song klingt genau wie die Datei – kein EQ, kein Kompressor, kein Hall. Richtig für Playbacks und Karaoke.', fx:{hpf:20,lpf:20000,comp:0,drive:0,rev:0,dly:0,low:0,mid:0,high:0}},
@@ -74,6 +84,15 @@ const PRESETS = {
     {n:'Radio-Stimme', d:'Glatt, nah, sehr präsent.', fx:{hpf:100,low:-3,high:4,comp:.8,rev:.08}},
     {n:'Telefon', d:'Dünn und quäkig – als Effekt.', fx:{hpf:500,lpf:3000,drive:.3,comp:.6}},
     {n:'Großer Hall', d:'Weit weg, viel Raum.', fx:{hpf:100,comp:.5,rev:.6}},
+    {n:'🔥 Leiser Gesang nach vorne', d:'Für zu leise oder zaghaft gesungene Spuren: starke Kompression holt alles nach vorne, Biss und Präsenz machen die Stimme durchsetzungsfähig.', fx:{hpf:120,low:-2,mid:4,midF:3000,high:4,comp:.85,drive:.12,bite:.55,rev:.08}},
+    {n:'🔥 Punk-Shout aggressiv', d:'Wie direkt ins Gesicht gebrüllt: hart komprimiert, angezerrt, viel Biss bei 2–3 kHz.', fx:{hpf:150,low:-3,mid:6,midF:2600,high:3,comp:.9,drive:.4,bite:.8,rev:.05,dly:.08}},
+    {n:'🔥 Metal-Scream', d:'Rau und brutal: viel Zerre und Biss, etwas Raum und Echo für Größe.', fx:{hpf:160,low:-2,mid:5,midF:2200,high:2,comp:.9,drive:.6,bite:.9,rev:.12,dly:.12}},
+    {n:'Grunge rau', d:'Kratzig und dreckig, aber nicht zu hell – Seattle-Keller.', fx:{hpf:110,mid:3,midF:1200,high:-1,comp:.7,drive:.45,bite:.35,rev:.14}},
+    {n:'Megafon', d:'Bandbegrenzt und zerrend wie durchs Megafon – für Intros oder Effekt-Zeilen.', fx:{hpf:450,lpf:3800,mid:8,midF:1500,comp:.7,drive:.6,bite:.3,rev:.05}},
+    {n:'Pop modern glänzend', d:'Glatt, nah, mit Glanz obenrum und etwas Hall.', fx:{hpf:100,low:-1,mid:-2,midF:400,high:5,comp:.7,bite:.2,rev:.18,dly:.1}},
+    {n:'Rock-Gesang (Stadion)', d:'Kräftig, präsent, mit großem Raum.', fx:{hpf:110,mid:3,midF:2000,high:2,comp:.75,drive:.12,bite:.35,rev:.25,dly:.12}},
+    {n:'Flüstern / intim', d:'Ganz nah am Ohr: viel Höhen, kaum Raum.', fx:{hpf:90,mid:-2,midF:500,high:6,comp:.6,rev:.04}},
+    {n:'Chor / Backing weit', d:'Für Hintergrund-Stimmen: weich, mit viel Raum, macht Platz für den Leadgesang.', fx:{hpf:180,mid:-3,midF:2500,high:-1,comp:.6,rev:.35,dly:.15}},
   ],
   sampler: [
     {n:'Natürlich', d:'Wie aufgenommen, nur leicht aufgeräumt.', fx:{hpf:40,comp:.2,rev:.1}},
@@ -88,6 +107,12 @@ const PRESETS = {
     {n:'Warm Vintage', d:'Weiche Höhen, warmer Bauch.', m:{low:1,high:-2,glue:.35,loud:.25}},
     {n:'Modern fett', d:'Viel Bass und Höhen, sehr laut.', m:{low:1,high:1.5,glue:.45,loud:.45}},
     {n:'Leise & dynamisch', d:'Für ruhige Songs.', m:{low:0,high:0,glue:.1,loud:.05}},
+    {n:'Streaming (Spotify & YouTube)', d:'Lautheit passend für Streaming-Dienste: laut genug, ohne platt gedrückt zu werden.', m:{low:0,high:.5,glue:.35,loud:.35}},
+    {n:'Punk-Platte 90er', d:'Mittig, druckvoll, etwas dunkel – wie die CDs von damals.', m:{low:.5,high:-1.5,glue:.45,loud:.4}},
+    {n:'Metal modern laut', d:'Maximal laut und dicht, viel Bass und Glanz.', m:{low:1.5,high:1.5,glue:.5,loud:.6}},
+    {n:'Live-Mitschnitt', d:'Viel Dynamik und Raum, fast unbearbeitet – klingt wie im Club.', m:{low:0,high:-.5,glue:.15,loud:.1,revType:'halle'}},
+    {n:'Lo-Fi Kassette', d:'Dumpf, warm und leicht matschig – Demo-Tape-Charme.', m:{low:1,high:-4,glue:.4,loud:.25}},
+    {n:'Hell & luftig', d:'Mehr Glanz und Luft – gegen dumpfe Mixe.', m:{low:-.5,high:2.5,glue:.3,loud:.3}},
   ],
 };
 

@@ -1,12 +1,12 @@
 {
- "version": "1.16.0",
+ "version": "1.17.0",
  "shell": "1.9.0",
- "notes": "🔍 Zoom überall: Strg + Mausrad über den Spuren zoomt dort, wo die Maus steht.\n⤢ Ganzen Song ins Fenster einpassen (Taste 0).\n↕ Spuren höher oder flacher: kleiner Regler neben dem Zoom oder Strg + Umschalt + Mausrad.\n🔍 Editor-Zoom: Kästchen breiter machen – Regler in der Tab-Leiste oder Strg + Mausrad über dem Raster.",
+ "notes": "🎛 Neu: Song mit KI in Instrumente aufteilen – Schlagzeug, Bass, Gitarre, Gesang und Rest auf eigene Spuren (Rechtsklick auf einen Song). Läuft offline; das Modell steckt in der neuen ZIP.\n🔁 Loop-Bereich: oben im Lineal über Takte ziehen – der Bereich wird wiederholt.\n⏩ Spulen: unten im Lineal klicken oder ziehen.\n🔥 Neuer Regler „Biss“ und viele neue Presets: aggressiver Gesang, Gitarre, Bass, Schlagzeug und 6 neue Master-Presets.\n🕒 Klick deutlich besser hörbar, blinkt mit, Lautstärke in den Einstellungen.\n🥁 „Tempo übernehmen“ jetzt auch direkt in der Aufnahme-Spur.\n🎯 Tonkorrektur klingt weicher – Tonwechsel gleiten statt zu springen.",
  "files": [
   {
    "name": "index.html",
-   "size": 21654,
-   "sha256": "8b66ff378307f4f132d5fb22a004a35d5bbd0ca55390907afe5dcc404668a74e"
+   "size": 21848,
+   "sha256": "b2a4e8ce9d62af790d793c91aec5eac4569bfc145aac2ea88adaf519bb683bd5"
   },
   {
    "name": "logo.svg",
@@ -15,23 +15,23 @@
   },
   {
    "name": "app.js",
-   "size": 172153,
-   "sha256": "5f48132d6932daef0f5c3c9749027ce7d1dfc8c8a78ca705a4a007cad71086c8"
+   "size": 177109,
+   "sha256": "38f6d1d9f7889c24e5eb7ccdd96ccb2ccd503dc621057ff0a1ecb10f7be12a71"
   },
   {
    "name": "engine.js",
-   "size": 34289,
-   "sha256": "5d8b3018baeb14f17d09f80e231f4bb3df23a57156bb17a0a3ac137aae85888a"
+   "size": 34937,
+   "sha256": "4ecb3108121d9cf8691fb5512dec76025b35df2685bc103ef87f8cd7f9bd7ab0"
   },
   {
    "name": "presets.js",
-   "size": 24992,
-   "sha256": "1fda5d720b9874a63829f043a9fda30a4a1711c7177256c1c4f893f069ab0629"
+   "size": 29334,
+   "sha256": "a7ef05c3c11b7676845f2eb5209535d14745e815f036b86aeb8d2c0d4825b816"
   },
   {
    "name": "analysis.js",
-   "size": 14274,
-   "sha256": "582b09a1bcdd0b285388754515d577bdace0b463edca93212fa0403598868d40"
+   "size": 14601,
+   "sha256": "d6ef61db2c9cd575c58d12be0bb5530d0172eb4a22c1a5a45ef6a7b4c2ec2e3d"
   },
   {
    "name": "baukasten.js",
@@ -40,13 +40,18 @@
   },
   {
    "name": "help.js",
-   "size": 48750,
-   "sha256": "aaab3408e6766ed826b2345d65a0b9aa4f0389cbbac6594c18b04ff51deec773"
+   "size": 51487,
+   "sha256": "5a7f23c041eab0fe6f06d985f2e2d8492d67afafea308544897b9c2f6206765f"
   },
   {
    "name": "drummer.js",
    "size": 20487,
    "sha256": "9705d7f011114fb7f7be3408812b5c436795f4541c2b49e367fea9aa6bd08be8"
+  },
+  {
+   "name": "separate.js",
+   "size": 13114,
+   "sha256": "5e17e9ba8b3fb7081389b7f6bbebde422f1159c8f3bf1578804e075a382d5ed3"
   },
   {
    "name": "sounds.js",
