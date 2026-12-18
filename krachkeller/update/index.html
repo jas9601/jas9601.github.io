@@ -143,6 +143,15 @@ body.selmode .lane{cursor:cell}
 .floatbar b{color:#9fd0ff} .floatbar span{color:var(--muted);flex:1;font-size:13px}
 .stepnum.barst{color:var(--accent2);font-weight:700} .cell.bs,.velcell.bs{margin-left:6px}
 body.tool-malen .lane{cursor:crosshair} body.tool-schere .lane{cursor:col-resize} body.tool-radierer .lane{cursor:not-allowed} body.tool-auswahl .lane{cursor:cell} body.tool-zeiger .lane{cursor:default}
+.htabs{display:flex;gap:6px;margin:6px 0 8px} .htabs button{padding:6px 12px} .htabs button.on{background:var(--accent,#ff3d5a);color:#fff}
+.hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px} .hallc{margin:14px 0 6px;color:var(--accent,#ff3d5a)} .hfun{background:#15171d;border-radius:6px;padding:7px 9px;position:relative}
+.hfun a{cursor:pointer} .hfun span{display:block;font-size:12px;color:var(--muted);margin-top:3px} .hfun button{position:absolute;right:6px;top:6px}
+.hles{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#15171d;border-radius:8px;padding:10px 12px;margin:6px 0} .hles span{display:block;font-size:12px;color:var(--muted)}
+.wnl li{margin:3px 0} .wnl a{cursor:pointer;color:#7cc4ff;margin-left:4px}
+#tourBox{position:fixed;left:18px;bottom:44px;z-index:9000;width:360px;background:#1d2029;border:2px solid #ffd23f;border-radius:10px;padding:12px 14px;box-shadow:0 10px 40px #000a;font-size:14px}
+#tourBox small{color:#ffd23f} #tourBox p{margin:6px 0 10px;line-height:1.4} #tourBox .tourbtns{display:flex;gap:6px;justify-content:flex-end}
+@keyframes kkpulse{0%,100%{box-shadow:0 0 0 2px #ffd23f,0 0 12px 2px #ffd23f88}50%{box-shadow:0 0 0 4px #ffd23f,0 0 26px 8px #ffd23faa}}
+.kktour,.kkspot{animation:kkpulse 1.1s ease-in-out infinite;border-radius:6px;position:relative;z-index:50}
 .proll{height:330px;overflow:auto;border:1px solid #2a2e3a;border-radius:6px;background:#0d0e12;margin-top:6px} .pinner{display:flex;width:max-content}
 .pkeys{position:sticky;left:0;z-index:2;cursor:pointer;flex:none} .pgrid{flex:none;cursor:crosshair;touch-action:none}
 .pvelw{overflow:hidden;position:relative;margin-top:4px} .pvelw canvas{display:block;cursor:ns-resize;touch-action:none} .pvl{position:absolute;left:0;top:20px;font-size:11px;color:var(--muted);width:46px;text-align:center}
@@ -299,19 +308,19 @@ label.chk{display:inline-flex;gap:4px;align-items:center;margin:0 6px;font-size:
 <input type="file" id="fileRef" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
 <input type="file" id="fileProj" accept=".krach,.klang,.json" hidden>
 
-<script src="sounds.js?v=1.27.0"></script>
-<script src="inst.js?v=1.27.0"></script>
-<script src="presets.js?v=1.27.0"></script>
-<script src="engine.js?v=1.27.0"></script>
-<script src="analysis.js?v=1.27.0"></script>
-<script src="baukasten.js?v=1.27.0"></script>
-<script src="help.js?v=1.27.0"></script>
-<script src="grooves.js?v=1.27.0"></script>
-<script src="drummer.js?v=1.27.0"></script>
-<script src="separate.js?v=1.27.0"></script>
-<script src="select.js?v=1.27.0"></script>
+<script src="sounds.js?v=1.28.0"></script>
+<script src="inst.js?v=1.28.0"></script>
+<script src="presets.js?v=1.28.0"></script>
+<script src="engine.js?v=1.28.0"></script>
+<script src="analysis.js?v=1.28.0"></script>
+<script src="baukasten.js?v=1.28.0"></script>
+<script src="help.js?v=1.28.0"></script>
+<script src="grooves.js?v=1.28.0"></script>
+<script src="drummer.js?v=1.28.0"></script>
+<script src="separate.js?v=1.28.0"></script>
+<script src="select.js?v=1.28.0"></script>
 <script src="lame.min.js"></script>
-<script src="tools.js?v=1.27.0"></script>
-<script src="app.js?v=1.27.0"></script>
+<script src="tools.js?v=1.28.0"></script>
+<script src="app.js?v=1.28.0"></script>
 </body>
 </html>

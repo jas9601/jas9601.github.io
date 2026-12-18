@@ -1856,10 +1856,11 @@ function openTemplates(first){
   <button class="tcard ac" data-t="acballad"><b>🪵 Akustik-Ballade</b><span>Programmierte Akustikgitarre + Klavier, dazu eine Gesangsspur zum Draufsingen.</span><i>72 BPM</i></button>
   <button class="tcard ac" data-t="piano"><b>🎹 Piano-Song</b><span>Nur Konzertflügel (Ballade) + Gesangsspur – leicht um Streicher erweiterbar.</span><i>68 BPM</i></button>
   <button class="tcard" data-t="empty"><b>Leeres Projekt</b><span>Nur ein Schlagzeug – du baust alles selbst.</span><i>„Mut zur Lücke“</i></button>
+  ${first?'<button class="tcard ac" data-t="lesson"><b>🎓 Zeig mir alles!</b><span>Geführte Lektion: dein erster Song in 10 Minuten – Krachkeller zeigt dir, wo du klicken musst.</span><i>„Learning by Krachmachen“</i></button>':''}
   <button class="tcard" data-t="open"><b>📂 Projekt öffnen</b><span>Eine gespeicherte .klang-Datei laden.</span></button></div>
   <p style="color:var(--dim);font-size:12px;margin-top:14px">„XY-Vibe“ heißt: inspiriert vom Sound dieser Bands – eigene Riffs, keine Kopien.</p>`);
   document.querySelectorAll('.tcard').forEach(b=>b.onclick=()=>{
-    const t=b.dataset.t; if(t==='open'){ $('#fileProj').click(); return; }
+    const t=b.dataset.t; if(t==='open'){ $('#fileProj').click(); return; } if(t==='lesson'){ startLesson('first'); return; }
     if(Live.playing) halt(); if(S&&S.tracks.length) pushUndo();
     if(t==='empty'){ S=newProject(); const d=newTrack('drums'); d.patterns[0]={name:'Rock Standard',cells:drumCells(GROOVES[0].p)}; S.tracks=[d]; S.sel=d.id; }
     else if(t==='acrec'||t==='acballad'||t==='piano') buildAcoustic(t);
@@ -1939,7 +1940,7 @@ function wire(){
   document.addEventListener('dragover',e=>{ if(e.dataTransfer&&[...e.dataTransfer.items||[]].some(i=>i.kind==='file')) e.preventDefault(); });
   document.addEventListener('drop',e=>{ if(e.defaultPrevented) return; const f=[...(e.dataTransfer?.files||[])]; if(!f.length) return; e.preventDefault();
     const pk=f.filter(x=>/\.(kkd|kkm)$/i.test(x.name)); if(pk.length) installPackages(pk); else if(f.some(x=>/\.(krach|klang)$/i.test(x.name))) loadProject(f.find(x=>/\.(krach|klang)$/i.test(x.name))); else importFiles(f,null); });
-  document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool)); initSelect(); initAutosave(); $('#meterBtn').onclick=openMeter;
+  document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool)); initSelect(); initAutosave(); checkWhatsNew(); $('#meterBtn').onclick=openMeter;
   $('#edZoom').oninput=()=>setCellW(+$('#edZoom').value);
   // Strg + Mausrad: waagerecht zoomen (dort, wo die Maus ist); Strg + Umschalt + Mausrad: Spurhöhe
   $('#arr').addEventListener('wheel',e=>{ if(!e.ctrlKey&&!e.metaKey) return; e.preventDefault();

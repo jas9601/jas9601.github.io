@@ -1,12 +1,12 @@
 {
- "version": "1.27.0",
+ "version": "1.28.0",
  "shell": "1.9.0",
- "notes": "🎹 Neue Tasten-Spur mit Klavier-Editor: echter Konzertflügel, Streicher-Ensemble, Rock-Orgel, E-Piano, Synthesizer.\n🪵 Akustik: Akustikgitarre (programmiert oder per Mikro aufgenommen), Vorlagen „Akustik aufnehmen“, „Akustik-Ballade“ und „Piano-Song“.\n🔗 Klavier-Begleitung automatisch aus den Gitarren-Akkorden (Ballade, Achtel, Arpeggio …).\nHinweis: Das Update ist diesmal größer (≈ 34 MB) – wegen der echten Instrumenten-Aufnahmen.",
+ "notes": "🎓 Eingebautes Tutorial unter ❓ Hilfe: „📚 Alle Funktionen“ (nach Bereichen, mit 📍 Zeig mir wo), „🎓 Lektionen“ (geführt Schritt für Schritt) und „✨ Was ist neu“ – erscheint nach jedem Update von selbst.",
  "files": [
   {
    "name": "index.html",
-   "size": 25573,
-   "sha256": "a2d20d1327e0b8099acd9298e4e02fedebbfe1c5410e7ce0ca3196e87ad0c898"
+   "size": 26945,
+   "sha256": "13c7342ae1debec2367933c6e3c63c21ea3e532a24c10a874789570f8907acdc"
   },
   {
    "name": "logo.svg",
@@ -15,8 +15,8 @@
   },
   {
    "name": "app.js",
-   "size": 232022,
-   "sha256": "1f26a8b641e448b299d1c3f83cf9106785da998e641832599262cb712fc29cb7"
+   "size": 232329,
+   "sha256": "ca35f848e0f77caf66b8915e6b3a0257b2d17a117ba08e0be55163989ba79d01"
   },
   {
    "name": "engine.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 72041,
-   "sha256": "42a86db1009090241b40838d4e089fef17f34a075683b8e2c3c0b199fe24e8e2"
+   "size": 86874,
+   "sha256": "a1bdf9587bf191fc8c4c7d4a7d953d8ffc9f4255d4e3c83dee74561c80b1afc2"
   },
   {
    "name": "drummer.js",

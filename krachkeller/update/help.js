@@ -10,6 +10,8 @@ const HELP=[
 /* ---------- Los geht's ---------- */
 {id:'start',cat:'Los geht\'s',t:'Erste Schritte',k:'anfang beginnen einstieg tutorial schnellstart',wo:'Beim Start · oben „🎸 Vorlagen“',
  x:`<ol><li>Beim Start eine <b>Vorlage</b> wählen (z. B. „Punk '95“) – dann steht sofort ein ganzer Song mit Schlagzeug, Gitarre und Bass da.</li><li><span class="kbd">Leertaste</span> drücken und zuhören.</li><li>Eine Spur links anklicken – unten im <b>✏️ Editor</b> siehst du ihre Noten und kannst sie ändern.</li><li>Unter <b>🔊 Sound &amp; Effekte</b> den Klang ändern, im <b>🧱 Baukasten</b> neue Teile dazubauen.</li><li>Speichern mit <span class="kbd">Strg+S</span>.</li></ol>Tipp: Wenn du mit der Maus über etwas fährst, erklärt die Leiste ganz unten, was es macht.`,see:['aufbau','vorlagen','baukasten']},
+{id:'tutorial',cat:'Los geht\'s',t:'Das eingebaute Tutorial',k:'tutorial lektion lernen anleitung übersicht alle funktionen was ist neu zeig mir wo geführt',wo:'Oben: ❓ Hilfe',
+ x:`Unter <b>❓ Hilfe</b> findest du vier Bereiche:<ul><li><b>📖 Handbuch</b> – jedes Thema einzeln, mit Suche.</li><li><b>📚 Alle Funktionen</b> – alles, was Krachkeller kann, nach Bereichen sortiert. Mit <b>📍</b> leuchtet die Stelle im Programm auf.</li><li><b>🎓 Lektionen</b> – geführte Touren Schritt für Schritt: der nächste Knopf leuchtet gelb.</li><li><b>✨ Was ist neu</b> – erscheint nach jedem Update von selbst.</li></ul>Außerdem: Maus über ein Bedienelement halten – unten in der Tipp-Zeile steht, was es macht.`},
 {id:'aufbau',cat:'Los geht\'s',t:'Der Bildschirm im Überblick',k:'oberfläche fenster aufbau bereiche layout',wo:'—',
  x:`<ul><li><b>Oben:</b> Abspielen/Stopp/Aufnahme, Position, Tempo, Takte, Swing, Schleife, Klick, Rückgängig sowie Vorlagen, Datei, Export, Einstellungen, Eingang, Hilfe. Ganz rechts die Lautstärke-Anzeige.</li><li><b>Mitte:</b> dein Song von links nach rechts. Jede Zeile ist eine <b>Spur</b>, jedes Kästchen ein Takt. Gelbe Linie = Abspielposition.</li><li><b>Unten:</b> Bearbeiten der ausgewählten Spur – Tabs 🧱 Baukasten, ✏️ Editor, 🔊 Sound &amp; Effekte, 🎚 Mixer, 🏁 Master. Die Trennlinie kannst du hoch- und runterziehen.</li><li><b>Ganz unten:</b> die Info-Leiste mit Erklärungen zu allem, worauf die Maus zeigt.</li></ul>`,see:['spuren','editor-patterns']},
 {id:'transport',cat:'Los geht\'s',t:'Abspielen, Stopp, Position, Schleife',k:'play pause stopp start abspielen position springen spulen vorspulen zurückspulen loop bereich schleife wiederholen anfang ende',wo:'Oben links: ⏮ ▶ ⏹ ⏺ · 🔁',
@@ -251,12 +253,25 @@ function contextTopic(){
 function openHelp(topic){
   openModal(`<h1>Hand<b>buch</b></h1>
   <div class="tool"><input type="text" id="hSearch" placeholder="Suchen – z. B. „Palm Mute“, „Aufnahme zu spät“, „Rassel“, „lauter“" style="flex:1;min-width:260px;font-size:15px;padding:8px 10px"><span class="pdesc" style="margin:0">Version ${esc(typeof APP_VERSION!=='undefined'?APP_VERSION:'?')}</span><button id="helpUpd">🔄 Nach Updates suchen</button></div>
+  <div class="htabs"><button data-h="start">📖 Handbuch</button><button data-h="__all">📚 Alle Funktionen</button><button data-h="__lessons">🎓 Lektionen</button><button data-h="__new">✨ Was ist neu</button></div>
   <div class="hwrap"><nav id="hNav"></nav><article id="hBody"></article></div>`);
   const nav=$('#hNav');
   for(const c of HELP_CATS){ nav.appendChild(el('div','hcat',esc(c))); for(const h of HELP.filter(x=>x.cat===c)){ const a=el('a','',esc(h.t)); a.dataset.id=h.id; a.onclick=()=>show(h.id); nav.appendChild(a); } }
-  const show=id=>{ const h=HELP.find(x=>x.id===id)||HELP[0];
-    $('#hBody').innerHTML=`<div class="hcrumb">${esc(h.cat)}</div><h2>${esc(h.t)}</h2>${h.wo&&h.wo!=='—'?`<p class="hwo">📍 <b>Wo:</b> ${esc(h.wo)}</p>`:''}<div class="htext">${h.x}</div>${(h.see||[]).length?`<p class="hsee">Siehe auch: ${h.see.map(s=>{const o=HELP.find(x=>x.id===s);return o?`<a data-go="${o.id}">${esc(o.t)}</a>`:'';}).join(' · ')}</p>`:''}`;
-    $('#hBody').querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>show(a.dataset.go));
+  const B=()=>$('#hBody'), wire=()=>B().querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>show(a.dataset.go));
+  const show=id=>{ document.querySelectorAll('.htabs button').forEach(b=>b.classList.toggle('on',b.dataset.h===id||(b.dataset.h==='start'&&!id.startsWith('__'))));
+    if(id==='__all'){ nav.querySelectorAll('a').forEach(a=>a.classList.remove('on'));
+      B().innerHTML=`<div class="hcrumb">Übersicht</div><h2>📚 Alle Funktionen von Krachkeller</h2><p class="pdesc">Alles, was das Programm kann – nach Bereichen sortiert. Klick auf eine Funktion für die ganze Erklärung, oder auf 📍, um zu sehen, wo sie im Programm ist. Neue Funktionen tauchen hier nach jedem Update automatisch auf.</p>`+
+        HELP_CATS.filter(c=>c!=='Begriffe erklärt'&&c!=='Probleme lösen'&&c!=='Rezepte').map(c=>{ const hs=HELP.filter(h=>h.cat===c); if(!hs.length) return ''; return `<h3 class="hallc">${esc(c)}</h3><div class="hall">${hs.map(h=>`<div class="hfun"><a data-go="${h.id}"><b>${esc(h.t)}</b></a>${HELP_WHERE[h.id]?`<button class="mini" data-where="${h.id}" title="Zeig mir wo">📍</button>`:''}<span>${esc(helpSummary(h))}</span></div>`).join('')}</div>`; }).join('')+
+        `<p class="pdesc" style="margin-top:12px">Außerdem: <a data-go="${HELP.find(h=>h.cat==='Rezepte')?.id||'start'}">🍳 Rezepte</a> · Probleme lösen und Begriffe erklärt findest du links in der Liste.</p>`;
+      wire(); B().querySelectorAll('[data-where]').forEach(b=>b.onclick=()=>{ closeModal(); showWhere(HELP_WHERE[b.dataset.where]); }); B().scrollTop=0; return; }
+    if(id==='__lessons'){ const done=CFG.lessonsDone||[];
+      B().innerHTML=`<div class="hcrumb">Lektionen</div><h2>🎓 Geführte Lektionen</h2><p class="pdesc">Krachkeller zeigt dir Schritt für Schritt, wo du klicken musst. Der nächste Knopf leuchtet auf; manche Schritte gehen von selbst weiter, sobald du sie gemacht hast.</p>`+
+        LESSONS.map(L=>`<div class="hles"><div><b>${done.includes(L.id)?'✅ ':''}${esc(L.t)}</b><span>${esc(L.d)} · ${L.steps.length} Schritte</span></div><button class="primary" data-les="${L.id}">▶ Starten</button></div>`).join('');
+      B().querySelectorAll('[data-les]').forEach(b=>b.onclick=()=>startLesson(b.dataset.les)); B().scrollTop=0; return; }
+    if(id==='__new'){ B().innerHTML=`<div class="hcrumb">Neuigkeiten</div><h2>✨ Was ist neu?</h2>`+whatsNewHtml(); wire(); B().scrollTop=0; return; }
+    const h=HELP.find(x=>x.id===id)||HELP[0];
+    $('#hBody').innerHTML=`<div class="hcrumb">${esc(h.cat)}</div><h2>${esc(h.t)}</h2>${h.wo&&h.wo!=='—'?`<p class="hwo">📍 <b>Wo:</b> ${esc(h.wo)} ${HELP_WHERE[h.id]?'<button class="mini" id="hWhere">Zeig mir wo</button>':''}</p>`:''}<div class="htext">${h.x}</div>${(h.see||[]).length?`<p class="hsee">Siehe auch: ${h.see.map(s=>{const o=HELP.find(x=>x.id===s);return o?`<a data-go="${o.id}">${esc(o.t)}</a>`:'';}).join(' · ')}</p>`:''}`;
+    $('#hBody').querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>show(a.dataset.go)); if($('#hWhere')) $('#hWhere').onclick=()=>{ closeModal(); showWhere(HELP_WHERE[h.id]); };
     nav.querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.dataset.id===h.id)); $('#hBody').scrollTop=0;
     const on=nav.querySelector('a.on'); if(on) on.scrollIntoView({block:'nearest'}); };
   const search=()=>{ const q=$('#hSearch').value.trim(); if(!q){ show(topic||'start'); return; }
@@ -264,6 +279,85 @@ function openHelp(topic){
     B.innerHTML=`<div class="hcrumb">Suche</div><h2>${r.length} Treffer für „${esc(q)}“</h2>`+(r.length?r.map(h=>`<div class="hres" data-go="${h.id}"><b>${esc(h.t)}</b><small>${esc(h.cat)}${h.wo&&h.wo!=='—'?' · 📍 '+esc(h.wo):''}</small><span>${esc(norm(h.x).slice(0,0))}${esc(h.x.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,150))}…</span></div>`).join(''):'<p>Nichts gefunden. Versuch ein anderes Wort – oder schau links im Inhaltsverzeichnis.</p>');
     B.querySelectorAll('[data-go]').forEach(a=>a.onclick=()=>show(a.dataset.go)); };
   $('#hSearch').oninput=search; setTimeout(()=>$('#hSearch').focus(),50);
+  document.querySelectorAll('.htabs button').forEach(b=>b.onclick=()=>{ $('#hSearch').value=''; show(b.dataset.h); });
   $('#helpUpd').onclick=()=>{ closeModal(); checkUpdate(true); };
   show(topic||'start');
 }
+
+/* ============================================================
+   INTEGRIERTES TUTORIAL
+   – 📚 Alle Funktionen: wird automatisch aus HELP erzeugt (neue Themen erscheinen von selbst)
+   – 📍 Zeig mir wo: HELP_WHERE ordnet Themen eine Stelle im Programm zu
+   – 🎓 Lektionen: geführte Touren Schritt für Schritt (LESSONS)
+   – ✨ Was ist neu: WHATSNEW – bei jedem Update ergänzen!
+   ============================================================ */
+const HELP_WHERE={
+  start:{sel:'#tplBtn'}, tutorial:{sel:'#helpBtn'}, vorlagen:{sel:'#tplBtn'}, akustik:{sel:'#tplBtn'}, mp3:{sel:'#expBtn'}, credits:{sel:'#expBtn'}, autosave:{sel:'#fileBtn'},
+  keys:{sel:'#addTrackBtn'}, akustikmidi:{tab:'editor',sel:'#panelBody select'}, pianoroll:{tab:'editor',sel:'.proll'}, keysfollow:{tab:'editor',sel:'#panelBody .tool'},
+  gruppen:{tab:'mixer',sel:'#panelBody'}, mixer:{tab:'mixer',sel:'#panelBody'}, analyse:{tab:'master',sel:'#specCv'}, master:{tab:'master',sel:'#panelBody'},
+  deesser:{tab:'sound',sel:'#panelBody'}, modulation:{tab:'sound',sel:'#panelBody'}, presets:{tab:'sound',sel:'#panelBody'}, amp:{tab:'sound',sel:'#panelBody'},
+  baukasten:{tab:'kasten',sel:'#panelBody'}, taktart:{sel:'#meterBtn'}, klick:{sel:'#metroBtn'}, metro:{sel:'#metroBtn'}, loop:{sel:'#ruler'}, eingang:{sel:'#ioBtn'}, aufnehmen:{sel:'#recBtn'},
+  werkzeuge:{sel:'#tools'}, zoom:{sel:'#zoom'}, settings:{sel:'#setBtn'}, undo:{sel:'#undoBtn'},
+};
+function showWhere(w){ if(!w) return; if(w.tab&&UI.tab!==w.tab){ UI.tab=w.tab; renderAll(); }
+  setTimeout(()=>{ const e=document.querySelector(w.sel); if(!e) return toast('Diese Stelle ist gerade nicht sichtbar – evtl. erst eine passende Spur auswählen.');
+    e.scrollIntoView({block:'nearest',behavior:'smooth'}); e.classList.remove('kkspot'); void e.offsetWidth; e.classList.add('kkspot'); setTimeout(()=>e.classList.remove('kkspot'),3600); },120); }
+function helpSummary(h){ const d=document.createElement('div'); d.innerHTML=h.x.replace(/<\/?(li|ol|ul|br|p|div)[^>]*>/g,' '); const t=(d.textContent||'').replace(/\s+/g,' ').trim(); const parts=t.split(/(?<=[a-zäöüß)\]“"][.!:])\s+(?=[A-ZÄÖÜ„•▶✂🎵])/); let r=''; for(const p of parts){ r+=(r?' ':'')+p; if(r.length>=45) break; } return r.length>170?r.slice(0,165)+' …':r; }
+
+/* ---------- Lektionen ---------- */
+const LESSONS=[
+ {id:'first',t:'Dein erster Song in 10 Minuten',d:'Vorlage laden, anhören, Akkorde ändern, Teile umbauen, exportieren.',steps:[
+  {x:'Willkommen! 🤘 Wir bauen jetzt zusammen deinen ersten Song. Klick oben auf <b>🎸 Vorlagen</b> und such dir eine aus (z. B. „Punk \'95“).',sel:'#tplBtn',done:()=>S.tracks.length>=3},
+  {x:'Stark! Drück jetzt die <b>Leertaste</b> (oder ▶), um den Song zu hören. Nochmal Leertaste = Stopp.',sel:'#playBtn',done:()=>Live.playing},
+  {x:'Oben siehst du die <b>Spuren</b>: Schlagzeug, Gitarre, Bass. Jeder farbige Kasten ist ein <b>Block</b> (ein Takt oder mehr). Klick auf die <b>Gitarren-Spur</b>.',sel:'#rows',done:()=>selTrack()?.type==='guitar'},
+  {x:'Unten im <b>✏️ Editor</b> siehst du die Gitarre: links die Akkorde, rechts der Anschlag. Ändere einen Akkord in der Liste links – dein Song bekommt sofort eine neue Melodie.',tab:'editor',sel:'#panelBody'},
+  {x:'Im Bereich <b>🔊 Sound & Effekte</b> wählst du den Klang. Probier ein anderes <b>Preset</b> aus!',tab:'sound',sel:'#panelBody'},
+  {x:'Im <b>🎚 Mixer</b> machst du Spuren lauter oder leiser. Faustregel: erst Drums, dann Bass, dann Gitarren, dann Gesang.',tab:'mixer',sel:'#panelBody'},
+  {x:'Fertig? Unter <b>⬇ Export</b> → „🎵 Song als MP3“ bekommst du deinen Song als Datei – fürs Handy, für die Band, für überall. 🎉',sel:'#expBtn'} ]},
+ {id:'acoustic',t:'Akustik-Song aufnehmen',d:'Mikrofon einstellen, Gitarre aufnehmen, Gesang drüber, schön klingen lassen.',steps:[
+  {x:'Wir nehmen einen Akustik-Song auf. Öffne <b>🎸 Vorlagen</b> und wähle <b>🎤 Akustik aufnehmen</b>.',sel:'#tplBtn',done:()=>S.tracks.some(t=>t.role==='acoustic')},
+  {x:'Jetzt das Mikrofon: Klick auf <b>🎚 Eingang</b>, wähle dein Mikro oder Audio-Interface und spiel laut – der Pegel soll gelb werden, aber nie rot.',sel:'#ioBtn'},
+  {x:'Stell das <b>Tempo</b> auf dein Lied ein (z. B. 90). Der <b>Klick</b> hilft dir, im Takt zu bleiben.',sel:'#bpm'},
+  {x:'Die Gitarren-Spur ist scharf geschaltet (roter ●). Drück <b>● Aufnahme</b>, warte den Vorzähler ab und spiel los. Stopp mit Leertaste.',sel:'#recBtn',done:()=>S.tracks.some(t=>t.role==='acoustic'&&t.clips.length)},
+  {x:'Super! Jetzt die <b>Gesangs-Spur</b>: links den roten ● bei „Gesang“ drücken, dann wieder <b>● Aufnahme</b> und drübersingen.',sel:'#rows'},
+  {x:'Schön machen: Spur auswählen → <b>🔊 Sound & Effekte</b> → Preset „Singer-Songwriter“ (Gitarre) bzw. „🎙 Singer-Songwriter“ (Gesang).',tab:'sound',sel:'#panelBody'},
+  {x:'Rauschen zwischen den Sätzen? Rechtsklick auf die Aufnahme → <b>🚪 Rauschen zwischen Tönen entfernen</b>. Fertig – exportieren unter ⬇ Export. 🎶',sel:'#expBtn'} ]},
+ {id:'piano',t:'Klavier spielen lassen',d:'Tasten-Spur anlegen, Noten setzen, Begleitung automatisch bauen.',steps:[
+  {x:'Klick auf <b>＋ Spur</b> → <b>🎹 Klavier / Keys</b>.',sel:'#addTrackBtn',done:()=>S.tracks.some(t=>t.type==='keys')},
+  {x:'Unten öffnet sich der <b>Klavier-Editor</b>. Klick links auf die Klaviatur, um Töne zu hören. Klick ins Raster setzt eine Note.',tab:'editor',sel:'.proll'},
+  {x:'Probier den <b>Akkord-Stempel</b>: „Klick setzt: Dur-Akkord“ wählen – ein Klick, ein ganzer Akkord.',tab:'editor',sel:'#panelBody .tool:nth-of-type(3)'},
+  {x:'Hast du eine programmierte Gitarre? Dann baut <b>🔗 Aus Gitarre</b> die ganze Begleitung für dich – z. B. „Ballade“.',tab:'editor',sel:'#panelBody .tool'},
+  {x:'Oben bei <b>Instrument</b> kannst du jederzeit zu Streichern, Orgel oder Synth wechseln – die Noten bleiben. Viel Spaß! 🎹',tab:'editor',sel:'#panelBody .tool:nth-of-type(3) select'} ]},
+ {id:'mix',t:'Mixen & Mastern',d:'Lautstärken, Gruppen, Effekte und die richtige Lautheit.',steps:[
+  {x:'Öffne den <b>🎚 Mixer</b>. Zieh erst das Schlagzeug auf eine gute Lautstärke, dann Bass, dann Gitarren, dann Gesang.',tab:'mixer',sel:'#panelBody'},
+  {x:'Viele Gitarren? <b>＋ Gruppe</b> anlegen, „Gitarren“ nennen und bei jeder Gitarren-Spur die Gruppe wählen – dann regelst du alle mit einem Regler.',tab:'mixer',sel:'#panelBody'},
+  {x:'Jede Spur hat unter <b>🔊 Sound & Effekte</b> EQ, Kompressor, Hall, De-Esser und Modulation. Fahr mit der Maus über einen Regler – unten steht, was er macht.',tab:'sound',sel:'#panelBody'},
+  {x:'Im <b>🏁 Master</b> machst du den Gesamtklang. Spiel den Song ab und schau aufs <b>Spektrum</b>.',tab:'master',sel:'#specCv'},
+  {x:'Zum Schluss <b>📏 Ganzen Song messen</b>: Spotify & Co. wollen ca. −14 LUFS. Beim MP3-Export stellst du das Ziel direkt ein. 🏁',tab:'master',sel:'#panelBody'} ]},
+ {id:'drums',t:'Schlagzeug & Drumcomputer',d:'Grooves, Fills, dein eigenes Set und der echte Drummer.',steps:[
+  {x:'Wähl die <b>Schlagzeug-Spur</b> aus (oben anklicken).',sel:'#rows',done:()=>selTrack()?.type==='drums'},
+  {x:'Im <b>✏️ Editor</b> setzt du Schläge per Klick. Höhe des Balkens = wie fest.',tab:'editor',sel:'#panelBody'},
+  {x:'<b>🥁 Mein Aufbau</b>: Sag dem Programm, welche Trommeln und Becken dein echtes Set hat – dann spielt alles nur darauf.',tab:'editor',sel:'#panelBody'},
+  {x:'<b>🤖 Drumcomputer</b>: Genre wählen, „Echter Drummer“, Fills einstellen – und er spielt den ganzen Song für dich.',tab:'editor',sel:'#panelBody'} ]},
+];
+let TOUR=null;
+function startLesson(id){ const L=LESSONS.find(l=>l.id===id); if(!L) return; closeModal(); TOUR={L,i:0}; tourStep(); }
+function tourStep(){ const T=TOUR; if(!T) return; document.querySelectorAll('.kktour').forEach(e=>e.classList.remove('kktour')); clearInterval(T.poll);
+  let box=document.getElementById('tourBox'); if(!box){ box=el('div'); box.id='tourBox'; document.body.appendChild(box); }
+  if(T.i>=T.L.steps.length){ box.innerHTML=`<b>🎓 Lektion geschafft!</b><p>„${esc(T.L.t)}“ – stark gemacht. Weitere Lektionen findest du unter ❓ Hilfe → 🎓 Lektionen.</p><div class="tourbtns"><button class="primary" id="tourEnd">Fertig</button></div>`; $('#tourEnd').onclick=endTour; CFG.lessonsDone=[...new Set([...(CFG.lessonsDone||[]),T.L.id])]; saveCfg&&saveCfg(); return; }
+  const s=T.L.steps[T.i]; if(s.tab&&UI.tab!==s.tab){ UI.tab=s.tab; renderAll(); }
+  box.innerHTML=`<small>🎓 ${esc(T.L.t)} · Schritt ${T.i+1}/${T.L.steps.length}</small><p>${s.x}</p><div class="tourbtns"><button id="tourX" class="ghost">Beenden</button>${T.i?'<button id="tourBack">◀ Zurück</button>':''}<button class="primary" id="tourNext">${s.done?'Überspringen ▶':'Weiter ▶'}</button></div>`;
+  $('#tourX').onclick=endTour; $('#tourNext').onclick=()=>{ T.i++; tourStep(); }; if($('#tourBack')) $('#tourBack').onclick=()=>{ T.i--; tourStep(); };
+  setTimeout(()=>{ const e=s.sel&&document.querySelector(s.sel); if(e){ e.classList.add('kktour'); e.scrollIntoView({block:'nearest'}); } },150);
+  if(s.done) T.poll=setInterval(()=>{ try{ if(s.done()){ clearInterval(T.poll); T.i++; setTimeout(tourStep,600); } }catch(e){} },400); }
+function endTour(){ if(TOUR) clearInterval(TOUR.poll); TOUR=null; document.querySelectorAll('.kktour').forEach(e=>e.classList.remove('kktour')); const b=document.getElementById('tourBox'); if(b) b.remove(); }
+
+/* ---------- Was ist neu (bei jedem Update oben ergänzen!) ---------- */
+const WHATSNEW=[
+ {v:'1.28.0',items:[['🎓 Integriertes Tutorial: Alle Funktionen, geführte Lektionen, „Zeig mir wo“ und diese „Was ist neu“-Seite.','start']]},
+ {v:'1.27.0',items:[['🎹 Tasten-Spur mit Klavier-Editor: Konzertflügel, Streicher, Rock-Orgel, E-Piano, Synth.','keys'],['✏️ Klavier-Editor (Piano-Roll) mit Akkord-Stempel und Anschlag.','pianoroll'],['🔗 Klavier-Begleitung automatisch aus der Gitarre.','keysfollow'],['🪵 Akustik: Akustikgitarre aufnehmen oder programmieren, neue Vorlagen.','akustik'],['🪵 Programmierte Akustikgitarre.','akustikmidi']]},
+ {v:'1.26.0',items:[['🎚 Gruppen im Mixer.','gruppen'],['De-Esser gegen Zischlaute.','deesser'],['🌀 Modulation: Chorus, Phaser, Tremolo, Wah, Vibrato.','modulation'],['🚪 Gate: Rauschen zwischen Tönen entfernen.','gate'],['📊 Spektrum und LUFS-Messer im Master.','analyse']]},
+ {v:'1.25.0',items:[['🎵 MP3-Export mit Lautheits-Ziel.','mp3'],['♻ Automatisch speichern.','autosave'],['🥁 „Mein Aufbau“ und zweites Crash.','aufbau']]},
+];
+function whatsNewHtml(){ return WHATSNEW.map((w,i)=>`<h3 style="margin:${i?14:4}px 0 6px">${i?'':'✨ '}Version ${w.v}</h3><ul class="wnl">${w.items.map(([t,id])=>`<li>${t} ${HELP.find(h=>h.id===id)?`<a data-go="${id}">Erklärung ›</a>`:''}</li>`).join('')}</ul>`).join(''); }
+function checkWhatsNew(){ const cur=WHATSNEW[0].v; if(!CFG.seenVersion){ CFG.seenVersion=cur; saveCfg&&saveCfg(); return; } if(CFG.seenVersion===cur) return; CFG.seenVersion=cur; saveCfg&&saveCfg(); setTimeout(()=>openHelp('__new'),1200); }
