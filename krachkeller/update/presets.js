@@ -94,8 +94,8 @@ const PRESETS = {
     {n:'Lo-Fi / Kassette', d:'Dumpf, leicht schwankend – Indie, Intro.', fx:{hpf:120,lpf:5000,comp:.5,drive:.1,rev:.12,mod:{type:'vibrato',depth:.25,mix:1,rate:'1/8',speed:.15,pos:.5}}},
   ],
   acoustic: [
-    {n:'Natürlich (Lagerfeuer)', d:'Ehrliche Akustikgitarre, etwas Raum.', fx:{hpf:80,low:-2,midF:250,mid:-2,high:2,comp:.35,rev:.12}},
-    {n:'Singer-Songwriter', d:'Warm, nah und glänzend – trägt den ganzen Song allein.', fx:{hpf:70,low:-1,mid:-3,midF:300,high:4,comp:.45,rev:.16,dly:.04}},
+    {n:'Natürlich (Lagerfeuer)', d:'Ehrliche, ruhige Akustikgitarre mit etwas Raum.', fx:{hpf:70,low:-1,midF:250,mid:-1,high:0,comp:.22,rev:.14}},
+    {n:'Singer-Songwriter', d:'Warm, nah und sanft – trägt den ganzen Song allein.', fx:{hpf:70,low:0,mid:-2,midF:300,high:1,comp:.3,rev:.18,dly:.03}},
     {n:'Im Bandmix (schlank)', d:'Dröhnen raus, nur das Schrammeln bleibt – neben E-Gitarren und Drums.', fx:{hpf:200,low:-4,mid:-2,midF:400,high:5,comp:.6,rev:.08}},
     {n:'Breit (gedoppelt)', d:'Klingt wie zwei Gitarren links und rechts.', fx:{hpf:90,mid:-2,midF:300,high:3,comp:.45,rev:.14,mod:{type:'chorus',depth:.25,mix:.35,rate:'1/8',speed:.2,pos:.5}}},
     {n:'Folk-Punk roh', d:'Hart angeschlagen, komprimiert, wenig Hall – Against Me!, Frank Turner.', fx:{hpf:100,mid:2,midF:2000,high:3,comp:.75,bite:.25,rev:.06}},

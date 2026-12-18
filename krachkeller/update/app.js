@@ -41,7 +41,7 @@ function normalizeProject(){ if(!S.meter) S.meter={n:4,d:4}; if(!S.tempos) S.tem
 const selTrack=()=>S.tracks.find(t=>t.id===S.sel)||null;
 const trackById=id=>S.tracks.find(t=>t.id===id);
 const armedTrack=()=>S.tracks.find(t=>t.type==='audio'&&t.arm)||null;
-function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.type==='keys'?PRESETS.keys : tr.role==='acoustic'||(tr.type==='guitar'&&tr.gtrSet==='acoustic')?PRESETS.acoustic : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
+function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.type==='keys'?PRESETS.keys : tr.role==='acoustic'||isAcGtr(tr)?PRESETS.acoustic : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
 function presetIdx(tr,start){ const i=presetList(tr).findIndex(p=>p.n.includes(start)); return i<0?0:i; }
 function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   const p=presetList(tr)[idx]; if(!p) return;
@@ -49,7 +49,7 @@ function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   fx.amp=Object.assign(defAmp(tr.role),p.amp||{});
   if(p.amp) fx.amp.on=true;
   if(tr.type==='sampler'&&!p.amp) fx.amp.on=false;
-  if(tr.role==='vocals'||tr.role==='playback'||tr.role==='acoustic'||tr.role==='keys'||tr.type==='drums'||tr.gtrSet==='acoustic') fx.amp.on=false;
+  if(tr.role==='vocals'||tr.role==='playback'||tr.role==='acoustic'||tr.role==='keys'||tr.type==='drums'||isAcGtr(tr)) fx.amp.on=false;
   if(tr.type!=='guitar') fx.double=0;
   tr.fx=fx; tr.preset=idx; tr.byp={};
   if(tr.type==='drums') tr.kit=Object.assign(defKit(),p.kit||{});
@@ -857,11 +857,11 @@ function renderGuitarEditor(body,tr){
   const st=el('span'); st.innerHTML='<span style="color:var(--muted);margin-left:8px">Anschlag-Tempo</span>'; tb.appendChild(st);
   const sr=el('input'); sr.type='range'; sr.min=.3; sr.max=2.5; sr.step=.05; sr.value=tr.strum??1; sr.style.width='90px'; sr.dataset.help='Wie schnell die Saiten nacheinander erklingen. Links = hart & tight, rechts = lockeres Schrammeln.';
   bindUndoRange(sr); sr.oninput=()=>tr.strum=+sr.value; tb.appendChild(sr);
-  { const gs=el('select'); gs.appendChild(new Option('Gitarren-Klang: Standard','')); if(window.INST_PACKS?.emily) gs.appendChild(new Option('🎸 '+window.INST_PACKS.emily.name,'emily')); gs.appendChild(new Option('🪵 Akustikgitarre (echt, ohne Verstärker)','acoustic')); for(const [id,I] of Object.entries(INSTR)) gs.appendChild(new Option('⭐ Eigener Klang: '+I.name,'u:'+id)); gs.appendChild(new Option('＋ Eigenen Gitarren-Klang importieren…','__imp')); gs.value=tr.gtrSet||''; gs.style.marginLeft='8px';
+  { const gs=el('select'); gs.appendChild(new Option('Gitarren-Klang: Standard','')); if(window.INST_PACKS?.emily) gs.appendChild(new Option('🎸 '+window.INST_PACKS.emily.name,'emily')); gs.appendChild(new Option('🪵 Akustikgitarre ruhig (Martin, ohne Verstärker)','acoustic')); gs.appendChild(new Option('🪵 Archtop-Akustik (kräftiger)','archtop')); for(const [id,I] of Object.entries(INSTR)) gs.appendChild(new Option('⭐ Eigener Klang: '+I.name,'u:'+id)); gs.appendChild(new Option('＋ Eigenen Gitarren-Klang importieren…','__imp')); gs.value=tr.gtrSet||''; gs.style.marginLeft='8px';
     gs.dataset.help='Welche Gitarre spielt. „Epiphone (echt)“: echte Aufnahmen mit vier Anschlagstärken und wechselnden Aufnahmen – jeder Anschlag klingt etwas anders. „Standard“: der bisherige Klang. Beide laufen durch den Verstärker unter 🔊 Sound & Effekte.';
     gs.onchange=()=>{ if(gs.value==='__imp'){ gs.value=tr.gtrSet||''; openInstrImport(tr,id=>{ mut(()=>tr.gtrSet='u:'+id); renderPanel(); },'Gitarren-Klang'); return; } const was=tr.gtrSet; mut(()=>{ tr.gtrSet=gs.value||undefined;
-      if(tr.gtrSet==='acoustic'){ applyPreset(tr,0); tr.fx.amp.on=false; tr.fx.double=.35; tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🪵 Akustikgitarre: Verstärker aus, Powerchords zu vollen Dur-Akkorden gemacht (bei Moll bitte umstellen).',7000); }
-      else if(was==='acoustic'){ applyPreset(tr,0); } }); applyLive(tr); renderPanel(); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
+      if(isAcGtr(tr)){ applyPreset(tr,0); tr.fx.amp.on=false; tr.fx.double=.35; tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🪵 Akustikgitarre: Verstärker aus, Powerchords zu vollen Dur-Akkorden gemacht (bei Moll bitte umstellen).',7000); }
+      else if(was==='acoustic'||was==='archtop'){ applyPreset(tr,0); } }); applyLive(tr); renderPanel(); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
   const pat=tr.patterns[tr.cur];
   const grid=el('div','grid'); grid.style.gridTemplateColumns='230px '+edCols(); grid.id='edGrid';
   stepHeader(grid);
@@ -1871,6 +1871,8 @@ function songCredits(){ const out=[], seen=new Set();
     if(t.type==='drums'){ add('Schlagzeug',window.KITS[t.kit.set]); (t.extra||[]).forEach(x=>add('Percussion',EXTRA[x]));
       if(t.dc&&t.patterns.some(p=>p&&p.off)) add('Schlagzeug-Grooves',{license:'attrib',name:'Groove MIDI Dataset',source:'Groove MIDI Dataset – Google Magenta (Gillick, Roberts, Engel, Tegmark, Bamman), CC-BY 4.0 · g.co/magenta/groove-dataset'}); }
     if(t.type==='sampler') add('Instrument',INSTR[t.instr]);
+    if(t.type==='keys'){ const I=KEY_INST[t.inst||'piano']; if(I&&I.pack) add(I.name.replace(/^\S+ /,''),INSTP[I.pack]); }
+    if(t.type==='guitar'&&t.gtrSet) add('Gitarre',INSTP[t.gtrSet]);
     if(((t.type==='guitar'&&!t.gtrSet)||(t.type==='bass'&&!t.bassSet))&&!seen.has('gtr')){ seen.add('gtr'); out.push({what:BUILTIN_CREDITS.gtr.name,name:'MusyngKite',src:BUILTIN_CREDITS.gtr.src}); } }
   return out; }
 function creditsText(){ const C=songCredits(); if(!C.length) return '';

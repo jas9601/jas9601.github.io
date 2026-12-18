@@ -1,12 +1,12 @@
 {
- "version": "1.32.0",
+ "version": "1.33.0",
  "shell": "1.9.0",
- "notes": "🎼 Tabs für Gitarre und Bass (Editor → 🎼 Tabs).\n⭐ Eigene Gitarren- und Bass-Klänge importieren.\n🎧 A/B-Vergleich mit einem Referenz-Song (Master, Taste A).\n🥁 Drittes Studio-Kit „Naked Drums“ (in der neuen ZIP oder als Paket).\n⚡ Mit der neuen ZIP werden Updates schlank: nur geänderte Dateien.",
+ "notes": "🎹 Realistischerer Flügel: Yamaha C5 in Stereo mit 4 Anschlagstärken – leise weich, laut brillant.\n🪵 Neue ruhige Akustikgitarre (Martin HD-28), sanfter angeschlagen; die kräftigere gibt es weiter als „Archtop-Akustik“.",
  "files": [
   {
    "name": "index.html",
    "size": 29191,
-   "sha256": "afc95036f45c078c941558fcc276978827be3ace5e5d139ebc8f80780bf61146"
+   "sha256": "0282f2fab0ffd412071b7e3f1ac387e87075762e3948523ec6a52440432438be"
   },
   {
    "name": "logo.svg",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 246397,
-   "sha256": "55441f4fc70bdb2853425f75eeb4bd18a73b34bc1a0b4d02e6cc3fd3f387d9cb"
+   "size": 246633,
+   "sha256": "584fa7ae30f2caa877881dbf1a2d94946e1594c49b48b9604b61bb00912ea1ce"
   },
   {
    "name": "engine.js",
-   "size": 59624,
-   "sha256": "b455618528aaa06878a2ef9db35ef37969c8a3ab9e94f13c78cfccdf2c5146d5"
+   "size": 60406,
+   "sha256": "b7dedad4957589ebb478c4da85c1aa5ac6fcfa4df5cd5ce330f08193086e5f3a"
   },
   {
    "name": "presets.js",
-   "size": 33447,
-   "sha256": "6027db31ed1a542eecd298e5808debf6064a87c4ee2be56d04f3f43cbc178d00"
+   "size": 33452,
+   "sha256": "002a5f0d8d1c4dc2ef08161df9fbe92e8a84f4e64d1bae212734602e8efe38d6"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 95128,
-   "sha256": "4bb73c3355fc725172536b158e525bf15ea793e00874989ec585dd0406ffe979"
+   "size": 95637,
+   "sha256": "6324ceb7ff83122b282a05c5614d384f282fbddae7dba4baed1be3329f18e078"
   },
   {
    "name": "drummer.js",
@@ -90,8 +90,8 @@
   },
   {
    "name": "keys.bin",
-   "size": 12055956,
-   "sha256": "0f9758445c37a15f63a35e71b9372e41dd571479a900ac0f3180f78913c4f9ff"
+   "size": 14401006,
+   "sha256": "811561b12b8e88fc05b012248c718791fcd41313a7a8cfa404d66ce828a517b8"
   }
  ]
 }
