@@ -428,7 +428,8 @@ const isWT=d=>{try{const z=zDay(d);return z.soll>0&&!['urlaub','krank','uu','abb
 const wtAdd=(n,from)=>{let d=from||today(),c=0,g=0;while(c<n&&g++<120){d=addDays(d,1);if(isWT(d))c++}return d};
 const amWork=()=>{try{const used=Object.values(Z.t||{}).some(d=>(d.seg||[]).length);if(!used)return true;const d=Z.t[today()];return !!(d&&(d.seg||[]).some(g=>g.a&&!g.b))}catch(e){return true}};
 const regLog=it=>it.reg&&Array.isArray(it.reg.log)?it.reg.log:[];
-const regAuto=it=>typOf(it)==='gross'&&isRev(it)&&pd(it)>0;
+const isRekl=it=>(it.work||[]).includes('Reklamation');
+const regAuto=it=>typOf(it)==='gross'&&(isRev(it)||isRekl(it))&&pd(it)>0;
 const regMan=it=>!!(it.reg&&it.reg.on);
 const regOn=it=>it.status==='fertig'&&(regAuto(it)||regMan(it))&&!(it.reg&&it.reg.done)&&it.kva!=='abgelehnt';
 const regTol=it=>typOf(it)==='gross'?(+S.set.regG||60):(+S.set.regK||30);
@@ -690,7 +691,7 @@ const wzJ=k=>+((String(k).split('#')[0].split('~')[1])||0);
 function wzW(it,k){const i=wzI(k);if(!i)return it;it._list=it._list||[];while(it._list.length<i)it._list.push({typ:'',gart:'',marke:'',work:[],_preis:'',arbeiten:'',kvaBetrag:'',kvaBis:'',fotos:[]});return it._list[i-1]}
 function wzT(it,k){const w=wzW(it,k),j=wzJ(k);if(!j)return w;w._kvx=w._kvx||[];while(w._kvx.length<j)w._kvx.push({arbeiten:'',kvaBetrag:'',kvaBis:''});return w._kvx[j-1]}
 function wzSteps(it){if(it._mode==='rekl'){const s=['rkart'];if(!it._rk)return s.concat(['tuete']);if(it._rk==='rep')s.push('rkalt');const known=it._rk==='rep'&&it._alt&&it._alt!=='none';s.push('tuete');if(!known)s.push('name','marke','gart');if(it._rk==='kauf')s.push('kauf');s.push('problem','termin');if(it.termin==='datum')s.push('bis');if(isLaden())return s;s.push('stand');
-  if(it._stand==='fertig'){s.push('kontrolle');if(+it.pruefTage>0){s.push('ort');if(it.ort==='Uhrenbeweger')s.push('platz');if(AUFZ.includes(it.ort))s.push('aufzug')}}if(it._stand==='bestellt')s.push('teil');return s}
+  if(it._stand==='fertig'){s.push('kontrolle');if(+it.pruefTage>0){if(typOf(it)!=='gross')s.push('regk');s.push('ort');if(it.ort==='Uhrenbeweger')s.push('platz');if(AUFZ.includes(it.ort))s.push('aufzug')}}if(it._stand==='bestellt')s.push('teil');return s}
  if(it._cont){const kv=it._mode==='kv',s=[];if(kv){const nk=Math.min(5,Math.max(1,+it._nkv||1));for(let j=0;j<nk;j++){const y=j?'~'+j:'';s.push('kvtext'+y,'betrag'+y)}}else s.push('work','preis');s.push('zub');if(kv)return s;s.push('stand');
   if(it._stand==='fertig'){s.push('kontrolle');if(+it.pruefTage>0){s.push('ort');if(it.ort==='Uhrenbeweger')s.push('platz');if(AUFZ.includes(it.ort))s.push('aufzug')}}if(it._stand==='bestellt')s.push('teil');return s}
  const kv=it._mode==='kv',reg=it._mode==='reg',s=reg?['tuete','name','annahme']:['tuete','name'],n=Math.max(1,Math.min(10,+it._anz||1));
@@ -701,6 +702,7 @@ function wzSteps(it){if(it._mode==='rekl'){const s=['rkart'];if(!it._rk)return s
 function wzDef(k,it,tg){const kv=it._mode==='kv';tg=tg||it;return ({
  typ:{q:'Klein- oder Großuhr?',t:'pick',f:'typ',o:[['klein','Kleinuhr','Armband- oder Taschenuhr'],['gross','Großuhr','Stand-, Wand-, Tischuhr, Wecker, Spieluhr']]},
  gart:tg.typ==='klein'?{q:'Was für eine Kleinuhr?',t:'gartk',f:'gart'}:{q:'Was für eine Großuhr?',t:'pick',f:'gart',o:GART.map(g=>[g,g,'']).concat([['','Andere Großuhr','']])},
+ regk:{q:'Gangprotokoll führen?',t:'pick',f:'_regk',o:[['1','Ja, Gang protokollieren','täglich die Abweichung eintragen'],['0','Nein','nur normale Kontrolle']]},
  rkart:{q:'Woher kommt die Uhr?',t:'pick',f:'_rk',o:[['rep','Reparatur von uns','war schon bei uns in der Werkstatt'],['kauf','Bei uns gekauft','es gibt keine alte Tüte']]},
  rkalt:{q:'Welche alte Tüte?',t:'rkalt',f:'_alt'},
  kauf:{q:'Wann wurde sie gekauft?',t:'date',f:'kaufdatum',past:1,skip:'Weiß ich nicht'},
@@ -768,6 +770,7 @@ async function wzFinish(){const base={...S.edit},n=Math.max(1,Math.min(10,+base.
  for(const e of extra){wzPrep(e);for(const k of Object.keys(e))if(k[0]==='_')delete e[k];if(e.status==='fertig'&&e.ort==='Uhrenbeweger'){e.platz='';const fr=plaetze().find(p=>!platzBel(p,e));e.platz=fr||'';const p=await askPlatz(e);e.platz=p==null?(fr||''):p}e.geaendert=new Date().toISOString();await put(e)}
  render();toast('Tüte '+(base.tuete||'')+': '+n+' Uhren angelegt')}
 function wzPrep(it){const kv=it._mode==='kv',t=today(),s=it._stand;if(!it.typ)it.typ='klein';
+ if(it._regk==='1')it.reg={on:1,log:[],done:'',start:today()};delete it._regk;
  if(it._mode==='rekl'){it.work=['Reklamation'];delete it._rk;delete it._alt;delete it._gk;if(!s){it.status='angenommen';if(it.termin!=='datum')it.bis='';return}}
  if(it._mode==='reg'){it.status='angenommen';if(it._was==='kv'){it.work=['Kostenvoranschlag'];it.kva='erstellen'}else it.work=[];if(it.termin!=='datum')it.bis='';return}
  if(kv){const kl=[{t:String(it.arbeiten||'').trim(),b:String(it.kvaBetrag||'').trim(),b2:String(it.kvaBis||'').trim()}].concat((it._kvx||[]).map(x=>({t:String(x.arbeiten||'').trim(),b:String(x.kvaBetrag||'').trim(),b2:String(x.kvaBis||'').trim()}))).filter((x,i)=>i===0||x.t||x.b);
@@ -1210,7 +1213,7 @@ function reklFrom(it){const n=JSON.parse(JSON.stringify(it));const base=okDate(n
  if(!okDate(n.garantieFix)&&+n.garantie>0&&base)n.garantieFix=garEnd(base,+n.garantie);
  n.verlauf=vl(n).concat({tuete:n.tuete,angenommen:n.angenommen,erledigt:n.erledigt,laden:n.laden,work:n.work||[],arbeiten:n.arbeiten,garantie:n.garantie,kvs:(n.kvs||[]).filter(k=>k.ok).map(k=>({t:k.t,ok:1})),pl:n.pl||[]});
  {const g=garLast(n.verlauf);if(!okDate(n.garantieFix)&&g)n.garantieFix=g.end}
- Object.assign(n,{_rek:true,_mode:'rekl',kostenlos:okDate(n.garantieFix)&&diff(n.garantieFix,today())<0?'':'1',problem:[],kosten:[],pruefTage:'',tuete:'',angenommen:today(),status:'angenommen',termin:'anruf',bis:'',erledigt:'',laden:'',work:['Reklamation'],arbeiten:'',garantie:'',kva:'',kvaBetrag:'',kvLaden:''});
+ Object.assign(n,{reg:null,_rek:true,_mode:'rekl',kostenlos:okDate(n.garantieFix)&&diff(n.garantieFix,today())<0?'':'1',problem:[],kosten:[],pruefTage:'',tuete:'',angenommen:today(),status:'angenommen',termin:'anruf',bis:'',erledigt:'',laden:'',work:['Reklamation'],arbeiten:'',garantie:'',kva:'',kvaBetrag:'',kvLaden:''});
  return n}
 async function cleanFotos(){const t=today();let n=0;for(const it of S.items.slice()){const fb=fotoBis(it);if(it.status==='benachrichtigt'&&(it.fotos||[]).length&&fb&&diff(t,fb)>=0){n+=it.fotos.length;await put({...it,fotos:[]})}}if(n)toast(n+(n>1?' alte Fotos':' altes Foto')+' automatisch gelöscht')}
 
