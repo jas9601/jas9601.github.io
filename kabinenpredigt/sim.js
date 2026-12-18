@@ -2110,8 +2110,8 @@ function refMove(M) {
   if (b.st === 'air' && b.x1 != null) { px = b.x + (b.x1 - b.x) * 0.7; py = b.y + (b.y1 - b.y) * 0.7; }
   else if (b.st === 'car' && S.car) { px = b.x + (S.car.vx || 0) * 1.2; py = b.y + (S.car.vy || 0) * 1.2; }
   else if (b.st === 'loose') { px = b.x + (b.vx || 0) * 0.8; py = b.y + (b.vy || 0) * 0.8; }
-  const ty0 = clamp(py - dir * 10, 6, PLEN - 6); const xd = 34 + (ty0 - 52.5) * 0.4; /* Diagonale von links unten nach rechts oben – so bleibt der Assistent auf der anderen Seite immer im Blick */
-  let tx = clamp(xd * 0.55 + (px + (px < xd ? 9 : -9)) * 0.45, 5, 63), ty = ty0;
+  const ty0 = clamp(py - dir * 12, 6, PLEN - 6); const xd = 34 + (ty0 - 52.5) * 0.4; /* Diagonale von links unten nach rechts oben – so bleibt der Assistent auf der anderen Seite immer im Blick */
+  let tx = clamp(xd * 0.55 + (px + (px < xd ? 12 : -12)) * 0.45, 5, 63), ty = ty0; { const dd = Math.hypot(tx - px, ty - py); if (dd < 11) { const k = 11 / (dd || 1); tx = clamp(px + (tx - px) * k, 4, 64); ty = clamp(py + (ty - py) * k, 4, PLEN - 4); } } /* nie mitten im Spiel: mindestens elf Meter Abstand, seitlich versetzt auf der Diagonalen */
   for (const T of M.T) for (const m of onS(T)) { const d = Math.hypot(m.x - tx, m.y - ty); if (d < 3) { tx += (tx - m.x) / (d || 1) * (3 - d); ty += (ty - m.y) / (d || 1) * (3 - d); } }
   if (b.st === 'dead' && S.rs && S.rs.kind === 'pen') { const [X, Y] = frT(S.rs.side, 50, 92); tx = X; ty = Y; }
   if (b.st === 'dead' && S.rs && S.rs.kind === 'gk') { const [X, Y] = frT(S.rs.side, 34 + ((S.rs.t0 | 0) % 2 ? 9 : -9), 34); tx = X; ty = Y; } /* Abstoß: der Schiri steht vor dem Strafraum, rund 30 m vor dem Tor, bereit zum Umschalten – nicht beim Innenverteidiger */
