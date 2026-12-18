@@ -103,7 +103,7 @@ function liveTick() {
     else { L.inScene = false; const lim = hl ? hl.c - 16 : L.clock + 60; L.clock = Math.min(L.clock + 60, Math.max(L.clock + 0.1, lim)); }
   } else L.clock += L.speed * 0.1;
   for (const M of L.Ms) if (M.etGap && L.half === 2 && L.clock > M.etGap[0] && L.clock < M.etGap[1]) L.clock = M.etGap[1]; // Pause vor der Verlängerung überspringen
-  for (const M of L.Ms) stepTo(M, L.half, L.clock + 1);
+  for (const M of L.Ms) stepTo(M, L.half, L.clock + (M === L.Ms[L.focus] && window.KINO_AHEAD ? window.KINO_AHEAD : 1)); /* die Kino-Übertragung braucht ein paar Sekunden Vorlauf, damit Schüsse und Pässe den Ball im richtigen Moment treffen */
   // Halbzeit / Abpfiff, wenn alle Spiele so weit sind
   const allStopped = L.Ms.every(M => M.phase !== 'live' || M.half > L.half);
   if (allStopped && !L.Ms.some(M => M.pso && L.half === 2 && M.pso.end + 8 > L.clock && L.clock > M.pso.t0 - 120)) { L.clock = Math.max(L.clock, ...L.Ms.map(M => M.pso && L.clock < M.pso.t0 - 120 ? Math.min(M.clock, M.pso.t0 - 60) : M.clock)); } // das Elfmeterschießen läuft Schuss für Schuss
@@ -322,7 +322,15 @@ function go3D() {
   try { const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen({ navigationUI: 'hide' }).then(() => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { }); } catch (e) { }
   renderLive(true); open3DMod();
 }
+function useKino() { const st = (typeof G !== 'undefined' && G.settings && G.settings.kino3d) || 'auto'; if (st === 'on') return true; if (st === 'off') return false; const mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); return !mob && Math.max(screen.width, screen.height) >= 1100 && matchMedia('(pointer:fine)').matches; } /* PC: die große Kino-Übertragung, Handy: die leichte 3D-Ansicht */
+function openKino() {
+  const L = UI.live; if (!L || document.getElementById('kinoF')) return; if (L.spd2d == null) { L.spd2d = L.speed; L.speed = 1; } window.KINO_AHEAD = 6;
+  const s = document.querySelector('script[src*="live.js"]'); const q = s && s.src.includes('?') ? s.src.slice(s.src.indexOf('?') + 1) : '';
+  const f = document.createElement('iframe'); f.id = 'kinoF'; f.src = 'kino.html?live=1&' + (window.KINO_Q ? 'q=' + window.KINO_Q + '&' : '') + q; f.allow = 'fullscreen'; f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999;background:#000'; document.body.appendChild(f);
+}
+function closeKino() { const f = document.getElementById('kinoF'); if (f) f.remove(); window.KINO_AHEAD = 1; const L = UI.live; if (L) { if (L.spd2d != null) { L.speed = L.spd2d; L.spd2d = null; } L.tab = '2d'; L._3dTry = 0; renderLive(true); } try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } }
 function open3DMod() {
+  if (useKino()) { openKino(); return; }
   if (window.KP3D) { window.KP3D.open3D(); return; }
   const s = document.querySelector('script[src*="live.js"]'); const q = s && s.src.includes('?') ? s.src.slice(s.src.indexOf('?')) : '';
   import('./l3d.js' + q).then(m => { if (UI.live && UI.live.tab === '3d') m.open3D(); }).catch(() => { toast('3D konnte nicht geladen werden'); if (UI.live) { UI.live.tab = '2d'; renderLive(true); } });
