@@ -625,7 +625,7 @@ function scheduleStep(G,k,time,only,patOverride,list){
   }
 }
 function scheduleClip(G,tr,c,when,from){
-  const buf=BUF.get(c.bufId); if(!buf) return;
+  if(c.mute) return; const buf=BUF.get(c.bufId); if(!buf) return;
   const end=c.start+c.dur; if(end<=from) return;
   const N=G.tracks[tr.id]; if(!N) return;
   const src=G.ac.createBufferSource(); src.buffer=buf;

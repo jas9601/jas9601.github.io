@@ -227,8 +227,11 @@ async function toggleRec(){
   }
   if(!await openInput()) return;
   try{ await recReady(); }catch(e){ toast('Aufnahme konnte nicht starten: '+e.message); return; }
-  const from=S.countIn?S.pos-barLenAt(timeToBar(Math.max(0,S.pos))):S.pos;
-  rec={on:true,track:tr.id,L:[],R:[],t:null};
+  const LR=loopRange(), punch=S.punch&&LR?{a:barToTime(LR.a),b:barToTime(LR.b)}:null;
+  if(S.punch&&!LR) toast('⤓ Punch ist an, aber kein Bereich gewählt – oben im Lineal einen Bereich ziehen. Es wird normal aufgenommen.',6000);
+  const st0=punch?Math.max(0,punch.a-barLenAt(LR.a)*(CFG.preroll??2)):S.pos;
+  const from=punch?st0-(S.countIn&&st0<=0?barLenAt(0):0):(S.countIn?S.pos-barLenAt(timeToBar(Math.max(0,S.pos))):S.pos);
+  rec={on:true,track:tr.id,L:[],R:[],t:null,punch};
   await play(from,'song'); rec.t0=Live.t0; rec.pos0=Live.pos0;
   IN.recNode.port.postMessage('start'); updateTransport();
 }
@@ -241,10 +244,30 @@ function finishRec(){
   const lat=(CFG.latency??autoLatency())/1000;
   let start=r.pos0+(r.t-r.t0)-lat, offset=0; if(start<0){offset=-start;start=0;}
   const dur=buf.duration-offset; if(dur<=0.1) return;
-  const id=addBuf(buf);
-  mut(()=>{ const t=trackById(r.track); if(!t) return; t.clips.push({id:uid(),bufId:id,start,offset,dur,gain:CFG.gain*(CFG.channel==='mix'?.5:1),name:'Aufnahme '+(t.clips.length+1)}); });
-  renderTracks(); if(UI.tab==='editor') renderPanel(); toast('Aufnahme im Kasten ✔ – „Ich hab fertig!“');
+  let D=dur; const P=r.punch;
+  if(P){ if(start<P.a){ offset+=P.a-start; D-=P.a-start; start=P.a; } D=Math.min(D,P.b-start); if(D<=0.05) return toast('Im Punch-Bereich wurde nichts aufgenommen.'); }
+  const id=addBuf(buf); let takeInfo='';
+  mut(()=>{ const t=trackById(r.track); if(!t) return; const nc={id:uid(),bufId:id,start,offset,dur:D,gain:CFG.gain*(CFG.channel==='mix'?.5:1),name:'Aufnahme '+(t.clips.filter(c=>!c.mute).length+1),fadeIn:P?.012:0,fadeOut:P?.012:0};
+    const n=addTakeClip(t,nc); if(n>1) takeInfo=` Das ist Take ${n} – die alten Takes sind aufgehoben (🎙 am Clip).`; });
+  renderTracks(); if(UI.tab==='editor') renderPanel(); toast((P?'⤓ Punch-Aufnahme eingefügt ✔':'Aufnahme im Kasten ✔ – „Ich hab fertig!“')+takeInfo,7000);
 }
+
+/* ---------- Takes: neue Aufnahme über alte = neuer Take, alte bleiben (stumm) erhalten ---------- */
+function addTakeClip(t,nc){ const a=nc.start, b=nc.start+nc.dur, out=[]; let group=null;
+  for(const c of t.clips){ const ca=c.start, cb=c.start+c.dur; if(c.mute||cb<=a+0.02||ca>=b-0.02){ out.push(c); continue; }
+    // Teile vor und nach dem neuen Bereich bleiben hörbar, die Mitte wird zum alten Take
+    if(ca<a){ out.push({...c,id:uid(),dur:a-ca,fadeOut:.012,take:undefined}); }
+    const ms=Math.max(ca,a), me=Math.min(cb,b), mid={...c,id:c.id,start:ms,offset:c.offset+(ms-ca),dur:me-ms,mute:true,fadeIn:.012,fadeOut:.012};
+    if(c.take&&Math.abs(ca-a)<.05&&Math.abs(cb-b)<.05) group=c.take; mid.take=c.take&&Math.abs(ca-a)<.05&&Math.abs(cb-b)<.05?c.take:null; out.push(mid);
+    if(cb>b){ out.push({...c,id:uid(),start:b,offset:c.offset+(b-ca),dur:cb-b,fadeIn:.012,take:undefined}); } }
+  group=group||('t'+Date.now().toString(36));
+  for(const c of out) if(c.mute&&!c.take) c.take=group;
+  // alte stumme Takes, die genau diesen Bereich abdecken, gehören zur Gruppe
+  for(const c of out) if(c.mute&&c.take!==group&&Math.abs(c.start-a)<.05&&Math.abs(c.start+c.dur-b)<.05) c.take=group;
+  nc.take=group; out.push(nc); t.clips=out; const n=out.filter(c=>c.take===group).length; if(n<2) nc.take=undefined; return n; }
+function chooseTake(tr,group,id){ mut(()=>{ for(const c of tr.clips) if(c.take===group) c.mute=c.id!==id; }); UI.selClip=id; if(Live.playing){ const p=curPos(); halt(); setPos(p); play(p); } renderTracks(); toast('🎙 Take gewechselt.'); }
+function takeMenuItems(tr,c){ if(!c.take) return []; const g=tr.clips.filter(x=>x.take===c.take); if(g.length<2) return [];
+  return [...g.map((x,i)=>[(x.mute?'○':'●')+' Take '+(i+1)+(x.mute?'':' (aktiv)'),()=>chooseTake(tr,c.take,x.id)]),['🗑 Andere Takes löschen (nur diesen behalten)',()=>{ mut(()=>{ tr.clips=tr.clips.filter(x=>x.take!==c.take||x.id===c.id); c.take=undefined; }); renderTracks(); toast('Nur noch der aktive Take ist da.'); }]]; }
 function addBuf(buf){ const id='b'+(bufSeq++); BUF.set(id,buf); return id; }
 
 /* ---------------- Audio-Import ---------------- */
@@ -562,10 +585,11 @@ function snapT(t,free){ if(free) return t; return tickTime(Math.round(timeToTick
 function buildAudioLane(tr,lane){
   lane.dataset.help='Aufnahme-Spur: Klick setzt die Abspielposition. Audio-Dateien kannst du hier reinziehen. Clips verschieben mit Ziehen, Rechtsklick = Menü.';
   lane.onpointerdown=e=>{ if(e.target!==lane) return; selectTrack(tr.id); UI.selClip=null; setPos(Math.max(0,xT(e.clientX-lane.getBoundingClientRect().left))); renderClipsSel(); };
-  for(const c of tr.clips){
+  for(const c of tr.clips){ if(c.mute) continue;
     const d=el('div','clip'+(UI.selClip===c.id?' sel':'')); d.dataset.cid=c.id;
     d.style.left=tX(c.start)+'px'; const w=Math.max(4,tX(c.start+c.dur)-tX(c.start)); d.style.width=w+'px'; d.style.background=tr.color+'55';
     const cv=el('canvas'); cv.width=Math.min(16000,Math.ceil(w)); cv.height=64; d.appendChild(cv); d.appendChild(el('span','',esc(c.name)));
+    if(c.take){ const g=tr.clips.filter(x=>x.take===c.take), i=g.indexOf(c); if(g.length>1){ const tb=el('button','takeb','🎙 Take '+(i+1)+'/'+g.length); tb.dataset.help='Mehrere Aufnahmen (Takes) an dieser Stelle. Klick = nächsten Take anhören, Rechtsklick auf den Clip = Takes-Menü.'; tb.onpointerdown=e=>e.stopPropagation(); tb.onclick=e=>{ e.stopPropagation(); chooseTake(tr,c.take,g[(i+1)%g.length].id); }; d.appendChild(tb); } }
     drawWave(cv,c,tr.color);
     // Griffe: Rand = kürzen/verlängern, obere Ecke = Ein-/Ausblenden
     const hIn=el('div','fadeh fin'), hOut=el('div','fadeh fout'), tL=el('div','trimh tl'), tR=el('div','trimh tr');
@@ -626,7 +650,7 @@ function clipAction(a){
   if(a==='louder') mut(()=>{c.gain=(c.gain??1)*1.26;}); if(a==='quieter') mut(()=>{c.gain=(c.gain??1)/1.26;});
   renderTracks(); if(UI.tab==='editor') renderPanel();
 }
-function clipMenu(x,y){ showMenu(x,y,[['🚪 Rauschen zwischen Tönen entfernen (Gate)',clipGate],['🎛 In Instrumente aufteilen (KI)…',openSeparate],['🎤 Gesang rausrechnen (Karaoke, schnell)',clipKaraoke],['🥁 Tempo dieses Songs übernehmen',clipTempo],['🎯 Tonkorrektur (Gesang)',()=>openTuner(UI.selClip)],['🎼 Akkorde erkennen',()=>{ const f=findClip(UI.selClip); if(f) openChordDetect(BUF.get(f.c.bufId),f.c.name); }],['✂ Am Abspielpunkt teilen (S)',()=>clipAction('split')],['⧉ Duplizieren (Strg+D)',()=>clipAction('dup')],['📈 Normalisieren (optimale Lautstärke)',()=>clipAction('norm')],['＋ Lauter (+2 dB)',()=>clipAction('louder')],['－ Leiser (−2 dB)',()=>clipAction('quieter')],['🗑 Löschen (Entf)',()=>clipAction('del')]]); }
+function clipMenu(x,y){ const f=findClip(UI.selClip); showMenu(x,y,[...(f?takeMenuItems(f.t,f.c):[]),['⏱ Tempo ändern, Tonhöhe bleibt (Time-Stretch)…',openStretch],['🚪 Rauschen zwischen Tönen entfernen (Gate)',clipGate],['🎛 In Instrumente aufteilen (KI)…',openSeparate],['🎤 Gesang rausrechnen (Karaoke, schnell)',clipKaraoke],['🥁 Tempo dieses Songs übernehmen',clipTempo],['🎯 Tonkorrektur (Gesang)',()=>openTuner(UI.selClip)],['🎼 Akkorde erkennen',()=>{ const f=findClip(UI.selClip); if(f) openChordDetect(BUF.get(f.c.bufId),f.c.name); }],['✂ Am Abspielpunkt teilen (S)',()=>clipAction('split')],['⧉ Duplizieren (Strg+D)',()=>clipAction('dup')],['📈 Normalisieren (optimale Lautstärke)',()=>clipAction('norm')],['＋ Lauter (+2 dB)',()=>clipAction('louder')],['－ Leiser (−2 dB)',()=>clipAction('quieter')],['🗑 Löschen (Entf)',()=>clipAction('del')]]); }
 function drawRuler(){
   const cv=$('#ruler'), W=tlWidth(); cv.width=W; cv.style.width=W+'px'; const x=cv.getContext('2d'), B=ppb();
   x.fillStyle='#1b1d24'; x.fillRect(0,0,W,30); x.font='11px Segoe UI';
@@ -1986,7 +2010,7 @@ function wire(){
   document.addEventListener('dragover',e=>{ if(e.dataTransfer&&[...e.dataTransfer.items||[]].some(i=>i.kind==='file')) e.preventDefault(); });
   document.addEventListener('drop',e=>{ if(e.defaultPrevented) return; const f=[...(e.dataTransfer?.files||[])]; if(!f.length) return; e.preventDefault();
     const pk=f.filter(x=>/\.(kkd|kkm)$/i.test(x.name)); if(pk.length) installPackages(pk); else if(f.some(x=>/\.(krach|klang)$/i.test(x.name))) loadProject(f.find(x=>/\.(krach|klang)$/i.test(x.name))); else importFiles(f,null); });
-  document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool)); initSelect(); initAutosave(); checkWhatsNew(); $('#meterBtn').onclick=openMeter;
+  document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool)); initSelect(); initAutosave(); checkWhatsNew(); $('#punchBtn').onclick=()=>{ S.punch=!S.punch; $('#punchBtn').classList.toggle('on',!!S.punch); toast(S.punch?(loopRange()?'⤓ Punch an: Aufnahme nur im markierten Bereich.':'⤓ Punch an – jetzt oben im Lineal den Bereich ziehen, der neu aufgenommen werden soll.'):'Punch aus.',6000); }; $('#meterBtn').onclick=openMeter;
   $('#edZoom').oninput=()=>setCellW(+$('#edZoom').value);
   // Strg + Mausrad: waagerecht zoomen (dort, wo die Maus ist); Strg + Umschalt + Mausrad: Spurhöhe
   $('#arr').addEventListener('wheel',e=>{ if(!e.ctrlKey&&!e.metaKey) return; e.preventDefault();
@@ -2155,6 +2179,7 @@ function frame(){
   const LR=loopRange();
   if(LR&&Live.playing&&Live.mode==='song'&&!rec.on&&!Live.relooping&&pos>=barToTime(LR.b)-0.085){ Live.relooping=true; play(barToTime(LR.a),'song').then(()=>Live.relooping=false); }
   else if(Live.playing&&Live.mode==='song'&&!rec.on&&pos>=songLen()){ if(S.loop) play(0,'song'); else { halt(); S.pos=Live.startPos; } }
+  if(rec.on&&rec.punch&&Live.playing&&pos>=rec.punch.b+0.6){ stopRec(); halt(); S.pos=rec.punch.a; updateTransport(); }
   // Aufnahme-Vorschau
   const prev=$('.recPrev');
   if(rec.on&&rec.t!=null){ const lane=document.querySelector(`.lane[data-id="${rec.track}"]`); if(lane){ let d=prev; if(!d){d=el('div','recPrev'); lane.appendChild(d);} const st=Math.max(0,rec.pos0+(rec.t-rec.t0)); d.style.left=tX(st)+'px'; d.style.width=Math.max(0,tX(pos)-tX(st))+'px'; } }

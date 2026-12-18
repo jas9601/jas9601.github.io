@@ -1,12 +1,12 @@
 {
- "version": "1.29.0",
+ "version": "1.30.0",
  "shell": "1.9.0",
- "notes": "📈 Automation: Lautstärke, Panorama, Filter und Hall verändern sich im Song-Verlauf (Knopf 📈 bei jeder Spur).\n🏁 Song ausblenden mit einem Klick (Master → Verlauf & Ausblenden).",
+ "notes": "🎙 Takes: Nochmal aufnehmen hebt die alten Versuche auf – am Clip umschalten.\n⤓ Punch-in: nur den markierten Bereich neu aufnehmen (mit 2 Takten Vorlauf).\n⏱ Time-Stretch: Tempo ändern, Tonhöhe bleibt (Rechtsklick auf einen Clip).",
  "files": [
   {
    "name": "index.html",
-   "size": 27247,
-   "sha256": "f7a2a89584e1cf6852638d1e4566f323b96500c171ba4091673e9de5a05febf9"
+   "size": 27775,
+   "sha256": "347679e5a6c8d7730e1e2aab2527878aeca577ffd6356e1354610e8c395d4ed5"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 238739,
-   "sha256": "cd0af7427a3132ee99f78902e29f3624dc5795393710a06d436d6cd2349e1375"
+   "size": 242576,
+   "sha256": "b1f2a7a29606572ea8f102ccda7a4e43ec00eb08a9394960e1b6fc79dc778485"
   },
   {
    "name": "engine.js",
-   "size": 59108,
-   "sha256": "02fe1acb172c0d32b0e3709b4d6ac6570a61b5141fabda35652d127235a5105b"
+   "size": 59127,
+   "sha256": "b3d3083e8e082c4b994a3e1634118a8776c79989bfcc31454f04652ed67afd9e"
   },
   {
    "name": "presets.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 88160,
-   "sha256": "d8cf57d985b3a1cc0e8ddacd6ef6053e0144da464b0224e73f07f3caba6b235c"
+   "size": 90243,
+   "sha256": "6afa9708070c86cc6d054c7c338cfcad18d772c0d327f406f2b80ccd1cde0fc8"
   },
   {
    "name": "drummer.js",
@@ -80,8 +80,8 @@
   },
   {
    "name": "tools.js",
-   "size": 12581,
-   "sha256": "84f70349aa05a7b9cbaed8b60f93729fd11d459cd312cd8598769cdbf0411284"
+   "size": 16871,
+   "sha256": "4233781ac2a14656e745674010ad527de599b6f08e31dfaeb376ed4cbbdbfb3d"
   },
   {
    "name": "keys.bin",

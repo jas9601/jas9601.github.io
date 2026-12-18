@@ -145,6 +145,8 @@ body.selmode .lane{cursor:cell}
 body.tool-malen .lane{cursor:crosshair} body.tool-schere .lane{cursor:col-resize} body.tool-radierer .lane{cursor:not-allowed} body.tool-auswahl .lane{cursor:cell} body.tool-zeiger .lane{cursor:default}
 .row.arow{height:58px;background:#0c0d11} .ath .l1 b{font-size:12px;color:#cfd3dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ath select{font-size:11px;max-width:120px} .alane{position:relative;height:56px} .alane canvas{display:block;touch-action:none}
 .th .mini.au.has{color:#ffd23f}
+.tb.punch{font-size:15px;width:auto;padding:0 8px} .tb.punch.on{background:#ff3d5a;color:#fff}
+.takeb{position:absolute;right:4px;top:3px;font-size:11px;padding:1px 6px;border-radius:9px;background:#000a;color:#ffd23f;border:1px solid #ffd23f66;cursor:pointer;z-index:3}
 .htabs{display:flex;gap:6px;margin:6px 0 8px} .htabs button{padding:6px 12px} .htabs button.on{background:var(--accent,#ff3d5a);color:#fff}
 .hall{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px} .hallc{margin:14px 0 6px;color:var(--accent,#ff3d5a)} .hfun{background:#15171d;border-radius:6px;padding:7px 9px;position:relative}
 .hfun a{cursor:pointer} .hfun span{display:block;font-size:12px;color:var(--muted);margin-top:3px} .hfun button{position:absolute;right:6px;top:6px}
@@ -240,7 +242,7 @@ label.chk{display:inline-flex;gap:4px;align-items:center;margin:0 6px;font-size:
       <button class="tb" id="homeBtn" data-help="Zurück zum Anfang (Taste Pos1)">⏮</button>
       <button class="tb" id="playBtn" data-help="Abspielen / Pause (Leertaste)">▶</button>
       <button class="tb" id="stopBtn" data-help="Stopp – springt zurück an die Stelle, wo du gestartet hast">⏹</button>
-      <button class="tb" id="recBtn" data-help="Aufnahme (Taste R). Nimmt auf der scharf geschalteten Spur (roter ● Knopf) auf.">⏺</button>
+      <button class="tb" id="recBtn" data-help="Aufnahme (Taste R). Nimmt auf der scharf geschalteten Spur (roter ● Knopf) auf.">⏺</button><button class="tb punch" id="punchBtn" data-help="⤓ Punch-in: Nur im markierten Bereich (oben im Lineal ziehen) wird aufgenommen. Die Wiedergabe startet 2 Takte vorher, damit du reinkommst – perfekt, um einen verspielten Teil auszubessern.">⤓</button>
     </div>
     <div id="clock" data-help="Position: Takt.Schlag und Minuten:Sekunden">1.1 · 0:00.0</div>
     <div class="grp">
@@ -310,19 +312,19 @@ label.chk{display:inline-flex;gap:4px;align-items:center;margin:0 6px;font-size:
 <input type="file" id="fileRef" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
 <input type="file" id="fileProj" accept=".krach,.klang,.json" hidden>
 
-<script src="sounds.js?v=1.29.0"></script>
-<script src="inst.js?v=1.29.0"></script>
-<script src="presets.js?v=1.29.0"></script>
-<script src="engine.js?v=1.29.0"></script>
-<script src="analysis.js?v=1.29.0"></script>
-<script src="baukasten.js?v=1.29.0"></script>
-<script src="help.js?v=1.29.0"></script>
-<script src="grooves.js?v=1.29.0"></script>
-<script src="drummer.js?v=1.29.0"></script>
-<script src="separate.js?v=1.29.0"></script>
-<script src="select.js?v=1.29.0"></script>
+<script src="sounds.js?v=1.30.0"></script>
+<script src="inst.js?v=1.30.0"></script>
+<script src="presets.js?v=1.30.0"></script>
+<script src="engine.js?v=1.30.0"></script>
+<script src="analysis.js?v=1.30.0"></script>
+<script src="baukasten.js?v=1.30.0"></script>
+<script src="help.js?v=1.30.0"></script>
+<script src="grooves.js?v=1.30.0"></script>
+<script src="drummer.js?v=1.30.0"></script>
+<script src="separate.js?v=1.30.0"></script>
+<script src="select.js?v=1.30.0"></script>
 <script src="lame.min.js"></script>
-<script src="tools.js?v=1.29.0"></script>
-<script src="app.js?v=1.29.0"></script>
+<script src="tools.js?v=1.30.0"></script>
+<script src="app.js?v=1.30.0"></script>
 </body>
 </html>

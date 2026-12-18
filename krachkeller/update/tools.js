@@ -90,3 +90,41 @@ function updateLiveLufs(){ if(!Live.G||!Live.G.kAn||!$('#lufsM')) return; const 
   if(!Live.playing){ return; } if(now-LL.last<90) return; LL.last=now; an.getFloatTimeDomainData(LLT); let e=0; for(const v of LLT) e+=v*v; e/=LLT.length;
   LL.buf.push({t:now,e}); LL.buf=LL.buf.filter(x=>now-x.t<3000); const L=(arr)=>{ if(!arr.length) return -70; const m=arr.reduce((a,b)=>a+b.e,0)/arr.length; return -0.691+10*Math.log10(m*2+1e-12); };
   const M=L(LL.buf.filter(x=>now-x.t<400)), Sx=L(LL.buf); $('#lufsM').textContent=M>-60?M.toFixed(1)+' LUFS':'–'; $('#lufsS').textContent=Sx>-60?Sx.toFixed(1)+' LUFS':'–'; }
+
+/* ---------- Time-Stretch (WSOLA): Tempo ändern, Tonhöhe bleibt ---------- */
+function wsola(buf,ratio,onProg){ // ratio = neue Länge / alte Länge
+  const sr=buf.sampleRate, ch=buf.numberOfChannels, n=buf.length, N=2048, Hs=512, Ha=Hs/ratio, tol=384, D=4;
+  const outLen=Math.ceil(n*ratio)+N, out=[...Array(ch)].map(()=>new Float32Array(outLen)), wsum=new Float32Array(outLen);
+  const win=new Float32Array(N); for(let i=0;i<N;i++) win[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
+  const src=[...Array(ch)].map((_,c)=>buf.getChannelData(c)), mono=new Float32Array(Math.ceil(n/D));
+  for(let i=0;i<mono.length;i++){ let s=0; for(let c=0;c<ch;c++) s+=src[c][i*D]||0; mono[i]=s; }
+  let prevEnd=0; const frames=Math.floor((n*ratio)/Hs);
+  for(let k=0;k<frames;k++){ const ideal=Math.round(k*Ha); let best=ideal;
+    if(k>0){ // passendste Stelle suchen: ähnlich wie die natürliche Fortsetzung des letzten Stücks
+      const tgt=prevEnd, L=Math.floor(N/2/D); let bv=-Infinity;
+      for(let d=-tol;d<=tol;d+=D){ const p=ideal+d; if(p<0||p+N>=n) continue; let s=0; const a=(p/D)|0, b=(tgt/D)|0; for(let i=0;i<L;i++) s+=mono[a+i]*mono[b+i]; if(s>bv){ bv=s; best=p; } } }
+    if(best<0) best=0; if(best+N>n) break;
+    const o=k*Hs; for(let c=0;c<ch;c++){ const S=src[c], O=out[c]; for(let i=0;i<N;i++) O[o+i]+=S[best+i]*win[i]; }
+    for(let i=0;i<N;i++) wsum[o+i]+=win[i];
+    prevEnd=best+Hs; if(onProg&&k%400===0) onProg(k/frames); }
+  const len=Math.min(outLen,Math.ceil(n*ratio)); const ac=Live.ac, nb=ac.createBuffer(ch,len,sr);
+  for(let c=0;c<ch;c++){ const O=out[c], d=nb.getChannelData(c); for(let i=0;i<len;i++) d[i]=wsum[i]>1e-3?O[i]/wsum[i]:0; }
+  return nb; }
+function openStretch(){ const f=findClip(UI.selClip); if(!f) return toast('Erst einen Clip anklicken.'); const c=f.c;
+  openModal(`<h1>⏱ Tempo <b>ändern</b></h1><p>Macht „${esc(c.name)}“ schneller oder langsamer – die <b>Tonhöhe bleibt gleich</b>. Gut, um einen Song zum Üben langsamer zu machen oder eine Aufnahme ans Song-Tempo anzupassen.</p>
+   <div class="ctl"><label>Original-Tempo</label><input type="number" id="stFrom" min="30" max="300" value="${c.bpm||S.bpm}" style="width:80px"> BPM <button id="stDet" class="mini">🥁 heraushören</button></div>
+   <div class="ctl"><label>Neues Tempo</label><input type="number" id="stTo" min="30" max="300" value="${S.bpm}" style="width:80px"> BPM <span class="pdesc" id="stPct"></span></div>
+   <div class="tool"><button data-p=".75">75 % (zum Üben)</button><button data-p=".9">90 %</button><button data-p="1.1">110 %</button><button data-p="song">= Song-Tempo (${S.bpm})</button></div>
+   <p class="pdesc">Tipp: Kleine Änderungen (80–125 %) klingen am natürlichsten. Rückgängig mit Strg+Z.</p>
+   <div class="tool"><button class="primary" id="stGo">⏱ Umrechnen</button></div>`);
+  const upd=()=>{ const r=(+$('#stTo').value)/(+$('#stFrom').value||1); $('#stPct').textContent=isFinite(r)?`= ${Math.round(r*100)} % Tempo, Länge ${(c.dur/r).toFixed(1)} s`:''; };
+  $('#stFrom').oninput=upd; $('#stTo').oninput=upd; upd();
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ $('#stTo').value=b.dataset.p==='song'?S.bpm:Math.round(+$('#stFrom').value*+b.dataset.p); upd(); });
+  $('#stDet').onclick=async()=>{ busy(true,'Höre das Tempo heraus…'); try{ const b=BUF.get(c.bufId), SR=11025, x=await resampleMono(b,SR); let bpm=estimateTempo(x,SR).bpm; while(bpm<75) bpm*=2; while(bpm>220) bpm/=2; $('#stFrom').value=Math.round(bpm); upd(); } finally{ busy(false); } };
+  $('#stGo').onclick=async()=>{ const from=+$('#stFrom').value, to=+$('#stTo').value; if(!(from>0&&to>0)) return; const speed=to/from; if(Math.abs(speed-1)<.005){ closeModal(); return; }
+    if(speed<.4||speed>2.5) return toast('Bitte zwischen 40 % und 250 % bleiben.');
+    closeModal(); busy(true,'Rechne das neue Tempo aus…'); await new Promise(r=>setTimeout(r,30));
+    try{ const nb=wsola(BUF.get(c.bufId),1/speed); const id=addBuf(nb); peakCache.delete(id);
+      mut(()=>{ c.bufId=id; c.offset=c.offset/speed; c.dur=Math.min(c.dur/speed,nb.duration-c.offset); c.bpm=to; c.fadeIn=(c.fadeIn||0)/speed; c.fadeOut=(c.fadeOut||0)/speed; });
+      renderTracks(); toast(`⏱ Fertig: ${from} → ${to} BPM, Tonhöhe gleich geblieben.`); } finally{ busy(false); } };
+}
