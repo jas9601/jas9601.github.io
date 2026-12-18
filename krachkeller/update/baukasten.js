@@ -129,7 +129,7 @@ function renderBaukasten(body){
   const rv=el('button','mini','↺ Akkorde der Vorlage'); rv.style.marginTop='4px'; rv.onclick=()=>{ if(b){ BK.chords=chordsText(b.chords); BK.edited=false; renderPanel(); } }; R.appendChild(rv);
   if(b&&!needsChords) R.appendChild(el('div','pdesc','(Für Schlagzeug-Bausteine braucht es keine Akkorde.)'));
   R.appendChild(el('div','',`<b style="color:var(--accent2);font-family:var(--head);letter-spacing:1px;display:block;margin-top:12px">EINFÜGEN</b>`));
-  const curBar=Math.floor(Math.max(0,S.pos)/barDur())+1;
+  const curBar=Math.floor(timeToBar(Math.max(0,S.pos)))+1;
   const it2=el('div','tool'); it2.innerHTML=`<span style="color:var(--muted)">ab Takt</span>`; const sb=el('input'); sb.type='number'; sb.min=1; sb.value=BK.start??curBar; sb.onchange=()=>BK.start=Math.max(1,+sb.value||1);
   const endB=el('button','mini','ans Ende'); endB.dataset.help='Hinter den letzten belegten Takt setzen'; endB.onclick=()=>{ BK.start=lastUsedBar()+1; renderPanel(); };
   const hereB=el('button','mini','Abspielpunkt'); hereB.onclick=()=>{ BK.start=null; renderPanel(); };
@@ -138,7 +138,7 @@ function renderBaukasten(body){
   const tp=el('label','',`<input type="checkbox" ${BK.tempo?'checked':''}> Tempo &amp; Sound des Stils übernehmen`); tp.querySelector('input').onchange=e=>BK.tempo=e.target.checked; it3.appendChild(tp); R.appendChild(it3);
   const go=el('button','primary',b?'＋ „'+b.name+'“ einfügen':'Erst links einen Baustein wählen'); go.style.cssText='width:100%;margin-top:6px'; go.onclick=()=>b&&bkInsert(b); R.appendChild(go);
 }
-function lastUsedBar(){ let m=0; for(const t of S.tracks){ if(t.arr) t.arr.forEach((v,i)=>{ if(v!=null) m=Math.max(m,i+1); }); if(t.clips) for(const c of t.clips) m=Math.max(m,Math.ceil((c.start+c.dur)/barDur())); } return m; }
+function lastUsedBar(){ let m=0; for(const t of S.tracks){ if(t.arr) t.arr.forEach((v,i)=>{ if(v!=null) m=Math.max(m,i+1); }); if(t.clips) for(const c of t.clips) m=Math.max(m,Math.ceil(timeToBar(c.start+c.dur))); } return m; }
 function bkSelect(b){ BK.sel=b.id; if(!BK.edited||!BK.chords) BK.chords=chordsText(b.chords); }
 function bkChords(b){ const c=parseChords(BK.chords); if(!c.length) return b.chords.length?b.chords:[{root:BK.key,type:'P'}]; return BK.power?c.map(x=>(x.type==='maj'||x.type==='min')?{...x,type:'P'}:x):c; }
 function tempTrack(type,preset){ const save=S.nextId, bars=S.bars; const t=newTrack(type); S.nextId=save; t.id='pv_'+type; if(preset!=null) applyPreset(t,preset); t.arr=new Array(64).fill(null); if(type==='guitar') t.chords=[]; if(type==='bass') t.notes=[]; return t; }
@@ -155,7 +155,7 @@ async function bkPreview(b,restart){
 }
 function bkInsert(b){
   if(Live.playing&&Live.mode==='preview') halt();
-  const start=(BK.start??(Math.floor(Math.max(0,S.pos)/barDur())+1))-1, reps=BK.reps;
+  const start=(BK.start??(Math.floor(timeToBar(Math.max(0,S.pos)))+1))-1, reps=BK.reps;
   let full=0;
   mut(()=>{
     const empty=!S.tracks.some(t=>(t.arr&&t.arr.some(v=>v!=null))||(t.clips&&t.clips.length));

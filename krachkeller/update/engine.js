@@ -5,7 +5,7 @@
    Amp-Simulation, Effekte, Live-Wiedergabe, Offline-Export, MIDI, WAV, ZIP
    ============================================================ */
 
-const STEPS = 16;
+const STEPS = 16;  // nur noch für alte Stellen; das Raster steht in TPS/TPB
 const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
 const DRUM_ROWS = [
@@ -409,17 +409,19 @@ function playSampler(G,tr,code,row,time,vel,sd){
   src.connect(g); g.connect(N.in1); src.start(time,z.off); vl.push({src,g});
 }
 
-/* Ein 16tel-Schritt des Songs */
-function scheduleStep(G,s,time,sd,only,patOverride,list){
-  if(s<0) return;
-  const bar=Math.floor(s/STEPS), p=s%STEPS;
-  const sw = (p%2===1) ? S.swing*sd*0.66 : 0;
+/* Ein Tick des Songs (6 Ticks = 1 16tel). Spielt alles, was in diesem Tick liegt. */
+function scheduleStep(G,k,time,only,patOverride,list){
+  if(k<0) return;
+  const tpb=TPB(), bar=Math.floor(k/tpb), kt=k%tpb;
   for(const tr of (list||S.tracks)){
     if(tr.type==='audio') continue;
     if(only && tr!==only) continue;
     const pid = patOverride!=null ? patOverride : tr.arr[bar];
     if(pid==null) continue;
     const pat=tr.patterns[pid]; if(!pat) continue;
+    const st=patStepT(pat); if(kt%st) continue; const p=kt/st; if(p>=patCols(pat)) continue;
+    const sd=st/TPS*barLenAt(bar)/SPB();
+    const sw = (st===6&&p%2===1) ? S.swing*sd*0.66 : (st===12&&p%2===1 ? S.swing*sd*0.33 : 0);
     const hu=S.human+(tr.dc&&tr.dc.on?tr.dc.human*.6:0); const h=()=>rnd(hu*0.011);
     const t0=time+sw;
     if(tr.type==='drums'){
@@ -463,10 +465,30 @@ function scheduleClip(G,tr,c,when,from){
 /* ============================================================
    Zeitrechnung
    ============================================================ */
-const stepDur=()=>60/S.bpm/4;
-const barDur=()=>stepDur()*STEPS;
+/* Raster: 6 Ticks pro 16tel → 32tel (3), 16tel-Triolen (4), Achtel-Triolen (8) passen alle */
+const TPS=6;
+const RES={n16:{t:6,n:'16tel'},n32:{t:3,n:'32tel'},t16:{t:4,n:'16tel-Triolen'},t8:{t:8,n:'Achtel-Triolen'},n8:{t:12,n:'Achtel'}};
+const METERS=[[4,4],[3,4],[2,4],[5,4],[6,8],[7,8],[9,8],[12,8]];
+const meterOf=()=>S.meter||{n:4,d:4};
+const SPB=()=>{ const m=meterOf(); return Math.max(1,Math.round(m.n*16/m.d)); };   // 16tel pro Takt
+const TPB=()=>SPB()*TPS;                                                           // Ticks pro Takt
+const beatT=()=>{ const m=meterOf(); return m.d===8?(m.n%3===0&&m.n>3?36:12):24*4/m.d; }; // Ticks pro Zählzeit
+const patStepT=pat=>(RES[pat&&pat.res]||RES.n16).t;
+const patCols=pat=>Math.max(1,Math.floor(TPB()/patStepT(pat)));
+function bpmAtBar(b){ let v=S.bpm; for(const x of (S.tempos||[])) if(x.bar<=b&&x.bar>0) v=x.bpm; return v; }
+const barLenAt=b=>SPB()*60/bpmAtBar(Math.max(0,Math.floor(b)))/4;
+let TMAP={key:'',st:[0]};
+function tmap(){ const key=S.bpm+'|'+SPB()+'|'+JSON.stringify(S.tempos||[]);
+  if(TMAP.key!==key){ const st=[0]; for(let b=0;b<4000;b++) st.push(st[b]+barLenAt(b)); TMAP={key,st}; } return TMAP.st; }
+function barToTime(x){ if(x<0) return x*barLenAt(0); const st=tmap(), b=Math.floor(x); if(b>=st.length-1) return st[st.length-1]+(x-st.length+1)*barLenAt(st.length); return st[b]+(x-b)*(st[b+1]-st[b]); }
+function timeToBar(t){ if(t<0) return t/barLenAt(0); const st=tmap(); let lo=0,hi=st.length-1; if(t>=st[hi]) return hi+(t-st[hi])/barLenAt(hi);
+  while(hi-lo>1){ const m=(lo+hi)>>1; if(st[m]<=t) lo=m; else hi=m; } return lo+(t-st[lo])/(st[lo+1]-st[lo]); }
+const tickTime=k=>barToTime(k/TPB());
+const timeToTick=t=>timeToBar(t)*TPB();
+const stepDur=()=>60/S.bpm/4;            // 16tel beim Start-Tempo (nur für Ungefähres)
+const barDur=()=>barLenAt(0);
 function songLen(){
-  let e=S.bars*barDur();
+  let e=barToTime(S.bars);
   for(const t of S.tracks) if(t.type==='audio') for(const c of t.clips) e=Math.max(e,c.start+c.dur);
   return e;
 }
@@ -476,12 +498,12 @@ function songLen(){
    ============================================================ */
 async function renderSong(opt={}){
   await ensureAudio();
-  const sd=stepDur(), len=songLen()+ (opt.tail??2.5), sr=44100;
+  const len=songLen()+ (opt.tail??2.5), sr=44100;
   const oac=new OfflineAudioContext(2,Math.ceil(len*sr),sr);
   const G=buildGraph(oac,oac.destination,opt);
   for(const tr of S.tracks) if(tr.type==='audio') for(const c of tr.clips) scheduleClip(G,tr,c,0,0);
-  const total=Math.ceil(songLen()/sd);
-  for(let s=0;s<Math.min(total,S.bars*STEPS);s++) scheduleStep(G,s,s*sd,sd, opt.only||null);
+  const total=S.bars*TPB();
+  for(let k=0;k<total;k++) scheduleStep(G,k,tickTime(k), opt.only||null);
   return await oac.startRendering();
 }
 
@@ -536,19 +558,21 @@ function buildMidi(){
     out.push(0,0xFF,0x2F,0);
     return [0x4D,0x54,0x72,0x6B,(out.length>>>24)&255,(out.length>>>16)&255,(out.length>>>8)&255,out.length&255,...out];
   };
-  const tempo=Math.round(60000000/S.bpm);
-  const tracks=[trk([{t:0,o:0,data:[0xFF,0x51,3,(tempo>>16)&255,(tempo>>8)&255,tempo&255]},{t:0,o:0,data:[0xFF,0x58,4,4,2,24,8]}],'Tempo')];
+  const TK=T16/TPS, M=meterOf(), tempoEv=(t,bpm)=>{ const us=Math.round(60000000/bpm); return {t,o:0,data:[0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255]}; };
+  const tev=[tempoEv(0,S.bpm),{t:0,o:0,data:[0xFF,0x58,4,M.n,Math.round(Math.log2(M.d)),24,8]}];
+  for(const x of (S.tempos||[])) if(x.bar>0&&x.bar<S.bars) tev.push(tempoEv(x.bar*TPB()*TK,x.bpm));
+  const tracks=[trk(tev,'Tempo')];
   let chan=0;
-  const total=S.bars*STEPS;
-  const swingT = p => p%2===1 ? Math.round(S.swing*T16*0.66) : 0;
+  const total=S.bars*TPB();
   for(const tr of S.tracks){
     if(tr.type==='audio') continue;
     const ev=[]; const ch = tr.type==='drums'?9 : (chan===9?++chan:chan);
     if(tr.type!=='drums'){ ev.push({t:0,o:0,data:[0xC0|ch, tr.type==='bass'?34:tr.type==='sampler'?0:(tr.fx.amp.type==='clean'?27:30)]}); }
     const notes=[]; // {t,len,midi,vel}
-    for(let s=0;s<total;s++){
-      const bar=Math.floor(s/STEPS),p=s%STEPS,pid=tr.arr[bar]; if(pid==null) continue;
-      const pat=tr.patterns[pid], t=s*T16+swingT(p);
+    for(let k=0;k<total;k++){
+      const bar=Math.floor(k/TPB()),pid=tr.arr[bar]; if(pid==null) continue;
+      const pat=tr.patterns[pid], st=patStepT(pat), kt=k%TPB(); if(kt%st) continue; const p=kt/st; if(p>=patCols(pat)) continue;
+      const t=Math.round(k*TK+(st===6&&p%2===1?S.swing*T16*0.66:0));
       if(tr.type==='drums'){
         for(const r of DRUM_ROWS){const v=pat.cells[r.id+':'+p]; if(v) notes.push({t,len:T16/2,midi:r.midi,vel:v});}
         for(const xid of (tr.extra||[])){ const v=pat.cells['x_'+xid+':'+p]; if(v) notes.push({t,len:T16/2,midi:EXTRA[xid]?.gm||76,vel:v}); }
@@ -572,7 +596,7 @@ function buildMidi(){
         }
       }
     }
-    for(const n of notes){ if(n.open) n.len=Math.min(n.len,total*T16-n.t);
+    for(const n of notes){ if(n.open) n.len=Math.min(n.len,total*TK-n.t);
       ev.push({t:n.t,o:1,data:[0x90|ch,n.midi,clamp(Math.round(n.vel),1,127)]});
       ev.push({t:n.t+Math.max(1,Math.round(n.len)),o:0,data:[0x80|ch,n.midi,0]}); }
     tracks.push(trk(ev,tr.name));

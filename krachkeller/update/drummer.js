@@ -93,24 +93,24 @@ function dcGrooveFor(dc,type){ const L=DC_GROOVES[dc.genre]; const g=dc.grooves[
   for(const t of fb){ if(t==='strophe'&&dc.grooves.strophe!=null&&dc.grooves.strophe!=='auto') return L[dc.grooves.strophe]; if(t==='refrain'&&dc.grooves.refrain!=null&&dc.grooves.refrain!=='auto') return L[dc.grooves.refrain];
     const x=L.find(g=>g.s.split(' ').includes(t)); if(x) return x; }
   return L[0]; }
-function dcCells(p,gain){ const c={}; for(const [k,s] of Object.entries(p)) for(let i=0;i<16&&i<s.length;i++){ const v=DC_V[s[i]]; if(v) c[k+':'+i]=Math.round(Math.min(127,v*gain)); } return c; }
+function dcCells(p,gain){ const c={}, n=SPB(); for(const [k,s] of Object.entries(p)) for(let i=0;i<n;i++){ const v=DC_V[s[i%s.length]]; if(v) c[k+':'+i]=Math.round(Math.min(127,v*gain)); } return c; }
 const DC_CYM=['crash','splash','china'];
 /* Variationen eines Takts (Improvisation) */
 function dcVary(c,dc,r,phrasePos){
-  const g=dc.genre, has=(k,i)=>c[k+':'+i]!=null, set=(k,i,v)=>{ c[k+':'+i]=v; };
+  const g=dc.genre, N=SPB(), has=(k,i)=>c[k+':'+i]!=null, set=(k,i,v)=>{ if(i<N) c[k+':'+i]=v; };
   const ops=[];
   ops.push(()=>{ const i=dcPick(r,[3,7,11,14,15]); if(!has('snare',i)&&!has('kick',i)) set('kick',i,84); });            // Extra-Bassdrum
   if(g!=='metal') ops.push(()=>{ for(const i of [2,6,10,14,7,15]) if(!has('snare',i)&&r()<.35) set('snare',i,DC_V.g); });   // Ghost-Notes
   if(g==='punk'||g==='rock'||g==='pop') ops.push(()=>{ const hk=Object.keys(c).find(k=>/^hh[cs]:/.test(k)); if(hk){ delete c['hhc:14']; delete c['hhs:14']; set('hho',14,90); } }); // Hi-Hat öffnen
   if(g==='funk') ops.push(()=>{ set('hho',dcPick(r,[6,14]),88); delete c['hhc:'+6]; });
   if(g==='jazz') ops.push(()=>{ set('snare',dcPick(r,[3,6,10,11,14]),DC_V.g+14); });
-  if(g==='metal') ops.push(()=>{ for(let i=12;i<16;i++) set('kick',i,96); });
-  if(phrasePos===3) ops.push(()=>{ set('snare',15,80); set('snare',14,60); });                                          // Vorschlag ins nächste Viertel
+  if(g==='metal') ops.push(()=>{ for(let i=N-4;i<N;i++) set('kick',i,96); });
+  if(phrasePos===3) ops.push(()=>{ set('snare',N-1,80); set('snare',N-2,60); });                                          // Vorschlag ins nächste Viertel
   dcPick(r,ops)();
 }
 /* Fill bauen: Länge in Schlägen (1–4), ersetzt das Ende des Takts */
 function dcFill(c,dc,r,beats,big){
-  const start=16-beats*4, toms=['tom1','tom2','tomf'];
+  beats=Math.min(beats,Math.floor(SPB()/4)||1); const start=Math.max(0,SPB()-beats*4), toms=['tom1','tom2','tomf'];
   for(const k of Object.keys(c)){ const [row,st]=k.split(':'); if(+st>=start&&row!=='ride'&&!(dc.genre==='jazz'&&row==='hhp')) delete c[k]; }
   const units=DC_FILLS[dc.genre], base=dc.genre==='jazz'?.72:1;
   for(let b=0;b<beats;b++){ const u=dcPick(r,units), prog=beats===1?(big?2:1):b/(beats-1);
@@ -123,7 +123,7 @@ function dcFill(c,dc,r,beats,big){
 function dcGenerate(tr){
   const dc=tr.dc, r=dcRand(dc.seed*977+3), F=songForm(), bars=[];
   const fl=dc.fillLen; const len=(atSec,big)=>fl==='kurz'?1:fl==='mittel'?2:fl==='lang'?4:(atSec&&big?dcPick(r,[2,4,4]):dcPick(r,[1,1,2]));
-  F.forEach((sec,si)=>{ if(sec.type==='count'){ for(let j=0;j<sec.bars;j++) bars[sec.start+j]={c:{'side:0':100,'side:4':100,'side:8':100,'side:12':110},fill:false,name:'Einzählen'}; return; }
+  F.forEach((sec,si)=>{ if(sec.type==='count'){ for(let j=0;j<sec.bars;j++){ const c={}, bt=beatT()/TPS; for(let i=0;i<SPB();i+=bt) c['side:'+i]=100; bars[sec.start+j]={c,fill:false,name:'Einzählen'}; } return; }
     const G=dcGrooveFor(dc,sec.type), loud=sec.type==='refrain'||sec.type==='solo'?1.04:sec.type==='intro'||sec.type==='bridge'?.94:1;
     const next=F[si+1], last=si===F.length-1;
     for(let j=0;j<sec.bars;j++){ const bar=sec.start+j, pp=j%4; let c=dcCells(G.p,loud), fill=false;

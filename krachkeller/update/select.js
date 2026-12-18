@@ -22,46 +22,46 @@ function clipsShift(tr,t,dt){ // alles ab Zeitpunkt t um dt verschieben (Clips �
     out.push({...c,dur:t-c.start,fadeOut:0}); out.push({...c,id:uid(),start:t+dt,offset:c.offset+(t-c.start),dur:e-t,fadeIn:0}); }
   tr.clips=out.filter(c=>c.start>=-0.0005&&c.dur>0.005); }
 /* ---------- Befehle ---------- */
-function selCopy(silent){ const R=UI.rsel; if(!R) return; const bd=barDur(), n=R.b-R.a;
-  UI.clipboard={bars:n,tracks:selTracks().map(t=>({id:t.id,type:t.type,arr:t.type!=='audio'&&t.arr?t.arr.slice(R.a,R.b):null,clips:t.type==='audio'?clipsCopy(t,R.a*bd,R.b*bd):null}))};
+function selCopy(silent){ const R=UI.rsel; if(!R) return; const n=R.b-R.a;
+  UI.clipboard={bars:n,tracks:selTracks().map(t=>({id:t.id,type:t.type,arr:t.type!=='audio'&&t.arr?t.arr.slice(R.a,R.b):null,clips:t.type==='audio'?clipsCopy(t,barToTime(R.a),barToTime(R.b)):null}))};
   if(!silent) toast(`📋 ${n} Takt${n>1?'e':''} von ${UI.clipboard.tracks.length} Spur${UI.clipboard.tracks.length>1?'en':''} kopiert. Einfügen: Strg+V (an der Abspielposition).`); }
-function pasteAt(bar,CB){ const bd=barDur(); let miss=0;
+function pasteAt(bar,CB){ let miss=0;
   for(const x of CB.tracks){ const t=trackById(x.id); if(!t||t.type!==x.type){ miss++; continue; }
     if(t.type!=='audio'&&x.arr){ for(let i=0;i<CB.bars;i++){ const b=bar+i; if(b>=S.bars) break; t.arr[b]=x.arr[i]; } }
-    if(t.type==='audio'&&x.clips){ clipsClear(t,bar*bd,(bar+CB.bars)*bd); for(const c of x.clips) t.clips.push({...c,id:uid(),start:bar*bd+c.start}); } }
+    if(t.type==='audio'&&x.clips){ clipsClear(t,barToTime(bar),barToTime(bar+CB.bars)); for(const c of x.clips) t.clips.push({...c,id:uid(),start:barToTime(bar)+c.start}); } }
   return miss; }
 function selPaste(){ const CB=UI.clipboard; if(!CB) return toast('Erst etwas auswählen und kopieren (Strg+C).');
-  const bar=Math.max(0,Math.floor(curPos()/barDur()+1e-6)); if(bar+CB.bars>S.bars) mut(()=>{ S.bars=bar+CB.bars; }); let miss=0;
+  const bar=Math.max(0,Math.floor(timeToBar(curPos())+1e-6)); if(bar+CB.bars>S.bars) mut(()=>{ S.bars=bar+CB.bars; }); let miss=0;
   mut(()=>{ normalizeProject(); miss=pasteAt(bar,CB); UI.rsel={a:bar,b:bar+CB.bars,ids:CB.tracks.map(t=>t.id)}; });
   afterSel(); toast(`📥 Eingefügt ab Takt ${bar+1}.`+(miss?` (${miss} Spur(en) gibt es nicht mehr.)`:'')); }
 function selDup(){ const R=UI.rsel; if(!R) return; selCopy(true); const CB=UI.clipboard, at=R.b;
   mut(()=>{ if(at+CB.bars>S.bars) S.bars=at+CB.bars; normalizeProject(); pasteAt(at,CB); UI.rsel={a:at,b:at+CB.bars,ids:R.ids.slice()}; });
   afterSel(); toast(`⧉ Dupliziert – steht jetzt in Takt ${at+1}–${at+CB.bars}.`); }
-function selClear(){ const R=UI.rsel; if(!R) return; const bd=barDur();
-  mut(()=>{ for(const t of selTracks()){ if(t.type!=='audio'&&t.arr) for(let b=R.a;b<R.b;b++) t.arr[b]=null; if(t.type==='audio') clipsClear(t,R.a*bd,R.b*bd); } });
+function selClear(){ const R=UI.rsel; if(!R) return;
+  mut(()=>{ for(const t of selTracks()){ if(t.type!=='audio'&&t.arr) for(let b=R.a;b<R.b;b++) t.arr[b]=null; if(t.type==='audio') clipsClear(t,barToTime(R.a),barToTime(R.b)); } });
   afterSel(); toast('🗑 Auswahl geleert.'); }
 function selCut(){ selCopy(true); selClear(); toast('✂ Ausgeschnitten – mit Strg+V woanders einfügen.'); }
 function shiftMarks(at,n){ S.marks=(S.marks||[]).filter(m=>!(n<0&&m.bar>=at&&m.bar<at-n)).map(m=>m.bar>=at?{...m,bar:m.bar+n}:m);
   if(S.lr){ if(S.lr.a>=at) S.lr.a=Math.max(at,S.lr.a+n); if(S.lr.b>at) S.lr.b=Math.max(S.lr.a+1,S.lr.b+n); } }
-function barsInsert(at,n){ const bd=barDur();
-  mut(()=>{ for(const t of S.tracks){ if(t.type!=='audio'&&t.arr){ while(t.arr.length<S.bars) t.arr.push(null); t.arr.splice(at,0,...new Array(n).fill(null)); } if(t.type==='audio') clipsShift(t,at*bd,n*bd); }
+function barsInsert(at,n){ const t0=barToTime(at), dt=barToTime(at+n)-t0;
+  mut(()=>{ for(const t of S.tracks){ if(t.type!=='audio'&&t.arr){ while(t.arr.length<S.bars) t.arr.push(null); t.arr.splice(at,0,...new Array(n).fill(null)); } if(t.type==='audio') clipsShift(t,t0,dt); }
     shiftMarks(at,n); S.bars+=n; });
   afterSel(); toast(`➕ ${n} leere(r) Takt(e) ab Takt ${at+1} eingefügt – alles dahinter ist nach hinten gerückt.`); }
-function barsRemove(a,b){ const bd=barDur(), n=b-a;
+function barsRemove(a,b){ const n=b-a, ta=barToTime(a), tb=barToTime(b);
   mut(()=>{ for(const t of S.tracks){ if(t.type!=='audio'&&t.arr){ while(t.arr.length<S.bars) t.arr.push(null); t.arr.splice(a,n); t.arr.push(...new Array(n).fill(null)); }
-      if(t.type==='audio'){ clipsClear(t,a*bd,b*bd); clipsShift(t,b*bd,-n*bd); } }
+      if(t.type==='audio'){ clipsClear(t,ta,tb); clipsShift(t,tb,ta-tb); } }
     shiftMarks(a,-n); S.bars=Math.max(1,S.bars-n); UI.rsel=null; });
   afterSel(); toast(`✂ Takt ${a+1}–${b} aus dem Song entfernt – alles dahinter ist nachgerückt.`); }
-function selMove(toBar){ const R=UI.rsel; if(!R||toBar===R.a) return; const n=R.b-R.a, bd=barDur();
+function selMove(toBar){ const R=UI.rsel; if(!R||toBar===R.a) return; const n=R.b-R.a;
   selCopy(true); const CB=UI.clipboard;
-  mut(()=>{ for(const t of selTracks()){ if(t.type!=='audio'&&t.arr) for(let b=R.a;b<R.b;b++) t.arr[b]=null; if(t.type==='audio') clipsClear(t,R.a*bd,R.b*bd); }
+  mut(()=>{ for(const t of selTracks()){ if(t.type!=='audio'&&t.arr) for(let b=R.a;b<R.b;b++) t.arr[b]=null; if(t.type==='audio') clipsClear(t,barToTime(R.a),barToTime(R.b)); }
     if(toBar+n>S.bars) S.bars=toBar+n; normalizeProject(); pasteAt(toBar,CB); UI.rsel={a:toBar,b:toBar+n,ids:R.ids.slice()}; });
   afterSel(); toast(`↔ Verschoben nach Takt ${toBar+1}.`); }
 function selAll(){ UI.rsel={a:0,b:S.bars,ids:S.tracks.map(t=>t.id)}; afterSel(true); }
 function selNone(){ if(!UI.rsel) return; UI.rsel=null; afterSel(true); }
 function afterSel(light){ if(!light){ syncGraph(); renderTracks(); renderTop(); } else drawLanes(); markClipsSel(); renderSelBar(); }
-function markClipsSel(){ const R=UI.rsel, bd=barDur(); document.querySelectorAll('.clip').forEach(d=>{ const f=findClip(d.dataset.cid); let on=false;
-  if(R&&f&&R.ids.includes(f.t.id)){ const s=f.c.start, e=s+f.c.dur; on=e>R.a*bd&&s<R.b*bd; } d.classList.toggle('insel',on); }); }
+function markClipsSel(){ const R=UI.rsel; document.querySelectorAll('.clip').forEach(d=>{ const f=findClip(d.dataset.cid); let on=false;
+  if(R&&f&&R.ids.includes(f.t.id)){ const s=f.c.start, e=s+f.c.dur; on=e>barToTime(R.a)&&s<barToTime(R.b); } d.classList.toggle('insel',on); }); }
 /* ---------- Leiste mit Befehlen ---------- */
 function renderSelBar(){ let bar=$('#selBar'); const R=UI.rsel;
   if(!R){ if(bar) bar.remove(); return; }

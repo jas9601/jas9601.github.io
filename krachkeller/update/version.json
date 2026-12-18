@@ -1,12 +1,12 @@
 {
- "version": "1.18.0",
+ "version": "1.19.0",
  "shell": "1.9.0",
- "notes": "⬚ Mehrfachauswahl: mit dem Auswahl-Werkzeug (Taste V) oder Umschalt + Ziehen über Takte und Spuren ziehen – dann verschieben, kopieren, einfügen, duplizieren, leeren, Takte entfernen oder leere Takte einfügen. Funktioniert auch mit Aufnahmen.\nTasten: Strg+C / X / V / D, Entf, Strg+A, Esc.",
+ "notes": "🎼 Taktarten: 4/4, 3/4, 2/4, 5/4, 6/8, 7/8, 9/8, 12/8 – Knopf neben dem Tempo.\n♩ Tempowechsel im Song: ab einem Takt langsamer oder schneller, im Lineal sichtbar, auch im Export und MIDI.\n🔺 Raster pro Pattern: 16tel, 32tel, 16tel-Triolen, Achtel-Triolen, Achtel – im Editor in der Pattern-Leiste.",
  "files": [
   {
    "name": "index.html",
-   "size": 22739,
-   "sha256": "6d9b3c816f338365bd59902fc5e951e1cc00c036344b5d7ee2cff80785ca3f09"
+   "size": 22862,
+   "sha256": "1cd9d89c1238174ad767a4819b260d2b3bb6859a5b746f2f1b6b48c56d13ffa1"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 177890,
-   "sha256": "d0472137c64daed13c5c6e358a2e11fbd4f2c1e092dba599eacd5268bbe27a12"
+   "size": 183986,
+   "sha256": "68fc6dfff5a924887335566f005f4a74929bea6b3ad70fa687e3321e6b7daccd"
   },
   {
    "name": "engine.js",
-   "size": 34937,
-   "sha256": "4ecb3108121d9cf8691fb5512dec76025b35df2685bc103ef87f8cd7f9bd7ab0"
+   "size": 37238,
+   "sha256": "15b743313c73e51539a5314655221a00ab7aae31f03f2469f48a0172ee6d69d7"
   },
   {
    "name": "presets.js",
@@ -35,18 +35,18 @@
   },
   {
    "name": "baukasten.js",
-   "size": 15342,
-   "sha256": "54d010a77852b9624a722d4343208eabc744492b27e6ad407cca84ebed167516"
+   "size": 15346,
+   "sha256": "a4cf22ee610b8e941695628bd42314ff857b11f57903a66a5a812fd3f55fd180"
   },
   {
    "name": "help.js",
-   "size": 53345,
-   "sha256": "016d51aab05e24ebcd26e62764dbd6000e74a37c3796f53378cc145a8cdb0301"
+   "size": 55071,
+   "sha256": "25b36999f5921080af1e44609284ad50cd0b2b30afa3dbe6cf0c0c8c0ab07e3f"
   },
   {
    "name": "drummer.js",
-   "size": 20487,
-   "sha256": "9705d7f011114fb7f7be3408812b5c436795f4541c2b49e367fea9aa6bd08be8"
+   "size": 20593,
+   "sha256": "0d12f1a7f5c92fb1d2bfeb985221a8783e275c488afb55d0baf51a60b096730e"
   },
   {
    "name": "separate.js",
@@ -55,8 +55,8 @@
   },
   {
    "name": "select.js",
-   "size": 10812,
-   "sha256": "a848d4ca7afbda91fc824d06a1ef27410088a90ed9ac7363c880e2a1cd71a1c3"
+   "size": 10861,
+   "sha256": "c1b307beba31a3d96624b417bd407619cca6f91377a76a1310ff8de73e1e8ded"
   },
   {
    "name": "sounds.js",
