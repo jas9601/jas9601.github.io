@@ -1,12 +1,12 @@
 {
- "version": "1.11.0",
+ "version": "1.12.0",
  "shell": "1.9.0",
- "notes": "🧱 Baukasten: über 200 fertige Bausteine (Strophe, Refrain, Beats, Fills, Gitarren-Rhythmen, Basslinien) aus allen Stilen – Akkorde wählen, anhören, per Klick in den Song setzen.\n🎹 Sampler-Spur: eigenes Instrument aus einem einzelnen Ton (Klavier, Orgel, Synth …), auch mit Akkorden.\n🪇 Eigene Sounds im Schlagzeug: Rassel, Shaker, Tamburin & Co. als eigene Zeile – mit Lizenz-Kennzeichnung.\nJetzt 26 statt 12 Pattern-Plätze pro Spur (A–Z).\nEigene Sounds werden beim Speichern ins Projekt gepackt.",
+ "notes": "📖 Neues Handbuch mit Suchfunktion: 60 Themen zu allen Funktionen – jeweils mit „Wo finde ich das?“. Suche nach Schlagwörtern wie „Palm Mute“, „Rassel“ oder „Aufnahme zu spät“.\n❓ „Hilfe zu diesem Bereich“ (oder F1) öffnet direkt die passende Seite.\nDas Handbuch wächst ab jetzt mit jedem Update mit.",
  "files": [
   {
    "name": "index.html",
-   "size": 18277,
-   "sha256": "86913761bd31b1d4987ac8b783e256416565b19fc57d1d1754279565283ac720"
+   "size": 19652,
+   "sha256": "1225f8825d8a036632f99117a6013b1e602afeea14ad9ed7010359fcf408a3ef"
   },
   {
    "name": "logo.svg",
@@ -15,8 +15,8 @@
   },
   {
    "name": "app.js",
-   "size": 154852,
-   "sha256": "76304b874a3a4d5e6435386bb5bd4668905bd6d54b16ffad264b104c5436f3ac"
+   "size": 148314,
+   "sha256": "606e3764fc6acdedb1772d1f2ed4e171a9be4c305e89d60f47b7a961f8d07853"
   },
   {
    "name": "engine.js",
@@ -37,6 +37,11 @@
    "name": "baukasten.js",
    "size": 15342,
    "sha256": "54d010a77852b9624a722d4343208eabc744492b27e6ad407cca84ebed167516"
+  },
+  {
+   "name": "help.js",
+   "size": 39881,
+   "sha256": "5c966fa8b869f35b2cc686cc976586bff1c40b85f2f8190e83e2f6ddc1ab1216"
   },
   {
    "name": "sounds.js",

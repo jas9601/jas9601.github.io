@@ -1263,42 +1263,6 @@ function openTemplates(first){
     if(t!=='empty') toast('„'+S.name+'“ geladen – drück die Leertaste! 🤘'); });
 }
 function freshGraphSafe(){ if(Live.ac) freshGraph(); }
-function openHelp(){ setTimeout(()=>{ const b=$('#helpUpd'); if(b) b.onclick=()=>{ closeModal(); checkUpdate(true); }; },0);
-  openModal(`<h1>Hilfe – <b>Keine Panik</b></h1><div class="tool"><span class="pdesc" style="margin:0">Version ${esc(APP_VERSION)}</span><button id="helpUpd">🔄 Nach Updates suchen</button></div><p>Kurz und schmerzlos. Übrigens: Wenn du mit der Maus über irgendwas fährst, steht unten in der Leiste, was es macht.</p>
-  <h2>1. Die Idee</h2><p>Oben siehst du deinen Song von links nach rechts, jede Zeile ist eine <b>Spur</b> (Schlagzeug, Gitarre, Bass, Gesang …). Unten bearbeitest du die gerade ausgewählte Spur.</p>
-  <h2>2. Programmierte Spuren (Drums, Gitarre, Bass)</h2><ul>
-  <li>Du baust kurze Bausteine von einem Takt: <b>Patterns</b> A, B, C … (z. B. A = Strophe, B = Refrain, C = Fill).</li>
-  <li>Unten im <b>Editor</b>: Kästchen anklicken = Schlag/Anschlag setzen. <b>▶ Anhören</b> spielt das Pattern in Schleife.</li>
-  <li>Oben in der Spur malst du dann mit Klicken/Ziehen, in welchen Takten welches Pattern spielt. Nochmal klicken oder Rechtsklick = weg.</li>
-  <li><b>📚 Grooves/Rhythmen</b> haben fertige Bausteine, <b>🎲 Zufall</b> würfelt.</li></ul>
-  <h2>3. Gitarre programmieren</h2><ul><li>Jede Zeile ist ein Akkord (Grundton + Art). <b>Powerchord</b> ist DER Punk-Akkord.</li>
-  <li>Werkzeuge: <b>↓</b> Abschlag, <b>↑</b> Aufschlag, <b>PM</b> = Palm Mute (mit dem Handballen gedämpft), <b>✕</b> Schrabbel, <b>■</b> abdämpfen.</li>
-  <li><b>↓↑ Auto</b> macht es wie eine echte Schlaghand. Anschläge brechen nicht ab, sondern klingen, bis der nächste kommt – auch bei hohem Tempo.</li>
-  <li><b>Doppeln</b> (im Sound-Tab) spielt die Gitarre zweimal links und rechts – die berühmte Gitarrenwand.</li></ul>
-  <h2>4. Echte Instrumente aufnehmen</h2><ul>
-  <li><b>Audio-Interface</b> (z. B. Focusrite Scarlett, Behringer UMC): beste Qualität, wenig Verzögerung. Gitarre in den „Inst/Hi-Z“-Eingang. Meist liegt die Gitarre auf <b>Kanal Links</b> (Eingang 1).</li>
-  <li><b>Klinke in den Mikro-Eingang</b>: geht zum Üben, klingt aber leiser/dumpfer. Unter 🎛 Eingang die Verstärkung hochdrehen und in Windows die „Mikrofonverbesserungen“ ausschalten.</li>
-  <li>Spur scharf schalten (●), dann <b>⏺</b> oder Taste <b>R</b>. Mit „1-2-3-4“ wird ein Takt eingezählt.</li>
-  <li>Aufgenommen wird trocken – den Amp-Sound kannst du danach noch ändern.</li></ul>
-  <h2>5. Effekte – was macht was?</h2><ul>
-  <li><b>Verstärker (Amp)</b>: macht aus dem dünnen Gitarrensignal einen Gitarrensound. Gain = Zerre.</li>
-  <li><b>Low-Cut / High-Cut</b>: schneiden unten Brummen bzw. oben Zischeln weg.</li>
-  <li><b>Bässe/Mitten/Höhen</b>: Klangfarbe. Faustregel: lieber wegnehmen als dazugeben.</li>
-  <li><b>Kompressor</b>: gleicht laut/leise aus – mehr Druck.</li>
-  <li><b>Sättigung</b>: Wärme bis Dreck. <b>Hall</b>: Raum. <b>Echo</b>: Wiederholungen.</li>
-  <li><b>✨ Auto-Clean</b>: räumt automatisch auf (bei Aufnahmen wird der Klang analysiert). Im Master-Tab für den ganzen Song.</li></ul>
-  <h2>6. Mit Logic, Cubase, Music Maker &amp; Co. zusammenarbeiten</h2><ul>
-  <li><b>⬇ Export → Stems</b>: jede Spur als eigene WAV-Datei. In jedes Programm reinziehen, Tempo gleich einstellen – fertig.</li>
-  <li><b>⬇ Export → MIDI</b>: Drums, Gitarre und Bass als Noten. Dort kannst du sie mit anderen Instrumenten abspielen.</li>
-  <li>Umgekehrt: WAVs aus anderen Programmen einfach in eine Spur ziehen.</li></ul>
-  <h2>7. Akkorde erkennen</h2><p><b>📁 Datei → 🎼 Akkorde aus einem Song erkennen</b> (oder Rechtsklick auf einen Audio-Clip): Krachkeller hört den Song an und schreibt Tonart, Tempo und Akkorde Takt für Takt auf. Mit einem Klick wird daraus ein Projekt mit Gitarre, Bass und Schlagzeug – auf Wunsch mit dem Original als Spur zum Mitspielen. Es ist ein Spickzettel: bei schnellen Riffs und Soli immer mit dem Ohr gegenchecken.</p>
-  <h2>8. Tonkorrektur für Gesang</h2><p>Bei einer Gesangs-Aufnahme auf <b>🎯 Tonkorrektur</b> klicken. Du siehst jeden gesungenen Ton als Balken (rot = daneben). Krachkeller schiebt jeden Ton als Ganzes Richtung richtigen Ton – Vibrato, Gleiten und deine Stimmfarbe bleiben, deshalb hört man es nicht. Stärke 60–85 % klingt am natürlichsten. Einzelne Töne kannst du mit der Maus hoch/runter ziehen.</p>
-  <h2>🧱 Baukasten</h2><p>Unten im Tab <b>🧱 Baukasten</b> findest du über 200 fertige Bausteine: komplette Band-Teile (Strophe, Refrain, Intro …) aus allen Stilen, dazu einzelne Beats, Fills, Gitarren-Rhythmen und Basslinien. Akkorde rechts eintippen oder eine Akkordfolge anklicken, mit ▶ anhören, mit ＋ in den Song setzen – der nächste Baustein landet automatisch dahinter. Alles bleibt danach im Editor veränderbar.</p>
-  <h2>🎹 Sampler &amp; eigene Percussion</h2><p><b>＋ Spur → 🎹 Sampler</b>: Lade einen einzelnen Ton (z. B. Klavier, Orgel, Synth) – Krachkeller macht daraus ein spielbares Instrument, auch für Akkorde. Im Schlagzeug-Editor fügt <b>＋ Eigener Sound</b> eine Zeile für Rassel, Shaker, Tamburin &amp; Co. hinzu. Alles landet mit Lizenz in deiner Bibliothek (⚙ Einstellungen → Meine Sounds) und wird beim Speichern ins Projekt gepackt.</p>
-  <h2>9. Eigene Sounds</h2><p>Im Sound-Tab des Schlagzeugs: <b>＋ Eigenes Schlagzeug importieren</b>. Gib beim Import die Lizenz an – Krachkeller zeigt sie überall an und warnt beim Export, wenn „nur private“ Sounds im Song sind.</p>
-  <h2>10. Tastenkürzel</h2><p>Alle Tasten kannst du unter <b>⚙ Einstellungen</b> selbst festlegen. Standard: <span class="kbd">Leertaste</span> Play/Pause · <span class="kbd">R</span> Aufnahme · <span class="kbd">Pos1</span> Anfang · <span class="kbd">Strg+Z</span>/<span class="kbd">Strg+Y</span> Rückgängig/Wiederholen · <span class="kbd">Strg+S</span> Speichern · <span class="kbd">Entf</span> Clip löschen · <span class="kbd">S</span> Clip teilen · <span class="kbd">Strg+D</span> Clip duplizieren</p>
-  <h2>Updates</h2><p>Krachkeller schaut beim Start im Internet nach, ob es eine neue Version gibt, und fragt dich dann. Ohne Internet läuft alles ganz normal weiter.</p><h2>Über die Sounds</h2><p>Alles echte Aufnahmen: Studio-Kit = Virtuosity Drums (Versilian Studios, CC0), Black Pearl &amp; Red Zeppelin = AVL Drumkits (Glen MacArthur, CC-BY-SA 4.0). E-Gitarre clean &amp; gedämpft und E-Bass = MusyngKite-Soundfont (CC-BY-SA 3.0) – jeder Halbton einzeln aufgenommen, verzerrt wird im eingebauten Amp. Die Gitarren klingen dadurch wie in Krachkladde.</p>`);
-}
 let IO_TIMER=null;
 async function openIO(){
   openModal(`<h1>🎛 Eingang <b>einstellen</b></h1><p>Hier sagst du dem Programm, wie dein Instrument in den PC kommt. Gitarre hast du noch nicht? Kein Stress – das hier wartet auf dich.</p>
@@ -1366,7 +1330,7 @@ function wire(){
   $('#undoBtn').onclick=undo; $('#redoBtn').onclick=redo;
   $('#zoom').oninput=()=>{ UI.zoom=+$('#zoom').value; renderTracks(); };
   $('#tplBtn').onclick=()=>openTemplates(false);
-  $('#helpBtn').onclick=openHelp; $('#ioBtn').onclick=openIO; $('#setBtn').onclick=openSettings;
+  $('#helpBtn').onclick=()=>openHelp(); $('#ctxHelp').onclick=()=>openHelp(contextTopic()); $('#ioBtn').onclick=openIO; $('#setBtn').onclick=openSettings;
   $('#fileBtn').onclick=()=>{ const r=$('#fileBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
     ['🆕 Neu (Vorlage oder leer)',()=>openTemplates(false)],['📂 Projekt öffnen…',()=>$('#fileProj').click()],['💾 Projekt speichern (Strg+S)',saveProject],
     ['🎵 Audio-Datei importieren…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }],
@@ -1436,7 +1400,7 @@ function runAction(id){
     case 'zoomOut': UI.zoom=Math.max(30,Math.round(UI.zoom/1.25)); renderTop(); return renderTracks();
     case 'undo': return undo(); case 'redo': return redo(); case 'save': return saveProject();
     case 'split': return UI.selClip&&clipAction('split'); case 'dup': return UI.selClip&&clipAction('dup'); case 'del': return UI.selClip&&clipAction('del');
-    case 'help': return openHelp();
+    case 'help': return openHelp(contextTopic());
   }
 }
 let KEY_CAPTURE=null;
