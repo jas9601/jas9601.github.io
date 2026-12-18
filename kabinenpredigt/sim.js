@@ -2118,7 +2118,7 @@ function refMove(M) {
   if (b.st === 'dead' && S.rs && S.rs.kind === 'gk') { const [X, Y] = frT(S.rs.side, 34 + ((S.rs.t0 | 0) % 2 ? 9 : -9), 34); tx = X; ty = Y; } /* Abstoß: der Schiri steht vor dem Strafraum, rund 30 m vor dem Tor, bereit zum Umschalten – nicht beim Innenverteidiger */
   if (b.st === 'dead' && S.rs && S.rs.kind === 'corner') { const [bu] = toT(S.rs.side, b.x, b.y); const [X, Y] = frT(S.rs.side, bu < 34 ? 52 : 16, 86); tx = X; ty = Y; } /* Ecke: an der Strafraumkante auf der anderen Seite, Blick in den Strafraum */
   if (S.cardTo && M.clock < S.cardTo.until) { tx = S.cardTo.x + 1.4; ty = S.cardTo.y + 0.8; }
-  const ex = tx - R.x, ey = ty - R.y, d = Math.hypot(ex, ey); const vmax = d > 15 ? 7 : d > 5 ? 4.5 : 2;
+  const ex = tx - R.x, ey = ty - R.y, d = Math.hypot(ex, ey); const calm = b.st === 'dead' && !(S.cardTo && M.clock < S.cardTo.until), vmax = calm ? (d > 5 ? 3.2 : 1.6) : S.cardTo && M.clock < S.cardTo.until ? (d > 5 ? 5.2 : 2) : d > 15 ? 7 : d > 5 ? 4.5 : 2; /* Freistoß: in Ruhe hingehen; Karte: zügig zum Spieler, aber kein Sprint */
   const want = Math.min(vmax, d * 1.2); const dvx = d > 0.05 ? ex / d * want : 0, dvy = d > 0.05 ? ey / d * want : 0;
   let ax = dvx - R.vx, ay = dvy - R.vy; const al = Math.hypot(ax, ay), am = 3.5 * SDT; if (al > am) { ax *= am / al; ay *= am / al; }
   R.vx += ax; R.vy += ay; R.x += R.vx * SDT; R.y += R.vy * SDT;
