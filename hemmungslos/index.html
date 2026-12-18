@@ -95,6 +95,22 @@ table.f td:first-child{color:var(--muted);font-size:14px;width:40%}
 .lr2{display:grid;grid-template-columns:1fr 90px 36px;gap:6px;margin:6px 0}
 .x{border:1px solid var(--line);background:var(--card);color:var(--bad);border-radius:10px;font-size:18px;cursor:pointer}
 details summary{cursor:pointer;color:var(--muted);font-size:14px}
+.savebar{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;padding:12px 0 6px;margin-top:10px;background:linear-gradient(to bottom,transparent,var(--bg) 35%)}
+.savebar .btn{flex:1}
+.pruefbar .btn{flex-direction:column;gap:0;font-size:22px;padding:6px 4px;min-height:58px}
+.pruefbar .btn span{font-size:12px;font-weight:600}
+.chipbox{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.kchip{display:inline-flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:5px 6px 5px 10px;font-size:14px;max-width:100%}
+.kchip>span:not(.tag){overflow:hidden;text-overflow:ellipsis}
+.kchip button{border:0;background:var(--accent2);color:var(--ink);border-radius:8px;min-width:30px;min-height:30px;font-size:15px;cursor:pointer;flex:none}
+.kchip button.seite{font-size:12px;padding:0 8px}
+details.mehr{margin:10px 0;border:1px dashed var(--line);border-radius:12px;padding:8px 10px}
+details.mehr summary{font-size:14px}
+textarea.auto{min-height:46px;overflow:hidden;resize:none}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));width:min(720px,100%);height:82vh;display:flex;flex-direction:column;gap:8px}
+.zsR{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.zsI{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:9px 10px;font:inherit;cursor:pointer}
 .me{background:var(--accent2);border-radius:14px;padding:10px 12px;margin:10px 0 10px 34px}
 .me p{margin:3px 0}
 table.mt{width:100%;border-collapse:collapse;margin:6px 0}
@@ -123,7 +139,7 @@ table.mt{width:100%;border-collapse:collapse;margin:6px 0}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 12;
+const APP_V = 13;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -375,6 +391,7 @@ function zeige() {
   if (r === 'fragen') return zeigeMeister();
   if (r === 'offen') return zeigeOffen();
   if (r === 'hilfe') return zeigeHilfe();
+  if (r === 'pruefen') return zeigePruefen();
   if (r === 'einst') return zeigeEinstellungen();
   if (r === 'papierkorb') return zeigePapierkorb();
   return zeigeWissen();
@@ -394,7 +411,9 @@ let suchQ = '', suchArt = '', suchSt = '';
 function zeigeWissen() {
   kopf('Hemmungslos', false);
   const n = [...E.values()].filter(e => !e.geloescht && e.art !== 'quelle').length;
+  const nPruef = zuPruefen().length;
   view().innerHTML = `
+    ${nPruef ? `<a class="card" href="#pruefen" style="border-color:var(--brass)"><div class="ct"><span class="ai">✅</span><b>Prüfmodus</b><span class="stt st-ungeprueft">${nPruef} offen</span></div><div class="ck">Einträge der Reihe nach durchgehen: stimmt, ändern, Korrektur einsprechen, später</div></a>` : ''}
     <div class="search"><input id="q" type="search" placeholder="Suchen: Kaliber, Fehler, Begriff …" value="${esc(suchQ)}" autocomplete="off" enterkeyhint="search"></div>
     <div class="chips">${[['', 'Alle'], ...Object.entries(ARTEN).map(([k, v]) => [k, v.icon + ' ' + v.mehr])].map(([k, t]) => `<button class="chip ${suchArt === k ? 'on' : ''}" data-act="filterArt" data-art="${k}">${esc(t)}</button>`).join('')}</div>
     <div class="row"><select id="st"><option value="">Jeder Status</option>${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${suchSt === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -497,38 +516,38 @@ function quelleOptionen(gewaehlt) {
   const qs = [...E.values()].filter(e => e.art === 'quelle' && !e.geloescht).sort((a, b) => titelVon(a).localeCompare(titelVon(b)));
   return `<option value="">– keine –</option>` + qs.map(q => `<option value="${esc(q.id)}" ${q.id === gewaehlt ? 'selected' : ''}>${esc(titelVon(q))}</option>`).join('');
 }
-function titelListe() {
-  return `<datalist id="alleTitel">${[...E.values()].filter(e => !e.geloescht && e.art !== 'quelle').map(e => `<option value="${esc(titelVon(e))}">${esc(ARTEN[e.art]?.name || '')}</option>`).join('')}</datalist>`;
-}
-function linkZeile(l = {}) {
-  const ziel = l.ziel && E.get(l.ziel) ? titelVon(E.get(l.ziel)) : (l.ziel || '');
-  return `<div class="lr"><select class="la">${Object.entries(LINKS).map(([k, v]) => `<option value="${k}" ${l.art === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select><input class="lz" list="alleTitel" value="${esc(ziel)}" placeholder="Eintrag suchen …"><button class="x" data-act="zeileWeg" type="button">×</button></div>`;
-}
-function quellZeile(q = {}) {
-  return `<div class="lr2"><select class="qq">${quelleOptionen(q.q)}</select><input class="qs" value="${esc(q.seite || '')}" placeholder="Seite"><button class="x" data-act="zeileWeg" type="button">×</button></div>`;
-}
-function formular(o, mitStatus = true) {
+let fState = { links: [], quellen: [], eigeneId: '', art: '' };
+function autoHoehe(t) { const f = () => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }; f(); t.addEventListener('input', f); }
+function formular(o, mitStatus = true, mitQuellen = true) {
+  fState = { links: (o.links || []).map(l => ({ ...l })), quellen: (o.quellen || []).map(q => ({ ...q })), eigeneId: o.id || '', art: o.art };
   const A = ARTEN[o.art];
+  const neu = !o.titel && istLeer(o.felder || {}) && !o.text && !Object.keys(o.felder || {}).length;
   const feld = ([k, l, typ, opts]) => {
     const v = o.felder?.[k];
     if (typ === 'wahl') return `<label>${esc(l)}</label><select data-f="${k}">${opts.map(x => `<option ${x === (v || '') ? 'selected' : ''}>${esc(x)}</option>`).join('')}${v && !opts.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>`;
-    if (typ === 'liste') return `<label>${esc(l)} <span class="muted">(eins pro Zeile)</span></label><textarea data-f="${k}" data-liste="1" rows="4">${esc((Array.isArray(v) ? v : (v ? [v] : [])).join('\n'))}</textarea>`;
-    if (typ === 'lang') return `<label>${esc(l)}</label><textarea data-f="${k}" rows="3">${esc(v || '')}</textarea>`;
+    if (typ === 'liste') return `<label>${esc(l)} <span class="muted">(eins pro Zeile)</span></label><textarea class="auto" data-f="${k}" data-liste="1" rows="2">${esc((Array.isArray(v) ? v : (v ? [v] : [])).join('\n'))}</textarea>`;
+    if (typ === 'lang') return `<label>${esc(l)}</label><textarea class="auto" data-f="${k}" rows="2">${esc(v || '')}</textarea>`;
     return `<label>${esc(l)}</label><input data-f="${k}" value="${esc(v || '')}" ${typ === 'zahl' ? 'inputmode="decimal"' : ''}>`;
   };
+  const voll = A.felder.filter(([k]) => !istLeer(o.felder?.[k])), leer = A.felder.filter(([k]) => istLeer(o.felder?.[k]));
   return `
-    ${titelListe()}
     <label>Titel${o.art === 'kaliber' ? ' <span class="muted">(leer = Hersteller + Kaliber)</span>' : ''}</label><input id="fTitel" value="${esc(o.art === 'kaliber' && o.titel === titelVon({ ...o, titel: '' }) ? '' : o.titel || '')}">
     <label>Kurzfassung <span class="muted">(ein Satz)</span></label><input id="fKurz" value="${esc(o.kurz || '')}">
-    ${A.felder.map(feld).join('')}
-    <label>Text</label><textarea id="fText" rows="6" placeholder="Alles Weitere. Mit - für Aufzählungen.">${esc(o.text || '')}</textarea>
-    <label>Schlagworte <span class="muted">(mit Komma getrennt)</span></label><input id="fTags" value="${esc((o.schlagworte || []).join(', '))}">
+    ${voll.map(feld).join('')}
+    ${leer.length ? (neu ? leer.map(feld).join('') : `<details class="mehr"><summary>＋ Weitere Felder: ${leer.map(f => esc(f[1].replace(/ \(.*\)$/, ''))).join(', ')}</summary>${leer.map(feld).join('')}</details>`) : ''}
+    <label>Text</label><textarea class="auto" id="fText" rows="3" placeholder="Alles Weitere. Mit - für Aufzählungen.">${esc(o.text || '')}</textarea>
+    <label>Schlagworte und Synonyme <span class="muted">(mit Komma)</span></label><input id="fTags" value="${esc((o.schlagworte || []).join(', '))}">
     ${mitStatus ? `<label>Status</label><select id="fStatus">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : ''}
-    ${o.art !== 'quelle' ? `<h3>Quellen</h3><div id="fQuellen">${(o.quellen || []).map(quellZeile).join('')}</div>
-    <div class="btns"><button class="btn sm" type="button" data-act="quelleDazu">＋ Quelle</button><button class="btn sm" type="button" data-act="quelleNeu">＋ Neue Quelle anlegen</button></div>` : ''}
-    <h3>Verknüpfungen</h3><div id="fLinks">${(o.links || []).map(linkZeile).join('')}</div>
-    <div class="btns"><button class="btn sm" type="button" data-act="linkDazu">＋ Verknüpfung</button></div>`;
+    ${mitQuellen && o.art !== 'quelle' ? `<h3>Quellen</h3><div id="fQuellen" class="chipbox"></div><div class="btns"><button class="btn sm" type="button" data-act="quelleWaehlen">＋ Quelle</button></div>` : ''}
+    <h3>Verknüpfungen</h3><div id="fLinks" class="chipbox"></div><div class="btns"><button class="btn sm" type="button" data-act="verknuepfen">＋ Verknüpfen</button></div>`;
 }
+function formChips() {
+  const fl = $('#fLinks');
+  if (fl) fl.innerHTML = fState.links.length ? fState.links.map((l, i) => { const z = E.get(l.ziel); return `<span class="kchip"><span class="tag">${esc(LINKS[l.art]?.[0] || l.art)}</span><span>${z ? (ARTEN[z.art]?.icon || '') + ' ' + esc(titelVon(z)) : esc(l.ziel)}</span><button type="button" data-act="linkWeg" data-i="${i}" aria-label="entfernen">×</button></span>`; }).join('') : '<p class="muted small">Noch keine.</p>';
+  const fq = $('#fQuellen');
+  if (fq) fq.innerHTML = fState.quellen.length ? fState.quellen.map((q, i) => { const z = E.get(q.q); return `<span class="kchip"><span>📚 ${esc(z ? titelVon(z) : '?')}</span><button type="button" class="seite" data-act="seiteAendern" data-i="${i}">${q.seite ? 'S. ' + esc(q.seite) : '＋ Seite'}</button><button type="button" data-act="quelleWeg" data-i="${i}" aria-label="entfernen">×</button></span>`; }).join('') : '<p class="muted small">Noch keine.</p>';
+}
+function formBinden() { formChips(); $$('textarea.auto').forEach(autoHoehe); $$('details.mehr').forEach(d => d.addEventListener('toggle', () => d.querySelectorAll('textarea.auto').forEach(autoHoehe))); }
 function formLesen(art) {
   const felder = {};
   $$('[data-f]').forEach(x => {
@@ -536,22 +555,56 @@ function formLesen(art) {
     if (x.dataset.liste) v = v.split('\n').map(s => s.trim()).filter(Boolean);
     if (!istLeer(v)) felder[k] = v;
   });
-  const quellen = $$('#fQuellen .lr2').map(r => ({ q: r.querySelector('.qq').value, seite: r.querySelector('.qs').value.trim() })).filter(q => q.q);
-  const links = $$('#fLinks .lr').map(r => ({ art: r.querySelector('.la').value, ziel: r.querySelector('.lz').value.trim() })).filter(l => l.ziel);
   return {
     art, titel: $('#fTitel').value.trim(), kurz: $('#fKurz').value.trim(), text: $('#fText').value.trim(), felder,
     schlagworte: $('#fTags').value.split(',').map(s => s.trim()).filter(Boolean),
-    status: $('#fStatus') ? $('#fStatus').value : undefined, quellen, links,
+    status: $('#fStatus') ? $('#fStatus').value : undefined, quellen: fState.quellen.filter(q => q.q), links: fState.links.filter(l => l.ziel),
   };
+}
+// Suche nach einem Eintrag zum Verknüpfen, als Fenster über der Seite
+function zielSuche(titel, eigeneId) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'overlay';
+    d.innerHTML = `<div class="sheet"><h3 style="margin:2px 0 8px">${esc(titel)}</h3><input id="zsQ" type="search" placeholder="Tippen zum Suchen …" autocomplete="off"><div class="zsR"></div><button class="btn w" data-z="">Abbrechen</button></div>`;
+    document.body.appendChild(d);
+    const q = d.querySelector('#zsQ'), r = d.querySelector('.zsR');
+    const zeig = () => {
+      const t = q.value.trim();
+      const l = suche(t).liste.filter(e => e.id !== eigeneId && e.art !== 'quelle' && !e.endgueltig).slice(0, 30);
+      r.innerHTML = l.map(e => `<button type="button" class="zsI" data-z="id:${esc(e.id)}"><span class="ai">${ARTEN[e.art]?.icon || ''}</span><span><b>${esc(titelVon(e))}</b><br><span class="muted small">${esc(ARTEN[e.art]?.name || '')}${e.kurz ? ' · ' + esc(kz(e.kurz, 70)) : ''}</span></span></button>`).join('') +
+        (t ? `<button type="button" class="zsI" data-z="neu:${esc(t)}"><span class="ai">🆕</span><span><b>„${esc(t)}“ neu anlegen</b></span></button>` : '');
+    };
+    q.addEventListener('input', zeig); zeig(); setTimeout(() => q.focus(), 60);
+    d.addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (b || e.target === d) { d.remove(); res(b ? b.dataset.z : ''); } });
+  });
+}
+const LINK_SATZ = { gilt_fuer: 'gilt für dieses Kaliber', begruendet: 'die Physik dahinter (Grundsatz)', braucht: 'braucht dieses Werkzeug oder Material', loest: 'löst dieses Problem', verwandt: 'ist verwandt mit', erklaert: 'erklärt', widerspricht: 'widerspricht', siehe_auch: 'siehe auch' };
+function linkVorschlag(von, nach) {
+  if (nach === 'kaliber') return von === 'kaliber' ? 'verwandt' : 'gilt_fuer';
+  if (nach === 'grundsatz') return 'begruendet';
+  if (nach === 'material') return 'braucht';
+  if (nach === 'fehler' && von === 'ablauf') return 'loest';
+  if (von === 'begriff') return 'erklaert';
+  return 'siehe_auch';
+}
+async function neuesZiel(text, art, eigeneId) {
+  const felder = art === 'begriff' ? { begriff: text } : {};
+  const neu = neuerEintrag(art, { titel: text, felder, kurz: '', status: 'ungeprueft', herkunft: 'beim Verknüpfen angelegt' });
+  await eintragSpeichern(neu, 'beim Verknüpfen angelegt');
+  await offenDazu(`Was gehört zu „${text}“? Der Eintrag ist noch leer.`, 'luecke', [neu.id, eigeneId].filter(Boolean));
+  toast(`🆕 „${text}“ angelegt, steht zum Füllen auf der Kollegen-Liste`, 4000);
+  return neu.id;
 }
 
 /* ================= Ansicht: Editor ================= */
+let pruefZurueck = false;
 function zeigeEditor(id, art) {
   const e = id ? E.get(id) : neuerEintrag(art);
   if (!e || !ARTEN[e.art]) { geh('wissen'); return; }
   kopf(id ? 'Bearbeiten' : 'Neu: ' + ARTEN[e.art].name, true);
   view().innerHTML = `<h2>${id ? esc(titelVon(e)) : ARTEN[e.art].icon + ' ' + esc(ARTEN[e.art].name)}</h2>${formular(e)}
-    <div class="btns"><button class="btn p" data-act="editSpeichern" data-id="${esc(id || '')}" data-art="${esc(e.art)}">💾 Speichern</button><button class="btn" data-act="back">Abbrechen</button></div>`;
+    <div class="savebar"><button class="btn p" data-act="editSpeichern" data-id="${esc(id || '')}" data-art="${esc(e.art)}">💾 Speichern</button><button class="btn" data-act="back">Abbrechen</button></div>`;
+  formBinden();
 }
 // Verknüpfungsziel gibt es nicht: ähnliche vorschlagen oder neu anlegen
 const ZIEL_ART = { gilt_fuer: 'kaliber', verwandt: 'kaliber', braucht: 'material', loest: 'fehler', erklaert: 'begriff', begruendet: 'grundsatz', widerspricht: 'ablauf', siehe_auch: 'ablauf' };
@@ -566,14 +619,9 @@ async function zielKlaeren(l, eigeneId) {
   if (!wahl) return null;
   if (wahl === 'weg') return '';
   if (wahl.startsWith('id:')) return wahl.slice(3);
-  let art = wahl === 'andere' ? await dialogWahl('Was ist es?', Object.entries(ARTEN).filter(([k]) => k !== 'quelle').map(([k, A]) => [k, A.icon + ' ' + A.name])) : wahl.slice(4);
+  const art = wahl === 'andere' ? await dialogWahl('Was ist es?', Object.entries(ARTEN).filter(([k]) => k !== 'quelle').map(([k, A]) => [k, A.icon + ' ' + A.name])) : wahl.slice(4);
   if (!art) return null;
-  const felder = art === 'kaliber' ? {} : art === 'begriff' ? { begriff: l.ziel } : {};
-  const neu = neuerEintrag(art, { titel: l.ziel, felder, kurz: '', status: 'ungeprueft', herkunft: 'beim Verknüpfen angelegt' });
-  await eintragSpeichern(neu, 'beim Verknüpfen angelegt');
-  await offenDazu(`Was gehört zu „${l.ziel}“? Der Eintrag ist noch leer.`, 'luecke', [neu.id, eigeneId].filter(Boolean));
-  toast(`🆕 „${l.ziel}“ angelegt, steht zum Füllen auf der Kollegen-Liste`, 4000);
-  return neu.id;
+  return neuesZiel(l.ziel, art, eigeneId);
 }
 async function editorSpeichern(id, art) {
   const f = formLesen(art);
@@ -594,7 +642,57 @@ async function editorSpeichern(id, art) {
   if (e.status === 'geprueft' && (!alt || alt.status !== 'geprueft')) { e.geprueftVon = meta.name || ''; e.geprueftAm = jetzt(); }
   await eintragSpeichern(e, alt ? 'von Hand bearbeitet' : 'von Hand angelegt');
   toast('Gespeichert ✓');
+  if (pruefZurueck) { pruefZurueck = false; history.replaceState(null, '', '#pruefen'); zeige(); return; }
   history.replaceState(null, '', '#e/' + e.id); zeige();
+}
+
+/* ================= Ansicht: Prüfmodus ================= */
+let pruefArt = '', pruefSkip = new Set(), korrekturOffen = false;
+const zuPruefen = () => [...E.values()].filter(e => !e.geloescht && e.art !== 'quelle' && (e.status === 'ungeprueft' || e.status === 'umstritten'));
+function eintragKompakt(e) {
+  const A = ARTEN[e.art];
+  const felder = A.felder.filter(([k]) => !istLeer(e.felder?.[k])).map(([k, l]) => `<tr><td>${esc(l.replace(/ \(.*\)$/, ''))}</td><td>${feldWert(e.art, k, e.felder[k])}</td></tr>`).join('');
+  const links = (e.links || []).map(l => `<span class="tag">${esc(LINKS[l.art]?.[0] || l.art)}</span> ${linkZiel(l.ziel)}`).join('<br>');
+  const quellen = (e.quellen || []).map(q => { const z = E.get(q.q); return z ? `📚 ${esc(titelVon(z))}${q.seite ? ', S. ' + esc(q.seite) : ''}` : ''; }).filter(Boolean).join(' · ');
+  return `<div class="ct"><span class="tag b">${A.icon} ${esc(A.name)}</span>${stBadge(e.status)}</div>
+    <h2>${esc(titelVon(e))}</h2>${e.kurz ? `<p class="muted">${esc(e.kurz)}</p>` : ''}
+    ${felder ? `<table class="f">${felder}</table>` : ''}${e.text ? `<div class="md">${md(e.text)}</div>` : ''}
+    ${(e.schlagworte || []).length ? `<p>${e.schlagworte.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</p>` : ''}
+    ${links ? `<p class="small">${links}</p>` : ''}${quellen ? `<p class="small muted">${quellen}</p>` : ''}`;
+}
+function zeigePruefen() {
+  kopf('Prüfmodus', true);
+  const alle = zuPruefen();
+  const zaehl = k => alle.filter(e => e.art === k).length;
+  const reihen = Object.keys(ARTEN);
+  const liste = alle.filter(e => !pruefSkip.has(e.id) && (!pruefArt || e.art === pruefArt)).sort((a, b) => reihen.indexOf(a.art) - reihen.indexOf(b.art) || titelVon(a).localeCompare(titelVon(b)));
+  const chips = `<div class="chips">${[['', `Alle (${alle.length})`], ...Object.entries(ARTEN).filter(([k]) => zaehl(k)).map(([k, A]) => [k, `${A.icon} ${A.mehr} (${zaehl(k)})`])].map(([k, t]) => `<button class="chip ${pruefArt === k ? 'on' : ''}" data-act="pruefFilter" data-art="${k}">${esc(t)}</button>`).join('')}</div>`;
+  const e = liste[0];
+  if (!e) {
+    view().innerHTML = chips + `<div class="empty"><i>🎉</i><b>${alle.length ? 'Hier ist alles durch.' : 'Alles geprüft!'}</b>${pruefSkip.size ? `<br><br><button class="btn" data-act="pruefReset">⏭️ Übersprungene nochmal (${pruefSkip.size})</button>` : ''}</div>`;
+    return;
+  }
+  view().innerHTML = chips + `<p class="muted small">Noch ${liste.length} offen${pruefSkip.size ? ` · ${pruefSkip.size} übersprungen` : ''} · <a href="#e/${esc(e.id)}">ganz öffnen</a> · <a href="#" data-act="pFrage" data-id="${esc(e.id)}">❓ Frage an Kollegen</a></p>
+    <div class="card">${eintragKompakt(e)}</div>
+    ${korrekturOffen ? `<div class="ans" id="korrBox"><b>🎙️ Was stimmt nicht?</b><p class="small muted">Sag es einfach, z. B. „Gangreserve ist 42 Stunden, nicht 38“ oder „Schritt 2 und 3 sind vertauscht“. Die KI arbeitet es ein, danach ist der Eintrag weiter „ungeprüft“.</p>
+      <textarea id="korr" rows="3"></textarea><div class="btns"><button class="btn" id="micK" data-act="micK" data-label="🎙️">🎙️</button><button class="btn p" data-act="pKorrSenden" data-id="${esc(e.id)}">Einarbeiten lassen</button><button class="btn" data-act="pKorrZu">Abbrechen</button></div></div>` : ''}
+    <div class="savebar pruefbar">
+      <button class="btn p" data-act="pStimmt" data-id="${esc(e.id)}">✅<span>Stimmt</span></button>
+      <button class="btn" data-act="pAendern" data-id="${esc(e.id)}">✏️<span>Ändern</span></button>
+      <button class="btn" data-act="pKorrektur">🎙️<span>Korrektur</span></button>
+      <button class="btn" data-act="pSpaeter" data-id="${esc(e.id)}">⏭️<span>Später</span></button>
+    </div>`;
+  if (korrekturOffen) setTimeout(() => $('#korr')?.focus(), 50);
+}
+async function korrekturSenden(id) {
+  const t = ($('#korr')?.value || '').trim(); const e = E.get(id);
+  if (!t) { toast('Erst sagen oder tippen, was nicht stimmt.'); return; }
+  if (erkenner) erkenner.stop();
+  const it = { id: uid(), zeit: jetzt(), herkunft: 'Korrektur', rohtext: `Korrektur zu „${titelVon(e)}“: ${t}`, quelle: '', seite: '', status: 'wartet', von: meta.name || '', bezug: [id], korrektur: id, auto: true, geraet: meta.geraet };
+  Q.unshift(it); await eingangSpeichern(it); badge();
+  korrekturOffen = false; pruefSkip.add(id); zeigePruefen();
+  toast(kiOnline() ? '🎙️ Korrektur wird im Hintergrund eingearbeitet' : '🎙️ Korrektur liegt im Eingang und wird eingearbeitet, sobald die KI erreichbar ist', 4000);
+  abarbeiten();
 }
 
 /* ================= Ansicht: Versionen ================= */
@@ -795,9 +893,11 @@ async function einsortieren(it) {
       (q ? `\nQuelle: ${titelVon(q)}${it.seite ? ', Seite ' + it.seite : ''}\n` : '') +
       `\nVorhandene Einträge, die passen könnten:\n${kand.length ? kand.map(e => `- id ${e.id} | ${e.art} | ${titelVon(e)}${e.kurz ? ' | ' + kz(e.kurz, 120) : ''}`).join('\n') : '(keine)'}` +
       `\n\nGrundsätze in der Datenbank (für "begruendet" und zur Plausibilitätsprüfung):\n${gs.length ? gs.map(e => `- id ${e.id} | ${titelVon(e)} | ${kz(e.felder?.aussage || e.kurz, 220)}`).join('\n') : '(noch keine)'}`;
+    const kz0 = it.korrektur && E.get(it.korrektur);
+    const textK = kz0 ? text + `\n\nACHTUNG: Das ist eine KORREKTUR des vorhandenen Eintrags mit der id ${kz0.id}. Antworte mit genau einem Eintrag: "aktion":"ergaenzen", "id":"${kz0.id}". Gib darin nur die korrigierten Felder mit dem richtigen Wert an (bei Listen die vollständige, korrigierte Liste). "text" und "kurz" nur, wenn sie geändert werden müssen, dann vollständig neu. Lege nichts Neues an und stelle keine Rückfragen, außer etwas ist wirklich unklar.\n\nAktueller Inhalt des Eintrags:\n${eintragKlartext(kz0, 4000)}` : text;
     const bilder = it.bilder || [];
-    const content = bilder.length ? [{ type: 'text', text }, ...bilder.map(u => ({ type: 'image_url', image_url: { url: u } }))] : text;
-    const r = await kiPost(bilder.length ? KI_BILD : KI_TEXT, [{ role: 'system', content: SORT_PROMPT() }, { role: 'user', content }], 4000, 0.2);
+    const content = bilder.length ? [{ type: 'text', text: textK }, ...bilder.map(u => ({ type: 'image_url', image_url: { url: u } }))] : text;
+    const r = await kiPost(bilder.length ? KI_BILD : KI_TEXT, [{ role: 'system', content: SORT_PROMPT() }, { role: 'user', content: bilder.length ? content : textK }], 4000, 0.2);
     const v = vorschlagAufbereiten(jsonAus(r.text));
     if (!v.eintraege.length && !v.rueckfragen.length) throw new Error('Die KI hat nichts Brauchbares gefunden. Formulier es etwas ausführlicher oder versuch es nochmal.');
     if (v.seite && !it.seite) it.seite = v.seite;
@@ -891,9 +991,9 @@ function zeigeVorschlagEditor(id, i) {
   kopf('Vorschlag bearbeiten', true);
   view().innerHTML = `${ziel ? `<div class="hint">Wird an <b>${esc(titelVon(ziel))}</b> angehängt. Leere Felder dort werden gefüllt, abweichende Angaben landen im Text.</div>` : ''}
     ${!ziel ? `<label>Art</label><select id="vArt">${Object.entries(ARTEN).filter(([k]) => k !== 'quelle').map(([k, A]) => `<option value="${k}" ${k === x.art ? 'selected' : ''}>${A.icon} ${A.name}</option>`).join('')}</select>` : ''}
-    <div id="vForm">${formular({ ...x, quellen: [] }, false)}</div>
-    <div class="btns"><button class="btn p" data-act="vSpeichern" data-id="${esc(id)}" data-i="${i}">Fertig</button><button class="btn" data-act="back">Abbrechen</button></div>`;
-  $('#vForm').querySelectorAll('h3')[0]?.remove(); $('#fQuellen')?.remove(); $$('#vForm [data-act=quelleDazu],[data-act=quelleNeu]').forEach(b => b.parentElement.remove());
+    <div id="vForm">${formular({ ...x }, false, false)}</div>
+    <div class="savebar"><button class="btn p" data-act="vSpeichern" data-id="${esc(id)}" data-i="${i}">Fertig</button><button class="btn" data-act="back">Abbrechen</button></div>`;
+  formBinden();
   const sel = $('#vArt');
   if (sel) sel.addEventListener('change', () => { const f = formLesen(x.art); x.art = sel.value; Object.assign(x, { titel: f.titel, kurz: f.kurz, text: f.text, schlagworte: f.schlagworte, links: f.links }); zeigeVorschlagEditor(id, i); });
 }
@@ -928,6 +1028,13 @@ async function uebernehmen(id, still = false) {
     const e = JSON.parse(JSON.stringify(alt)); e.felder = e.felder || {}; e.schlagworte = e.schlagworte || [];
     const q = it.quelle && E.get(it.quelle); const qText = q ? ` (laut ${titelVon(q)}${it.seite ? ', S. ' + it.seite : ''})` : '';
     const abw = [];
+    if (it.korrektur === x.id) {
+      for (const [k, v] of Object.entries(x.felder || {})) if (feldDef(e.art, k)) e.felder[k] = v;
+      if (x.text) e.text = x.text; if (x.kurz) e.kurz = x.kurz;
+      for (const s of x.schlagworte || []) if (!e.schlagworte.some(t => n2(t) === n2(s))) e.schlagworte.push(s);
+      linksDazu(e, x.links); if (e.status === 'geprueft' || e.status === 'umstritten') e.status = 'ungeprueft';
+      await eintragSpeichern(e, 'Korrektur eingearbeitet'); fertig.push(e.id); continue;
+    }
     for (const [k, v] of Object.entries(x.felder || {})) {
       const d = feldDef(e.art, k); const a = e.felder[k];
       if (istLeer(a)) e.felder[k] = v;
@@ -1475,6 +1582,8 @@ function zeigeHilfe() {
       <li>Gibt es ein Thema schon, wird der Eintrag <b>ergänzt</b> statt doppelt angelegt. Abweichende Angaben werden mit Quelle festgehalten.</li>
       <li>Fehlt ein Ziel beim Verknüpfen, schlägt die App Ähnliches vor oder legt es neu an.</li>
       <li><b>Tipp:</b> Werkstattausdrücke und Synonyme gehören in die Schlagworte, dann findet die Suche sie auch.</li></ul>`)}
+    ${abschnitt('✅ Prüfmodus', `
+      <p>Oben unter 🔍 Wissen startest du den <b>Prüfmodus</b>. Er zeigt dir alle ungeprüften Einträge nacheinander. Unten tippst du <b>✅ Stimmt</b>, <b>✏️ Ändern</b>, <b>🎙️ Korrektur</b> (einfach sagen, was falsch ist, die KI arbeitet es im Hintergrund ein) oder <b>⏭️ Später</b>. Oben kannst du nach Art filtern.</p>`)}
     ${abschnitt('✅ Prüfstatus', `
       <ul><li><span class="stt st-ungeprueft">Ungeprüft</span> heißt: von der KI erstellt oder ergänzt, noch nicht kontrolliert.</li>
       <li><span class="stt st-geprueft">Geprüft</span> heißt: von einem Uhrmacher bestätigt, mit Name und Datum.</li>
@@ -1648,10 +1757,37 @@ const AKT = {
   neuHand: async () => { const a = await dialogWahl('Was möchtest du anlegen?', Object.entries(ARTEN).map(([k, A]) => [k, A.icon + ' ' + A.name])); if (a) geh('neu/' + a); },
   frageMit: () => { meisterText = suchQ; },
   editSpeichern: b => editorSpeichern(b.dataset.id, b.dataset.art),
-  zeileWeg: b => b.parentElement.remove(),
-  linkDazu: () => $('#fLinks').insertAdjacentHTML('beforeend', linkZeile()),
-  quelleDazu: () => $('#fQuellen').insertAdjacentHTML('beforeend', quellZeile()),
-  quelleNeu: async () => { const q = await quelleSchnell(); if (q) $('#fQuellen').insertAdjacentHTML('beforeend', quellZeile({ q: q.id })); $$('.qq').forEach(s => { const v = s.value; s.innerHTML = quelleOptionen(v); }); },
+  verknuepfen: async () => {
+    const w = await zielSuche('Womit verknüpfen?', fState.eigeneId); if (!w) return;
+    let ziel, zielArt;
+    if (w.startsWith('id:')) { ziel = w.slice(3); zielArt = E.get(ziel)?.art; }
+    else { const text = w.slice(4); zielArt = await dialogWahl(`„${text}“ ist ein …`, Object.entries(ARTEN).filter(([k]) => k !== 'quelle').map(([k, A]) => [k, A.icon + ' ' + A.name])); if (!zielArt) return; ziel = await neuesZiel(text, zielArt, fState.eigeneId); }
+    const vor = linkVorschlag(fState.art, zielArt);
+    const art = await dialogWahl('Wie hängt das zusammen?', [vor, ...Object.keys(LINKS).filter(k => k !== vor)].map((k, i) => [k, (i === 0 ? '⭐ ' : '') + (LINK_SATZ[k] || LINKS[k][0])]));
+    if (!art) return;
+    if (!fState.links.some(l => l.art === art && l.ziel === ziel)) fState.links.push({ art, ziel });
+    formChips();
+  },
+  linkWeg: b => { fState.links.splice(+b.dataset.i, 1); formChips(); },
+  quelleWaehlen: async () => {
+    const qs = [...E.values()].filter(e => e.art === 'quelle' && !e.geloescht).sort((a, b) => titelVon(a).localeCompare(titelVon(b)));
+    const w = await dialogWahl('Welche Quelle?', [...qs.map(q => ['id:' + q.id, '📚 ' + titelVon(q)]), ['neu', '＋ Neue Quelle anlegen']]); if (!w) return;
+    let id; if (w === 'neu') { const q = await quelleSchnell(); if (!q) return; id = q.id; } else id = w.slice(3);
+    const seite = (prompt('Seite (optional):', '') || '').trim();
+    fState.quellen.push({ q: id, seite }); formChips();
+  },
+  seiteAendern: b => { const q = fState.quellen[+b.dataset.i]; const s = prompt('Seite:', q.seite || ''); if (s !== null) { q.seite = s.trim(); formChips(); } },
+  quelleWeg: b => { fState.quellen.splice(+b.dataset.i, 1); formChips(); },
+  pruefFilter: b => { pruefArt = b.dataset.art; korrekturOffen = false; zeigePruefen(); },
+  pruefReset: () => { pruefSkip.clear(); zeigePruefen(); },
+  pStimmt: async b => { const e = { ...E.get(b.dataset.id), status: 'geprueft', geprueftVon: meta.name || '', geprueftAm: jetzt() }; await eintragSpeichern(e, 'im Prüfmodus bestätigt'); korrekturOffen = false; zeigePruefen(); window.scrollTo(0, 0); },
+  pAendern: b => { pruefZurueck = true; korrekturOffen = false; geh('edit/' + b.dataset.id); },
+  pKorrektur: () => { korrekturOffen = !korrekturOffen; zeigePruefen(); },
+  pKorrZu: () => { korrekturOffen = false; zeigePruefen(); },
+  pKorrSenden: b => korrekturSenden(b.dataset.id),
+  micK: b => diktieren($('#korr'), b),
+  pSpaeter: b => { pruefSkip.add(b.dataset.id); korrekturOffen = false; zeigePruefen(); window.scrollTo(0, 0); },
+  pFrage: async b => { const t = (prompt('Was willst du die Kollegen dazu fragen?') || '').trim(); if (t && await offenDazu(t, 'eigene', [b.dataset.id])) toast('Auf der Kollegen-Liste 🤝'); },
   quelleNeuErfassen: async () => { const q = await quelleSchnell(); if (q) { entwurf.quelle = q.id; entwurf.seite = ''; entwurf.text = $('#roh').value; zeigeErfassen(); } },
   pruefen: async b => { const e = { ...E.get(b.dataset.id), status: 'geprueft', geprueftVon: meta.name || '', geprueftAm: jetzt() }; await eintragSpeichern(e, 'als geprüft markiert'); toast('Als geprüft markiert ✓'); zeige(); },
   statusMenu: async b => { const s = await dialogWahl('Status setzen', Object.entries(STATUS)); if (!s) return; const e = { ...E.get(b.dataset.id), status: s }; if (s === 'geprueft') { e.geprueftVon = meta.name || ''; e.geprueftAm = jetzt(); } await eintragSpeichern(e, 'Status: ' + STATUS[s]); zeige(); },
