@@ -223,14 +223,19 @@ function buildGraph(ac, dest, opt={}){
   if(opt.raw){ G.mix.connect(G.out); }
   else { let n=G.mix; for(const x of [G.mLow,G.mHigh,...G.match,G.glue,G.glueMk,G.limPre,G.lim,G.clip,G.out]){n.connect(x);n=x;} }
   G.out.connect(G.an); G.out.connect(dest);
+  G.kHs=bq(ac,'highshelf',1500,null,4); G.kHp=bq(ac,'highpass',38,.5); G.kAn=ac.createAnalyser(); G.kAn.fftSize=4096; G.out.connect(G.kHs); G.kHs.connect(G.kHp); G.kHp.connect(G.kAn);
   G.revIn=ac.createGain(); G.conv=ac.createConvolver(); G.revRet=ac.createGain();
   G.revIn.connect(G.conv); G.conv.connect(G.revRet); G.revRet.connect(G.mix);
   G.dlyIn=ac.createGain(); G.dly=ac.createDelay(2); G.dlyF=bq(ac,'lowpass',3200,.5); G.dlyFb=ac.createGain(); G.dlyRet=ac.createGain();
   G.dlyIn.connect(G.dly); G.dly.connect(G.dlyF); G.dlyF.connect(G.dlyFb); G.dlyFb.connect(G.dly); G.dlyF.connect(G.dlyRet); G.dlyRet.connect(G.mix);
   applyMaster(G);
+  G.groups={}; for(const g of (S.groups||[])){ const x={in:ac.createGain(),an:ac.createAnalyser()}; x.an.fftSize=1024; x.in.connect(G.mix); x.in.connect(x.an); G.groups[g.id]=x; }
+  applyGroups(G);
   for(const tr of S.tracks) buildTrack(G,tr);
   return G;
 }
+function applyGroups(G){ if(!G.groups) return; const anySolo=(S.groups||[]).some(g=>g.solo);
+  for(const g of (S.groups||[])){ const x=G.groups[g.id]; if(x) x.in.gain.setTargetAtTime(g.mute||(anySolo&&!g.solo)?0:(g.vol??1),G.ac.currentTime,0.01); } }
 function applyMaster(G){
   const M=S.master, ac=G.ac;
   G.mLow.gain.value=M.low; G.mHigh.gain.value=M.high;
@@ -245,6 +250,7 @@ function applyMaster(G){
   const beat=60/S.bpm, map={'1/4':1,'1/8':.5,'1/8.':.75,'1/16':.25,'1/4.':1.5};
   G.dly.delayTime.value=clamp(beat*(map[M.dlyTime]||.75),0.02,1.99);
   G.dlyFb.gain.value=M.dlyFb;
+  applyGroups(G);
 }
 
 function buildTrack(G,tr){
@@ -263,13 +269,15 @@ function buildTrack(G,tr){
   N.tc=ac.createDynamicsCompressor(); N.tcMk=ac.createGain(); N.tc.connect(N.tcMk); N.tcMk.connect(N.hpf);
   N.p1.connect(N.tc); N.p2.connect(N.tc);
   let n=N.hpf; for(const x of [N.hpf2,N.low,N.mid,N.high,N.lpf,N.comp,N.mk]){n.connect(x);n=x;}
-  N.mk.connect(N.dDry); N.dDry.connect(N.fader);
-  N.mk.connect(N.ws); N.ws.connect(N.dTone); N.dTone.connect(N.dWet); N.dWet.connect(N.fader);
+  N.sum=ac.createGain();
+  N.mk.connect(N.dDry); N.dDry.connect(N.sum);
+  N.mk.connect(N.ws); N.ws.connect(N.dTone); N.dTone.connect(N.dWet); N.dWet.connect(N.sum);
   // Biss: paralleler Exciter – Präsenzbereich hart komprimiert und angezerrt dazugemischt (macht leisen Gesang aggressiv)
   N.bHp=bq(ac,'highpass',1600,.7); N.bCo=ac.createDynamicsCompressor(); N.bCo.threshold.value=-42; N.bCo.ratio.value=16; N.bCo.attack.value=0.001; N.bCo.release.value=0.08; N.bCo.knee.value=2;
   N.bWs=ac.createWaveShaper(); N.bWs.oversample='4x'; N.bWs.curve=makeCurve('soft',6); N.bLp=bq(ac,'lowpass',9000,.7); N.bG=ac.createGain(); N.bG.gain.value=0;
-  N.mk.connect(N.bHp); N.bHp.connect(N.bCo); N.bCo.connect(N.bWs); N.bWs.connect(N.bLp); N.bLp.connect(N.bG); N.bG.connect(N.fader);
-  N.fader.connect(N.pan); N.pan.connect(G.mix); N.pan.connect(N.an);
+  N.mk.connect(N.bHp); N.bHp.connect(N.bCo); N.bCo.connect(N.bWs); N.bWs.connect(N.bLp); N.bLp.connect(N.bG); N.bG.connect(N.sum);
+  buildDeesser(ac,N); buildMod(ac,N);
+  N.fader.connect(N.pan); N.pan.connect((tr.group&&G.groups&&G.groups[tr.group])?G.groups[tr.group].in:G.mix); N.pan.connect(N.an);
   N.fader.connect(N.sR); N.sR.connect(G.revIn); N.fader.connect(N.sD); N.sD.connect(G.dlyIn);
   if(tr.type==='drums'){
     N.grp={};
@@ -286,6 +294,43 @@ function buildTrack(G,tr){
   G.tracks[tr.id]=N;
   applyTrack(G,tr);
 }
+
+/* ---------- De-Esser: Zisch-Laute (s, sch, z) gezielt leiser – Frequenzweiche + Kompressor nur oben ---------- */
+function buildDeesser(ac,N){ const f=6200;
+  N.dsL1=bq(ac,'lowpass',f,.7071); N.dsL2=bq(ac,'lowpass',f,.7071); N.dsH1=bq(ac,'highpass',f,.7071); N.dsH2=bq(ac,'highpass',f,.7071);
+  N.dsC=ac.createDynamicsCompressor(); N.dsC.attack.value=0.001; N.dsC.release.value=0.05; N.dsC.knee.value=3; N.dsOut=ac.createGain();
+  N.sum.connect(N.dsL1); N.dsL1.connect(N.dsL2); N.dsL2.connect(N.dsOut);
+  N.sum.connect(N.dsH1); N.dsH1.connect(N.dsH2); N.dsH2.connect(N.dsC); N.dsC.connect(N.dsOut); }
+/* ---------- Modulation: Chorus, Phaser, Tremolo, Wah, Vibrato ---------- */
+function buildMod(ac,N){ const M=N.mod={};
+  M.dry=ac.createGain(); M.wet=ac.createGain(); N.dsOut.connect(M.dry); M.dry.connect(N.fader); M.wet.connect(N.fader);
+  M.lfo=ac.createOscillator(); M.lfo.type='sine'; M.lfo2=ac.createOscillator(); M.lfo2.type='sine';
+  // Chorus / Vibrato: zwei modulierte Verzögerungen, links/rechts
+  M.chIn=ac.createGain(); N.dsOut.connect(M.chIn); M.chD1=ac.createDelay(0.1); M.chD2=ac.createDelay(0.1); M.chDep=ac.createGain(); M.chDep2=ac.createGain();
+  M.lfo.connect(M.chDep); M.chDep.connect(M.chD1.delayTime); M.lfo2.connect(M.chDep2); M.chDep2.connect(M.chD2.delayTime);
+  M.chP1=ac.createStereoPanner(); M.chP2=ac.createStereoPanner(); M.chP1.pan.value=-.6; M.chP2.pan.value=.6; M.chG=ac.createGain();
+  M.chIn.connect(M.chD1); M.chIn.connect(M.chD2); M.chD1.connect(M.chP1); M.chD2.connect(M.chP2); M.chP1.connect(M.chG); M.chP2.connect(M.chG); M.chG.connect(M.wet);
+  // Phaser: vier Allpässe mit LFO und Rückkopplung
+  M.phIn=ac.createGain(); N.dsOut.connect(M.phIn); M.ph=[0,1,2,3].map(()=>bq(ac,'allpass',800,.6)); M.phDep=ac.createGain(); M.phFb=ac.createGain(); M.phG=ac.createGain();
+  let n=M.phIn; for(const a of M.ph){ n.connect(a); n=a; M.lfo.connect(M.phDep); M.phDep.connect(a.frequency); } n.connect(M.phFb); M.phFbD=ac.createDelay(0.01); M.phFbD.delayTime.value=0.0006; M.phFb.connect(M.phFbD); M.phFbD.connect(M.phIn); n.connect(M.phG); M.phG.connect(M.wet);
+  // Tremolo: Lautstärke pulsiert
+  M.trIn=ac.createGain(); N.dsOut.connect(M.trIn); M.trAmp=ac.createGain(); M.trDep=ac.createGain(); M.lfo.connect(M.trDep); M.trDep.connect(M.trAmp.gain); M.trIn.connect(M.trAmp); M.trG=ac.createGain(); M.trAmp.connect(M.trG); M.trG.connect(M.wet);
+  // Wah: wandernder Resonanzfilter
+  M.wIn=ac.createGain(); N.dsOut.connect(M.wIn); M.wF=bq(ac,'bandpass',900,4); M.wDep=ac.createGain(); M.lfo.connect(M.wDep); M.wDep.connect(M.wF.frequency); M.wMk=ac.createGain(); M.wIn.connect(M.wF); M.wF.connect(M.wMk); M.wG=ac.createGain(); M.wMk.connect(M.wG); M.wG.connect(M.wet);
+  for(const g of [M.chG,M.phG,M.trG,M.wG]) g.gain.value=0;
+  M.lfo.start(); M.lfo2.start(); }
+const MOD_RATE={'2':2,'1':1,'1/2':.5,'1/4':.25,'1/8':.125,'1/16':.0625};   // in Takten
+function applyMod(ac,N,f){ const M=N.mod; if(!M) return; const m=f.mod||{type:'off'}, t=m.type||'off', dep=m.depth??.5, mix=t==='off'?0:(m.mix??.5);
+  const bar=60/S.bpm*4, hz=t==='chorus'||t==='vibrato'?(0.25+ (m.speed??.3)*3):1/(bar*(MOD_RATE[m.rate||'1/8']||.125));
+  M.lfo.frequency.value=hz; M.lfo2.frequency.value=hz*1.13;
+  for(const g of [M.chG,M.phG,M.trG,M.wG]) g.gain.value=0;
+  M.dry.gain.value= t==='off'?1: t==='tremolo'||t==='wah'||t==='vibrato'?1-mix: 1-mix*0.5;
+  M.wet.gain.value= t==='off'?0: mix;
+  if(t==='chorus'||t==='vibrato'){ M.chG.gain.value=t==='vibrato'?1:0.8; M.chD1.delayTime.value=t==='vibrato'?0.006:0.018; M.chD2.delayTime.value=t==='vibrato'?0.006:0.024; M.chDep.gain.value=dep*(t==='vibrato'?0.003:0.005); M.chDep2.gain.value=dep*(t==='vibrato'?0.003:0.005); M.chP1.pan.value=t==='vibrato'?0:-.6; M.chP2.pan.value=t==='vibrato'?0:.6; }
+  if(t==='phaser'){ M.phG.gain.value=1; for(const a of M.ph) a.frequency.value=900; M.phDep.gain.value=200+dep*700; M.phFb.gain.value=0.15+dep*0.45; } else M.phFb.gain.value=0;
+  if(t==='tremolo'){ M.trG.gain.value=1; M.trAmp.gain.value=1-dep*0.5; M.trDep.gain.value=dep*0.5; }
+  if(t==='wah'){ M.wG.gain.value=1; M.wF.frequency.value=350+(m.pos??.5)*1500; M.wDep.gain.value=dep*700; M.wMk.gain.value=2.2; } }
+function applyDeesser(N,f){ if(!N.dsC) return; const a=f.deess||0; N.dsC.threshold.value=a?-8-a*34:0; N.dsC.ratio.value=a?2+a*14:1; }
 function audible(tr){ const anySolo=S.tracks.some(t=>t.solo); return !tr.mute && (!anySolo||tr.solo); }
 function applyTrack(G,tr){
   const N=G.tracks[tr.id]; if(!N) return; const ac=G.ac, f=tr.fx, now=ac.currentTime;
@@ -301,6 +346,7 @@ function applyTrack(G,tr){
   N.comp.attack.value= tr.type==='drums'?0.012:0.006; N.comp.release.value=0.16; N.mk.gain.value=dbToGain(f.comp*10);
   N.ws.curve=makeCurve('soft',1+f.drive*12); N.dWet.gain.value=f.drive*0.7; N.dDry.gain.value=1-f.drive*0.45;
   N.bG.gain.value=(f.bite||0)*0.55;
+  applyDeesser(N,f); applyMod(G.ac,N,f);
   const vol = (G.opt.solo!=null) ? (G.opt.solo===tr.id ? tr.vol : 0) : (audible(tr)?tr.vol:0);
   N.fader.gain.setTargetAtTime(vol, now, 0.012);
   N.pan.pan.value=tr.pan;

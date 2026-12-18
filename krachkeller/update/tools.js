@@ -75,3 +75,18 @@ async function openBackups(){ const all=(await idbAll('autosave')).sort((a,b)=>b
   openModal(`<h1>Automatische <b>Sicherungen</b></h1><p class="pdesc">Krachkeller sichert alle 2 Minuten, wenn sich etwas geändert hat, und behält die letzten 8 Stände – auch wenn das Programm abstürzt oder der Strom weg ist.</p><div id="bkL"></div>`);
   const L=$('#bkL'); if(!all.length) L.appendChild(el('p','pdesc','Noch keine Sicherungen.'));
   for(const r of all){ const d=el('div','tool'); d.innerHTML=`<b>${esc(r.name)}</b><span class="pdesc" style="margin:0">${new Date(r.time).toLocaleString('de-DE')}</span>`; const b=el('button','mini','♻ Wiederherstellen'); b.onclick=()=>restoreAutosave(r); d.appendChild(b); L.appendChild(d); } }
+
+/* ---------- Spektrum & Live-Lautheit im Master ---------- */
+let SPEC=null, LL={buf:[],last:0};
+function drawSpectrum(){ const cv=$('#specCv'); if(!cv||!Live.G) return; const an=Live.G.an, N=an.frequencyBinCount; if(!SPEC||SPEC.length!==N) SPEC=new Float32Array(N); an.getFloatFrequencyData(SPEC);
+  const x=cv.getContext('2d'), W=cv.width, H=cv.height, sr=Live.ac.sampleRate; x.fillStyle='#0b0c10'; x.fillRect(0,0,W,H);
+  const fx=f=>Math.log(f/30)/Math.log(18000/30)*W, dy=d=>H-(d+100)/90*H;
+  x.strokeStyle='#22252e'; x.fillStyle='#5d6275'; x.font='10px Segoe UI'; for(const f of [50,100,200,500,1000,2000,5000,10000]){ const X=fx(f); x.beginPath(); x.moveTo(X,0); x.lineTo(X,H); x.stroke(); x.fillText(f>=1000?f/1000+'k':f,X+2,H-3); }
+  if(!Live.playing) { x.fillStyle='#5d6275'; x.fillText('▶ Abspielen, um das Spektrum zu sehen',W/2-90,H/2); return; }
+  x.beginPath(); let first=true; const g=x.createLinearGradient(0,0,W,0); g.addColorStop(0,'#ff3d5a'); g.addColorStop(.5,'#ffd23f'); g.addColorStop(1,'#5aaaff'); x.strokeStyle=g; x.lineWidth=2;
+  for(let px=0;px<W;px+=2){ const f=30*Math.pow(18000/30,px/W), b=f/(sr/2)*N, i0=Math.floor(b), i1=Math.min(N-1,Math.ceil(b*1.06)); let m=-140; for(let i=i0;i<=i1;i++) if(SPEC[i]>m) m=SPEC[i]; const y=dy(m+10*Math.log10(f/1000)*0.3); if(first){ x.moveTo(px,y); first=false; } else x.lineTo(px,y); } x.stroke(); }
+let LLT=null;
+function updateLiveLufs(){ if(!Live.G||!Live.G.kAn||!$('#lufsM')) return; const an=Live.G.kAn; if(!LLT||LLT.length!==an.fftSize) LLT=new Float32Array(an.fftSize); const now=performance.now();
+  if(!Live.playing){ return; } if(now-LL.last<90) return; LL.last=now; an.getFloatTimeDomainData(LLT); let e=0; for(const v of LLT) e+=v*v; e/=LLT.length;
+  LL.buf.push({t:now,e}); LL.buf=LL.buf.filter(x=>now-x.t<3000); const L=(arr)=>{ if(!arr.length) return -70; const m=arr.reduce((a,b)=>a+b.e,0)/arr.length; return -0.691+10*Math.log10(m*2+1e-12); };
+  const M=L(LL.buf.filter(x=>now-x.t<400)), Sx=L(LL.buf); $('#lufsM').textContent=M>-60?M.toFixed(1)+' LUFS':'–'; $('#lufsS').textContent=Sx>-60?Sx.toFixed(1)+' LUFS':'–'; }

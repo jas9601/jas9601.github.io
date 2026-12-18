@@ -1,12 +1,12 @@
 {
- "version": "1.25.0",
+ "version": "1.26.0",
  "shell": "1.9.0",
- "notes": "🎵 MP3-Export mit Lautheits-Ziel (Streaming −14 LUFS, laut, ruhig) – Export → „Song als MP3“.\n♻ Automatisch speichern: alle 2 Minuten, die letzten 8 Stände; nach einem Absturz fragt Krachkeller „Weitermachen, wo du warst?“.\n🥁 Zweites Crash-Becken (links & rechts) und „Mein Aufbau“: welche Trommeln und Becken dein Schlagzeug hat – gilt für jedes Kit und den Drumcomputer.",
+ "notes": "🎚 Studio-Mixer: Gruppen (mehrere Spuren mit einem Regler), De-Esser, Modulation (Chorus, Phaser, Tremolo, Wah, Vibrato).\n🚪 Gate: Rauschen zwischen Tönen entfernen (Rechtsklick auf eine Aufnahme).\n📊 Master: Spektrum und Lautheits-Messer (LUFS) mit Einordnung für Spotify & Co.",
  "files": [
   {
    "name": "index.html",
-   "size": 24508,
-   "sha256": "b856d5f555e5c3535ce275ee7fc7cb0feffe6913977882b2a5534857903c40fe"
+   "size": 24992,
+   "sha256": "f4b9851fa3c237e6d37d9e5f2ca8d0cd09b7d3cb1684ce628e3aac8f45ed5513"
   },
   {
    "name": "logo.svg",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 206411,
-   "sha256": "789ca0191862d94accae8ad71dee231ab69dddf61870f06ba4b1cba091379b78"
+   "size": 214938,
+   "sha256": "7c774bd6fedd5a04451d0e96662a91d32769a150c950f8075d04424925a5290d"
   },
   {
    "name": "engine.js",
-   "size": 43501,
-   "sha256": "1509fa3c5b985683d2447e994602162000fbcf0130b397572d3623a27ecc4fee"
+   "size": 48623,
+   "sha256": "4518b349c70cfa47576db1d7f73f9a5eeb5058b8918b295f762eb2d8d69ce423"
   },
   {
    "name": "presets.js",
-   "size": 30709,
-   "sha256": "e5e2b010c6765c426bbe112654c760e67278c9b037f0d20b15decc001530ea24"
+   "size": 30779,
+   "sha256": "b6bf275f4bb7f827c2cb82fa3af49fafef468e70f0a978beafe44b441840baed"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 64832,
-   "sha256": "f85b5871c9f57bcc4c9631b79b541e52a7e479841b36be4592066033b3a20cb9"
+   "size": 67795,
+   "sha256": "853cfebfa8e25910c6ee4f4fcc07e8c10e439c761175e4f535e8e58248034e83"
   },
   {
    "name": "drummer.js",
@@ -80,8 +80,8 @@
   },
   {
    "name": "tools.js",
-   "size": 10472,
-   "sha256": "2b6bee758ad7e88f720ee79e37b73b482e9f0d60933ec4ebd0b069185bc5b565"
+   "size": 12581,
+   "sha256": "84f70349aa05a7b9cbaed8b60f93729fd11d459cd312cd8598769cdbf0411284"
   }
  ]
 }

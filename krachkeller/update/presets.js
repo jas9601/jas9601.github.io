@@ -12,7 +12,7 @@ function defAmp(role){
 function defFx(role){
   return {amp:defAmp(role), hpf: role==='bass'?50:role==='drums'?40:role==='guitar'?80:60, lpf:20000,
     low:0, mid:0, midF:800, high:0, comp: role==='drums'?.2: role==='bass'?.4 : .2, drive:0,
-    rev: role==='drums'?.12:.08, dly:0, bite:0, double: role==='guitar'?.8:0};
+    rev: role==='drums'?.12:.08, dly:0, bite:0, deess:0, mod:{type:'off',depth:.5,mix:.5,rate:'1/8',speed:.3,pos:.5}, double: role==='guitar'?.8:0};
 }
 function defKit(){
   return {set:'virt',kickVol:1,kickPitch:0,kickPunch:3,kickClick:0,snareVol:1,snarePitch:0,snareBody:0,snareCrack:0,
