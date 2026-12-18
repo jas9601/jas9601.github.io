@@ -1,12 +1,12 @@
 {
- "version": "1.14.0",
+ "version": "1.15.0",
  "shell": "1.9.0",
- "notes": "🤖 Neu: Drumcomputer! Ein virtueller Schlagzeuger spielt den ganzen Song – Schlagzeug-Spur → Editor → 🤖 Drumcomputer.\nStil (Punk, Rock, Metal, Pop, Funk, Jazz), Groove je Song-Teil, Regler für Menschlichkeit, Improvisation und Fill-Häufigkeit, Fill-Länge, Becken, Schlussschlag – und 🎲 Neu spielen für einen neuen Take.\n🧩 Song-Aufbau: Intro, Strophe, Refrain usw. mit Länge festlegen.\n📖 Handbuch-Thema „Drumcomputer“.",
+ "notes": "✂ Clips kürzen und verlängern: einfach am linken oder rechten Rand ziehen.\n🌗 Ein- und Ausblenden: die gelben Ecken oben im Clip nach innen ziehen – die Kurve zeigt den Verlauf.\n🥁 Drumcomputer: fast doppelt so viele Fill-Bausteine – pro Stil über 60.000 verschiedene Fills.",
  "files": [
   {
    "name": "index.html",
-   "size": 20625,
-   "sha256": "9a80738753c7eef16d21b587a40428d13889dbfd75d759176e4aaa02d770b6b5"
+   "size": 21092,
+   "sha256": "8bfad2a25900db3db66476c2bc053073bf823b948160f66cc271bf2acd6accf4"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 167293,
-   "sha256": "00477fc8bee8b4c7afe87ebdadcfd9265e2aa8e82898b1ab8f82a3590a947014"
+   "size": 170391,
+   "sha256": "713ad28792f7b1c41206b8390ec6405f7039197318ffb1fd69cec39c80d6c8c7"
   },
   {
    "name": "engine.js",
-   "size": 33646,
-   "sha256": "cded7f855ec45ce47fe72d2567efbdfccf04708a0c70ddd8c1e47a5ba9af6eaa"
+   "size": 34289,
+   "sha256": "5d8b3018baeb14f17d09f80e231f4bb3df23a57156bb17a0a3ac137aae85888a"
   },
   {
    "name": "presets.js",
@@ -40,13 +40,13 @@
   },
   {
    "name": "help.js",
-   "size": 47780,
-   "sha256": "9b14e8ab99535cc7e45e1f75dd412953db97db8df81b6bdd3087de1f387d3431"
+   "size": 48104,
+   "sha256": "181c58080ab90f61226d09f494f0269d254d67c1459aa60f07c38b17e07c661e"
   },
   {
    "name": "drummer.js",
-   "size": 19674,
-   "sha256": "6c07800f61f72f62f41a0b346201367246a45189fc93db06969a3bc96a39b93b"
+   "size": 20487,
+   "sha256": "9705d7f011114fb7f7be3408812b5c436795f4541c2b49e367fea9aa6bd08be8"
   },
   {
    "name": "sounds.js",

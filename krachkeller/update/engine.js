@@ -439,10 +439,18 @@ function scheduleClip(G,tr,c,when,from){
   const end=c.start+c.dur; if(end<=from) return;
   const N=G.tracks[tr.id]; if(!N) return;
   const src=G.ac.createBufferSource(); src.buffer=buf;
-  const g=G.ac.createGain(); g.gain.value=c.gain??1;
+  const g=G.ac.createGain(); const G0=c.gain??1; g.gain.value=G0;
   src.connect(g); g.connect(N.in1);
   let delay=c.start-from, off=c.offset, dur=c.dur;
   if(delay<0){ off-=delay; dur+=delay; delay=0; }
+  // Ein-/Ausblenden (weiche Sinus-Kurve)
+  const fi=Math.min(c.fadeIn||0,c.dur), fo=Math.min(c.fadeOut||0,c.dur-fi);
+  if(fi>0||fo>0){ const t0=when+(c.start-from), t1=t0+c.dur, now=when+delay;
+    const val=t=>G0*(fi>0?Math.sin(Math.PI/2*Math.min(1,Math.max(0,(t-t0)/fi))):1)*(fo>0?Math.sin(Math.PI/2*Math.min(1,Math.max(0,(t1-t)/fo))):1);
+    g.gain.setValueAtTime(val(now),now);
+    const pts=[]; for(let i=1;i<=16;i++){ if(fi>0) pts.push(t0+fi*i/16); if(fo>0) pts.push(t1-fo+fo*i/16); }
+    pts.sort((a,b)=>a-b); if(fo>0) pts.unshift(t1-fo);
+    for(const t of pts) if(t>now+1e-4) g.gain.linearRampToValueAtTime(val(t),t); }
   src.start(when+delay,off,dur);
   G.sources.push(src);
 }

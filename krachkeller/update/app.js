@@ -411,6 +411,25 @@ function buildAudioLane(tr,lane){
     d.style.left=c.start*pps()+'px'; const w=Math.max(4,c.dur*pps()); d.style.width=w+'px'; d.style.background=tr.color+'55';
     const cv=el('canvas'); cv.width=Math.min(16000,Math.ceil(w)); cv.height=64; d.appendChild(cv); d.appendChild(el('span','',esc(c.name)));
     drawWave(cv,c,tr.color);
+    // Griffe: Rand = kürzen/verlängern, obere Ecke = Ein-/Ausblenden
+    const hIn=el('div','fadeh fin'), hOut=el('div','fadeh fout'), tL=el('div','trimh tl'), tR=el('div','trimh tr');
+    hIn.style.left=Math.max(0,(c.fadeIn||0)*pps()-6)+'px'; hOut.style.right=Math.max(0,(c.fadeOut||0)*pps()-6)+'px';
+    hIn.dataset.help='Einblenden: nach rechts ziehen = der Clip wird weich lauter (Fade-in). Ganz nach links = aus.';
+    hOut.dataset.help='Ausblenden: nach links ziehen = der Clip wird am Ende weich leiser (Fade-out). Ganz nach rechts = aus.';
+    tL.dataset.help='Clip-Anfang: ziehen = vorne kürzen oder wieder verlängern (Alt = ohne Raster).'; tR.dataset.help='Clip-Ende: ziehen = hinten kürzen oder wieder verlängern (Alt = ohne Raster).';
+    d.append(tL,tR,hIn,hOut);
+    const handle=(h,kind)=>{ h.onpointerdown=e=>{ if(e.button!==0) return; e.stopPropagation(); selectTrack(tr.id); UI.selClip=c.id;
+      const sx=e.clientX, o={start:c.start,offset:c.offset,dur:c.dur,fadeIn:c.fadeIn||0,fadeOut:c.fadeOut||0}, bd=BUF.get(c.bufId)?.duration||c.dur; let moved=false; h.setPointerCapture(e.pointerId);
+      h.onpointermove=ev=>{ const dx=ev.clientX-sx; if(!moved&&Math.abs(dx)<2) return; if(!moved){ pushUndo(); moved=true; } const dt=dx/pps();
+        if(kind==='l'){ let ns=snapT(o.start+dt,ev.altKey); ns=Math.max(o.start-o.offset,Math.min(o.start+o.dur-.05,ns)); ns=Math.max(0,ns); const del=ns-o.start; c.start=ns; c.offset=o.offset+del; c.dur=o.dur-del; }
+        if(kind==='r'){ let ne=snapT(o.start+o.dur+dt,ev.altKey); ne=Math.max(o.start+.05,Math.min(o.start+bd-o.offset,ne)); c.dur=ne-o.start; }
+        if(kind==='fi') c.fadeIn=Math.max(0,Math.min(c.dur-(c.fadeOut||0),o.fadeIn+dt));
+        if(kind==='fo') c.fadeOut=Math.max(0,Math.min(c.dur-(c.fadeIn||0),o.fadeOut-dt));
+        c.fadeIn=Math.min(c.fadeIn||0,c.dur); c.fadeOut=Math.min(c.fadeOut||0,c.dur-(c.fadeIn||0));
+        d.style.left=c.start*pps()+'px'; const w=Math.max(4,c.dur*pps()); d.style.width=w+'px'; cv.width=Math.min(16000,Math.ceil(w)); drawWave(cv,c,tr.color);
+        hIn.style.left=Math.max(0,c.fadeIn*pps()-6)+'px'; hOut.style.right=Math.max(0,c.fadeOut*pps()-6)+'px'; };
+      h.onpointerup=()=>{ h.onpointermove=null; if(moved){ if(Live.playing){ const p=curPos(); halt(); setPos(p); play(); } renderTracks(); if(UI.tab==='editor') renderPanel(); } }; }; };
+    handle(tL,'l'); handle(tR,'r'); handle(hIn,'fi'); handle(hOut,'fo');
     d.onpointerdown=e=>{ if(e.button!==0) return; e.stopPropagation(); selectTrack(tr.id); UI.selClip=c.id; renderClipsSel();
       const sx=e.clientX, o=c.start; let moved=false; d.setPointerCapture(e.pointerId);
       d.onpointermove=ev=>{ const dx=ev.clientX-sx; if(!moved&&Math.abs(dx)<3) return; if(!moved){pushUndo();moved=true;}
@@ -429,7 +448,11 @@ function buildAudioLane(tr,lane){
 function drawWave(cv,c,col){ const p=peaks(c.bufId); if(!p) return; const x=cv.getContext('2d'),W=cv.width,H=cv.height;
   x.fillStyle=col; const g=c.gain??1;
   for(let i=0;i<W;i++){ const t0=c.offset+i/W*c.dur, t1=c.offset+(i+1)/W*c.dur; let m=0; for(let k=Math.floor(t0*200);k<Math.ceil(t1*200)&&k<p.length;k++) if(p[k]>m) m=p[k];
-    const h=Math.min(1,m*g)*(H/2-4); x.fillRect(i,H/2-h,1,Math.max(1,h*2)); } }
+    const h=Math.min(1,m*g)*(H/2-4); x.fillRect(i,H/2-h,1,Math.max(1,h*2)); }
+  const fi=(c.fadeIn||0)/c.dur*W, fo=(c.fadeOut||0)/c.dur*W;
+  for(const [a,b,inn] of [[0,fi,1],[W-fo,W,0]]){ if(b-a<1) continue; x.fillStyle='rgba(0,0,0,.5)'; x.beginPath(); x.moveTo(a,0);
+    for(let i=0;i<=24;i++){ const xx=a+(b-a)*i/24, f=Math.sin(Math.PI/2*(inn?i/24:1-i/24)); x.lineTo(xx,H*(1-f)*.999); } x.lineTo(b,0); x.closePath(); x.fill();
+    x.strokeStyle='#ffd23f'; x.lineWidth=1.5; x.beginPath(); for(let i=0;i<=24;i++){ const xx=a+(b-a)*i/24, f=Math.sin(Math.PI/2*(inn?i/24:1-i/24)); i?x.lineTo(xx,H*(1-f)):x.moveTo(xx,H*(1-f)); } x.stroke(); } }
 function renderClipsSel(){ document.querySelectorAll('.clip').forEach(d=>d.classList.toggle('sel',d.dataset.cid===UI.selClip)); }
 function findClip(id){ for(const t of S.tracks) for(const c of t.clips) if(c.id===id) return {t,c}; return null; }
 function clipAction(a){
@@ -437,7 +460,7 @@ function clipAction(a){
   if(a==='del') mut(()=>{t.clips=t.clips.filter(x=>x!==c); UI.selClip=null;});
   if(a==='dup') mut(()=>{const n={...c,id:uid(),start:c.start+c.dur}; t.clips.push(n); UI.selClip=n.id;});
   if(a==='split'){ const p=curPos(); if(p<=c.start+0.01||p>=c.start+c.dur-0.01) return toast('Der Abspielpunkt (gelbe Linie) muss im Clip stehen.');
-    mut(()=>{const n={...c,id:uid(),start:p,offset:c.offset+(p-c.start),dur:c.start+c.dur-p,name:c.name+' (2)'}; c.dur=p-c.start; t.clips.push(n);}); }
+    mut(()=>{const n={...c,id:uid(),start:p,offset:c.offset+(p-c.start),dur:c.start+c.dur-p,name:c.name+' (2)',fadeIn:0}; c.dur=p-c.start; c.fadeOut=0; c.fadeIn=Math.min(c.fadeIn||0,c.dur); n.fadeOut=Math.min(n.fadeOut||0,n.dur); t.clips.push(n);}); }
   if(a==='norm'){ const b=BUF.get(c.bufId); let m=0; const d=b.getChannelData(0), s=Math.floor(c.offset*b.sampleRate), e=Math.min(d.length,Math.floor((c.offset+c.dur)*b.sampleRate)); for(let i=s;i<e;i++){const v=Math.abs(d[i]);if(v>m)m=v;}
     if(m>0) mut(()=>{c.gain=0.89/m;}); toast('Clip auf gute Lautstärke gebracht.'); }
   if(a==='louder') mut(()=>{c.gain=(c.gain??1)*1.26;}); if(a==='quieter') mut(()=>{c.gain=(c.gain??1)/1.26;});

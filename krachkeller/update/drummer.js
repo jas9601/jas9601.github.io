@@ -68,12 +68,12 @@ const DC_GROOVES={
 };
 /* Fill-Bausteine: je ein Schlag (4×16tel). S=Snare, T=Tom (wandert beim Fill von hoch nach tief), F=Standtom, K=Bassdrum, C=Crash, g=Ghost-Snare */
 const DC_FILLS={
- punk:[['S:x.x.'],['S:xxxx'],['T:x.x.'],['S:x.x.','K:x.x.'],['T:xxxx'],['S:xx.x'],['F:x.x.','K:x.x.'],['S:x...','T:..x.'],['S:xxxx','K:x...']],
- rock:[['S:xxxx'],['T:xxxx'],['S:xx..','T:..xx'],['T:x.x.'],['S:x..x','T:.xx.'],['F:xxxx'],['S:x.xx'],['T:xx.x','K:..x.'],['S:xxx.','K:...x'],['T:x.xx']],
- metal:[['S:xxxx','K:xxxx'],['T:xxxx','K:xxxx'],['S:x.x.','T:.x.x','K:xxxx'],['F:xxxx','K:xxxx'],['S:xxxx'],['T:x.xx','K:x.x.'],['S:x..x','F:.xx.','K:xxxx'],['C:x...','K:x.x.','S:..x.']],
- pop:[['S:x.x.'],['S:xxxx'],['T:x.x.'],['S:x.xx'],['T:x..x','K:..x.'],['S:x...','K:..x.'],['S:..xx'],['T:xx..','S:..x.']],
- funk:[['S:x.gx','K:.x..'],['S:gxgx'],['T:x.x.','K:.x.x'],['S:x..x','T:.x..','K:..x.'],['S:xggx'],['F:x..x','S:..x.'],['S:.x.x','K:x.x.'],['S:x.x.','T:.x..']],
- jazz:[['S:x..x'],['S:..x.','K:x...'],['T:x.x.'],['S:x.g.'],['F:x...','S:..x.'],['S:gxgx'],['S:x...','F:...x'],['T:..x.','K:x...']],
+ punk:[['S:x.x.'],['S:xxxx'],['T:x.x.'],['S:x.x.','K:x.x.'],['T:xxxx'],['S:xx.x'],['F:x.x.','K:x.x.'],['S:x...','T:..x.'],['S:xxxx','K:x...'],['S:x.xx'],['T:xx.x'],['S:.x.x','K:x.x.'],['F:xxxx'],['S:x.x.','C:..x.'],['T:x...','S:..x.','K:..x.'],['S:xx..','F:..xx']],
+ rock:[['S:xxxx'],['T:xxxx'],['S:xx..','T:..xx'],['T:x.x.'],['S:x..x','T:.xx.'],['F:xxxx'],['S:x.xx'],['T:xx.x','K:..x.'],['S:xxx.','K:...x'],['T:x.xx'],['S:xx.x','K:..x.'],['T:x..x','F:.xx.'],['F:x.x.','K:.x.x'],['S:x..x','K:.xx.'],['T:xx..','F:..xx'],['S:..xx','K:x...'],['C:x...','S:..xx']],
+ metal:[['S:xxxx','K:xxxx'],['T:xxxx','K:xxxx'],['S:x.x.','T:.x.x','K:xxxx'],['F:xxxx','K:xxxx'],['S:xxxx'],['T:x.xx','K:x.x.'],['S:x..x','F:.xx.','K:xxxx'],['C:x...','K:x.x.','S:..x.'],['T:xxxx','F:....','K:x.x.'],['S:xx..','T:..xx','K:xxxx'],['F:x.x.','T:.x.x','K:xxxx'],['S:x.xx','K:xxxx'],['C:x.x.','K:xxxx'],['T:xx.x','F:..x.','K:xxxx'],['S:xxxx','F:....','K:x.x.']],
+ pop:[['S:x.x.'],['S:xxxx'],['T:x.x.'],['S:x.xx'],['T:x..x','K:..x.'],['S:x...','K:..x.'],['S:..xx'],['T:xx..','S:..x.'],['S:xx..'],['F:x.x.'],['S:x..x','K:.x..'],['T:x.x.','F:....'],['S:.x.x'],['C:x...','S:..x.'],['T:..xx','K:x...']],
+ funk:[['S:x.gx','K:.x..'],['S:gxgx'],['T:x.x.','K:.x.x'],['S:x..x','T:.x..','K:..x.'],['S:xggx'],['F:x..x','S:..x.'],['S:.x.x','K:x.x.'],['S:x.x.','T:.x..'],['S:g.xg','K:x...'],['S:x.g.','T:...x'],['T:.x.x','K:x...'],['S:gx.x','K:..x.'],['F:.x.x','S:x.x.'],['S:xg.x','T:..x.'],['S:.gxg','K:x...']],
+ jazz:[['S:x..x'],['S:..x.','K:x...'],['T:x.x.'],['S:x.g.'],['F:x...','S:..x.'],['S:gxgx'],['S:x...','F:...x'],['T:..x.','K:x...'],['S:..x.'],['T:x...','F:..x.'],['S:g.x.','K:...x'],['F:x..x'],['S:x.x.'],['T:.x..','S:...x'],['K:x..x','S:.x..']],
 };
 function dcDefaults(){ return {on:true,genre:'punk',grooves:{},human:.35,improv:.35,fills:.4,fillLen:'mix',fillSec:true,cymbals:'normal',endHit:true,seed:1}; }
 function dcRand(seed){ let s=(seed*2654435761)>>>0||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
