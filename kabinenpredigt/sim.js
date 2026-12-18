@@ -582,11 +582,11 @@ function kiAttack(M, A, car) {
   const jobs = []; const J = (k, u, v, pri, fit, extra) => jobs.push(Object.assign({ k, u: clamp(tilt && k !== 'rest' && k !== 'box' && k !== 'rueck' ? u + (cu - u) * tilt : u, 2, 66), v: clamp(v, 2, k === 'tiefe' ? Math.min(103, onLim + (extra && extra.run ? 7 : 0)) : Math.min(103, onLim)), pri, fit: fit || k }, extra || {}));
   // 1. Restverteidigung: jeder vorn gebliebene Gegner wird gesichert, dazu einer mehr als Absicherung
   const high = oT.filter(x => x.v < cv - 8 && x.v < 62).sort((a, b) => a.v - b.v);
-  const behind = oT.filter(x => x.v > Math.min(cv - 3, 66)).length; const low = behind >= 8 && cv > 58; // Gegner im tiefen Block (fast alle im letzten Drittel): einschnüren
+  const behind = oT.filter(x => x.v > Math.min(cv - 3, 66)).length; const low = behind >= 7 && cv > 56; // Gegner im tiefen Block (fast alle im letzten Drittel): einschnüren
   A.low = low ? M.clock : A.low;
   const kAbs = restK(I); const fl = kAbs === 0 ? 1 : kAbs + 1 + (cv > 72 ? 0 : 1); const nRest = low ? clamp(high.length + kAbs, Math.max(1, kAbs + 1), 2 + kAbs) : clamp(Math.max(fl, high.length + kAbs), 1, Math.min(6, mates.length - 4 + (kAbs === 2 ? 1 : 0))); /* Absicherung: so viele hinten, wie der Gegner Angreifer vorne lässt (+0 / +1 / +2) */ /* im letzten Drittel rückt einer mehr mit auf (echte Teams: rund fünf hinter dem Ball, nicht sieben) */
   const oMin = oT.length ? Math.min(...oT.map(x => x.v)) : 50; /* der vorderste Gegner bestimmt, wie weit die Absicherung aufrücken darf */
-  const restLine = low ? clamp(Math.min(cv - 17, oMin - 4), 50, 76) : clamp(15.5 + cv * 0.47 + (I.line - 50) * 0.1, 6, 54); /* Restverteidigung rückt mit auf: gemessen an echten Spielen */
+  const restLine = low ? clamp(Math.min(cv - 15, oMin - 4), 52, 78) : clamp(15.5 + cv * 0.47 + (I.line - 50) * 0.1 + (cv > 60 ? (cv - 60) * 0.25 : 0), 6, Math.max(54, Math.min(66, oMin - 5))); /* Einschnüren: steht der Gegner tief, rückt die Absicherung bis weit in die gegnerische Hälfte nach – niemand wartet an der Mittellinie */ /* Restverteidigung rückt mit auf: gemessen an echten Spielen */
   const crossing = (cv > 70 && Math.abs(cu - 34) > 15) || (cv > 86 && Math.abs(cu - 34) > 9);
   if (crossing) { /* Strafraumbesetzung zuerst: wenn die Hereingabe droht, gehören drei Mann in den Strafraum und einer in den Rückraum – nicht in den Ring davor */
     const fl = I.flanke; const late = (I.flanke === 'frueh') ? -2 : 0; const byl = cv > 88;
@@ -616,7 +616,7 @@ function kiAttack(M, A, car) {
   // 3. Kurze Anspielstationen in unterschiedlichen Winkeln
   const short = 1 - I.pass / 100; const nSup = car.pos === 'TW' ? 2 : short > 0.7 || (cv < 38 && !(S.counter > M.clock)) ? 3 : short > 0.45 || cv < 50 ? 2 : 1; // Kurzpassteams: immer ein Dreieck um den Ball
   { const pts = []; const D0 = 9 + (1 - short) * 6;
-    for (const ang of (lastL ? [-0.5, 0.5, -1.1, 1.1] : [-0.5, 0.5, -1.1, 1.1, -1.7, 1.7])) { const dd = D0 + (Math.abs(ang) > 1.5 ? -1 : 2); const u = clamp(cu + Math.sin(ang) * dd, 2, 66), v = clamp(cv + Math.cos(ang) * dd, 2, onLim); const [X, Y] = frT(side, u, v); pts.push({ u, v, sc: passRisk(M, side, car.x, car.y, X, Y, 14) * 3 + Math.min(freeAt(u, v), 8) * 0.3 + (Math.cos(ang) > 0 ? 0.6 : 0) }); }
+    for (const ang of (lastL ? [-0.5, 0.5, -1.1, 1.1] : [-0.5, 0.5, -1.1, 1.1, -1.7, 1.7])) { const dd = D0 + (Math.abs(ang) > 1.5 ? -1 : 2); const u = clamp(cu + Math.sin(ang) * dd, 2, 66), v = clamp(cv + Math.cos(ang) * dd, 2, onLim); const [X, Y] = frT(side, u, v); pts.push({ u, v, sc: passRisk(M, side, car.x, car.y, X, Y, 14) * 3 + Math.min(freeAt(u, v), 8) * 0.3 + (Math.cos(ang) > 0 ? 1.1 : 0) }); } /* lieber vor dem Ball anbieten als dahinter */
     pts.sort((a, b) => b.sc - a.sc); const used = [];
     for (const p of pts) { if (used.length >= nSup) break; if (used.some(q => Math.hypot(q.u - p.u, q.v - p.v) < 7)) continue; used.push(p); J('kurz', p.u, p.v, 88 - used.length * 6, 'kurz'); } }
   // 4. Tiefe: ein Spieler auf der letzten Linie (nicht im Abseits), bereit für den Lauf
@@ -636,7 +636,8 @@ function kiAttack(M, A, car) {
   // Zweiter Achter: Lauf in den ballfernen Halbraum, während der andere kurz kommt
   if (cv > 38 && cv < 85) J('tiefe2', 34 - sgn * 11, Math.min(onLim - 2.5, cv + 22), 78, 'zwischen');
   // 7. Zwischen den Linien im ballnahen Halbraum
-  if (cv > 30 && cv < 82) { const mids = oT.map(x => x.v).sort((a, b) => a - b); const ml = mids.length > 6 ? mids[Math.floor(mids.length / 2)] : cv + 10; const vB = clamp((ml + offV) / 2, cv + 6, onLim - 1); const uB = cu < 34 ? 24 : 44; if (freeAt(uB, vB) > 2.5) J('zwischen', uB, vB, 76, 'zwischen'); }
+  if (cv > 30 && cv < 84) { const mids = oT.map(x => x.v).sort((a, b) => a - b); const ml = mids.length > 6 ? mids[Math.floor(mids.length / 2)] : cv + 10; const vB = clamp((ml + offV) / 2, cv + 6, onLim - 1.5);
+    for (const [uB0, pri] of [[cu < 34 ? 21 : 47, 87], [cu < 34 ? 46 : 22, 80]]) { let bu2 = uB0, bv2 = vB, bf = -1; for (const du of [0, -3, 3]) for (const dv of [0, -3, 3]) { const f = freeAt(uB0 + du, clamp(vB + dv, cv + 4, onLim - 1.5)); if (f > bf) { bf = f; bu2 = uB0 + du; bv2 = clamp(vB + dv, cv + 4, onLim - 1.5); } } J('zwischen', bu2, bv2, pri, 'zwischen'); } } /* Halbräume zwischen den Linien besetzen: der Achter/Zehner in der Lücke hinter dem gegnerischen Mittelfeld, auf beiden Seiten – dort entsteht das Spiel nach vorn */
   if (kAbs === 0 && cv > 45 && !(S.counter > M.clock)) { /* 1 gegen 1: wer nicht absichern muss, geht mit nach vorne */
     J('tiefe', 34 + sgn * 13, onLim - 2.6, 84, 'tiefe');
     if (cv > 62) J('rueck', 34 - sgn * 5, clamp(cv - 3, 72, 85), 83, 'rueck');
@@ -1084,7 +1085,12 @@ function deadLife(M, m, att, tx, ty, urg) {
   }
   const A = 0.5 * fade; return [tx + Math.sin(c * 0.4 + ph) * A, ty + Math.cos(c * 0.35 + ph) * A, Math.min(urg || 0.15, 0.2)]; // locker auf der Stelle, Arme schütteln, Stutzen hochziehen
 }
-function deadTarget(M, m, att) {
+function deadTarget(M, m, att) { const t = deadTarget0(M, m, att); const rs = M.S.rs;
+  if (rs && rs.kind === 'gk' && !att && m.pos !== 'TW' && t) { /* Abstoß des Gegners: es gibt kein Abseits – niemand aus der eigenen Abwehr steht vor dem tiefsten Gegenspieler, sonst ist der lange Ball sofort durch */
+    let minV = 105; for (const o of onS(M.T[rs.side])) if (o.pos !== 'TW') { const v = Math.min(toT(m._side, o.x, o.y)[1], o.by != null ? toT(m._side, o.bx, o.by)[1] : 105); if (v < minV) minV = v; }
+    if (['IV', 'LV', 'RV'].includes(m.pos)) { const [u, v] = toT(m._side, t[0], t[1]); if (v > minV - 3) { const [X, Y] = frT(m._side, u, Math.max(6, minV - 3)); return [X, Y, t[2]]; } } }
+  return t; }
+function deadTarget0(M, m, att) {
   const S = M.S; const rs = S.rs; const b = S.b; const T = M.T[m._side];
   if (S.treat && M.clock < S.treat.until && S.treat.m === m) return [m.x, m.y, 0]; // liegt und wird behandelt
   if (S.drink && M.clock < S.drink.until) { const bx = -0.6, by = 52.5 + (m._side === 0 ? -8 : 8) + (m.id % 5 - 2) * 1.6; return [bx + (m.id % 3) * 1.2 + 1.5, by, 0.2]; } // Trinkpause an der Seitenlinie
@@ -1198,8 +1204,8 @@ function gkPressPlan(M, rs) {
     const [X, Y] = frT(D.side, u, v); map.set(m, [X, Y]); }
   const pint = (I.pint != null ? I.pint : I.press) / 100;
   const mids = onS(D).filter(m => ['ZM', 'ZDM', 'ZOM', 'LM', 'RM', 'LA', 'RA'].includes(m.pos) && !map.has(m));
-  for (const m of mids) { if ((m.id % 10) / 10 > pint + 0.15) continue; const [mu, mv] = toT(D.side, m.x, m.y); let best = null, bd = 22;
-    for (const x of at) { if (used.has(x.o) || x.v < 45) continue; const d = Math.hypot(x.u - mu, x.v - mv); if (d < bd) { bd = d; best = x; } }
+  for (const m of mids) { const [mu, mv] = toT(D.side, m.x, m.y); let best = null, bd = 34; /* wer hoch presst, presst Mann gegen Mann: jeder freie Gegner im Aufbau wird aufgenommen – keine Lücke zwischen den Ketten */
+    for (const x of at) { if (used.has(x.o) || x.v < 40) continue; const d = Math.hypot(x.u - mu, x.v - mv); if (d < bd) { bd = d; best = x; } }
     if (!best) continue; used.add(best.o); let v = best.v - 2.2, u = best.u + (34 - best.u) * 0.08; if (v > 87.8 && Math.abs(u - 34) < 21) v = 87.8; /* torseitig, eng am Mann */
     const [X, Y] = frT(D.side, u, v); map.set(m, [X, Y]); }
   return res;
@@ -2108,6 +2114,8 @@ function refMove(M) {
   let tx = clamp(xd * 0.55 + (px + (px < xd ? 9 : -9)) * 0.45, 5, 63), ty = ty0;
   for (const T of M.T) for (const m of onS(T)) { const d = Math.hypot(m.x - tx, m.y - ty); if (d < 3) { tx += (tx - m.x) / (d || 1) * (3 - d); ty += (ty - m.y) / (d || 1) * (3 - d); } }
   if (b.st === 'dead' && S.rs && S.rs.kind === 'pen') { const [X, Y] = frT(S.rs.side, 50, 92); tx = X; ty = Y; }
+  if (b.st === 'dead' && S.rs && S.rs.kind === 'gk') { const [X, Y] = frT(S.rs.side, 34 + ((S.rs.t0 | 0) % 2 ? 9 : -9), 34); tx = X; ty = Y; } /* Abstoß: der Schiri steht vor dem Strafraum, rund 30 m vor dem Tor, bereit zum Umschalten – nicht beim Innenverteidiger */
+  if (b.st === 'dead' && S.rs && S.rs.kind === 'corner') { const [bu] = toT(S.rs.side, b.x, b.y); const [X, Y] = frT(S.rs.side, bu < 34 ? 52 : 16, 86); tx = X; ty = Y; } /* Ecke: an der Strafraumkante auf der anderen Seite, Blick in den Strafraum */
   if (S.cardTo && M.clock < S.cardTo.until) { tx = S.cardTo.x + 1.4; ty = S.cardTo.y + 0.8; }
   const ex = tx - R.x, ey = ty - R.y, d = Math.hypot(ex, ey); const vmax = d > 15 ? 7 : d > 5 ? 4.5 : 2;
   const want = Math.min(vmax, d * 1.2); const dvx = d > 0.05 ? ex / d * want : 0, dvy = d > 0.05 ? ey / d * want : 0;
