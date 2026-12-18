@@ -1,0 +1,37 @@
+{
+ "version": "1.8.0",
+ "shell": "1.8.0",
+ "notes": "Update-Funktion: Klangkeller sucht ab jetzt selbst nach neuen Versionen.",
+ "files": [
+  {
+   "name": "index.html",
+   "size": 16364,
+   "sha256": "1f9e5bf31732d97d6cb5998c88a88a73c205b630f0e2c41b125e0e0e5c2327c8"
+  },
+  {
+   "name": "app.js",
+   "size": 127145,
+   "sha256": "d5a694eb278c2703f95976ef016d7f62ef150455537bb2b1139ecf610daa7cba"
+  },
+  {
+   "name": "engine.js",
+   "size": 30558,
+   "sha256": "c3bf84f8af6e304f430f006d99e85edc6bc241dfcef3a0d5baa65b67599ab1eb"
+  },
+  {
+   "name": "presets.js",
+   "size": 23759,
+   "sha256": "0c1eef80f0b806a3d996a2c20f94fadc482fdffb935dd01ed8fb08d159b0b07a"
+  },
+  {
+   "name": "analysis.js",
+   "size": 14274,
+   "sha256": "582b09a1bcdd0b285388754515d577bdace0b463edca93212fa0403598868d40"
+  },
+  {
+   "name": "sounds.js",
+   "size": 10602244,
+   "sha256": "ada77bacd134ab3e4f8f76dfbf54460c0e2760288ac1f804fbd8026a5c67bcb3"
+  }
+ ]
+}

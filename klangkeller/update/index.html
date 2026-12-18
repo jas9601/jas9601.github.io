@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Klangkeller – Mini-Studio</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; media-src 'self' blob: data:">
+<style>
+:root{
+  --bg:#0f1013; --bg2:#15171c; --panel:#1b1d24; --panel2:#23262f; --panel3:#2c3040; --line:#2e3240;
+  --text:#ecedf1; --muted:#8b90a3; --dim:#5d6275;
+  --accent:#ff3d5a; --accent2:#ffd23f; --blue:#4fc3ff; --green:#5ee08a;
+  --hw:250px; --rowh:74px; --head:'Bahnschrift','Arial Narrow','Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.35 'Segoe UI',system-ui,sans-serif;overflow:hidden}
+body{user-select:none}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:#4b5166;background:var(--panel3)}
+button:active{transform:translateY(1px)}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.yellow.on{background:var(--accent2);border-color:var(--accent2);color:#111}
+button.big{font-size:15px;padding:8px 16px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.ghost{background:transparent;border-color:transparent}
+button.ghost:hover{background:var(--panel2)}
+select,input[type=number],input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:4px 6px}
+input[type=number]{width:58px}
+input[type=range]{accent-color:var(--accent);cursor:pointer}
+.app{display:flex;flex-direction:column;height:100%}
+
+/* ---- Kopfzeile ---- */
+#top{display:flex;align-items:center;gap:6px;padding:6px 10px;background:linear-gradient(#1c1e26,#16181e);border-bottom:2px solid #000;flex-wrap:wrap}
+.brand{font-family:var(--head);font-weight:700;font-size:20px;letter-spacing:1px;text-transform:uppercase;margin-right:8px;line-height:1}
+.brand b{color:var(--accent)} .brand small{display:block;font-size:9px;letter-spacing:3px;color:var(--muted);font-weight:400}
+.grp{display:flex;align-items:center;gap:5px;padding:0 8px;border-left:1px solid var(--line)}
+.grp label{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.tb{width:38px;height:34px;padding:0;font-size:16px}
+#playBtn.on{background:var(--green);border-color:var(--green);color:#111}
+#recBtn{color:var(--accent)} #recBtn.on{background:var(--accent);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.6}}
+#clock{font-family:Consolas,monospace;font-size:15px;background:#07080a;border:1px solid #000;color:var(--accent2);padding:5px 10px;border-radius:6px;min-width:150px;text-align:center}
+.spacer{flex:1}
+#meter{width:110px;height:22px;background:#07080a;border-radius:4px;border:1px solid #000}
+
+/* ---- Arrangement ---- */
+#arr{flex:1;overflow:auto;position:relative;background:var(--bg)}
+#content{position:relative;min-height:100%}
+.row{display:flex;height:var(--rowh);border-bottom:1px solid #000}
+.rulerRow{height:30px;position:sticky;top:0;z-index:6;background:var(--panel)}
+.corner{position:sticky;left:0;z-index:7;width:var(--hw);flex:none;background:var(--panel);border-right:2px solid #000;display:flex;align-items:center;gap:4px;padding:0 6px}
+#ruler{display:block;cursor:pointer}
+.th{position:sticky;left:0;z-index:5;width:var(--hw);flex:none;background:var(--panel);border-right:2px solid #000;display:flex;cursor:pointer}
+.th .strip{width:6px;flex:none}
+.th .body{flex:1;padding:5px 7px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.th.sel{background:var(--panel3)}
+.th .l1{display:flex;align-items:center;gap:5px}
+.th .icon{font-size:15px}
+.th input.name{flex:1;min-width:0;background:transparent;border:1px solid transparent;padding:1px 4px;font-weight:600}
+.th input.name:focus{border-color:var(--line);background:var(--bg)}
+.th .l2{display:flex;align-items:center;gap:3px}
+.mini{padding:1px 6px;font-size:11px;border-radius:4px;min-width:22px}
+.mini.m.on{background:#6b6f80;border-color:#6b6f80}
+.mini.s.on{background:var(--accent2);border-color:var(--accent2);color:#111}
+.mini.r.on{background:var(--accent);border-color:var(--accent)}
+.th input[type=range]{width:80px}
+.lane{position:relative;flex:none;cursor:crosshair}
+.lane canvas{position:absolute;left:0;top:0;pointer-events:none}
+.clip{position:absolute;top:4px;bottom:4px;border-radius:5px;overflow:hidden;cursor:grab;border:1px solid rgba(0,0,0,.5)}
+.clip.sel{outline:2px solid #fff}
+.clip span{position:absolute;left:5px;top:2px;font-size:11px;text-shadow:0 1px 2px #000;white-space:nowrap}
+.clip canvas{position:absolute;left:0;top:0;width:100%;height:100%}
+.recPrev{position:absolute;top:4px;bottom:4px;background:rgba(255,61,90,.35);border:1px solid var(--accent);border-radius:5px}
+#playhead{position:absolute;top:0;bottom:0;width:2px;background:var(--accent2);z-index:4;pointer-events:none;box-shadow:0 0 6px var(--accent2)}
+.emptyHint{position:absolute;left:calc(var(--hw) + 30px);top:70px;color:var(--dim);font-size:15px;max-width:520px;pointer-events:none}
+
+/* ---- Unteres Panel ---- */
+#split{height:6px;background:#000;cursor:ns-resize}
+#panel{height:330px;display:flex;flex-direction:column;background:var(--bg2);min-height:120px}
+#tabs{display:flex;align-items:center;gap:2px;padding:4px 8px 0;background:var(--panel);border-bottom:1px solid #000}
+#tabs .tab{border-radius:6px 6px 0 0;border-bottom:none;background:transparent;font-family:var(--head);text-transform:uppercase;letter-spacing:.5px;padding:6px 14px}
+#tabs .tab.on{background:var(--bg2);color:var(--accent2);border-color:var(--line)}
+#tabs .who{margin-left:12px;color:var(--muted)}
+#panelBody{flex:1;overflow:auto;padding:10px 12px}
+.tool{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.tool .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.pbtn{min-width:32px;font-weight:700}
+.pbtn.cur{background:var(--accent2);color:#111;border-color:var(--accent2)}
+.pbtn.used{box-shadow:inset 0 -3px 0 var(--blue)}
+.grid{display:grid;gap:2px;align-items:center}
+.grid .rl{font-size:12px;color:var(--muted);padding-right:8px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px;height:24px}
+.grid .rl:hover{color:var(--text)}
+.grid .rl.focus{color:var(--accent2)}
+.cell{height:24px;background:#1f222b;border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.cell.b4{background:#272b36}
+.cell:hover{outline:1px solid #6d7390}
+.cell.now{outline:2px solid var(--accent2)}
+.cell.v1{background:#6b3343}.cell.v2{background:#d9334f}.cell.v3{background:#ff6a3d;color:#111}
+.cell.g{background:#d9334f}.cell.gpm{background:#8a3a4b}.cell.gx{background:#555b6e}.cell.gs{background:#2a2e3a;color:var(--accent)}
+.stepnum{font-size:10px;color:var(--dim);text-align:center}
+.cards{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:220px}
+.card h3{margin:0 0 8px;font-family:var(--head);font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--accent2);display:flex;align-items:center;gap:8px}
+.ctl{display:grid;grid-template-columns:110px 1fr 52px;align-items:center;gap:6px;margin:3px 0}
+.ctl label{color:var(--muted);font-size:12px;cursor:help}
+.ctl .val{font-family:Consolas,monospace;font-size:11px;color:var(--text);text-align:right}
+.ctl input[type=range]{width:100%}
+.ctl select{width:100%}
+.presetBox{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.presetBox select{min-width:260px}
+.pdesc{color:var(--muted);font-size:12px;margin-top:4px;max-width:520px}
+/* Mixer */
+.mixer{display:flex;gap:8px;height:100%}
+.strip{width:92px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.strip.sel{border-color:var(--accent2)}
+.strip .nm{font-size:11px;font-weight:600;text-align:center;height:28px;overflow:hidden}
+.strip .fwrap{display:flex;gap:6px;height:150px}
+.strip input.fader{writing-mode:vertical-lr;direction:rtl;height:150px;width:22px}
+.strip canvas{width:10px;height:150px;background:#07080a;border-radius:3px}
+/* Info + Modal */
+#info{height:28px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#07080a;border-top:1px solid var(--line);color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden}
+#info b{color:var(--accent2);font-weight:600}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:50}
+#modal[hidden]{display:none}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(980px,94vw);max-height:90vh;overflow:auto;padding:22px 26px;position:relative;user-select:text}
+#modal .x{position:absolute;right:12px;top:12px}
+#modal h1{font-family:var(--head);text-transform:uppercase;letter-spacing:1px;margin:0 0 6px;font-size:26px}
+#modal h1 b{color:var(--accent)}
+#modal h2{font-family:var(--head);color:var(--accent2);text-transform:uppercase;letter-spacing:.5px;font-size:16px;margin:18px 0 6px}
+#modal p,#modal li{color:#c9ccd6;line-height:1.55}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px}
+.tcard{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:left;white-space:normal}
+.tcard:hover{border-color:var(--accent);background:var(--panel3)}
+.tcard b{display:block;font-family:var(--head);font-size:16px;text-transform:uppercase;letter-spacing:.5px}
+.tcard span{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.tcard i{display:block;font-style:normal;color:var(--accent2);font-size:11px;margin-top:6px}
+.menu{position:fixed;z-index:60;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:5px;min-width:230px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-height:70vh;overflow:auto}
+.menu div{padding:6px 10px;border-radius:5px;cursor:pointer}
+.menu div:hover{background:var(--accent);color:#fff}
+.menu .mh{color:var(--muted);font-size:11px;text-transform:uppercase;cursor:default;padding:6px 10px 2px}
+.menu .mh:hover{background:none;color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);background:var(--panel3);border:1px solid var(--accent2);padding:9px 16px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:70;max-width:80vw}
+#toast.show{opacity:1}
+
+.cdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-height:44vh;overflow:auto;margin:8px 0}
+.cdbar{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:44px}
+.cdbar small{display:block;color:var(--dim);font-size:10px}
+.cdbar b{color:var(--accent2);font-size:15px}
+#busy{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:80;font-family:var(--head);font-size:22px;text-transform:uppercase;letter-spacing:1px}
+#busy[hidden]{display:none}
+.kbd{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-family:Consolas,monospace;font-size:12px}
+.lvl{height:10px;background:#07080a;border-radius:3px;overflow:hidden;border:1px solid #000}
+.lvl div{height:100%;background:linear-gradient(90deg,var(--green),var(--accent2) 75%,var(--accent));width:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header id="top">
+    <div class="brand">Klang<b>keller</b><small>Mini-Studio</small></div>
+    <div class="grp">
+      <button class="tb" id="homeBtn" data-help="Zurück zum Anfang (Taste Pos1)">⏮</button>
+      <button class="tb" id="playBtn" data-help="Abspielen / Pause (Leertaste)">▶</button>
+      <button class="tb" id="stopBtn" data-help="Stopp – springt zurück an die Stelle, wo du gestartet hast">⏹</button>
+      <button class="tb" id="recBtn" data-help="Aufnahme (Taste R). Nimmt auf der scharf geschalteten Spur (roter ● Knopf) auf.">⏺</button>
+    </div>
+    <div id="clock" data-help="Position: Takt.Schlag und Minuten:Sekunden">1.1 · 0:00.0</div>
+    <div class="grp">
+      <label>Tempo</label><input type="number" id="bpm" min="40" max="300" data-help="Tempo in Schlägen pro Minute (BPM). Punk: 160–210, Rock: 110–150, Funk: 90–110.">
+      <label>Takte</label><input type="number" id="bars" min="1" max="400" data-help="Wie viele Takte dein Song lang ist.">
+    </div>
+    <div class="grp">
+      <label>Swing</label><input type="range" id="swing" min="0" max="0.6" step="0.01" style="width:60px" data-help="Swing: verschiebt jede zweite 16tel leicht nach hinten. Wenig = groovig, viel = Shuffle.">
+      <label>Mensch</label><input type="range" id="human" min="0" max="1" step="0.01" style="width:60px" data-help="Menschlich: kleine Ungenauigkeiten in Timing und Lautstärke, wie bei einem echten Drummer. 0 = Maschine.">
+    </div>
+    <div class="grp">
+      <button id="loopBtn" class="yellow" data-help="Schleife: Song wiederholt sich endlos.">🔁</button>
+      <button id="metroBtn" class="yellow" data-help="Klick (Metronom) beim Abspielen.">🕒 Klick</button>
+      <button id="countBtn" class="yellow" data-help="Bei Aufnahme einen Takt einzählen.">1-2-3-4</button>
+    </div>
+    <div class="grp">
+      <button id="undoBtn" data-help="Rückgängig (Strg+Z)">↶</button>
+      <button id="redoBtn" data-help="Wiederholen (Strg+Y)">↷</button>
+    </div>
+    <div class="spacer"></div>
+    <button id="tplBtn" data-help="Song-Vorlagen: fertige Songs in verschiedenen Stilen zum Loslegen.">🎸 Vorlagen</button>
+    <button id="fileBtn" data-help="Neu, Öffnen, Speichern">📁 Datei</button>
+    <button id="expBtn" data-help="Exportieren: WAV, Stems (Einzelspuren) oder MIDI für Logic/Cubase/Music Maker">⬇ Export</button>
+    <button id="ioBtn" data-help="Audio-Eingang einstellen: Audio-Interface, Klinke in Mikro-Eingang oder Mikrofon">🎛 Eingang</button>
+    <button id="helpBtn" data-help="Hilfe und Erklärungen">❓ Hilfe</button>
+    <canvas id="meter" width="220" height="44" data-help="Lautstärke-Anzeige des ganzen Songs. Rot = zu laut."></canvas>
+  </header>
+
+  <div id="arr">
+    <div id="content">
+      <div class="row rulerRow">
+        <div class="corner"><button id="addTrackBtn" class="primary" data-help="Neue Spur hinzufügen">＋ Spur</button>
+          <input type="range" id="zoom" min="30" max="400" step="1" style="width:90px" data-help="Zoom: Takte breiter oder schmaler machen"></div>
+        <canvas id="ruler" height="30" data-help="Lineal: Klick setzt die Abspielposition. Zahlen = Takte."></canvas>
+      </div>
+      <div id="rows"></div>
+      <div id="playhead"></div>
+    </div>
+  </div>
+
+  <div id="split" data-help="Ziehen, um den unteren Bereich größer/kleiner zu machen"></div>
+  <section id="panel">
+    <nav id="tabs">
+      <button class="tab" data-tab="editor" data-help="Noten/Schläge programmieren">✏️ Editor</button>
+      <button class="tab" data-tab="sound" data-help="Sound, Verstärker, Effekte und Presets der gewählten Spur">🔊 Sound &amp; Effekte</button>
+      <button class="tab" data-tab="mixer" data-help="Alle Spuren auf einen Blick: Lautstärke, Panorama">🎚 Mixer</button>
+      <button class="tab" data-tab="master" data-help="Summe: Gesamtklang, Lautheit, Hall-Typ">🏁 Master</button>
+      <span class="who" id="who"></span>
+    </nav>
+    <div id="panelBody"></div>
+  </section>
+  <footer id="info"><b>Tipp:</b><span id="infoText">Fahr mit der Maus über etwas – hier steht dann, was es macht.</span></footer>
+</div>
+
+<div id="modal" hidden><div class="box"><button class="x ghost" id="modalX">✕</button><div id="modalBody"></div></div></div>
+<div id="busy" hidden>Moment…</div>
+<div id="toast"></div>
+<input type="file" id="fileAudio" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a" multiple hidden>
+<input type="file" id="fileRef" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
+<input type="file" id="fileProj" accept=".klang,.json" hidden>
+
+<script src="sounds.js"></script>
+<script src="presets.js"></script>
+<script src="engine.js"></script>
+<script src="analysis.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
