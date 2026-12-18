@@ -16,7 +16,7 @@ function defFx(role){
 }
 function defKit(){
   return {set:'virt',kickVol:1,kickPitch:0,kickPunch:3,kickClick:0,snareVol:1,snarePitch:0,snareBody:0,snareCrack:0,
-    tomsVol:1,tomsPitch:0,hatsVol:1,cymVol:1,cymPitch:0,tight:0,width:1,fat:.35};
+    tomsVol:1,tomsPitch:0,hatsVol:1,cymVol:1,cymPitch:0,tight:0,width:1,fat:.35,micClose:1,micOH:.7,micRoom:.45};
 }
 function defMaster(){ return {low:0,high:0,glue:.25,loud:.2,revType:'studio',dlyTime:'1/8.',dlyFb:.3}; }
 
@@ -38,6 +38,9 @@ const PRESETS = {
     {n:'Pop modern', d:'Sauber, punchy und breit – Radio-Schlagzeug.', kit:{set:'virt',kickPunch:4,kickClick:3,snareCrack:4,snareBody:1,fat:.4,width:1.2}, fx:{comp:.3,rev:.14,high:1.5,hpf:40}},
     {n:'Raum-Monster (Bonham)', d:'Riesiger Raum, schwerer Bauch – 70er-Rock-Wucht.', kit:{set:'rz',kickPunch:6,snareBody:4,tomsPitch:-1,fat:.55,width:1.3}, fx:{comp:.4,rev:.32,low:2,hpf:35}},
     {n:'Punk-Garage roh', d:'Kaum bearbeitet, viel Becken, laut und dreckig.', kit:{set:'bp',kickPunch:2,snareCrack:5,cymVol:1.1,hatsVol:1,fat:.2}, fx:{comp:.15,drive:.25,rev:.1,hpf:50}},
+    {n:'🎙 DRS Studio – trocken & direkt', d:'Echtes Studio-Schlagzeug (DRS-Kit) mit Nah-Mikros vorne, wenig Raum: knackig für Punk und Pop-Punk. Braucht das DRS-Kit-Paket.', kit:{set:'drs',micClose:1.1,micOH:.55,micRoom:.25,fat:.3,kickPunch:2,snareCrack:2}, fx:{comp:.2,rev:.06,hpf:35}},
+    {n:'🎙 DRS Studio – Rock-Raum', d:'Echtes Studio-Schlagzeug mit viel Raum-Mikro: groß, wuchtig, Classic Rock. Braucht das DRS-Kit-Paket.', kit:{set:'drs',micClose:.9,micOH:.75,micRoom:.85,fat:.45,kickPunch:2}, fx:{comp:.3,rev:.08,hpf:35}},
+    {n:'🎙 DRS Studio – Jazz/Overheads', d:'Fast nur Overheads, natürlich und luftig – wie ein Jazz-Trio im Raum. Braucht das DRS-Kit-Paket.', kit:{set:'drs',micClose:.45,micOH:1.1,micRoom:.5,fat:0,kickPunch:0}, fx:{comp:.1,rev:.1,hpf:35}},
   ],
   guitar: [
     {n:'Ramones-Wand (Punk \'95)', d:'Durchgehender Marshall-Teppich: nur Abschläge, viermal eingespielt, viel Biss bei 2–4 kHz, nicht zu breit.', carpet:1, amp:{type:'lead',gain:.85,bass:.55,mid:.64,treble:.6,cab:'4x12'}, fx:{double:.55,comp:.5,rev:.05,hpf:95,lpf:8000,mid:4,midF:2800}},

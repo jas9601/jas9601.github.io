@@ -267,6 +267,7 @@ function buildTrack(G,tr){
     N.pc=ac.createDynamicsCompressor(); N.pc.threshold.value=-38; N.pc.ratio.value=12; N.pc.attack.value=0.004; N.pc.release.value=0.12; N.pc.knee.value=3;
     N.pcLow=bq(ac,'lowshelf',90,null,3); N.pg=ac.createGain(); N.kickClick.connect(N.pc); N.snCrack.connect(N.pc); N.grp.toms.connect(N.pc); N.pc.connect(N.pcLow); N.pcLow.connect(N.pg); N.pg.connect(N.hpf);   // nur Trommeln, nicht Becken -> Hi-Hat pumpt nicht
     for(const g of ['toms','hats','cym','perc']) N.grp[g].connect(N.in1);
+    N.ohG=ac.createGain(); N.roomG=ac.createGain(); N.roomHp=bq(ac,'highpass',60,.7); N.ohG.connect(N.in1); N.roomG.connect(N.roomHp); N.roomHp.connect(N.in1);
   }
   G.tracks[tr.id]=N;
   applyTrack(G,tr);
@@ -297,6 +298,7 @@ function applyTrack(G,tr){
     N.kickLow.gain.value=k.kickPunch; N.kickClick.gain.value=k.kickClick; N.kickBox.gain.value= -2-k.kickClick*0.3;
     N.snBody.gain.value=k.snareBody; N.snCrack.gain.value=k.snareCrack;
     if(N.pg) N.pg.gain.value=(k.fat??0.3)*2.2;
+    if(N.ohG){ N.ohG.gain.value=k.micOH??.7; N.roomG.gain.value=k.micRoom??.45; }
   }
 }
 
@@ -316,6 +318,8 @@ function playDrum(G,tr,id,vel,time){
     if(!layers||!layers[0]){ layers=KIT.virt[id]; norm=window.KITS.virt.norm[id]||1; tune=0; if(!layers||!layers[0]) return; } }
   const n=layers.length;
   let li=clamp(Math.round((vel/127)*(n-1)+rnd(0.45)),0,n-1);
+  if(K&&K.natural&&!id.startsWith('x_')&&layers[0].l!=null){ // echte Dynamik: Aufnahme passend zur Lautstärke wählen
+    const top=layers[n-1].l, want=top-(1-vel/127)*24+rnd(1.2); let bd=1e9; for(let i=0;i<n;i++){ const d=Math.abs(layers[i].l-want); if(d<bd){bd=d;li=i;} } }
   const lk=tr.id+'#li'+id;   // nie zweimal hintereinander dieselbe Aufnahme -> kein Maschinengewehr bei schnellen Hi-Hats/Wirbeln
   if(n>1&&G.voices[lk]===li) li = li===n-1 ? li-1 : (li===0 ? 1 : li+(Math.random()<.5?-1:1));
   G.voices[lk]=li;
@@ -323,19 +327,24 @@ function playDrum(G,tr,id,vel,time){
   const src=ac.createBufferSource(); src.buffer=x.b;
   const pitch = tune + (row.g==='kick'?k.kickPitch : row.g==='snare'?k.snarePitch : row.g==='toms'?k.tomsPitch : row.g==='cym'?(k.cymPitch||0) : 0);
   src.playbackRate.value=Math.pow(2,pitch/12)*(1+rnd(0.004));
-  const g=ac.createGain(); const gv=norm*(0.62+0.38*vel/127)*0.8*(1+rnd(0.06));
+  const nat=K&&K.natural&&!id.startsWith('x_');
+  const g=ac.createGain(); const gv=norm*(nat?(0.88+0.12*vel/127):(0.62+0.38*vel/127))*0.8*(1+rnd(0.06))*(x.oh||x.room?(k.micClose??1):1);
   g.gain.setValueAtTime(gv,time);
   const p=ac.createStereoPanner(); p.pan.value=row.pan*(k.width??1);
   src.connect(g); g.connect(p); p.connect(N.grp[row.g]);
+  const extra=[];   // Overhead- und Raum-Mikro derselben Aufnahme (zeitgleich, gleiche Tonhöhe)
+  for(const [buf,dest] of [[x.oh,N.ohG],[x.room,N.roomG]]){ if(!buf||!dest) continue; const s2=ac.createBufferSource(); s2.buffer=buf; s2.playbackRate.value=src.playbackRate.value;
+    const g2=ac.createGain(); g2.gain.setValueAtTime(norm*(nat?(0.88+0.12*vel/127):1)*0.8,time); s2.connect(g2); g2.connect(dest); s2.start(time,x.off); extra.push({src:s2,g:g2}); }
   if(k.tight>0 && (row.g==='kick'||row.g==='snare'||row.g==='toms')){
     const hold=0.05+(1-k.tight)*0.45;
     g.gain.setValueAtTime(gv,time+hold); g.gain.setTargetAtTime(0,time+hold,0.025+(1-k.tight)*0.08);
+    for(const e of extra){ const v=e.g.gain.value; e.g.gain.setValueAtTime(v,time+hold); e.g.gain.setTargetAtTime(0,time+hold,0.03+(1-k.tight)*0.1); }
   }
   src.start(time,x.off);
   const hk=tr.id+'#hh'; G.voices[hk]=G.voices[hk]||[];
   // Hi-Hat ist EIN Becken: neuer Schlag regt es neu an (alter Klang blendet weich aus), geschlossen/Pedal würgt ab
   if(id==='hhc'||id==='hhp') cutVoices(G.voices[hk],time,0.02);
-  if(id==='hho'||id==='hhs'){ cutVoices(G.voices[hk],time,0.045); G.voices[hk].push({src,g}); }
+  if(id==='hho'||id==='hhs'){ cutVoices(G.voices[hk],time,0.045); G.voices[hk].push({src,g},...extra); }
 }
 function playNote(ac,set,m,time,gain,dest,env,att,skip){ // env: Länge (s) für kurze Töne · skip: Anschlag überspringen (s)
   time=Math.max(0,time);

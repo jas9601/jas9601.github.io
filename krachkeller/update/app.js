@@ -1027,9 +1027,17 @@ function renderSound(body,tr){
       const s=el('select'); for(const [kk,v] of Object.entries(window.KITS)) s.appendChild(new Option(v.name+' – '+LIC[v.license||'free'].short,kk)); s.value=window.KITS[k.set]?k.set:'virt';
       s.onchange=()=>{ mut(()=>k.set=s.value); previewDrum(tr,'snare'); renderPanel(); }; d.appendChild(s); d.appendChild(el('span')); c.appendChild(d);
       const K=window.KITS[s.value]; const li=el('div','pdesc',LIC[K.license||'free'].long+(K.source?'<br>Quelle: '+esc(K.source):'')); li.style.margin='2px 0 8px'; c.appendChild(li);
+      const kb=el('button','','📦 Kit-Paket (.kkd) installieren'); kb.dataset.help='Fertige Krachkeller-Kit-Pakete installieren – z. B. das DRS-Studio-Kit mit echten Mehrfach-Aufnahmen und drei Mikrofonen. Einmal installiert, offline nutzbar.';
+      kb.onclick=()=>{ const i=el('input'); i.type='file'; i.accept='.kkd'; i.onchange=async()=>{ const f=i.files[0]; if(!f) return; busy(true,'Installiere Kit-Paket…'); try{ await ensureAudio(); const buf=await f.arrayBuffer(); const hdr=await installKkd(Live.ac,buf,true); await idbPut({id:hdr.id,name:hdr.name,license:hdr.license,source:hdr.source,kkd:buf}); mut(()=>{ k.set=hdr.id; }); renderPanel(); toast('🥁 „'+hdr.name+'“ installiert und gewählt.'); }catch(e){ toast('Installieren fehlgeschlagen: '+e.message,7000); } finally{ busy(false); } }; i.click(); };
+      c.appendChild(kb);
       const ib=el('button','','＋ Eigenes Schlagzeug importieren'); ib.dataset.help='Lade Schlagzeug-Samples (WAV/MP3/FLAC/OGG) von deiner Festplatte – z. B. ein heruntergeladenes Drum-Kit. Krachkeller ordnet sie automatisch zu.'; ib.onclick=openKitImport; c.appendChild(ib);
       if(K.user){ const db=el('button','ghost','🗑 Dieses Kit löschen'); db.onclick=()=>deleteUserKit(s.value,tr); c.appendChild(db); } }
     modBar(c,'kit1',tr,'🥁 Drum-Kit');
+    if(window.KITS[k.set]?.multi){ const mc=card(cards,'🎙 Mikrofone','Echt aufgenommene Kits haben mehrere Mikrofone – wie im Studio mischst du sie hier zusammen.');
+      ctl(mc,'Nah-Mikros',k,'micClose',0,1.5,.01,{def:1,on:live,fmt:fPct,help:'Die Mikros direkt an jeder Trommel: trocken, knackig, direkt.'});
+      ctl(mc,'Overheads',k,'micOH',0,1.5,.01,{def:.7,on:live,fmt:fPct,help:'Zwei Mikros über dem Schlagzeug: das ganze Set mit Becken, natürliches Stereobild.'});
+      ctl(mc,'Raum',k,'micRoom',0,1.5,.01,{def:.45,on:live,fmt:fPct,help:'Mikros weiter weg im Raum: Größe und Wucht. Viel davon = Rock-Halle, wenig = trockenes Studio.'});
+      mc.appendChild(el('div','pdesc','Tipp: Für Punk Nah hoch und Raum wenig; für Classic Rock mehr Raum; für Jazz Overheads vorne.')); }
     ctl(c,'Bassdrum laut',k,'kickVol',0,1.6,.01,{def:1,on:live,fmt:fPct});
     ctl(c,'Bassdrum Stimmung',k,'kickPitch',-6,6,.5,{def:0,on:live,help:'Tiefer = dumpfer und größer.',fmt:x=>(x>0?'+':'')+x+' HT'});
     ctl(c,'Bassdrum Druck',k,'kickPunch',-6,10,.5,{def:0,on:live,help:'Mehr Wumms im Tiefbass.',fmt:fDb});
@@ -1437,7 +1445,19 @@ async function idbPut(v,st='kits'){ const db=await idb(); return new Promise((re
 async function idbDel(id,st='kits'){ const db=await idb(); return new Promise(res=>{ const t=db.transaction(st,'readwrite'); t.objectStore(st).delete(id); t.oncomplete=res; }); }
 const TGT_DB={kick:-9,snare:-10,rim:-9.5,side:-15,clap:-13,tom1:-11,tom2:-11,tomf:-11,hhc:-20,hhp:-22,hhs:-19,hho:-18.5,crash:-16.5,splash:-18,ride:-21,bell:-18,cow:-19};
 function peakLoud(b){ const d=b.getChannelData(0),W=Math.floor(b.sampleRate*0.05); let m=-120; for(let i=0;i+W<d.length;i+=W>>1){ let e=0; for(let k=i;k<i+W;k++) e+=d[k]*d[k]; m=Math.max(m,10*Math.log10(e/W+1e-12)); } return m; }
+/* Kit-Paket (.kkd): mehrere Aufnahmen pro Trommel, je mit Nah-, Overhead- und Raum-Mikro */
+function parseKkd(buf){ const dv=new DataView(buf); if(String.fromCharCode(...new Uint8Array(buf,0,4))!=='KKD1') throw new Error('Das ist kein Krachkeller-Kit-Paket.');
+  const hl=dv.getUint32(4,true), hdr=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,hl))); return {hdr,base:8+hl}; }
+async function installKkd(ac,buf,stored){ const {hdr,base}=parseKkd(buf), slots={};
+  const dec=async pr=>pr?await ac.decodeAudioData(buf.slice(base+pr[0],base+pr[0]+pr[1])):null;
+  await Promise.all(hdr.hits.map(async h=>{ const [c,o,r]=await Promise.all([dec(h.parts.close),dec(h.parts.oh),dec(h.parts.room)]); if(!c) return;
+    (slots[h.slot]=slots[h.slot]||[]).push({b:c,oh:o,room:r,off:onset(c),l:h.l,pk:peakLoud(c)}); }));
+  const norm={}; KIT[hdr.id]={};
+  for(const [id,arr] of Object.entries(slots)){ arr.sort((a,b)=>a.l-b.l); KIT[hdr.id][id]=arr; norm[id]=Math.pow(10,((TGT_DB[id]??-15)-arr[arr.length-1].pk)/20); }
+  window.KITS[hdr.id]={name:hdr.name,license:hdr.license,source:hdr.source,user:!!stored,multi:!!hdr.multi,natural:!!hdr.natural,tune:{},norm,data:{}};
+  return hdr; }
 async function installUserKit(ac,kit){
+  if(kit.kkd){ await installKkd(ac,kit.kkd,true); return 1; }
   const slots={};
   for(const f of kit.files){ if(!f.slot) continue; try{ const b=await ac.decodeAudioData(f.data.slice(0)); (slots[f.slot]=slots[f.slot]||[]).push({b,off:onset(b),l:peakLoud(b)}); }catch(e){} }
   const norm={}; KIT[kit.id]={};
@@ -1445,7 +1465,8 @@ async function installUserKit(ac,kit){
   window.KITS[kit.id]={name:kit.name,license:kit.license,source:kit.source,user:true,tune:{},norm,data:{}};
   return Object.keys(slots).length;
 }
-async function loadUserKits(ac){ try{ for(const k of await idbAll('kits')) await installUserKit(ac,k); for(const k of await idbAll('perc')) await installPerc(ac,k); for(const k of await idbAll('instr')) await installInstr(ac,k); }catch(e){ console.warn('Eigene Sounds nicht geladen',e); } }
+async function loadUserKits(ac){ try{ for(const k of await idbAll('kits')) await installUserKit(ac,k);
+    if(!window.KITS.drs){ try{ const r=await fetch('models/krachkeller-drs-kit.kkd'); if(r.ok) await installKkd(ac,await r.arrayBuffer(),false); }catch(e){} } for(const k of await idbAll('perc')) await installPerc(ac,k); for(const k of await idbAll('instr')) await installInstr(ac,k); }catch(e){ console.warn('Eigene Sounds nicht geladen',e); } }
 async function installPerc(ac,x){
   const layers=[]; for(const d of x.files){ try{ const b=await ac.decodeAudioData(d.slice(0)); layers.push({b,off:onset(b),l:peakLoud(b)}); }catch(e){} }
   layers.sort((a,b)=>a.l-b.l); EXTRA[x.id]={name:x.name,license:x.license,source:x.source,layers,norm:layers.length?Math.pow(10,(-16-layers[layers.length-1].l)/20):1,gm:gmForName(x.name),pan:x.pan||0};

@@ -1,7 +1,7 @@
 {
- "version": "1.20.0",
+ "version": "1.21.0",
  "shell": "1.9.0",
- "notes": "🧰 Werkzeuge oben: 👆 Zeiger (V), 🖌 Malen (B), ⬚ Auswahl (M), ✂ Schere (T), 🧽 Radierer (E).\n👆 Zeiger: Klick wählt einen Block aus, Ziehen verschiebt, Doppelklick öffnet das große Bearbeiten-Fenster, Rechtsklick öffnet ein Menü.\n📏 Blöcke über mehrere Takte: Patterns können 1–16 Takte lang sein (z. B. ein 4-Takt-Riff). Doppelklick auf einen leeren Takt legt einen neuen Block an.\n🧬 „Nur diesen Block ändern“ macht eine eigene Kopie für Varianten.",
+ "notes": "🎙 Echtes Studio-Schlagzeug: das DRS-Kit mit bis zu 10 Aufnahmen pro Trommel und drei Mikrofonen (Nah, Overhead, Raum) – über „📦 Kit-Paket installieren“ laden.\n🎚 Neue Karte „Mikrofone“: Nah-Mikros, Overheads und Raum mischen wie im Studio.\n🥁 Drei neue Schlagzeug-Presets: DRS trocken, DRS Rock-Raum, DRS Jazz.",
  "files": [
   {
    "name": "index.html",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 192839,
-   "sha256": "2063ce1900b919b6b0246ce1561179e8b6b15b3184e01ab46a65314721e5aa90"
+   "size": 195892,
+   "sha256": "6fed15364fbe7b244f2626c6fb1955bd38b75e6116e57106de10d6f55a900e6c"
   },
   {
    "name": "engine.js",
-   "size": 38134,
-   "sha256": "67c133d5334d95b4902e6432fdf901716dd38dcfac545e9d7be24ba90602e9ae"
+   "size": 39382,
+   "sha256": "036c449cb55a0ac48a99e283f135659fa739c66f1c9c3f34addaa55e55825741"
   },
   {
    "name": "presets.js",
-   "size": 29334,
-   "sha256": "a7ef05c3c11b7676845f2eb5209535d14745e815f036b86aeb8d2c0d4825b816"
+   "size": 30157,
+   "sha256": "287190573b230953abd22fdca1d41feeb8ce4fda4479df1728dbe95f1c016f68"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 57573,
-   "sha256": "a4d281eabc43b57b64de9ca2666aaf5d6ca6d755c96788e42857d292836d1241"
+   "size": 58938,
+   "sha256": "08dac186d478dfe3928d1317b58abe059f0f109d5a2c3e647a7a164fdb9a9977"
   },
   {
    "name": "drummer.js",
