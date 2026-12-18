@@ -123,7 +123,7 @@ table.mt{width:100%;border-collapse:collapse;margin:6px 0}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 11;
+const APP_V = 12;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -679,7 +679,7 @@ async function einreichen() {
   const text = ($('#roh').value || '').trim();
   if (!text && !entwurf.bilder.length) { toast('Erst etwas sprechen, tippen oder fotografieren.'); return; }
   if (erkenner) erkenner.stop();
-  const it = { id: uid(), zeit: jetzt(), herkunft: entwurf.bilder.length ? 'Foto' : (entwurf.gesprochen ? 'Sprache' : 'getippt'), rohtext: text, bilder: entwurf.bilder.slice(), quelle: $('#eQuelle').value || '', seite: $('#eSeite').value.trim(), status: 'wartet', von: meta.name || '', offenId: entwurf.offenId || '', bezug: entwurf.bezug || [] };
+  const it = { id: uid(), zeit: jetzt(), herkunft: entwurf.bilder.length ? 'Foto' : (entwurf.gesprochen ? 'Sprache' : 'getippt'), rohtext: text, bilder: entwurf.bilder.slice(), quelle: $('#eQuelle').value || '', seite: $('#eSeite').value.trim(), status: 'wartet', von: meta.name || '', offenId: entwurf.offenId || '', bezug: entwurf.bezug || [], geraet: meta.geraet };
   meta.letzteQuelle = it.quelle; metaSave();
   Q.unshift(it); await eingangSpeichern(it);
   entwurf = { text: '', bilder: [], quelle: it.quelle, seite: it.seite };
@@ -694,15 +694,15 @@ async function kiPost(modelle, messages, max, temp) {
   const h = helfer();
   if (!h) throw new Error('Kein KI-Helfer eingetragen (⚙️ Einstellungen).');
   if (!navigator.onLine) { const e = new Error('Gerade kein Netz.'); e.offline = true; throw e; }
-  const c = new AbortController(), t = setTimeout(() => c.abort(), 150000);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 300000);
   try {
     const r = await fetch(h.replace(/\/+$/, '') + '/ki', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modelle, messages, max_tokens: max, temperature: temp }), signal: c.signal });
     let j = {}; try { j = await r.json(); } catch (e) { }
-    if (!r.ok || j.error) throw new Error(j.error || ('Der Helfer antwortet mit Fehler ' + r.status));
+    if (!r.ok || j.error) { const x = new Error(j.error || ('Der Helfer antwortet mit Fehler ' + r.status)); x.voruebergehend = r.status >= 500 || r.status === 429 || r.status === 0; throw x; }
     return { text: String(j.text || ''), modell: j.modell || '' };
   } catch (e) {
-    if (e.name === 'AbortError') throw new Error('Die KI hat zu lange gebraucht.');
-    if (e instanceof TypeError) { const x = new Error('Helfer nicht erreichbar.'); x.offline = !navigator.onLine; throw x; }
+    if (e.name === 'AbortError') { const x = new Error('Die KI hat zu lange gebraucht.'); x.voruebergehend = true; throw x; }
+    if (e instanceof TypeError) { const x = new Error('Helfer nicht erreichbar.'); x.offline = !navigator.onLine; x.voruebergehend = true; throw x; }
     throw e;
   } finally { clearTimeout(t); }
 }
@@ -801,9 +801,16 @@ async function einsortieren(it) {
     const v = vorschlagAufbereiten(jsonAus(r.text));
     if (!v.eintraege.length && !v.rueckfragen.length) throw new Error('Die KI hat nichts Brauchbares gefunden. Formulier es etwas ausführlicher oder versuch es nochmal.');
     if (v.seite && !it.seite) it.seite = v.seite;
-    it.vorschlag = v; it.modell = r.modell; it.status = 'vorschlag';
+    it.vorschlag = v; it.modell = r.modell; it.status = 'vorschlag'; it.versuche = 0; it.naechster = 0;
   } catch (e) {
-    it.status = e.offline ? 'wartet' : 'fehler'; it.fehler = String(e.message || e);
+    const msg = String(e.message || e);
+    const nochmal = e.offline || e.voruebergehend || document.visibilityState === 'hidden' || /JSON|verwertbar|Brauchbares/i.test(msg);
+    it.versuche = (it.versuche || 0) + 1;
+    if (nochmal && it.versuche < 8) {
+      const pause = [30, 60, 120, 300, 600, 900, 1800][Math.min(it.versuche - 1, 6)];
+      it.status = 'wartet'; it.naechster = Date.now() + pause * 1000;
+      it.fehler = e.offline ? '' : `Versuch ${it.versuche} hat nicht geklappt (${msg}). Nächster Versuch in ${pause < 60 ? pause + ' Sekunden' : (pause === 60 ? '1 Minute' : Math.round(pause / 60) + ' Minuten')}.`;
+    } else { it.status = 'fehler'; it.fehler = msg; }
   }
   laeuft.delete(it.id);
   await eingangSpeichern(it);
@@ -818,7 +825,10 @@ async function abarbeiten() {
   if (abarbeitenLaeuft || !kiOnline()) return;
   abarbeitenLaeuft = true;
   try {
-    const liste = () => Q.filter(i => i.status === 'wartet' && !(i.fotoAnzahl && !(i.bilder || []).length)).sort((a, b) => (a.zeit || '').localeCompare(b.zeit || '') || (+a.seite || 0) - (+b.seite || 0));
+    const alt = (i, min) => Date.now() - (Date.parse(i.geaendert || i.zeit || 0) || 0) > min * 60000;
+    for (const i of Q) if (i.status === 'arbeit' && !laeuft.has(i.id) && (i.geraet === meta.geraet || alt(i, 10))) { i.status = 'wartet'; i.naechster = 0; await eingangSpeichern(i); }
+    const meins = i => !i.geraet || i.geraet === meta.geraet || alt(i, 3);
+    const liste = () => Q.filter(i => i.status === 'wartet' && (i.naechster || 0) <= Date.now() && meins(i) && !(i.fotoAnzahl && !(i.bilder || []).length)).sort((a, b) => (a.zeit || '').localeCompare(b.zeit || '') || (+a.seite || 0) - (+b.seite || 0));
     let it; while ((it = liste()[0]) && kiOnline()) await einsortieren(it);
   }
   finally { abarbeitenLaeuft = false; }
@@ -851,7 +861,7 @@ function zeigeVorschlag(id) {
   let haupt = '';
   if (it.status === 'arbeit') haupt = `<div class="ans"><span class="spin"></span> Die KI liest und sortiert … Das dauert meist 10 bis 60 Sekunden. Du kannst die App solange weiter benutzen.</div>`;
   else if (it.status === 'wartet' && it.fotoAnzahl && !(it.bilder || []).length) haupt = `<div class="hint">📷 Die ${it.fotoAnzahl} Foto(s) dieser Notiz liegen auf dem anderen Gerät. Dort wird sie einsortiert.</div>`;
-  else if (it.status === 'wartet') haupt = `<div class="hint">⏳ Wartet auf die KI${kiOnline() ? '' : ' (gerade nicht erreichbar)'}.</div><button class="btn p w" data-act="nochmal" data-id="${esc(id)}">🤖 Jetzt einsortieren</button>`;
+  else if (it.status === 'wartet') haupt = `<div class="hint">⏳ Wartet auf die KI${kiOnline() ? '' : ' (gerade nicht erreichbar)'}.${it.fehler ? '<br><span class="small">' + esc(it.fehler) + '</span>' : ''}<br><span class="small">Du kannst die App ruhig schließen: Beim nächsten Öffnen geht es weiter. Läuft Hemmungslos am PC, übernimmt der nach ein paar Minuten.</span></div><button class="btn p w" data-act="nochmal" data-id="${esc(id)}">🤖 Jetzt einsortieren</button>`;
   else if (it.status === 'fehler') haupt = `<div class="hint">⚠️ ${esc(it.fehler)}</div><button class="btn p w" data-act="nochmal" data-id="${esc(id)}">🔁 Nochmal versuchen</button>`;
   else if (it.status === 'erledigt' || it.status === 'verworfen') haupt = `<div class="hint">${it.status === 'erledigt' ? '✅ Übernommen.' : '🗑️ Verworfen.'}</div>${(it.erzeugt || []).filter(x => E.get(x)).map(x => karte(E.get(x))).join('')}`;
   else if (it.status === 'vorschlag') {
@@ -1660,8 +1670,8 @@ const AKT = {
   fotoWeg: b => { entwurf.bilder.splice(+b.dataset.i, 1); vorschauen(); },
   einreichen: () => einreichen(),
   offenLoesen: () => { entwurf.offenId = ''; entwurf.bezug = []; zeigeErfassen(); },
-  alleLos: async () => { if (!kiBereit()) { toast('Erst die KI in ⚙️ einrichten.'); return; } if (!kiOnline()) { toast('Gerade kein Netz.'); return; } for (const i of Q) if (i.status === 'fehler') i.status = 'wartet'; zeige(); abarbeiten(); },
-  nochmal: b => { const it = Q.find(i => i.id === b.dataset.id); if (it) einsortieren(it); },
+  alleLos: async () => { if (!kiBereit()) { toast('Erst die KI in ⚙️ einrichten.'); return; } if (!kiOnline()) { toast('Gerade kein Netz.'); return; } for (const i of Q) if (i.status === 'fehler' || i.status === 'wartet') { i.status = 'wartet'; i.naechster = 0; i.versuche = 0; } zeige(); abarbeiten(); },
+  nochmal: b => { const it = Q.find(i => i.id === b.dataset.id); if (it) { it.versuche = 0; it.naechster = 0; einsortieren(it); } },
   antworten: async b => {
     const it = Q.find(i => i.id === b.dataset.id); const rf = it.vorschlag?.rueckfragen || [];
     const paare = $$('.rfA').map(x => [rf[+x.dataset.i]?.frage, x.value.trim()]).filter(p => p[0] && p[1]);
@@ -1759,7 +1769,8 @@ async function start() {
   if (navigator.storage?.persist && !meta.dauerhaft) { try { meta.dauerhaft = await navigator.storage.persist(); metaSave(); } catch (e) { } }
   badge(); netz(); zeige();
   window.addEventListener('online', () => { netz(); abarbeiten(); syncen(); });
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncen(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncen(); setTimeout(abarbeiten, 800); } });
+  setInterval(() => { if (document.visibilityState === 'visible') abarbeiten(); }, 30000);
   setInterval(() => { if (document.visibilityState === 'visible') syncen(); }, 120000);
   setTimeout(syncen, 1200);
   window.addEventListener('offline', netz);
