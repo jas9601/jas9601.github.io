@@ -95,6 +95,9 @@ table.f td:first-child{color:var(--muted);font-size:14px;width:40%}
 .lr2{display:grid;grid-template-columns:1fr 90px 36px;gap:6px;margin:6px 0}
 .x{border:1px solid var(--line);background:var(--card);color:var(--bad);border-radius:10px;font-size:18px;cursor:pointer}
 details summary{cursor:pointer;color:var(--muted);font-size:14px}
+label.hl{display:flex;align-items:center;gap:6px}
+.hi{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:50%;width:22px;height:22px;font-size:12px;font-weight:700;line-height:1;cursor:pointer;flex:none;padding:0}
+.hilfe{font-size:13px;color:var(--muted);background:var(--brass2);border-radius:10px;padding:6px 10px;margin:0 0 6px}
 .savebar{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:4;display:flex;gap:8px;padding:12px 0 6px;margin-top:10px;background:linear-gradient(to bottom,transparent,var(--bg) 35%)}
 .savebar .btn{flex:1}
 .pruefbar .btn{flex-direction:column;gap:0;font-size:22px;padding:6px 4px;min-height:58px}
@@ -139,7 +142,7 @@ table.mt{width:100%;border-collapse:collapse;margin:6px 0}
 <div id="toast"></div>
 <script>
 'use strict';
-const APP_V = 13;
+const APP_V = 14;
 const KI_TEXT = ['@cf/google/gemma-4-26b-a4b-it', '@cf/zai-org/glm-4.7-flash', '@cf/meta/llama-3.3-70b-instruct-fp8-fast'];
 const KI_BILD = ['@cf/google/gemma-4-26b-a4b-it', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 
@@ -511,6 +514,86 @@ function zeigeEintrag(id) {
     </div>`;
 }
 
+/* ================= Erklärungen zu den Feldern ================= */
+const HILFE = {
+  _: {
+    titel: 'Kurzer, eindeutiger Name, so wie du ihn suchen würdest. Beispiel: „Unruhwelle tauschen beim ETA 2824“ statt nur „Reparatur“.',
+    kurz: 'Ein einziger Satz, der in der Trefferliste steht und sagt, worum es geht. Beispiel: „Abfallfehler über den Klötzchenträger einstellen.“',
+    text: 'Alles, was in kein Feld passt: Hintergrund, Erfahrungen, Tipps. Aufzählungen mit „- “ am Zeilenanfang, nummerierte Listen mit „1. “, Zwischenüberschriften mit „## “.',
+    tags: 'Suchwörter mit Komma getrennt, auch Werkstattausdrücke und Synonyme, damit die Suche den Eintrag sicher findet. Beispiel: „Höhenschlag, Eiern, Schlingern, Unruh schwingt nicht plan“.',
+    status: 'Ungeprüft: noch nicht kontrolliert. Geprüft: von dir bestätigt. Umstritten: Quellen widersprechen sich. Veraltet: durch neueres Wissen ersetzt.',
+    quellen: 'Woher das Wissen stammt, am besten mit Seitenzahl, damit du später nachschlagen kannst. Beispiel: 📚 „Lehrbuch der Uhrmacherei“, S. 112.',
+    links: 'Verbindet diesen Eintrag mit anderen. „gilt für“ zeigt auf ein Kaliber, „löst“ auf ein Fehlerbild, „braucht“ auf Werkzeug oder Material, „Physik dahinter“ auf einen Grundsatz, „verwandt mit“ auf ein ähnliches Kaliber, „widerspricht“ auf einen Eintrag mit anderer Aussage. Die App schlägt die passende Art mit ⭐ vor.',
+  },
+  kaliber: {
+    hersteller: 'Die Firma, die das Werk baut. Beispiel: ETA, Sellita, Seiko, GUB (Glashütte), Ruhla.',
+    kaliber: 'Die Werkbezeichnung mit Variante, ohne Hersteller. Beispiel: „2824-2“ oder „09-20“.',
+    werktyp: 'Antrieb und Bauart des Werks.',
+    durchmesser_linien: 'Werkdurchmesser in Linien, wie in Katalogen üblich. Beispiel: „11½“. Eine Linie sind etwa 2,256 mm.',
+    durchmesser_mm: 'Werkdurchmesser in Millimetern. Beispiel: „25,6“.',
+    hoehe_mm: 'Werkhöhe in Millimetern, ohne Zifferblatt und Zeiger. Beispiel: „4,6“.',
+    tidenhoehe_mm: 'Abstand von der zifferblattseitigen Werkauflage bis zur Mitte der Aufzugswelle. Wichtig beim Gehäuse- oder Werkaustausch. Beispiel: „1,3“.',
+    steine: 'Anzahl der Lagersteine laut Hersteller. Beispiel: „25“.',
+    frequenz_ah: 'Halbschwingungen pro Stunde. Hertz rechnet die App selbst aus. Beispiel: „28.800“, das sind 4 Hz.',
+    gangreserve_h: 'Laufzeit von Vollaufzug bis Stillstand in Stunden. Beispiel: „38“.',
+    hemmung: 'Bauart der Hemmung. Beispiel: „Schweizer Ankerhemmung“, „Stiftankerhemmung“, „Zylinderhemmung“.',
+    stosssicherung: 'System der Stoßsicherung. Beispiel: „Incabloc“, „Kif“ oder „keine“.',
+    funktionen: 'Anzeigen und Zusatzfunktionen. Beispiel: „Stunde, Minute, Sekunde, Datum mit Schnellkorrektur“.',
+    bauzeit: 'Von wann bis wann das Werk gebaut wurde. Beispiel: „1971–1982“ oder „ab 1982“.',
+    hebungswinkel: 'Wird an der Zeitwaage eingestellt, damit die Amplitude stimmt. Steht im Datenblatt. Beispiel: „50“.',
+    sollwerte: 'Was das Werk laut Hersteller oder eigener Erfahrung können sollte. Der Meister vergleicht deine Zeitwaage-Werte damit. Beispiel (Werte nur zur Veranschaulichung): „Amplitude ZO voll aufgezogen mind. 270°, Gang 0 bis +10 s/d, Lagendifferenz höchstens 20 s/d“.',
+    ersatzteile: 'Ein Teil pro Zeile, im Format Teil | Nummer | Bemerkung. Beispiel: „Unruhwelle | 721 | mit Rolle bestellen“.',
+    schwachstellen: 'Was bei diesem Werk oft verschleißt oder kaputtgeht, eins pro Zeile. Beispiel: „Kleinbodenrad läuft ein“.',
+    eigenheiten: 'Besonderheiten und Stolperfallen beim Zerlegen und Zusammenbauen. Beispiel: „Schraube der Automatikbrücke hat Linksgewinde“.',
+  },
+  ablauf: {
+    ziel: 'Was am Ende erreicht sein soll. Beispiel: „Abfallfehler unter 0,5 ms“.',
+    schritte: 'Ein Arbeitsschritt pro Zeile, in der richtigen Reihenfolge, kurz und als Anweisung. Beispiel: „Unruh ausbauen“, „Spiralrolle leicht verdrehen“.',
+    stolperfallen: 'Was dabei gern schiefgeht, eins pro Zeile. Beispiel: „Spirale beim Verdrehen nicht verbiegen“.',
+    schwierigkeit: 'Für wen der Ablauf machbar ist: Anfänger, Geselle oder Meister.',
+  },
+  fehler: {
+    symptom: 'Was man an der Uhr beobachtet, so wie der Kunde oder die Zeitwaage es zeigt. Beispiel: „Uhr verliert 40 s am Tag“.',
+    bedingungen: 'Wann genau es auftritt: Lage, Aufzugszustand, Temperatur, beim Tragen oder Ablegen. Beispiel: „nur bei Krone unten, nachts abgelegt“.',
+    ursachen: 'Mögliche Ursachen, die häufigste zuerst, eine pro Zeile. Beispiel: „Unwucht der Unruh“.',
+    pruefschritte: 'In welcher Reihenfolge man prüft, eins pro Zeile, das Einfachste zuerst. Beispiel: „Alle vier Hängelagen messen“.',
+    loesung: 'Was am Ende hilft. Den passenden Arbeitsablauf am besten zusätzlich mit „löst“ verknüpfen.',
+  },
+  begriff: {
+    begriff: 'Das Fachwort selbst. Beispiel: „Unruh“.',
+    synonyme: 'Andere deutsche Wörter dafür, auch Werkstattsprache, mit Komma getrennt. Beispiel: „Unruhreif, Schwungrad“.',
+    franzoesisch: 'Das französische Fachwort, wichtig für Schweizer Unterlagen. Beispiel: „balancier“.',
+    englisch: 'Das englische Fachwort. Beispiel: „balance wheel“.',
+    erklaerung: 'Zwei, drei Sätze, so dass es ein Lehrling versteht.',
+  },
+  material: {
+    typ: 'Was es ist: Werkzeug, Öl, Fett, Normteil oder etwas anderes.',
+    bezeichnung: 'Hersteller und genaue Bezeichnung. Beispiel: „Moebius 9010“ oder „Bergeon 30081“.',
+    zweck: 'Wofür und wo es eingesetzt wird. Beispiel: „Unruhlager und schnell laufende Räder“.',
+    alternativen: 'Was man stattdessen nehmen kann, falls es fehlt.',
+  },
+  grundsatz: {
+    aussage: 'Der physikalische Zusammenhang in einem Satz. Beispiel: „Je kürzer die wirksame Spirale, desto schneller schwingt die Unruh.“',
+    formel: 'Falls es eine gibt. Beispiel: „T = 2π · √(J / D)“.',
+    bedeutung: 'Was das an der Werkbank bedeutet. Beispiel: „Rücker Richtung Plus macht die Uhr schneller.“',
+    beispiele: 'Konkrete Fälle aus der Werkstatt, einer pro Zeile.',
+    grenzen: 'Wann der Zusammenhang nicht oder nur ungefähr gilt.',
+  },
+  quelle: {
+    quellenart: 'Ob es ein Buch, eine Person, eigene Erfahrung, eine Herstellerunterlage oder eine Webseite ist.',
+    autor: 'Wer es geschrieben oder erzählt hat. Beispiel: „Kollege Müller“ oder der Buchautor.',
+    jahr: 'Erscheinungsjahr oder wann du es erfahren hast.',
+    verlag: 'Verlag, Webadresse oder wo du es gefunden hast.',
+    einverstaendnis: 'Nur bei Personen: Darf ihr Name genannt werden, wenn du das Wissen weitergibst?',
+  },
+};
+const hilfenAn = () => meta.hilfen !== false;
+function lab(art, key, text, zusatz = '') {
+  const h = HILFE[art]?.[key] || HILFE._[key];
+  if (!h) return `<label>${text}${zusatz}</label>`;
+  return `<label class="hl">${text}${zusatz}<button type="button" class="hi" data-act="hilfeEin" aria-label="Erklärung">?</button></label><div class="hilfe" ${hilfenAn() ? '' : 'hidden'}>💡 ${esc(h)}</div>`;
+}
+
 /* ================= Formular (Eintrag und Vorschlag) ================= */
 function quelleOptionen(gewaehlt) {
   const qs = [...E.values()].filter(e => e.art === 'quelle' && !e.geloescht).sort((a, b) => titelVon(a).localeCompare(titelVon(b)));
@@ -521,25 +604,26 @@ function autoHoehe(t) { const f = () => { t.style.height = 'auto'; t.style.heigh
 function formular(o, mitStatus = true, mitQuellen = true) {
   fState = { links: (o.links || []).map(l => ({ ...l })), quellen: (o.quellen || []).map(q => ({ ...q })), eigeneId: o.id || '', art: o.art };
   const A = ARTEN[o.art];
-  const neu = !o.titel && istLeer(o.felder || {}) && !o.text && !Object.keys(o.felder || {}).length;
+  const neu = !o.titel && !o.text && !Object.keys(o.felder || {}).length;
   const feld = ([k, l, typ, opts]) => {
     const v = o.felder?.[k];
-    if (typ === 'wahl') return `<label>${esc(l)}</label><select data-f="${k}">${opts.map(x => `<option ${x === (v || '') ? 'selected' : ''}>${esc(x)}</option>`).join('')}${v && !opts.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>`;
-    if (typ === 'liste') return `<label>${esc(l)} <span class="muted">(eins pro Zeile)</span></label><textarea class="auto" data-f="${k}" data-liste="1" rows="2">${esc((Array.isArray(v) ? v : (v ? [v] : [])).join('\n'))}</textarea>`;
-    if (typ === 'lang') return `<label>${esc(l)}</label><textarea class="auto" data-f="${k}" rows="2">${esc(v || '')}</textarea>`;
-    return `<label>${esc(l)}</label><input data-f="${k}" value="${esc(v || '')}" ${typ === 'zahl' ? 'inputmode="decimal"' : ''}>`;
+    if (typ === 'wahl') return `${lab(o.art, k, esc(l))}<select data-f="${k}">${opts.map(x => `<option ${x === (v || '') ? 'selected' : ''}>${esc(x)}</option>`).join('')}${v && !opts.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>`;
+    if (typ === 'liste') return `${lab(o.art, k, esc(l), ' <span class="muted">(eins pro Zeile)</span>')}<textarea class="auto" data-f="${k}" data-liste="1" rows="2">${esc((Array.isArray(v) ? v : (v ? [v] : [])).join('\n'))}</textarea>`;
+    if (typ === 'lang') return `${lab(o.art, k, esc(l))}<textarea class="auto" data-f="${k}" rows="2">${esc(v || '')}</textarea>`;
+    return `${lab(o.art, k, esc(l))}<input data-f="${k}" value="${esc(v || '')}" ${typ === 'zahl' ? 'inputmode="decimal"' : ''}>`;
   };
   const voll = A.felder.filter(([k]) => !istLeer(o.felder?.[k])), leer = A.felder.filter(([k]) => istLeer(o.felder?.[k]));
   return `
-    <label>Titel${o.art === 'kaliber' ? ' <span class="muted">(leer = Hersteller + Kaliber)</span>' : ''}</label><input id="fTitel" value="${esc(o.art === 'kaliber' && o.titel === titelVon({ ...o, titel: '' }) ? '' : o.titel || '')}">
-    <label>Kurzfassung <span class="muted">(ein Satz)</span></label><input id="fKurz" value="${esc(o.kurz || '')}">
+    <div class="row" style="justify-content:flex-end"><button type="button" class="chip ${hilfenAn() ? 'on' : ''}" data-act="hilfenUmschalten" style="flex:none">💡 Erklärungen ${hilfenAn() ? 'an' : 'aus'}</button></div>
+    ${lab(o.art, 'titel', 'Titel', o.art === 'kaliber' ? ' <span class="muted">(leer = Hersteller + Kaliber)</span>' : '')}<input id="fTitel" value="${esc(o.art === 'kaliber' && o.titel === titelVon({ ...o, titel: '' }) ? '' : o.titel || '')}">
+    ${lab(o.art, 'kurz', 'Kurzfassung', ' <span class="muted">(ein Satz)</span>')}<input id="fKurz" value="${esc(o.kurz || '')}">
     ${voll.map(feld).join('')}
     ${leer.length ? (neu ? leer.map(feld).join('') : `<details class="mehr"><summary>＋ Weitere Felder: ${leer.map(f => esc(f[1].replace(/ \(.*\)$/, ''))).join(', ')}</summary>${leer.map(feld).join('')}</details>`) : ''}
-    <label>Text</label><textarea class="auto" id="fText" rows="3" placeholder="Alles Weitere. Mit - für Aufzählungen.">${esc(o.text || '')}</textarea>
-    <label>Schlagworte und Synonyme <span class="muted">(mit Komma)</span></label><input id="fTags" value="${esc((o.schlagworte || []).join(', '))}">
-    ${mitStatus ? `<label>Status</label><select id="fStatus">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : ''}
-    ${mitQuellen && o.art !== 'quelle' ? `<h3>Quellen</h3><div id="fQuellen" class="chipbox"></div><div class="btns"><button class="btn sm" type="button" data-act="quelleWaehlen">＋ Quelle</button></div>` : ''}
-    <h3>Verknüpfungen</h3><div id="fLinks" class="chipbox"></div><div class="btns"><button class="btn sm" type="button" data-act="verknuepfen">＋ Verknüpfen</button></div>`;
+    ${lab(o.art, 'text', 'Text')}<textarea class="auto" id="fText" rows="3" placeholder="Alles Weitere. Mit - für Aufzählungen.">${esc(o.text || '')}</textarea>
+    ${lab(o.art, 'tags', 'Schlagworte und Synonyme', ' <span class="muted">(mit Komma)</span>')}<input id="fTags" value="${esc((o.schlagworte || []).join(', '))}">
+    ${mitStatus ? `${lab(o.art, 'status', 'Status')}<select id="fStatus">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${o.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select>` : ''}
+    ${mitQuellen && o.art !== 'quelle' ? `<h3>Quellen</h3>${HILFE._.quellen ? `<div class="hilfe" ${hilfenAn() ? '' : 'hidden'}>💡 ${esc(HILFE._.quellen)}</div>` : ''}<div id="fQuellen" class="chipbox"></div><div class="btns"><button class="btn sm" type="button" data-act="quelleWaehlen">＋ Quelle</button></div>` : ''}
+    <h3>Verknüpfungen</h3><div class="hilfe" ${hilfenAn() ? '' : 'hidden'}>💡 ${esc(HILFE._.links)}</div><div id="fLinks" class="chipbox"></div><div class="btns"><button class="btn sm" type="button" data-act="verknuepfen">＋ Verknüpfen</button></div>`;
 }
 function formChips() {
   const fl = $('#fLinks');
@@ -1769,6 +1853,8 @@ const AKT = {
     formChips();
   },
   linkWeg: b => { fState.links.splice(+b.dataset.i, 1); formChips(); },
+  hilfeEin: b => { const h = b.closest('label')?.nextElementSibling; if (h?.classList.contains('hilfe')) h.hidden = !h.hidden; },
+  hilfenUmschalten: b => { meta.hilfen = !hilfenAn(); metaSave(); $$('.hilfe').forEach(h => { h.hidden = !hilfenAn(); }); b.classList.toggle('on', hilfenAn()); b.textContent = '💡 Erklärungen ' + (hilfenAn() ? 'an' : 'aus'); },
   quelleWaehlen: async () => {
     const qs = [...E.values()].filter(e => e.art === 'quelle' && !e.geloescht).sort((a, b) => titelVon(a).localeCompare(titelVon(b)));
     const w = await dialogWahl('Welche Quelle?', [...qs.map(q => ['id:' + q.id, '📚 ' + titelVon(q)]), ['neu', '＋ Neue Quelle anlegen']]); if (!w) return;
