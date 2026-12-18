@@ -13,7 +13,7 @@ const PATN='ABCDEFGHIJKLMNOPQRSTUVWXYZ', NPAT=26;
 
 let S=null;
 const BUF=new Map(); let bufSeq=1;
-const UI={zoom:90,tab:'editor',drumVel:100,gTool:'auto',bTool:'o',focusRow:0,selClip:null};
+const UI={zoom:90,rowh:74,cw:40,tab:'editor',drumVel:100,gTool:'auto',bTool:'o',focusRow:0,selClip:null};
 const CFG=Object.assign({device:'',channel:'L',gain:1,kind:'interface',monitor:false,latency:null},(()=>{try{return JSON.parse(localStorage.getItem('kk_cfg')||'{}')}catch(e){return{}}})());
 const saveCfg=()=>{try{localStorage.setItem('kk_cfg',JSON.stringify(CFG))}catch(e){}};
 
@@ -337,6 +337,8 @@ function peaks(bufId){
   for(let i=0;i<n;i++){let m=0;const e=Math.min(d.length,(i+1)*per);for(let j=i*per;j<e;j++){const v=Math.abs(d[j]);if(v>m)m=v;}p[i]=m;}
   peakCache.set(bufId,p); return p;
 }
+function setRowH(h){ UI.rowh=clamp(Math.round(h),48,200); document.documentElement.style.setProperty('--rowh',UI.rowh+'px'); $('#zoomV').value=UI.rowh; renderTracks(); }
+function setCellW(w){ UI.cw=clamp(Math.round(w),24,110); document.documentElement.style.setProperty('--cw',UI.cw+'px'); $('#edZoom').value=UI.cw; }
 function renderTracks(){
   const rows=$('#rows'); rows.innerHTML=''; const W=tlWidth();
   $('#content').style.width=(HW+W)+'px';
@@ -483,6 +485,7 @@ function setPos(p){ if(Live.playing&&Live.mode==='song'){ if(rec.on) return; pla
    Unteres Panel
    ============================================================ */
 function renderPanel(){
+  { const zb=$('#edZoomBox'); if(zb) zb.style.display=UI.tab==='editor'?'':'none'; }
   document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===UI.tab));
   const tr=selTrack(); $('#who').textContent=UI.tab==='master'||UI.tab==='mixer'?'':(tr?`→ ${ICONS[tr.type]} ${tr.name}`:'');
   const body=$('#panelBody'); body.innerHTML='';
@@ -569,7 +572,7 @@ function renderDrumEditor(body,tr){
   });
   toolBar(body,[['h','↕ Nach Klickhöhe','Lautstärke hängt davon ab, wie weit oben du ins Kästchen klickst: oben = laut, unten = leise. Rechtsklick löscht.'],[100,'● Normal','Normaler Schlag'],[127,'⬤ Betont','Betonter, harter Schlag (Akzent)'],[45,'· Leise (Ghost)','Ganz leiser Schlag – Ghost-Notes machen Funk-Grooves lebendig']],UI.drumVel,v=>UI.drumVel=v,'SCHLAG');
   const pat=tr.patterns[tr.cur];
-  const grid=el('div','grid tall'); const COLS='150px repeat(16,minmax(22px,40px))'; grid.style.gridTemplateColumns=COLS; grid.id='edGrid';
+  const grid=el('div','grid tall'); const COLS='150px repeat(16,minmax(22px,var(--cw)))'; grid.style.gridTemplateColumns=COLS; grid.id='edGrid';
   stepHeader(grid);
   const rowName=id=>id.startsWith('x_')?(EXTRA[id.slice(2)]?.name||'?'):DRUM_MAP[id].n;
   if(!UI.velRow||!(DRUM_MAP[UI.velRow]||(UI.velRow.startsWith('x_')&&(tr.extra||[]).includes(UI.velRow.slice(2))))) UI.velRow=(DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')&&r.id==='snare'))||DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')))||DRUM_MAP.snare).id;
@@ -625,7 +628,7 @@ function renderGuitarEditor(body,tr){
   const sr=el('input'); sr.type='range'; sr.min=.3; sr.max=2.5; sr.step=.05; sr.value=tr.strum??1; sr.style.width='90px'; sr.dataset.help='Wie schnell die Saiten nacheinander erklingen. Links = hart & tight, rechts = lockeres Schrammeln.';
   bindUndoRange(sr); sr.oninput=()=>tr.strum=+sr.value; tb.appendChild(sr);
   const pat=tr.patterns[tr.cur];
-  const grid=el('div','grid'); grid.style.gridTemplateColumns='230px repeat(16,minmax(22px,40px))'; grid.id='edGrid';
+  const grid=el('div','grid'); grid.style.gridTemplateColumns='230px repeat(16,minmax(22px,var(--cw)))'; grid.id='edGrid';
   stepHeader(grid);
   tr.chords.forEach((ch,r)=>{
     const lb=el('div','rl'+(r===UI.focusRow?' focus':''));
@@ -647,7 +650,7 @@ function renderGuitarEditor(body,tr){
   });
   body.appendChild(grid);
   const hasEv=st=>{ for(let rr=0;rr<tr.chords.length;rr++){ const cc=pat.cells[rr+':'+st]; if(cc&&cc!=='s') return true; } return false; };
-  let VLg=velLane(body,'230px repeat(16,minmax(22px,40px))','Lautstärke<br>der Anschläge','Wie hart jeder Anschlag gespielt wird: Balken hoch = kräftig, runter = sanft. Klicken oder ziehen.',
+  let VLg=velLane(body,'230px repeat(16,minmax(22px,var(--cw)))','Lautstärke<br>der Anschläge','Wie hart jeder Anschlag gespielt wird: Balken hoch = kräftig, runter = sanft. Klicken oder ziehen.',
     st=>hasEv(st)?(pat.vel?.[st]??100):0, (st,v)=>{ pat.vel=pat.vel||{}; pat.vel[st]=v; for(let rr=0;rr<tr.chords.length;rr++){ const c=grid.querySelector(`[data-k="${rr}:${st}"]`); if(c&&pat.cells[rr+':'+st]) cellGt(c,pat.cells[rr+':'+st],st,v); } });
   const add=el('button','','＋ Akkord'); add.dataset.help='Neue Akkord-Zeile hinzufügen'; add.style.marginTop='8px';
   add.onclick=()=>{ if(tr.chords.length>=10) return toast('Maximal 10 Akkorde – „Mehr geht nicht, mehr ist nicht drin.“'); mut(()=>tr.chords.push(C(7))); renderPanel(); };
@@ -671,7 +674,7 @@ function renderBassEditor(body,tr){
   const tones=el('select'); [['pick','Plektrum'],['finger','Finger']].forEach(([v,n])=>tones.appendChild(new Option(n,v))); tones.value=tr.bassTone; tones.dataset.help='Plektrum = knurrig, mit Biss (Punk). Finger = weicher, runder (Funk, Soul).';
   tones.onchange=()=>mut(()=>tr.bassTone=tones.value); body.lastChild.appendChild(el('span','','<span style="color:var(--muted);margin-left:8px">Spielweise</span>')); body.lastChild.appendChild(tones);
   const pat=tr.patterns[tr.cur];
-  const grid=el('div','grid'); grid.style.gridTemplateColumns='190px repeat(16,minmax(22px,40px))'; grid.id='edGrid';
+  const grid=el('div','grid'); grid.style.gridTemplateColumns='190px repeat(16,minmax(22px,var(--cw)))'; grid.id='edGrid';
   stepHeader(grid);
   tr.notes.forEach((nt,r)=>{
     const lb=el('div','rl'+(r===UI.focusRow?' focus':''));
@@ -690,7 +693,7 @@ function renderBassEditor(body,tr){
   });
   body.appendChild(grid);
   const hasB=st=>{ for(let rr=0;rr<tr.notes.length;rr++){ const cc=pat.cells[rr+':'+st]; if(cc&&cc!=='s') return true; } return false; };
-  let VLb=velLane(body,'190px repeat(16,minmax(22px,40px))','Lautstärke<br>der Töne','Wie kräftig jeder Ton gespielt wird: Balken hoch = laut, runter = leise. Klicken oder ziehen.',
+  let VLb=velLane(body,'190px repeat(16,minmax(22px,var(--cw)))','Lautstärke<br>der Töne','Wie kräftig jeder Ton gespielt wird: Balken hoch = laut, runter = leise. Klicken oder ziehen.',
     st=>hasB(st)?(pat.vel?.[st]??100):0, (st,v)=>{ pat.vel=pat.vel||{}; pat.vel[st]=v; for(let rr=0;rr<tr.notes.length;rr++){ const c=grid.querySelector(`[data-k="${rr}:${st}"]`); if(c&&pat.cells[rr+':'+st]) cellBs(c,pat.cells[rr+':'+st],st,v); } });
   const add=el('button','','＋ Ton'); add.style.marginTop='8px'; add.onclick=()=>{ if(tr.notes.length>=12) return; mut(()=>tr.notes.push({midi:31})); renderPanel(); }; body.appendChild(add);
   body.appendChild(el('div','pdesc','Tipp: „🔗 Aus Gitarre“ baut dir in einer Sekunde eine passende Basslinie zur programmierten Gitarre – danach kannst du sie hier verfeinern.'));
@@ -708,7 +711,7 @@ function renderSamplerEditor(body,tr){
   tb.append(el('div','sep'),is,ib,el('div','sep'),hs,el('div','sep'),om,ol,op);
   if(!tr.instr||!INSTR[tr.instr]) body.appendChild(el('div','pdesc','⚠️ Noch kein Instrument gewählt. Importiere eins (z. B. einen einzelnen Klavier-, Orgel- oder Synth-Ton) – dann kannst du hier Melodien und Akkorde programmieren.'));
   const pat=tr.patterns[tr.cur];
-  const grid=el('div','grid'); const COLS='190px repeat(16,minmax(22px,40px))'; grid.style.gridTemplateColumns=COLS; grid.id='edGrid';
+  const grid=el('div','grid'); const COLS='190px repeat(16,minmax(22px,var(--cw)))'; grid.style.gridTemplateColumns=COLS; grid.id='edGrid';
   stepHeader(grid);
   const prev=r=>ensureAudio().then(()=>{ const G=Live.G; if(!G.tracks[tr.id]) buildTrack(G,tr); playSampler(G,tr,'o',r,Live.ac.currentTime+0.01,100,0.25); });
   tr.notes.forEach((nt,r)=>{
@@ -1511,7 +1514,7 @@ function busy(on,txt){ const b=$('#busy'); b.hidden=!on; if(txt) b.textContent=t
 function renderTop(){
   $('#bpm').value=S.bpm; $('#bars').value=S.bars; $('#swing').value=S.swing; $('#human').value=S.human;
   $('#loopBtn').classList.toggle('on',S.loop); $('#metroBtn').classList.toggle('on',S.metro); $('#countBtn').classList.toggle('on',S.countIn);
-  $('#zoom').value=UI.zoom; document.title=S.name+' – Krachkeller';
+  $('#zoom').value=UI.zoom; $('#zoomV').value=UI.rowh; $('#edZoom').value=UI.cw; $('#edZoomBox').style.display=UI.tab==='editor'?'':'none'; document.title=S.name+' – Krachkeller';
 }
 function updateTransport(){ $('#playBtn').classList.toggle('on',Live.playing&&Live.mode==='song'); $('#playBtn').textContent=Live.playing&&Live.mode==='song'?'⏸':'▶'; $('#recBtn').classList.toggle('on',rec.on); }
 function renderAll(){ renderTop(); renderTracks(); renderPanel(); updateTransport(); }
@@ -1526,6 +1529,16 @@ function wire(){
   $('#loopBtn').onclick=()=>{S.loop=!S.loop;renderTop();}; $('#metroBtn').onclick=()=>{S.metro=!S.metro;renderTop();}; $('#countBtn').onclick=()=>{S.countIn=!S.countIn;renderTop();};
   $('#undoBtn').onclick=undo; $('#redoBtn').onclick=redo;
   $('#zoom').oninput=()=>{ UI.zoom=+$('#zoom').value; renderTracks(); };
+  $('#zoomV').oninput=()=>{ setRowH(+$('#zoomV').value); };
+  $('#zoomFit').onclick=()=>runAction('zoomFit');
+  $('#edZoom').oninput=()=>setCellW(+$('#edZoom').value);
+  // Strg + Mausrad: waagerecht zoomen (dort, wo die Maus ist); Strg + Umschalt + Mausrad: Spurhöhe
+  $('#arr').addEventListener('wheel',e=>{ if(!e.ctrlKey&&!e.metaKey) return; e.preventDefault();
+    if(e.shiftKey){ setRowH(UI.rowh*(e.deltaY<0?1.12:1/1.12)); return; }
+    const a=$('#arr'), mx=e.clientX-a.getBoundingClientRect().left+a.scrollLeft-HW, t=mx/pps();
+    UI.zoom=clamp(Math.round(UI.zoom*(e.deltaY<0?1.15:1/1.15)),30,400); renderTop(); renderTracks();
+    a.scrollLeft=Math.max(0,t*pps()+HW-(e.clientX-a.getBoundingClientRect().left)); },{passive:false});
+  $('#panel').addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)||!e.target.closest('#edGrid,.grid')) return; e.preventDefault(); setCellW(UI.cw*(e.deltaY<0?1.1:1/1.1)); },{passive:false});
   $('#tplBtn').onclick=()=>openTemplates(false);
   $('#helpBtn').onclick=()=>openHelp(); $('#ctxHelp').onclick=()=>openHelp(contextTopic()); $('#ioBtn').onclick=openIO; $('#setBtn').onclick=openSettings;
   $('#fileBtn').onclick=()=>{ const r=$('#fileBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
@@ -1569,7 +1582,7 @@ const ACTIONS=[
   ['loop','Schleife an/aus','KeyL'],['metro','Klick (Metronom) an/aus','KeyK'],['patPlay','Pattern anhören','KeyP'],
   ['prevPat','Vorheriges Pattern (A, B, …)','PageUp'],['nextPat','Nächstes Pattern','PageDown'],
   ['prevTrack','Spur darüber auswählen','ArrowUp'],['nextTrack','Spur darunter auswählen','ArrowDown'],
-  ['zoomIn','Hineinzoomen','Equal'],['zoomOut','Herauszoomen','Minus'],
+  ['zoomIn','Hineinzoomen','Equal'],['zoomOut','Herauszoomen','Minus'],['zoomFit','Ganzen Song einpassen','Digit0'],
   ['undo','Rückgängig','Ctrl+KeyZ'],['redo','Wiederholen','Ctrl+KeyY'],['save','Projekt speichern','Ctrl+KeyS'],
   ['split','Clip am Abspielpunkt teilen','KeyS'],['dup','Clip duplizieren','Ctrl+KeyD'],['del','Clip löschen','Delete'],
   ['help','Hilfe öffnen','F1'],
@@ -1595,6 +1608,7 @@ function runAction(id){
     case 'prevTrack': case 'nextTrack': { if(!S.tracks.length) return; let i=S.tracks.findIndex(t=>t.id===S.sel); i=clamp(i+(id==='nextTrack'?1:-1),0,S.tracks.length-1); S.sel=S.tracks[i].id; renderTracks(); renderPanel(); return; }
     case 'zoomIn': UI.zoom=Math.min(400,Math.round(UI.zoom*1.25)); renderTop(); return renderTracks();
     case 'zoomOut': UI.zoom=Math.max(30,Math.round(UI.zoom/1.25)); renderTop(); return renderTracks();
+    case 'zoomFit': { const a=$('#arr'), bars=Math.max(4,Math.ceil(Math.max(S.bars,songLen()/barDur()))); UI.zoom=clamp(Math.floor((a.clientWidth-HW-30)/bars),30,400); a.scrollLeft=0; renderTop(); return renderTracks(); }
     case 'undo': return undo(); case 'redo': return redo(); case 'save': return saveProject();
     case 'split': return UI.selClip&&clipAction('split'); case 'dup': return UI.selClip&&clipAction('dup'); case 'del': return UI.selClip&&clipAction('del');
     case 'help': return openHelp(contextTopic());
