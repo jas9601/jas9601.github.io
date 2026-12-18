@@ -9,16 +9,17 @@ const STEPS = 16;  // nur noch für alte Stellen; das Raster steht in TPS/TPB
 const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 
 const DRUM_ROWS = [
-  {id:'crash', n:'Crash-Becken', g:'cym', pan: .35, midi:49},
+  {id:'crash', n:'Crash links', g:'cym', pan: .45, midi:49},
+  {id:'crash2',n:'Crash rechts',g:'cym', pan:-.45, midi:57},
   {id:'splash',n:'Splash-Becken',g:'cym', pan:-.45, midi:55},
-  {id:'ride',  n:'Ride-Becken',  g:'cym', pan:-.35, midi:51},
-  {id:'bell',  n:'Ride-Glocke',  g:'cym', pan:-.35, midi:53},
+  {id:'ride',  n:'Ride-Becken',  g:'cym', pan:-.12, midi:51},
+  {id:'bell',  n:'Ride-Glocke',  g:'cym', pan:-.12, midi:53},
   {id:'hho',   n:'Hi-Hat offen', g:'hats',pan: .25, midi:46},
   {id:'hhs',   n:'Hi-Hat halboffen',g:'hats',pan:.25,midi:46},
   {id:'hhc',   n:'Hi-Hat zu',    g:'hats',pan: .25, midi:42},
   {id:'hhp',   n:'Hi-Hat Pedal', g:'hats',pan: .25, midi:44},
-  {id:'tom1',  n:'Tom hoch',     g:'toms',pan: .2,  midi:48},
-  {id:'tom2',  n:'Tom mittel',   g:'toms',pan:-.05, midi:45},
+  {id:'tom1',  n:'Hängetom',     g:'toms',pan: .2,  midi:48},
+  {id:'tom2',  n:'Hängetom 2',   g:'toms',pan:-.05, midi:45},
   {id:'tomf',  n:'Standtom',     g:'toms',pan:-.3,  midi:43},
   {id:'snare', n:'Snare',        g:'snare',pan:0,   midi:38},
   {id:'rim',   n:'Snare Rimshot',g:'snare',pan:0,   midi:40},
@@ -328,7 +329,8 @@ function playDrum(G,tr,id,vel,time){
   let layers, norm, tune=0, row;
   if(id.startsWith('x_')){ const X=EXTRA[id.slice(2)]; if(!X||!X.layers.length) return; layers=X.layers; norm=X.norm; row={g:'perc',pan:X.pan||0}; }
   else { layers=KIT[set][id]; norm=K.norm[id]||1; tune=(K.tune&&K.tune[id])||0; row=DRUM_MAP[id];
-    if(!layers||!layers[0]){ layers=KIT.virt[id]; norm=window.KITS.virt.norm[id]||1; tune=0; if(!layers||!layers[0]) return; } }
+    if((!layers||!layers[0])&&id==='crash2'&&KIT[set].crash&&KIT[set].crash[0]){ layers=KIT[set].crash; norm=K.norm.crash||1; tune=1.5; }   // kein eigenes rechtes Crash: das linke, etwas höher gestimmt
+    if(!layers||!layers[0]){ layers=KIT.virt[id]||(id==='crash2'?KIT.virt.crash:null); norm=window.KITS.virt.norm[id]||window.KITS.virt.norm.crash||1; tune=id==='crash2'&&!KIT.virt[id]?1.5:0; if(!layers||!layers[0]) return; } }
   const n=layers.length;
   let li=clamp(Math.round((vel/127)*(n-1)+rnd(0.45)),0,n-1);
   if(K&&K.natural&&!id.startsWith('x_')&&layers[0].l!=null){ // echte Dynamik: Aufnahme passend zur Lautstärke wählen

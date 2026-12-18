@@ -1,12 +1,12 @@
 {
- "version": "1.24.1",
+ "version": "1.25.0",
  "shell": "1.9.0",
- "notes": "🥁 Echter Drummer spielt ab Werk ruhiger – wie ein normaler Drummer: hält seinen Groove (4- oder 2-Takt-Schleife aus der Aufnahme), Fills vor allem vor neuen Song-Teilen. Wild wird er über die Regler „Improvisieren“ und „Fills in den Teilen“.\n🎙 Drumcomputer spielt jetzt wie ein echter Drummer: Grooves und Fills aus echten Aufnahmen von Schlagzeugern (Groove MIDI Dataset, Google) – mit echtem Timing und echten Betonungen, passend zum Tempo deines Songs.\n🥁 Neue Stile: Hip-Hop, Soul, Latin, Reggae, New Orleans, Afrobeat, Afro-Cuban.\n„Spielweise“ umschaltbar: Echter Drummer oder Baukasten. Jede Aufnahme einzeln wählbar.",
+ "notes": "🎵 MP3-Export mit Lautheits-Ziel (Streaming −14 LUFS, laut, ruhig) – Export → „Song als MP3“.\n♻ Automatisch speichern: alle 2 Minuten, die letzten 8 Stände; nach einem Absturz fragt Krachkeller „Weitermachen, wo du warst?“.\n🥁 Zweites Crash-Becken (links & rechts) und „Mein Aufbau“: welche Trommeln und Becken dein Schlagzeug hat – gilt für jedes Kit und den Drumcomputer.",
  "files": [
   {
    "name": "index.html",
-   "size": 24430,
-   "sha256": "785bf827777e1e5781645f7103ccb5cdc096a269aa791e8c3fb13d01f7c60790"
+   "size": 24508,
+   "sha256": "b856d5f555e5c3535ce275ee7fc7cb0feffe6913977882b2a5534857903c40fe"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 202959,
-   "sha256": "4df65b3283c9fd1763b3882f5a13619f1c1b4f46981e2112b7673284d2cc998c"
+   "size": 206411,
+   "sha256": "789ca0191862d94accae8ad71dee231ab69dddf61870f06ba4b1cba091379b78"
   },
   {
    "name": "engine.js",
-   "size": 43136,
-   "sha256": "689f9134889dbbfab503307802400ac557d3f99338f11dbfc09bb58d1059d53a"
+   "size": 43501,
+   "sha256": "1509fa3c5b985683d2447e994602162000fbcf0130b397572d3623a27ecc4fee"
   },
   {
    "name": "presets.js",
@@ -40,13 +40,13 @@
   },
   {
    "name": "help.js",
-   "size": 62595,
-   "sha256": "9b88a99125c24ee8a67e690cbdbd66b823f360730a86b1b550f131c36599c658"
+   "size": 64832,
+   "sha256": "f85b5871c9f57bcc4c9631b79b541e52a7e479841b36be4592066033b3a20cb9"
   },
   {
    "name": "drummer.js",
-   "size": 26562,
-   "sha256": "5a11d4a4e863bff6d0fe41d1771c45770d818645564a5ceeb80b9b723e616aeb"
+   "size": 26757,
+   "sha256": "3b3de220fbd4d1b3beb322cbbfee5246ef9c1a18bbe5c778f2d877adf6a39008"
   },
   {
    "name": "separate.js",
@@ -70,8 +70,18 @@
   },
   {
    "name": "grooves.js",
-   "size": 1508487,
-   "sha256": "a30c3186d8ab092cc0204be8cc2b59740e358357f4cec615eb018266d0aa6e98"
+   "size": 1508532,
+   "sha256": "059e5e98f8e0d6c0506cb60874788c7878065829f6a3a81d7caa27b0ee35bf05"
+  },
+  {
+   "name": "lame.min.js",
+   "size": 156043,
+   "sha256": "15d285e2587b3bdbfd18a68de6ce07cc074f7480a82c3815da2dc1c348ec6df4"
+  },
+  {
+   "name": "tools.js",
+   "size": 10472,
+   "sha256": "2b6bee758ad7e88f720ee79e37b73b482e9f0d60933ec4ebd0b069185bc5b565"
   }
  ]
 }

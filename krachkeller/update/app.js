@@ -246,6 +246,25 @@ function addBuf(buf){ const id='b'+(bufSeq++); BUF.set(id,buf); return id; }
 
 /* ---------------- Audio-Import ---------------- */
 
+
+/* ---------- Schlagzeug-Aufbau (gilt für alle Kits) ---------- */
+const MY_SET_DEFAULT=['kick','snare','hhc','hhs','hho','hhp','tom1','tomf','crash','crash2','ride','bell'];
+function drumLayout(){ return Array.isArray(CFG.drumSet)&&CFG.drumSet.length?new Set(CFG.drumSet):null; }
+function drumRowsShown(pat){ const L=drumLayout(); if(!L) return new Set(DRUM_ROWS.map(r=>r.id));
+  const S2=new Set(L); if(pat) for(const k of Object.keys(pat.cells)){ const id=k.split(':')[0]; if(DRUM_MAP[id]) S2.add(id); } return S2; }   // was im Pattern steht, bleibt sichtbar
+/* Teile, die es im eigenen Set nicht gibt, auf vorhandene umlegen */
+const DRUM_SUBST={tom2:['tom1','tomf'],splash:['crash2','crash'],crash2:['crash'],bell:['ride'],ride:['crash2','hho'],hhs:['hho','hhc'],hhp:['hhc'],rim:['snare'],side:['rim','snare'],clap:['snare'],cow:['bell','ride'],tom1:['tom2','tomf'],tomf:['tom2','tom1']};
+function mapToLayout(cells,off){ const L=drumLayout(); if(!L) return; for(const k of Object.keys(cells)){ const i=k.lastIndexOf(':'), id=k.slice(0,i), st=k.slice(i+1); if(L.has(id)||id.startsWith('x_')) continue;
+    const to=(DRUM_SUBST[id]||[]).find(x=>L.has(x)); const v=cells[k], o=off&&off[k]; delete cells[k]; if(off) delete off[k];
+    if(to){ const nk=to+':'+st; if(cells[nk]==null||cells[nk]<v){ cells[nk]=v; if(off&&o) off[nk]=o; } } } }
+function openDrumLayout(){ const cur=drumLayout()||new Set(DRUM_ROWS.map(r=>r.id));
+  openModal(`<h1>Mein <b>Schlagzeug-Aufbau</b></h1><p class="pdesc">Hak an, was dein Schlagzeug hat. Gilt für jedes Kit: Im Editor erscheinen nur diese Zeilen, und der Drumcomputer spielt nur darauf (z. B. werden Fills für drei Toms auf deine zwei Toms verteilt). „Links“ und „rechts“ ist aus Sicht des Drummers.</p>
+  <div id="dlL" style="columns:2;margin:10px 0"></div><div class="tool"><button id="dlMine">Mein Set: Bassdrum, Snare, Hi-Hat, Hängetom, Standtom, Crash links & rechts, Ride</button><button id="dlAll">Alles</button><button class="primary" id="dlOk">Übernehmen</button></div>`);
+  const L=$('#dlL'); for(const r of DRUM_ROWS){ const l=el('label','',`<input type="checkbox" data-id="${r.id}"${cur.has(r.id)?' checked':''}> ${r.n}`); l.style.display='block'; L.appendChild(l); }
+  const set=ids=>L.querySelectorAll('input').forEach(i=>i.checked=ids.includes(i.dataset.id));
+  $('#dlMine').onclick=()=>set(MY_SET_DEFAULT); $('#dlAll').onclick=()=>set(DRUM_ROWS.map(r=>r.id));
+  $('#dlOk').onclick=()=>{ const ids=[...L.querySelectorAll('input')].filter(i=>i.checked).map(i=>i.dataset.id); CFG.drumSet=ids.length===DRUM_ROWS.length?null:ids; saveCfg(); closeModal();
+    for(const t of S.tracks) if(t.type==='drums'&&t.dc&&t.dc.on){ mut(()=>dcGenerate(t)); } renderAll(); toast('🥁 Aufbau gespeichert'+(CFG.drumSet?': '+ids.length+' Teile.':' (alles).')); }; }
 /* Sound-Pakete (.kkd Kits, .kkm KI-Modell) installieren – per Menü oder einfach ins Fenster ziehen */
 async function installPackages(files){ let n=0;
   for(const f of files){ const ext=f.name.split('.').pop().toLowerCase();
@@ -407,7 +426,7 @@ function drawLane(tr,cv){
     if(last){ x.fillStyle='#0008'; x.fillRect(X+B-1,3,1,H-6); } else { x.fillStyle=tr.color+'55'; x.fillRect(X+B-1,8,1,H-16); }
     if(first||B>70){ x.fillStyle='#fff'; x.font='bold 12px Segoe UI'; const L=patLen(pat); x.fillText((PATN[pid]??(pat.fill?'Fill':'🤖'))+(L>1?' ·'+(off+1)+'/'+L:'')+(first&&(blk.b-blk.a)*B>110&&pat.name&&!pat.dc?' '+pat.name:''),X+5,19); }
     x.fillStyle=tr.color; const NC=patCols(pat), sw=(B-6)/NC, o0=off*NC;
-    if(tr.type==='drums'){ const rows=[['crash','ride','hho','hhs','hhc','hhp','bell','splash','cow'],['snare','rim','side','clap','tom1','tom2','tomf',...(tr.extra||[]).map(x=>'x_'+x)],['kick']];
+    if(tr.type==='drums'){ const rows=[['crash','crash2','ride','hho','hhs','hhc','hhp','bell','splash','cow'],['snare','rim','side','clap','tom1','tom2','tomf',...(tr.extra||[]).map(x=>'x_'+x)],['kick']];
       rows.forEach((ids,ri)=>{ for(let s=0;s<NC;s++) if(ids.some(id=>pat.cells[id+':'+(o0+s)])) x.fillRect(X+3+s*sw,26+ri*13,Math.max(2,sw-1),8); });
     } else { const n=(tr.type==='guitar'?tr.chords:tr.notes).length||1;
       for(let s=0;s<NC;s++) for(let r=0;r<n;r++){ const c=pat.cells[r+':'+(o0+s)]; if(!c) continue; const y=H-10-(r/(Math.max(1,n-1)))*(H-40);
@@ -692,6 +711,7 @@ function renderDrumEditor(body,tr){
     const lib=el('button','','📚 Grooves'); lib.dataset.help='Fertige Beats: Rock, Punk, Skate, D-Beat, Funk, Fills … einfach auswählen und anpassen.';
     lib.onclick=()=>{const r=lib.getBoundingClientRect(); showMenu(r.left,r.bottom,GROOVES.map(g=>[g.n,()=>{mut(()=>{tr.patterns[tr.cur].cells=drumCells(g.p); if(!tr.patterns[tr.cur].name) tr.patterns[tr.cur].name=g.n.split(' (')[0];}); renderPanel(); drawLanes();}]));}; bar.appendChild(lib);
     const rz=el('button','','🎲 Zufall'); rz.dataset.help='Würfelt einen Beat aus – „Der Würfel hat entschieden.“'; rz.onclick=()=>{ randomDrums(tr); renderPanel(); drawLanes(); }; bar.appendChild(rz);
+    const ly=el('button','','🥁 Mein Aufbau'); ly.dataset.help='Welche Trommeln und Becken dein Schlagzeug hat. Im Editor erscheinen dann nur diese Zeilen, und der Drumcomputer spielt nur auf diesen Teilen – für jedes Kit.'; ly.onclick=openDrumLayout; bar.appendChild(ly);
   });
   toolBar(body,[['h','↕ Nach Klickhöhe','Lautstärke hängt davon ab, wie weit oben du ins Kästchen klickst: oben = laut, unten = leise. Rechtsklick löscht.'],[100,'● Normal','Normaler Schlag'],[127,'⬤ Betont','Betonter, harter Schlag (Akzent)'],[45,'· Leise (Ghost)','Ganz leiser Schlag – Ghost-Notes machen Funk-Grooves lebendig']],UI.drumVel,v=>UI.drumVel=v,'SCHLAG');
   const pat=tr.patterns[tr.cur];
@@ -699,7 +719,8 @@ function renderDrumEditor(body,tr){
   stepHeader(grid);
   const rowName=id=>id.startsWith('x_')?(EXTRA[id.slice(2)]?.name||'?'):DRUM_MAP[id].n;
   if(!UI.velRow||!(DRUM_MAP[UI.velRow]||(UI.velRow.startsWith('x_')&&(tr.extra||[]).includes(UI.velRow.slice(2))))) UI.velRow=(DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')&&r.id==='snare'))||DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')))||DRUM_MAP.snare).id;
-  for(const r of DRUM_ROWS){
+  const SHOW=drumRowsShown(pat);
+  for(const r of DRUM_ROWS){ if(!SHOW.has(r.id)) continue;
     const lb=el('div','rl'+(r.id===UI.velRow?' focus':''),'▶ '+r.n); lb.dataset.help=`${r.n}: Klick = probehören und unten die Lautstärke-Balken dieser Trommel zeigen`; lb.onclick=()=>{ previewDrum(tr,r.id); UI.velRow=r.id; renderPanel(); }; grid.appendChild(lb);
     for(let s=0;s<EDN();s++){ const v=pat.cells[r.id+':'+s]||0; const c=el('div','cell'+(isBeat(s)?(isBarStart(s)?' b4 bs':' b4'):''));
       c.dataset.k=r.id+':'+s; c.dataset.s=s; paintVelCell(c,v,s); grid.appendChild(c); }
@@ -1454,12 +1475,12 @@ const LIC={
 const SLOT_RULES=[
   ['rim',/rim/],['side',/side|stick|xstk|cross/],['clap',/clap/],['cow',/cow/],
   ['hhp',/pedal|foot|phh|hh.?p\b/],['hhs',/semi|half|loose/],['hho',/open|ohh|hh.?o\b/],['hhc',/hat|hh|chh|closed/],
-  ['bell',/bell/],['splash',/splash/],['crash',/crash|china|cym/],['ride',/ride/],
+  ['bell',/bell/],['splash',/splash/],['crash2',/crash.?(2|r\b|right|rechts)/],['crash',/crash|china|cym/],['ride',/ride/],
   ['tomf',/floor|ftom|tom.?f|low.?tom|tom.?(3|4|low|lo)\b/],['tom1',/hi.?tom|high|rack.?1|tom.?(1|hi|high)\b/],['tom2',/tom/],
   ['kick',/kick|kik|bd|bass.?drum|bassd/],['snare',/snare|snr|sd\b|sn\b/],
 ];
 function guessSlot(name){ const n=name.toLowerCase().replace(/\.[^.]+$/,''); for(const [id,re] of SLOT_RULES) if(re.test(n)) return id; return ''; }
-function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('klangkeller',3); r.onupgradeneeded=()=>{ for(const st of ['kits','perc','instr','models']) if(!r.result.objectStoreNames.contains(st)) r.result.createObjectStore(st,{keyPath:'id'}); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('klangkeller',4); r.onupgradeneeded=()=>{ for(const st of ['kits','perc','instr','models','autosave','bufs']) if(!r.result.objectStoreNames.contains(st)) r.result.createObjectStore(st,{keyPath:'id'}); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function idbAll(st='kits'){ const db=await idb(); return new Promise(res=>{ const q=db.transaction(st).objectStore(st).getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>res([]); }); }
 async function idbGet(st,id){ const db=await idb(); return new Promise(res=>{ const q=db.transaction(st).objectStore(st).get(id); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }); }
 async function idbPut(v,st='kits'){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction(st,'readwrite'); t.objectStore(st).put(v); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }
@@ -1475,7 +1496,7 @@ async function installKkd(ac,buf,stored){ const {hdr,base}=parseKkd(buf), slots=
     (slots[h.slot]=slots[h.slot]||[]).push({b:c,oh:o,room:r,off:onset(c),l:h.l,pk:peakLoud(c)}); }));
   const norm={}; KIT[hdr.id]={};
   for(const [id,arr] of Object.entries(slots)){ arr.sort((a,b)=>a.l-b.l); KIT[hdr.id][id]=arr; norm[id]=Math.pow(10,((TGT_DB[id]??-15)-arr[arr.length-1].pk)/20); }
-  window.KITS[hdr.id]={name:hdr.name,license:hdr.license,source:hdr.source,user:!!stored,multi:!!hdr.multi,natural:!!hdr.natural,tune:{},norm,data:{}};
+  window.KITS[hdr.id]={name:hdr.name,license:hdr.license,source:hdr.source,user:!!stored,multi:!!hdr.multi,natural:!!hdr.natural,ver:hdr.ver||1,tune:{},norm,data:{}};
   return hdr; }
 async function installUserKit(ac,kit){
   if(kit.kkd){ await installKkd(ac,kit.kkd,true); return 1; }
@@ -1487,7 +1508,7 @@ async function installUserKit(ac,kit){
   return Object.keys(slots).length;
 }
 async function loadUserKits(ac){ try{ for(const k of await idbAll('kits')) await installUserKit(ac,k);
-    for(const [id,f] of [['drs','krachkeller-drs-kit.kkd'],['muld','krachkeller-muldjord-kit.kkd']]) if(!window.KITS[id]){ try{ const r=await fetch('models/'+f); if(r.ok) await installKkd(ac,await r.arrayBuffer(),false); }catch(e){} } for(const k of await idbAll('perc')) await installPerc(ac,k); for(const k of await idbAll('instr')) await installInstr(ac,k); }catch(e){ console.warn('Eigene Sounds nicht geladen',e); } }
+    for(const [id,f] of [['drs','krachkeller-drs-kit.kkd'],['muld','krachkeller-muldjord-kit.kkd']]) if(!window.KITS[id]||(window.KITS[id].ver||1)<2){ try{ const r=await fetch('models/'+f); if(r.ok) await installKkd(ac,await r.arrayBuffer(),false); }catch(e){} } for(const k of await idbAll('perc')) await installPerc(ac,k); for(const k of await idbAll('instr')) await installInstr(ac,k); }catch(e){ console.warn('Eigene Sounds nicht geladen',e); } }
 async function installPerc(ac,x){
   const layers=[]; for(const d of x.files){ try{ const b=await ac.decodeAudioData(d.slice(0)); layers.push({b,off:onset(b),l:peakLoud(b)}); }catch(e){} }
   layers.sort((a,b)=>a.l-b.l); EXTRA[x.id]={name:x.name,license:x.license,source:x.source,layers,norm:layers.length?Math.pow(10,(-16-layers[layers.length-1].l)/20):1,gm:gmForName(x.name),pan:x.pan||0};
@@ -1590,7 +1611,7 @@ async function saveProject(){
     for(const t of S.tracks){ for(const xid of (t.extra||[])) if(!lib.perc[xid]){ const x=await idbGet('perc',xid); if(x) lib.perc[xid]={...x,files:await Promise.all(x.files.map(ab2u))}; }
       if(t.type==='sampler'&&t.instr&&!lib.instr[t.instr]){ const x=await idbGet('instr',t.instr); if(x) lib.instr[t.instr]={...x,zones:await Promise.all(x.zones.map(async z=>({root:z.root,data:await ab2u(z.data)})))}; } }
     download(new Blob([JSON.stringify({app:'krachkeller',v:2,state:S,audio,lib})],{type:'application/json'}),safeName(S.name)+'.krach');
-    toast('Projekt gespeichert 💾'); } finally{ busy(false); }
+    CFG.lastSaveTime=Date.now(); saveCfg(); AS.last=ser(); toast('Projekt gespeichert 💾'); } finally{ busy(false); }
 }
 async function loadProject(file){
   busy(true,'Lade Projekt…');
@@ -1742,7 +1763,7 @@ function wire(){
   document.addEventListener('dragover',e=>{ if(e.dataTransfer&&[...e.dataTransfer.items||[]].some(i=>i.kind==='file')) e.preventDefault(); });
   document.addEventListener('drop',e=>{ if(e.defaultPrevented) return; const f=[...(e.dataTransfer?.files||[])]; if(!f.length) return; e.preventDefault();
     const pk=f.filter(x=>/\.(kkd|kkm)$/i.test(x.name)); if(pk.length) installPackages(pk); else if(f.some(x=>/\.(krach|klang)$/i.test(x.name))) loadProject(f.find(x=>/\.(krach|klang)$/i.test(x.name))); else importFiles(f,null); });
-  document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool)); initSelect(); $('#meterBtn').onclick=openMeter;
+  document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool)); initSelect(); initAutosave(); $('#meterBtn').onclick=openMeter;
   $('#edZoom').oninput=()=>setCellW(+$('#edZoom').value);
   // Strg + Mausrad: waagerecht zoomen (dort, wo die Maus ist); Strg + Umschalt + Mausrad: Spurhöhe
   $('#arr').addEventListener('wheel',e=>{ if(!e.ctrlKey&&!e.metaKey) return; e.preventDefault();
@@ -1758,9 +1779,10 @@ function wire(){
     ['🎵 Audio-Datei importieren…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }],
     ['🎼 Akkorde aus einem Song erkennen…',pickSongForChords],
     ['📦 Sound-Paket installieren (.kkd / .kkm)…',pickPackages],
+    ['♻ Automatische Sicherungen…',openBackups],
     ['✏️ Song umbenennen…',renameSong]]); };
   $('#expBtn').onclick=()=>{ const r=$('#expBtn').getBoundingClientRect(); showMenu(r.left-120,r.bottom,[
-    'Für dich',['🎧 Song als WAV (fertige Mischung)',exportWav],
+    'Für dich',['🎧 Song als WAV (fertige Mischung)',exportWav],['🎵 Song als MP3 (mit Lautheits-Ziel)…',openExportMp3],
     'Für Logic / Cubase / Music Maker',['📦 Stems: jede Spur als WAV (ZIP)',exportStems],['🎹 MIDI-Datei (Noten von Drums, Gitarre, Bass)',exportMidi],
     'Veröffentlichen',['📝 Credits-Text (Namensnennung)',openCredits]]); };
   $('#addTrackBtn').onclick=()=>{ const r=$('#addTrackBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[

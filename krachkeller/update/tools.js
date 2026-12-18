@@ -1,0 +1,77 @@
+'use strict';
+/* ============================================================
+   KRACHKELLER – Werkzeuge: Lautheit (LUFS), Limiter, MP3-Export, automatisches Speichern
+   ============================================================ */
+/* ---------- Lautheit nach ITU-R BS.1770 (LUFS) ---------- */
+function kWeightCoef(sr){ // Hochregal + Hochpass (pyloudnorm-Formeln)
+  const sh=(()=>{ const G=3.99984385397, Q=0.7071752369554193, fc=1681.9744509555319, A=Math.pow(10,G/40), w0=2*Math.PI*fc/sr, a=Math.sin(w0)/(2*Q), c=Math.cos(w0);
+    const b0=A*((A+1)+(A-1)*c+2*Math.sqrt(A)*a), b1=-2*A*((A-1)+(A+1)*c), b2=A*((A+1)+(A-1)*c-2*Math.sqrt(A)*a), a0=(A+1)-(A-1)*c+2*Math.sqrt(A)*a, a1=2*((A-1)-(A+1)*c), a2=(A+1)-(A-1)*c-2*Math.sqrt(A)*a;
+    return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0]; })();
+  const hp=(()=>{ const Q=0.5003270373253953, fc=38.13547087613982, w0=2*Math.PI*fc/sr, a=Math.sin(w0)/(2*Q), c=Math.cos(w0);
+    const b0=(1+c)/2, b1=-(1+c), b2=(1+c)/2, a0=1+a, a1=-2*c, a2=1-a; return [b0/a0,b1/a0,b2/a0,a1/a0,a2/a0]; })();
+  return [sh,hp]; }
+function biq(x,[b0,b1,b2,a1,a2]){ const y=new Float32Array(x.length); let x1=0,x2=0,y1=0,y2=0; for(let i=0;i<x.length;i++){ const v=b0*x[i]+b1*x1+b2*x2-a1*y1-a2*y2; x2=x1; x1=x[i]; y2=y1; y1=v; y[i]=v; } return y; }
+function measureLufs(buf){ const sr=buf.sampleRate, [sh,hp]=kWeightCoef(sr), chs=[]; for(let c=0;c<Math.min(2,buf.numberOfChannels);c++) chs.push(biq(biq(buf.getChannelData(c),sh),hp));
+  const B=Math.round(sr*0.4), H=Math.round(sr*0.1), z=[];
+  for(let s=0;s+B<=chs[0].length;s+=H){ let e=0; for(const x of chs) for(let i=s;i<s+B;i++) e+=x[i]*x[i]; z.push(e/B); }
+  const L=v=>-0.691+10*Math.log10(v+1e-12); let g=z.filter(v=>L(v)>-70); if(!g.length) return -70;
+  const rel=L(g.reduce((a,b)=>a+b,0)/g.length)-10; g=g.filter(v=>L(v)>rel); return g.length?L(g.reduce((a,b)=>a+b,0)/g.length):-70; }
+function truePeak(buf){ let m=0; for(let c=0;c<buf.numberOfChannels;c++){ const d=buf.getChannelData(c); for(let i=1;i<d.length;i++){ const a=Math.abs(d[i]), h=Math.abs((d[i]+d[i-1])*0.5); if(a>m) m=a; if(h>m) m=h; } } return 20*Math.log10(m+1e-12); }
+/* Lautstärke angleichen + weicher Spitzen-Begrenzer (vorausschauend), damit nichts übersteuert */
+function applyGainLimit(buf,gainDb,ceilDb=-1){ const g=Math.pow(10,gainDb/20), ceil=Math.pow(10,ceilDb/20), sr=buf.sampleRate, n=buf.length, la=Math.round(sr*0.005), rel=Math.exp(-1/(sr*0.08));
+  const out=new AudioBuffer({numberOfChannels:buf.numberOfChannels,length:n,sampleRate:sr}); const X=[],Y=[]; for(let c=0;c<buf.numberOfChannels;c++){ X.push(buf.getChannelData(c)); Y.push(out.getChannelData(c)); }
+  const need=new Float32Array(n); for(let i=0;i<n;i++){ let p=0; for(const x of X){ const a=Math.abs(x[i]*g); if(a>p) p=a; } need[i]=p>ceil?ceil/p:1; }
+  // Mindestwert über das Vorausschau-Fenster, dann weich loslassen
+  let env=1; const mins=new Float32Array(n); { const q=[]; for(let i=n-1;i>=0;i--){ mins[i]=need[i]; } for(let i=0;i<n;i++){ let m=1; for(let k=i;k<Math.min(n,i+la);k+=8) if(need[k]<m) m=need[k]; mins[i]=m; } }
+  for(let i=0;i<n;i++){ const t=mins[i]; env=t<env?t:t+(env-t)*rel; for(let c=0;c<X.length;c++) Y[c][i]=Math.max(-ceil,Math.min(ceil,X[c][i]*g*env)); }
+  return out; }
+/* ---------- MP3 (LAME, LGPL – liegt als eigene Datei lame.min.js bei) ---------- */
+async function encodeMp3(buf,kbps,onProg){ const ch=Math.min(2,buf.numberOfChannels), enc=new lamejs.Mp3Encoder(ch,buf.sampleRate,kbps), out=[], N=1152, n=buf.length;
+  const to16=d=>{ const o=new Int16Array(d.length); for(let i=0;i<d.length;i++){ const v=Math.max(-1,Math.min(1,d[i])); o[i]=v<0?v*32768:v*32767; } return o; };
+  const L=to16(buf.getChannelData(0)), R=ch>1?to16(buf.getChannelData(1)):null;
+  for(let i=0;i<n;i+=N){ const a=L.subarray(i,i+N), b=R?R.subarray(i,i+N):null; const m=ch>1?enc.encodeBuffer(a,b):enc.encodeBuffer(a); if(m.length) out.push(new Int8Array(m)); if(i%(N*400)===0){ onProg&&onProg(i/n); await new Promise(r=>setTimeout(r,0)); } }
+  const e=enc.flush(); if(e.length) out.push(new Int8Array(e)); return new Blob(out,{type:'audio/mpeg'}); }
+async function openExportMp3(){ if(!S.tracks.length) return toast('Erst Musik machen, dann exportieren 😉');
+  const C=CFG.mp3||(CFG.mp3={target:'stream',kbps:256});
+  openModal(`<h1>Als <b>MP3</b> exportieren</h1>
+   <div class="ctl" style="grid-template-columns:150px 1fr"><label>Lautheit</label><select id="m3T"><option value="mix">Wie im Mix (unverändert)</option><option value="stream">Streaming: −14 LUFS (Spotify, YouTube, Apple)</option><option value="club">Laut: −9 LUFS (Punk/Metal-Platte)</option><option value="quiet">Ruhig: −18 LUFS (Hörbuch, Akustik)</option></select></div>
+   <div class="ctl" style="grid-template-columns:150px 1fr"><label>Qualität</label><select id="m3K"><option value="320">320 kbit/s (beste)</option><option value="256">256 kbit/s (sehr gut)</option><option value="192">192 kbit/s (gut, kleiner)</option><option value="128">128 kbit/s (klein)</option></select></div>
+   <p class="pdesc">Streaming-Dienste regeln jeden Song auf etwa −14 LUFS – lauter bringt dort nichts, macht den Song nur platter. Spitzen werden automatisch auf −1 dB begrenzt, damit beim Umwandeln nichts verzerrt.</p>
+   <div class="tool"><button class="primary" id="m3Go">⬇ MP3 exportieren</button></div><p class="pdesc" id="m3Info"></p>`);
+  $('#m3T').value=C.target; $('#m3K').value=String(C.kbps);
+  $('#m3Go').onclick=async()=>{ C.target=$('#m3T').value; C.kbps=+$('#m3K').value; saveCfg(); closeModal();
+    busy(true,'Mische deinen Song ab…'); try{ let b=await renderSong(); const L0=measureLufs(b);
+      const T={stream:-14,club:-9,quiet:-18}[C.target]; let gain=T!=null?T-L0:0; b=applyGainLimit(b,gain,-1); const L1=measureLufs(b);
+      busy(true,'Wandle in MP3 um… 0 %'); const blob=await encodeMp3(b,C.kbps,p=>busy(true,'Wandle in MP3 um… '+Math.round(p*100)+' %'));
+      download(blob,safeName(S.name)+'.mp3'); toast(`🎧 MP3 exportiert: ${L1.toFixed(1)} LUFS, Spitze ${truePeak(b).toFixed(1)} dB.`+(songCredits().length?' Zum Veröffentlichen: Export → 📝 Credits-Text.':''),9000);
+    }catch(e){ toast('MP3-Export fehlgeschlagen: '+e.message,8000); } finally{ busy(false); } }; }
+/* ---------- Automatisch speichern (alle 2 Minuten, die letzten 8 Stände) ---------- */
+let AS={last:'',timer:null,busy:false};
+async function autosaveNow(force){ if(AS.busy||!S.tracks.length) return; const js=ser(); if(!force&&js===AS.last) return; AS.busy=true;
+  try{ const ids=new Set(); S.tracks.forEach(t=>t.clips.forEach(c=>{ ids.add(c.bufId); if(c.origBufId) ids.add(c.origBufId); }));
+    for(const id of ids){ const key='b:'+id+':'+(BUF.get(id)?.length||0); if(AS.saved&&AS.saved.has(key)) continue; const b=BUF.get(id); if(!b) continue;
+      const ch=[]; for(let c=0;c<b.numberOfChannels;c++) ch.push(b.getChannelData(c).slice());
+      await idbPut({id:key,sr:b.sampleRate,ch},'bufs'); (AS.saved=AS.saved||new Set()).add(key); }
+    const now=Date.now(), rec={id:'as'+now,time:now,name:S.name,state:js,bufs:[...ids].map(id=>'b:'+id+':'+(BUF.get(id)?.length||0)).filter(k=>AS.saved&&AS.saved.has(k))};
+    await idbPut(rec,'autosave'); AS.last=js;
+    const all=(await idbAll('autosave')).sort((a,b)=>b.time-a.time); for(const old of all.slice(8)) await idbDel(old.id,'autosave');
+    // nicht mehr gebrauchte Audio-Daten aufräumen
+    const keep=new Set((await idbAll('autosave')).flatMap(a=>a.bufs)); for(const b of await idbAll('bufs')) if(!keep.has(b.id)){ await idbDel(b.id,'bufs'); AS.saved&&AS.saved.delete(b.id); }
+    const el_=$('#asInfo'); if(el_) el_.textContent='💾 gesichert '+new Date(now).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  }catch(e){ console.warn('Autosave',e); } finally{ AS.busy=false; } }
+function initAutosave(){ clearInterval(AS.timer); AS.timer=setInterval(()=>autosaveNow(false),120000); addEventListener('beforeunload',()=>{ try{ autosaveNow(false); }catch(e){} });
+  setTimeout(checkRecover,1500); }
+async function restoreAutosave(rec){ busy(true,'Stelle „'+rec.name+'“ wieder her…'); try{ await ensureAudio(); BUF.clear(); peakCache.clear();
+    for(const k of rec.bufs){ const x=await idbGet('bufs',k); if(!x) continue; const id=k.split(':')[1]; const b=Live.ac.createBuffer(x.ch.length,x.ch[0].length,x.sr); x.ch.forEach((d,c)=>b.copyToChannel(d,c)); BUF.set(id,b); const nn=+id.slice(1); if(nn>=bufSeq) bufSeq=nn+1; }
+    if(Live.playing) halt(); S=JSON.parse(rec.state); S.pos=0; normalizeProject(); U.stack=[];U.redo=[]; AS.last=rec.state; freshGraph(); renderAll(); closeModal(); toast('♻ „'+rec.name+'“ wiederhergestellt (Stand '+new Date(rec.time).toLocaleString('de-DE')+').',7000);
+  }catch(e){ toast('Wiederherstellen fehlgeschlagen: '+e.message,8000); } finally{ busy(false); } }
+async function checkRecover(){ try{ const all=(await idbAll('autosave')).sort((a,b)=>b.time-a.time); if(!all.length) return; const r=all[0];
+    if(CFG.lastSaveTime&&CFG.lastSaveTime>=r.time) return; if(S.tracks.length&&ser()!==r.state&&U.stack.length) return;
+    if(!$('#modal').hidden&&!$('#modalBody').textContent.includes('Vorlage')) return;
+    openModal(`<h1>Weitermachen, <b>wo du warst?</b></h1><p>Krachkeller hat automatisch gesichert: <b>${esc(r.name)}</b> vom ${new Date(r.time).toLocaleString('de-DE')}.</p><div class="tool"><button class="primary" id="rcYes">♻ Wiederherstellen</button><button id="rcNo">Nein, neu anfangen</button><button id="rcList" class="ghost">Ältere Stände…</button></div>`);
+    $('#rcYes').onclick=()=>restoreAutosave(r); $('#rcNo').onclick=()=>{ CFG.lastSaveTime=Date.now(); saveCfg(); openTemplates&&openTemplates(false); }; $('#rcList').onclick=openBackups;
+  }catch(e){} }
+async function openBackups(){ const all=(await idbAll('autosave')).sort((a,b)=>b.time-a.time);
+  openModal(`<h1>Automatische <b>Sicherungen</b></h1><p class="pdesc">Krachkeller sichert alle 2 Minuten, wenn sich etwas geändert hat, und behält die letzten 8 Stände – auch wenn das Programm abstürzt oder der Strom weg ist.</p><div id="bkL"></div>`);
+  const L=$('#bkL'); if(!all.length) L.appendChild(el('p','pdesc','Noch keine Sicherungen.'));
+  for(const r of all){ const d=el('div','tool'); d.innerHTML=`<b>${esc(r.name)}</b><span class="pdesc" style="margin:0">${new Date(r.time).toLocaleString('de-DE')}</span>`; const b=el('button','mini','♻ Wiederherstellen'); b.onclick=()=>restoreAutosave(r); d.appendChild(b); L.appendChild(d); } }

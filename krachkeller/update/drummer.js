@@ -100,7 +100,8 @@ function dcGrooveFor(dc,type){ const L=DC_GROOVES[dc.genre]||DC_GROOVES.rock; co
     const x=L.find(g=>g.s.split(' ').includes(t)); if(x) return x; }
   return L[0]; }
 function dcCells(p,gain){ const c={}, n=SPB(); for(const [k,s] of Object.entries(p)) for(let i=0;i<n;i++){ const v=DC_V[s[i%s.length]]; if(v) c[k+':'+i]=Math.round(Math.min(127,v*gain)); } return c; }
-const DC_CYM=['crash','splash','china'];
+const DC_CYM=['crash','crash2','splash','china'];
+let CRASH_N=0;
 /* Variationen eines Takts (Improvisation) */
 function dcVary(c,dc,r,phrasePos){
   const g=dc.genre, N=SPB(), has=(k,i)=>c[k+':'+i]!=null, set=(k,i,v)=>{ if(i<N) c[k+':'+i]=v; };
@@ -150,7 +151,7 @@ function dcCleanLoop(perf,rows,seed){ if(perf._loops) return perf._loops[seed%pe
   perf._loops=loops; perf._clean=clean.map((c,i)=>c?i:-1).filter(i=>i>=0); return loops[seed%loops.length]; }
 /* Kompletten Schlagzeug-Part erzeugen */
 function dcGenerate(tr){
-  const dc=tr.dc, r=dcRand(dc.seed*977+3), F=songForm(), bars=[];
+  const dc=tr.dc, r=dcRand(dc.seed*977+3), F=songForm(), bars=[]; CRASH_N=0;
   const fl=dc.fillLen; const len=(atSec,big)=>fl==='kurz'?1:fl==='mittel'?2:fl==='lang'?4:(atSec&&big?dcPick(r,[2,4,4]):dcPick(r,[1,1,2]));
   const RP=dcRealOn(dc)?dcRealPool(dc.genre):null;
   F.forEach((sec,si)=>{ if(sec.type==='count'){ for(let j=0;j<sec.bars;j++){ const c={}, bt=beatT()/TPS; for(let i=0;i<SPB();i+=bt) c['side:'+i]=100; bars[sec.start+j]={c,fill:false,name:'Einzählen'}; } return; }
@@ -166,7 +167,7 @@ function dcGenerate(tr){
       if(dc.cymbals==='aus') for(const k of Object.keys(c)) if(/^(crash|splash)/.test(k)) delete c[k];
       if(!perf&&j>0&&r()<dc.improv*.55) dcVary(c,dc,r,pp);
       // Crash auf die Eins: am Anfang eines Teils und nach einem Fill
-      const afterFill=bars[bar-1]?.fill; if(dc.cymbals!=='aus'&&(j===0&&(sec.type!=='intro'||si>0)||(afterFill&&dc.cymbals==='normal'))){ c['crash:0']=118; c['kick:0']=c['kick:0']||100; delete c['hhc:0']; delete c['hhs:0']; }
+      const afterFill=bars[bar-1]?.fill; if(dc.cymbals!=='aus'&&(j===0&&(sec.type!=='intro'||si>0)||(afterFill&&dc.cymbals==='normal'))){ const two=!drumLayout||!drumLayout()||drumLayout().has('crash2'); c[(two&&(CRASH_N++%2))?'crash2:0':'crash:0']=118; c['kick:0']=c['kick:0']||100; delete c['hhc:0']; delete c['hhs:0']; }
       const endOfSec=j===sec.bars-1;
       const doFill=(beats,big)=>{ if(RP&&RP.fills.length){ const FF=RP._fsorted||(RP._fsorted=RP.fills.slice().sort((a,b)=>Math.abs(Math.log2(a.bpm/S.bpm))-Math.abs(Math.log2(b.bpm/S.bpm)))), F2=FF[Math.floor(r()*Math.min(FF.length,Math.max(3,Math.ceil(FF.length/3))))], R2=dcRealBar(F2.bar,RP.rows,dc.human,loud*(big?1.04:1)), st0=Math.max(0,SPB()-beats*4);
           for(const k of Object.keys(c)){ if(+k.split(':')[1]>=st0&&!/^ride/.test(k)){ delete c[k]; if(off) delete off[k]; } }
@@ -181,6 +182,7 @@ function dcGenerate(tr){
       if(last&&endOfSec&&dc.endHit){ c={}; off=null; c['crash:0']=124; c['kick:0']=118; if(dc.genre!=='jazz') c['snare:0']=110; }
       // Menschlich: Lautstärken schwanken, Betonungen bleiben
       for(const k of Object.keys(c)){ const v=c[k]+(r()*2-1)*dc.human*(perf?6:16); c[k]=Math.max(8,Math.min(127,Math.round(v))); }
+      if(typeof mapToLayout==='function') mapToLayout(c,off);
       if(off) for(const k of Object.keys(off)) if(c[k]==null) delete off[k];
       bars[bar]={c,off,fill,name:fill?'Fill':perf?('Echt: '+perf.n):G.n}; } });
   tr.patterns.length=Math.max(NPAT,Math.min(tr.patterns.length,NPAT)); tr.patterns.length=NPAT;
