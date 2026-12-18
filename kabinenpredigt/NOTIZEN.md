@@ -435,3 +435,7 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Abstoß kurz und lang: IV tief an den Strafraumecken (4,5 bzw. 6,5 m).
 - Windows-Programm (Electron 33, Ordner mit Kabinenpredigt.exe, lädt die Web-App und aktualisiert sich selbst; RTX erzwungen, WebGPU an). Quelle: /tmp/kpapp (main.js), gebaut mit @electron/packager.
 - APK: Teilen-Ziel braucht Neubau bei PWABuilder mit dem vorhandenen Schlüssel („Use mine“), höhere Versionsnummer.
+
+## Merkzettel fürs nächste Update (Nutzer, 18.12.)
+- Real Madrid Heimtrikot: komplett weiß (Trikot, Hose, Stutzen) – aktuell zu viel Gold. Primärfarbe weiß. NICHT sofort umsetzen, beim nächsten Update.
+- Wünsche (18.12., später planen – großes Thema, erst Plan + „Los“): in Artikeln Spiele und Vereine anklickbar; Suchfunktion für Spieler, Vereine, Trainer, Sportdirektoren (alle Personen im Spiel); UEFA-5-Jahres-Wertung (Länder) plus Vereinskoeffizient über 5 und 10 Jahre (Setzlisten, Startplätze usw.).

@@ -1,3 +1,4 @@
+const TUNE = (k, d) => (typeof process !== 'undefined' && process.env && process.env[k] != null ? +process.env[k] : d); /* nur für Messläufe in Node */
 // Kabinenpredigt – Laufwege: Wo steht jeder Spieler, abhängig von Rolle, Auftrag, Spielphase und Ball?
 // Die Spielsimulation und die 2D-Ansicht benutzen dieselben Positionen.
 // Koordinaten im Bezugssystem des jeweiligen Teams: x 0–100 (links → rechts), y 0 = eigenes Tor, 100 = gegnerisches Tor.
@@ -15,7 +16,7 @@ function baseB(T, m) {
 }
 // Abwehrlinie des verteidigenden Teams (eigenes Bezugssystem), abhängig von Einstellung und Ballposition
 // Vermessen an echten Positionsdaten: die Kette steht etwa auf halbem Weg zwischen eigenem Tor und Ball (Ball an der Mittellinie → Kette gut 30 m vor dem Tor)
-function defLine(T, by) { const k = (T.ins.line - 50) * (by > 30 ? 0.46 : 0.2); /* die Taktik bestimmt die Blockhöhe deutlich: tief stehen heißt wirklich tief */ return clamp(3 + by * 0.6 + k, clamp(by * 0.75 - 1, 6, 15.5), Math.min(51, 27 + T.ins.line * 0.4)); /* auch der tiefste Block hält die Strafraumgrenze, solange der Ball noch gut 23 m vom Tor weg ist */ /* wie hoch die Kette höchstens steht, bestimmt die Taktik: ein tiefer Block rückt auch dann nicht bis zur Mittellinie, wenn der Gegner hinten herumspielt */ }
+function defLine(T, by) { const k = (T.ins.line - 50) * (by > 30 ? 0.46 : 0.2); /* die Taktik bestimmt die Blockhöhe deutlich: tief stehen heißt wirklich tief */ return clamp(TUNE('DL0', 1) + by * TUNE('DLS', 0.5) + k, clamp(by * 0.75 - 1, 6, 15.5), Math.min(51, 27 + T.ins.line * 0.4)); /* auch der tiefste Block hält die Strafraumgrenze, solange der Ball noch gut 23 m vom Tor weg ist */ /* wie hoch die Kette höchstens steht, bestimmt die Taktik: ein tiefer Block rückt auch dann nicht bis zur Mittellinie, wenn der Gegner hinten herumspielt */ }
 
 // Position eines Spielers im Ballbesitz
 function attPos(T, m, bx, by, offY, counter) {
@@ -30,7 +31,7 @@ function attPos(T, m, bx, by, offY, counter) {
   const off = m.duty === 'off' ? 1 : m.duty === 'def' ? -1 : 0;
   // Die ganze Mannschaft schiebt mit dem Ball
   x += (bx - 50) * 0.2;
-  y += (by - 50) * (isDefP(m) ? 0.3 : 0.26) + (counter ? (isDefP(m) ? 4 : 12) : 0);
+  y += (by - 50) * (isDefP(m) ? 0.3 : (by > 50 ? TUNE('APUSH', 0.26) : 0.26)) + (counter ? (isDefP(m) ? 4 : 12) : 0);
   switch (m.role) {
     case 'ksh': if (ph === 0) { x = 50; y = Math.min(y, by + 2); } else y += 10; break;
     case 'tsp': case 'reg': if (ph === 0) y = Math.min(y, by + 8); x = 50 + (bx - 50) * 0.3; break;

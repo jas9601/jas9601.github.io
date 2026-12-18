@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.13, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.22, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -242,14 +242,15 @@ function cornerVar(M, rs) {
 // ---------- Strategische Ziele: Rollenmodell (teamCtx) mit echter Ballposition ----------
 function simTargets(M) {
   const S = M.S; const As = S.pos; const A = M.T[As], D = M.T[1 - As];
-  const [bu, bv] = toT(As, S.b.x, S.b.y);
+  const ant = TUNE('ANT', 1) && S.b.st === 'air' && S.b.x1 != null; const BX = ant ? S.b.x + (S.b.x1 - S.b.x) * TUNE('ANT', 1) : S.b.x, BY = ant ? S.b.y + (S.b.y1 - S.b.y) * TUNE('ANT', 1) : S.b.y; /* Ball unterwegs: die Mannschaft richtet sich schon nach dem Zielpunkt aus – wie echte Spieler, die den Pass lesen */
+  const [bu, bv] = toT(As, BX, BY);
   const car = S.car && S.car._side === As ? S.car : null;
   const ctx = teamCtx(A, D, clamp(bu / 0.68, 2, 98), clamp(bv / 1.05, 2, 98), car, S.counter > M.clock);
   for (const [m, p] of ctx.A) { const [X, Y] = frT(As, p[0] * 0.68, p[1] * 1.05); m.bx = X; m.by = Y; }
   for (const [m, p] of ctx.D) { const [X, Y] = frT(1 - As, p[0] * 0.68, p[1] * 1.05); m.bx = X; m.by = Y; }
   S.lineV = ctx.lineY * 1.05; // Abwehrlinie des Verteidigers (eigenes Bezugssystem)
   // Kompaktheit gegen den Ball: hinter den Ball zurückfallen, zur Ballseite verschieben
-  const Ds = 1 - As; const [bu2, bv2] = toT(Ds, S.b.x, S.b.y);
+  const Ds = 1 - As; const [bu2, bv2] = toT(Ds, BX, BY);
   const settled = M.clock - (S.posAt || 0) > 5 && !(S.counter > M.clock); // Gegner hat sich im Ballbesitz eingerichtet
   const int = Math.max(clamp((70 - bv2) / 45, 0, 1), settled ? 0.9 : 0) * SIM_T.cmp * (0.6 + D.ins.kompakt / 125);
   // Wie viele bleiben vorn? Je nach Taktik: Mauern keiner, Konterfußball zwei, sonst einer als erste Pressinglinie
@@ -667,7 +668,7 @@ function kiAttack(M, A, car) {
       if (j.k === 'box' && j.slot !== 'em') c -= (attr(m, 'kop') - 60) / 40 * (I.flanke === 'flach' ? 0 : 1);
       if ((j.k === 'kurz' || j.k === 'sicher') && m.duty === 'off' && (m.pos === 'ZM' || m.pos === 'ZOM') && cv > 50) c += 1.2; // Halbraum-Achter bleiben vorn
       if (j.k === 'rest' || j.k === 'sicher') c += m.duty === 'off' ? 1.2 : m.duty === 'def' ? -0.8 : 0; else if (j.k === 'box' || j.k === 'tiefe') c += m.duty === 'def' ? 1.5 : m.duty === 'off' ? -0.5 : 0;
-      if (m.job && m.job.k === j.k && m.job.t > M.clock - 6) c -= 1.4; // bei der Aufgabe bleiben
+      if (m.job && m.job.k === j.k && (m.job.t > M.clock - 6 || TUNE('STK', 0))) c -= 1.4 + TUNE('STK', 0) * (m.job.au != null && Math.hypot(m.job.au - j.u, m.job.av - j.v) < 10 ? 1 : 0.5); // bei der Aufgabe bleiben
       if (j.mark && m.job && m.job.mark === j.mark) c -= 1;
       if (m.fit < 40 && (j.k === 'tiefe' || j.k === 'box')) c += 1.5;
       { const R = PROLES[m.role] || {}; const mid = m.pos === 'ZM' || m.pos === 'ZOM' || m.pos === 'ZDM'; const pmk = mid && R.cr >= 0.6, runR = mid && R.sh >= 0.45 && R.cr < 0.6; // Spielmacher kommen kurz, Läufer gehen in die Tiefe
@@ -684,7 +685,7 @@ function kiAttack(M, A, car) {
     const j = asg.get(m);
     if (M.clock >= (m.kiNext || 0) || !m.job) {
       m.kiNext = M.clock + kiReact(m);
-      const err = rnd() < 0.02 + (100 - m.p.a[AI.ent]) * 0.0012 + (100 - (m.fam || 70)) * 0.001;
+      const err = rnd() < (0.02 + (100 - m.p.a[AI.ent]) * 0.0012 + (100 - (m.fam || 70)) * 0.001) * TUNE('ERRK', 1);
       if (j && !err) { const sp = kiSpot(M, side, car, m, j, chosen, onLim, freeAt); m.job = { k: j.k, u: sp[0], v: sp[1], au: j.u, av: j.v, mark: j.mark || null, t: m.job && m.job.k === j.k ? m.job.t : M.clock }; }
       else if (j && err) m.job = { k: j.k, u: j.u + (rnd() - 0.5) * 12, v: j.v - rnd() * 8, mark: null, t: M.clock };
       else m.job = { k: 'staff', t: M.clock };
@@ -772,8 +773,10 @@ function steer(m, dt) {
   const allOut = m.recv || m._gkb || M_S_all(m); /* Vollsprint nur, wenn es wirklich brennt – sonst zügiges Laufen (echte Profis sprinten 6–12-mal pro Spiel, nicht 40-mal) */
   const vmax = m.urg >= 1 ? spr * tired * (m._cb === 2 ? 0.9 : m._cb ? 0.79 : allOut ? 1 : m.run ? 0.92 : 0.77) : /* mit Ball am Fuß ist niemand so schnell wie ohne */ m.urg > 0 ? spr * (0.43 + m.urg * 0.39) : spr * 0.4; // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
   const ex = m.tx - m.x, ey = m.ty - m.y, d = Math.hypot(ex, ey);
-  const want = Math.min(vmax, d * (m.urg >= 0.8 ? 1.4 : 0.8));
-  const dvx = d > 0.05 ? ex / d * want : 0, dvy = d > 0.05 ? ey / d * want : 0;
+  const vmx = m.urg >= 1 ? vmax : Math.max(vmax, spr * Math.min(TUNE('FARV', 0.4), 0.4 + Math.max(0, d - TUNE('FARD', 99)) * 0.025)); /* weit weg vom eigenen Platz: zügig hin statt gemütlich hinterher */
+  const want = Math.min(vmx, d * (m.urg >= 0.8 ? 1.4 : 0.8));
+  let dvx = d > 0.05 ? ex / d * want : 0, dvy = d > 0.05 ? ey / d * want : 0;
+  { const FF = typeof TUNE === 'function' ? TUNE('FF', 0) : 0; if (FF > 0 && m._ptx != null) { let tvx = (m.tx - m._ptx) / dt, tvy = (m.ty - m._pty) / dt; const tv = Math.hypot(tvx, tvy); if (tv < 9) { dvx += tvx * FF; dvy += tvy * FF; const cap = Math.max(vmax, Math.min(spr * 0.8, tv * FF + 0.5)), dl = Math.hypot(dvx, dvy); if (dl > cap) { dvx *= cap / dl; dvy *= cap / dl; } } } m._ptx = m.tx; m._pty = m.ty; } /* mitdenken: bewegt sich der Zielpunkt (die Mannschaft verschiebt), läuft der Spieler gleich mit, statt hinterherzuhinken */
   let ax = dvx - m.vx, ay = dvy - m.vy; const al = Math.hypot(ax, ay);
   const amax = (3.2 + m.p.a[AI.ant] * 0.02) * dt * (want < Math.hypot(m.vx, m.vy) ? 1.6 : 1);
   if (al > amax) { ax *= amax / al; ay *= amax / al; }
@@ -901,7 +904,7 @@ function simAgents(M) {
       else if (chase.has(m)) { tx = px; ty = py; urg = 1; tag = 'holen'; }
       else if (att) {
         if (m.run && m.run.until > M.clock) { tx = m.run.x; ty = m.run.y; urg = (m.run.kind === 'pm' || m.run.kind === 'kurz') ? 0.8 : 1; /* nachrücken und entgegenkommen im Lauftempo, gesprintet wird in die Tiefe */ tag = { pm: 'weiter', dritter: '3. Mann', tief: 'Tiefe!', hinter: 'hinter', luecke: 'Lücke!', kurz: 'kommt', nach: 'nachsetzen', ov: 'überlappt', ul: 'unterläuft' }[m.run.kind] || 'Lauf'; }
-        else { m.run = null; urg = S.counter > M.clock ? 0.8 : 0; const jd = Math.hypot(tx - m.x, ty - m.y), tc = M.clock - (S.carSince || 0); if (m.job && ['kurz', 'zwischen', 'sicher'].includes(m.job.k) && (tc < 3.5 || jd > 6)) urg = Math.max(urg, jd > 7 ? 0.5 : 0.35); /* aktiv anbieten statt traben */ else if (m.job && (m.job.k === 'breite' || m.job.k === 'tiefe2' || m.job.k === 'staff') && jd > 8) urg = Math.max(urg, 0.35); if (m.rot && m.rot.until > M.clock && jd > 9) urg = Math.max(urg, 0.3); if (m.job && (m.job.k === 'box' || m.job.k === 'rueck') && jd > 3) urg = Math.max(urg, jd > 9 ? 0.92 : 0.75); /* in den Strafraum wird gesprintet, nicht getrabt */ } // im richtigen Moment anbieten
+        else { m.run = null; urg = S.counter > M.clock ? 0.8 : 0; const jd = Math.hypot(tx - m.x, ty - m.y), tc = M.clock - (S.carSince || 0); if (m.job && ['kurz', 'zwischen', 'sicher'].includes(m.job.k) && (tc < 3.5 || jd > 6)) urg = Math.max(urg, jd > 7 ? 0.5 : 0.35); /* aktiv anbieten statt traben */ else if (m.job && (m.job.k === 'breite' || m.job.k === 'tiefe2' || m.job.k === 'staff') && jd > 8) urg = Math.max(urg, 0.35); if (m.rot && m.rot.until > M.clock && jd > 9) urg = Math.max(urg, 0.3); if (m.job && (m.job.k === 'box' || m.job.k === 'rueck') && jd > 3) urg = Math.max(urg, jd > 9 ? 0.92 : 0.75); /* in den Strafraum wird gesprintet, nicht getrabt */ if (m.job && m.job.k === 'tiefe' && jd > 4) urg = Math.max(urg, jd > 10 ? 0.7 : 0.5); /* der Stürmer klebt an der letzten Linie und bindet sie */ if (m.job && m.job.k === 'rest' && jd > 10) urg = Math.max(urg, 0.45); /* Absicherung steht schnell, bevor ein Konter kommt */ } // im richtigen Moment anbieten
         // Abseits vermeiden (außer im Lauf, der gerade startet)
         const bvA = toT(T.side, b.x, b.y)[1]; const lim = Math.max(offV, bvA); const [u, v] = toT(T.side, tx, ty); if (v > lim - 0.5 && v > 52 && !(m.run && m.run.until > M.clock)) { const [X, Y] = frT(T.side, u, Math.max(52, lim - 0.8)); tx = X; ty = Y; }
       } else {
@@ -1672,7 +1675,7 @@ function simShot(M, sh, o) {
   xg = clamp(xg, 0.01, 0.95);
   const q = o.header ? attr(sh, 'kop') * 0.7 + attr(sh, 'spr') * 0.3 : (o.fk || d > 19) ? attr(sh, 'dis') * 0.7 + attr(sh, 'ner') * 0.3 : attr(sh, 'abs') * 0.75 + attr(sh, 'ner') * 0.25;
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
-  let pGoal = xg * (0.78 + q / 280) * (1.3 - gq / 190) * SIM_T.fin;
+  let pGoal = xg * (0.78 + q / 280) * (1.3 - gq / 190) * TUNE('FIN', SIM_T.fin);
   if (o.pen) pGoal = 0.62 + (q - 60) / 250 - (gq - 60) / 400;
   const wk = !o.pen && !o.header && weakFoot(M, sh, ...frT(side, 34, 105), true); /* schwacher Fuß: unsauberer getroffen */
   if (wk) { const wf = wfOf(sh.p); pGoal *= 0.6 + 0.4 * wf / 100; if (kind === 'schlenzer' && wf < 60) kind = 'flach'; M.S.wfId = sh.id; }
