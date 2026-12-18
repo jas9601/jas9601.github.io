@@ -1,12 +1,12 @@
 {
- "version": "1.22.0",
+ "version": "1.22.1",
  "shell": "1.9.0",
- "notes": "📦 Sound-Pakete ganz einfach installieren: die .kkd-Datei einfach ins Krachkeller-Fenster ziehen – oder Datei → „Sound-Paket installieren“.\n🥁 Zweites Studio-Schlagzeug: Muldjord-Kit (Tama, Rock & Metal) mit zwei neuen Presets.\n📝 Credits-Text: Export → „Credits-Text“ schreibt dir die Namensnennung für genau die Sounds in deinem Song – zum Kopieren für YouTube, Spotify & Co. Liegt auch als CREDITS.txt in den Stems.",
+ "notes": "🔧 Behoben: Nach Updates wurden manchmal alte Programmteile aus dem Zwischenspeicher geladen – neue Knöpfe fehlten dann. Ab jetzt lädt Krachkeller immer die aktuellen Dateien.\n📦 Sound-Pakete ganz einfach installieren: die .kkd-Datei einfach ins Krachkeller-Fenster ziehen – oder Datei → „Sound-Paket installieren“.\n🥁 Zweites Studio-Schlagzeug: Muldjord-Kit (Tama, Rock & Metal) mit zwei neuen Presets.\n📝 Credits-Text: Export → „Credits-Text“ schreibt dir die Namensnennung für genau die Sounds in deinem Song – zum Kopieren für YouTube, Spotify & Co. Liegt auch als CREDITS.txt in den Stems.",
  "files": [
   {
    "name": "index.html",
-   "size": 24255,
-   "sha256": "86ebb0cfa0514e87f65eb977acfa3f3ab6adb45e076da388ae2640a7cbc2c757"
+   "size": 24345,
+   "sha256": "af4fea51d853bee6542f41eebf9c7b8c1cf7bce6fa87c604c6253523156008c9"
   },
   {
    "name": "logo.svg",

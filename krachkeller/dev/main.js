@@ -5,7 +5,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { pathToFileURL } = require('url');
 
-const SHELL_VERSION = '1.10.0';   // Version dieser Hülle (main.js/preload.js). Programm-Dateien kommen per Update.
+const SHELL_VERSION = '1.11.0';   // Version dieser Hülle (main.js/preload.js). Programm-Dateien kommen per Update.
 const UPDATE_URL = process.env.KK_UPDATE_URL || 'https://jas9601.github.io/krachkeller/update/';
 
 // Daten (eigene Kits, Einstellungen, Updates) bleiben im bisherigen Ordner – so geht beim Umbenennen nichts verloren
@@ -73,7 +73,8 @@ function createWindow() {
   w.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('klang://')) e.preventDefault(); });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  try { await session.defaultSession.clearCache(); } catch (e) {}   // nach Updates immer frische Programmdateien
   updRoot = path.join(app.getPath('userData'), 'update-app');
   ROOT = activeRoot();
   protocol.handle('klang', async (req) => {
@@ -86,7 +87,7 @@ app.whenReady().then(() => {
     if (!fs.existsSync(file)) return new Response('fehlt', { status: 404 });
     const r = await net.fetch(pathToFileURL(file).toString());
     // Isolation: erlaubt der KI-Trennung, alle Prozessorkerne zu nutzen
-    const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp');
+    const h = new Headers(r.headers); h.set('Cross-Origin-Opener-Policy', 'same-origin'); h.set('Cross-Origin-Embedder-Policy', 'require-corp'); h.set('Cache-Control', 'no-store');   // nie alte Programmdateien aus dem Zwischenspeicher
     return new Response(r.body, { status: r.status, headers: h });
   });
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb) => cb(perm === 'media'));
