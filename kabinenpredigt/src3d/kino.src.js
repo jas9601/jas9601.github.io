@@ -20,11 +20,11 @@ const cl = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, k) => a + (b - 
 const hsh = s => { s = String(s); let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const lum = h => { const n = parseInt((h || '#888888').slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
 const Q = new URLSearchParams(location.search); const BASE = './kino/';
-const ULTRA = !/Android|iPhone|Mobile/i.test(navigator.userAgent) && Q.get('q') !== 'mid';
+const MOBQ = /Android|iPhone|Mobile/i.test(navigator.userAgent), QL = Q.get('q') || (MOBQ ? 'mid' : 'high'), ULTRA = QL === 'ultra', HIGHQ = QL !== 'mid'; /* PC-Standard „high“: flüssig in WQHD; „ultra“ mit Umgebungsverdeckung und allen Flutlicht-Schatten */
 
 const stage = document.getElementById('stage'); const info = document.getElementById('info');
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ULTRA ? 2 : 1.25)); renderer.setSize(innerWidth, innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, ULTRA ? 2 : HIGHQ ? 1 : 1.25)); renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.55; renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; stage.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.3, 1200);
@@ -37,7 +37,7 @@ const su = sky.material.uniforms; su.turbidity.value = NACHT ? 2 : 6; su.rayleig
 const pmrem = new THREE.PMREMGenerator(renderer); const envScene = new THREE.Scene(); envScene.add(sky.clone()); if (NACHT) { envScene.add(new THREE.HemisphereLight(0xfff4e0, 0x223018, 1)); const ring = new THREE.Mesh(new THREE.TorusGeometry(60, 3, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = Math.PI / 2; ring.position.y = 36; envScene.add(ring); }
 scene.environment = pmrem.fromScene(envScene, 0.02).texture; scene.environmentIntensity = NACHT ? 0.22 : 0.45;
 const sun = new THREE.DirectionalLight(0xffe2bf, NACHT ? 0 : 3.2); sun.position.copy(sunDir).multiplyScalar(160); sun.castShadow = !NACHT;
-sun.shadow.mapSize.set(ULTRA ? 4096 : 2048, ULTRA ? 4096 : 2048); const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 20; sc.far = 400; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
+sun.shadow.mapSize.set(HIGHQ ? 4096 : 2048, HIGHQ ? 4096 : 2048); const sc = sun.shadow.camera; sc.left = -45; sc.right = 45; sc.top = 45; sc.bottom = -45; sc.near = 20; sc.far = 400; sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
 scene.add(sun); scene.add(sun.target); scene.add(new THREE.HemisphereLight(NACHT ? 0x9fb4d8 : 0xcfe0ff, 0x3a5a2a, NACHT ? 0.12 : 0.35));
 scene.fog = NACHT ? new THREE.FogExp2(0x1a2230, 0.0016) : new THREE.Fog(0xcdbfa8, 380, 1100);
 // Flutlicht: Lichtband unter den Dachkanten aller vier Tribünen, dazu Strahler, die das Feld von mehreren Seiten ausleuchten – daher die typischen mehrfachen, weichen Schatten
@@ -49,7 +49,7 @@ if (NACHT) { const spots = [[-34, 49], [0, 50], [34, 49], [-34, -49], [0, -50], 
 // ---------- Rasen: Mähstreifen, Halmstruktur als Normalen, Linien ----------
 function canvas(w, h, f) { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; }
 const RUN = 7, TW = PL + 2 * RUN, TH = PW + 2 * RUN;
-const texW = ULTRA ? 8192 : 4096, texH = Math.round(texW * TH / TW);
+const texW = HIGHQ ? 8192 : 4096, texH = Math.round(texW * TH / TW);
 const grassC = canvas(texW, texH, (g, w, h) => { const s = w / TW, X = m => (m + RUN) * s, Y = m => (m + RUN) * s;
   g.fillStyle = '#356b2c'; g.fillRect(0, 0, w, h);
   for (let i = -1; i <= 18; i++) if (!(i % 2)) { g.fillStyle = 'rgba(255,255,230,0.07)'; g.fillRect(X(i * PL / 18), 0, PL / 18 * s, h); }
@@ -134,7 +134,7 @@ const CROWD = (() => { // einfache Figur aus wenigen Teilen; 'arm' markiert die 
   add(new THREE.SphereGeometry(0.112, 12, 6, 0, TAU, 0, 1.35).scale(0.95, 1.05, 1.02).translate(0, 1.575, -0.012), 0, 3);
   add(cap(0.052, 0.42, -0.25, 1.12, 0, 1, 1), -1, 0); add(cap(0.052, 0.42, 0.25, 1.12, 0, 1, 1), 1, 0);
   return BufferGeometryUtils.mergeGeometries(parts); })();
-{ const pos = [], seed = []; const dens = ULTRA ? 0.86 : 0.45; const v = new THREE.Vector3(), q = new THREE.Quaternion();
+{ const pos = [], seed = []; const dens = HIGHQ ? 0.86 : 0.45; const v = new THREE.Vector3(), q = new THREE.Quaternion();
   for (const st of STAND) for (let r = 0; r < st.NR; r++) for (let x = -st.len / 2 + 1.6; x < st.len / 2 - 0.3; x += 0.55) { if (((x + st.len / 2) % st.SEG) < 1.4) continue; if (r >= 22 && r < 24) continue; if (Math.random() > dens * (r < 3 ? 0.7 : 1)) continue;
     v.set(x + (Math.random() - 0.5) * 0.08, 1.1 + r * st.RISE, st.D0 + r * st.ROW + 0.45).applyMatrix4(st.g.matrixWorld); const rot = st.g.rotation.y + Math.PI + (Math.random() - 0.5) * 0.3; pos.push([v.x, v.y, v.z, rot, st.nm === 'r' || (st.nm === 'h' && x > 25) ? 1 : 0]); }
   const N = pos.length, im = new THREE.InstancedMesh(CROWD, null, N); const ph = new Float32Array(N * 4), col = new Float32Array(N * 3); const m4 = new THREE.Matrix4(), sc3 = new THREE.Vector3(), c = new THREE.Color(), home = new THREE.Color('#e32219'), away = new THREE.Color('#2a7d3a');
@@ -364,6 +364,16 @@ function styleLayer(P, dt, sp) { const H = P.hb || (P.hb = { s1: P.o.getObjectBy
   if (P.duel) { const f = _v1.set(Math.sin(y), 0, Math.cos(y)); const sg = P.duel.side; rotW(H.s3, f, -sg * 0.13 * P.duel.w); aimPose(P, sg > 0 ? { r: [[0.75, -0.45, 0.35], [0.6, -0.3, 0.7]], l: [[-0.3, -0.9, 0.1], [-0.2, -0.9, 0.2]] } : { l: [[-0.75, -0.45, 0.35], [-0.6, -0.3, 0.7]], r: [[0.3, -0.9, 0.1], [0.2, -0.9, 0.2]] }, 0.45 * P.duel.w * (1 - oneW)); } /* Schulter an Schulter: reinlehnen, Arm am Gegner */
   if (H.hd && !P.celPose) { H.hd.getWorldPosition(_v1); const bx = ball.position.x - _v1.x, by = ball.position.y - _v1.y, bz = ball.position.z - _v1.z; let dyaw = Math.atan2(bx, bz) - y; dyaw = ((dyaw + Math.PI) % TAU + TAU) % TAU - Math.PI; const dp = Math.atan2(-by, Math.hypot(bx, bz)); const wl = P.sty.look * (1 - oneW * 0.8);
     P.lkY = lerp(P.lkY || 0, cl(dyaw, -1.2, 1.2) * wl, Math.min(1, dt * 5)); P.lkP = lerp(P.lkP || 0, cl(dp, -0.25, 0.55) * wl, Math.min(1, dt * 5)); rotW(H.s3, _up, P.lkY * 0.25); rotW(H.nk, _up, P.lkY * 0.3); rotW(H.hd, _up, P.lkY * 0.45); rotW(H.hd, right.set(Math.cos(y + P.lkY), 0, -Math.sin(y + P.lkY)), P.lkP * 0.7); } } /* Kopf und Oberkörper folgen dem Ball */
+/* Arme nie im Körper: Ellbogen und Hand gegen einen Rumpf-Zylinder (Becken bis Brust) prüfen und den Oberarm notfalls nach außen drehen */
+const _af = new THREE.Vector3(), _al = new THREE.Vector3(), _ah = new THREE.Vector3(), _as = new THREE.Vector3(), _ax2 = new THREE.Vector3(), _ac = new THREE.Vector3(), _aq = new THREE.Quaternion(), _aq2 = new THREE.Quaternion();
+function armFix(P) { const o = P.o; const B = P.afB || (P.afB = { p: o.getObjectByName('pelvis'), s3: o.getObjectByName('spine_03'), l: ['upperarm_l', 'lowerarm_l', 'hand_l'].map(n => o.getObjectByName(n)), r: ['upperarm_r', 'lowerarm_r', 'hand_r'].map(n => o.getObjectByName(n)) }); if (!B.p || !B.s3 || !B.l[0] || !B.r[0]) return;
+  o.updateMatrixWorld(true); B.p.getWorldPosition(_v1); B.s3.getWorldPosition(_v2); _ax2.subVectors(_v2, _v1); const al2 = _ax2.lengthSq(); if (al2 < 1e-4) return;
+  if (!P.afR) { B.l[0].getWorldPosition(_as); B.r[0].getWorldPosition(_ah); P.afR = Math.max(0.12, Math.min(0.24, _as.distanceTo(_ah) * 0.5 * 0.92)); } const rx = P.afR, rz = rx * 0.68;
+  const y = P.root.rotation.y; _af.set(Math.sin(y), 0, Math.cos(y));
+  for (const sd of ['l', 'r']) { const sg = sd === 'l' ? 1 : -1; _al.set(Math.cos(y) * sg, 0, -Math.sin(y) * sg); const [ua, la, hd] = B[sd];
+    for (const [jn, mg, mid] of [[la, 0.035, 0], [hd, 0.045, 1], [hd, 0.06, 0]]) { if (!jn) continue; const pos = (out) => { jn.getWorldPosition(out); if (mid && la) { la.getWorldPosition(_ac); out.add(_ac).multiplyScalar(0.5); } return out; }; pos(_ah); const t = _ah.clone().sub(_v1).dot(_ax2) / al2; if (t < -0.45 || t > 1.0) continue; _ac.copy(_v1).addScaledVector(_ax2, cl(t, 0, 1)); _ah.sub(_ac);
+      const u = _ah.dot(_al), v = _ah.dot(_af), RX = rx * (t < 0.15 ? 1.08 : 1) + mg, RZ = rz + mg; if ((u / RX) ** 2 + (v / RZ) ** 2 >= 1) continue; const du = RX * Math.sqrt(Math.max(0, 1 - (v / RZ) ** 2)) - u; if (du <= 0) continue;
+      ua.getWorldPosition(_as); pos(_ah); const cur = _ah.sub(_as); const L = cur.length(); if (L < 0.05) continue; const tg = cur.clone().addScaledVector(_al, du).normalize(); cur.normalize(); _aq.setFromUnitVectors(cur, tg); ua.getWorldQuaternion(_aq2); _aq2.premultiply(_aq); ua.parent.getWorldQuaternion(_q3).invert(); ua.quaternion.copy(_aq2.premultiply(_q3)); ua.updateMatrixWorld(true); } } }
 function pelOff(name, t) { const c = clips[name]; if (!c || !PRB) return new THREE.Vector3(); cInfo(name); PRB.mx.stopAllAction(); const a = PRB.mx.clipAction(c); a.reset(); a.play(); a.time = t; PRB.mx.update(0); PRB.o.updateMatrixWorld(true); const pb = PRB.o.getObjectByName('pelvis') || PRB.o; const v = pb.getWorldPosition(new THREE.Vector3()).sub(PRB.o.getWorldPosition(new THREE.Vector3())); PRB.mx.stopAllAction(); return v; }
 function holdPose(P, w) { if (!HOLDQ) { cInfo('mx:goalkeeper-catch'); PRB.mx.stopAllAction(); const a = PRB.mx.clipAction(clips['mx:goalkeeper-catch']); a.reset(); a.play(); a.time = 1.25; PRB.mx.update(0); HOLDQ = {}; for (const n of UPPER) { const b = PRB.o.getObjectByName(n); if (b) HOLDQ[n] = b.quaternion.clone(); } PRB.mx.stopAllAction(); }
   const B = P.ub || (P.ub = UPPER.map(n => [n, P.o.getObjectByName(n)]).filter(x => x[1])); for (const [n, b] of B) b.quaternion.slerp(HOLDQ[n], w * (/spine/.test(n) ? 0.5 : 1)); }
@@ -506,6 +516,7 @@ function step(dt, now) {
     if (HDR.has(P) && !P.one && !P.gk && !P.sched) oneShot(P, P.act['mx:soccer-header'] ? 'mx:soccer-header' : 'jump-2', 1.25 + (hsh(Math.round(tPlay * 5) + ':' + P.m.id) % 100) / 330, 0); /* Kopfballduell: die beiden, die am nächsten am Landepunkt der Flanke stehen, springen – rechtzeitig, nicht erst wenn der Ball schon vorbei ist */
     P.mixer.update(dt); if (P.holdB > 0.01 && !P.one) holdPose(P, P.holdB); if (P.celUp > 0.01 && P.celPose) aimPose(P, P.celPose, P.celUp * (P.one && P.one !== 'jump-2' ? 0.4 : 1) * (P.celRun && !/^(up|T|sky)$/.test(P.celPose) ? 1 - 0.6 * cl(((P.spd || 0) - 3) / 3, 0, 1) : 1)); /* im vollen Sprint schwingen die Arme noch mit – die Geste wird erst beim Auslaufen ganz deutlich */ else if (P.celHug > 0.01 && !P.one) upPose(P, P.celHug, 'hold'); const suA = P.act['mx:standing-up'], suOn = P.one === 'mx:standing-up' || (suA && suA.isRunning() && suA.getEffectiveWeight() > 0.001) || (P.suTail || 0) > 0; P.suTail = P.one === 'mx:standing-up' ? 3 : Math.max(0, (P.suTail || 0) - 1); if (suOn && P.gup) { const pv = P.o.getObjectByName('pelvis'); if (pv) { P.o.updateMatrixWorld(true); const pw = pv.getWorldPosition(new THREE.Vector3()); P.root.position.x += P.gup.x - pw.x; P.root.position.z += P.gup.z - pw.z; P.root.updateMatrixWorld(true); const sp0 = simAt(tPlay, P); if (sp0) { P.off = P.gup.clone().sub(sp0).setY(0); P.offSet = true; } } } else if (P.gup && !suOn) P.gup = null; /* der Aufsteh-Clip bringt eigene Wurzelbewegung mit – das Becken bleibt fest, wo er lag; danach geht er ruhig zu seiner Position */
 if (P.root.visible && !NOREN) styleLayer(P, dt, P.spd || 0); if (P.gk && P.one && /goalkeeper-(diving|body-block)/.test(P.one) && P.oneT > 0.25 && P.oneT < (cOf(P.one) || 1) + 0.4) { const hv = hsh(P.cT * 31 + P.m.id) % 4; if (hv < 3) aimPose(P, ['up', 'T', 'sky2'][hv], 0.22 * P.oneW); } } /* jede Parade ein bisschen anders: mal mehr gestreckt, mal Arme weiter auseinander */
+  if (MHM && !NOREN) { for (const P of players) if (P.root.visible && !P.celPose && !(P.one && /diving|body-block|trip|standing-up|soccer-tackle|scoop|catch|throw|header/.test(P.one))) armFix(P); for (const R of REFS) if (R.root.visible && !(R.cardM && R.cardM.visible)) armFix(R); }
   // Ball
   const handsOf = P => P.hands || (P.hands = (() => { const h = []; P.o.traverse(c => { if (c.isBone && (c.name === 'hand_l' || c.name === 'hand_r')) h.push(c); }); return h; })());
   const midHands = P => { const h = handsOf(P); return h[0].getWorldPosition(new THREE.Vector3()).add(h[1].getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5); };
