@@ -1,12 +1,12 @@
 {
- "version": "1.10.0",
+ "version": "1.11.0",
  "shell": "1.9.0",
- "notes": "Lautstärke pro Schlag: Unter jedem Editor gibt es jetzt Lautstärke-Balken (hoch = laut). Klicken oder ziehen – auch für Gitarre und Bass.\nSchlagzeug: neues Werkzeug „Nach Klickhöhe“ – oben ins Kästchen klicken = laut, unten = leise.\nTastenkürzel frei einstellbar unter ⚙ Einstellungen (Play, Stopp, 1 Takt vor/zurück, Schleife, Klick, Zoom, Pattern wechseln …).",
+ "notes": "🧱 Baukasten: über 200 fertige Bausteine (Strophe, Refrain, Beats, Fills, Gitarren-Rhythmen, Basslinien) aus allen Stilen – Akkorde wählen, anhören, per Klick in den Song setzen.\n🎹 Sampler-Spur: eigenes Instrument aus einem einzelnen Ton (Klavier, Orgel, Synth …), auch mit Akkorden.\n🪇 Eigene Sounds im Schlagzeug: Rassel, Shaker, Tamburin & Co. als eigene Zeile – mit Lizenz-Kennzeichnung.\nJetzt 26 statt 12 Pattern-Plätze pro Spur (A–Z).\nEigene Sounds werden beim Speichern ins Projekt gepackt.",
  "files": [
   {
    "name": "index.html",
-   "size": 17381,
-   "sha256": "cee55bd521a8585dfed1f30022206b38780368fead9915eab84771cdbb4b9039"
+   "size": 18277,
+   "sha256": "86913761bd31b1d4987ac8b783e256416565b19fc57d1d1754279565283ac720"
   },
   {
    "name": "logo.svg",
@@ -15,23 +15,28 @@
   },
   {
    "name": "app.js",
-   "size": 136835,
-   "sha256": "8e3b2a4b5f2865003774974def5b74ce1c678dab022308e0266d65215723bc83"
+   "size": 154852,
+   "sha256": "76304b874a3a4d5e6435386bb5bd4668905bd6d54b16ffad264b104c5436f3ac"
   },
   {
    "name": "engine.js",
-   "size": 30819,
-   "sha256": "92a4f4949db49d249ccccd01415330167bba938e7f5d25c0f24fc07eb6c12140"
+   "size": 33598,
+   "sha256": "cbe49713db569e4c74a0bf4a78eff340f80908768e679898d3397350904b22b7"
   },
   {
    "name": "presets.js",
-   "size": 23759,
-   "sha256": "0c1eef80f0b806a3d996a2c20f94fadc482fdffb935dd01ed8fb08d159b0b07a"
+   "size": 24307,
+   "sha256": "e04746ba25a15a5d59e02fedab5bd3c203b206d4c970c33c5c0735e5d6005508"
   },
   {
    "name": "analysis.js",
    "size": 14274,
    "sha256": "582b09a1bcdd0b285388754515d577bdace0b463edca93212fa0403598868d40"
+  },
+  {
+   "name": "baukasten.js",
+   "size": 15342,
+   "sha256": "54d010a77852b9624a722d4343208eabc744492b27e6ad407cca84ebed167516"
   },
   {
    "name": "sounds.js",

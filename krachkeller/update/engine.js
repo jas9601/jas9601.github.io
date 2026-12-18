@@ -121,6 +121,9 @@ function makeIR(ac,type){
    Drum-Kit laden
    ============================================================ */
 const KIT = {};
+const EXTRA = {};   // eigene Percussion-Sounds: id -> {name, license, layers:[{b,off,l}], norm, gm}
+const INSTR = {};   // eigene Sampler-Instrumente: id -> {name, license, zones:[{root,b,off}]}
+function gmForName(n){ n=(n||'').toLowerCase(); if(/rassel|shak|maraca/.test(n)) return 70; if(/tamb|schellen/.test(n)) return 54; if(/clave/.test(n)) return 75; if(/cabasa/.test(n)) return 69; if(/triang/.test(n)) return 81; if(/guiro/.test(n)) return 73; if(/bongo/.test(n)) return 61; if(/conga/.test(n)) return 63; if(/clap|klatsch/.test(n)) return 39; if(/snap|schnipp/.test(n)) return 39; return 76; }
 function onset(b){ const d=b.getChannelData(0); let pk=0; for(let i=0;i<Math.min(d.length,22050);i++) pk=Math.max(pk,Math.abs(d[i])); const th=pk*0.04; for(let i=0;i<d.length;i++) if(Math.abs(d[i])>th) return Math.max(0,i/b.sampleRate-0.002); return 0; }
 async function loadKit(ac){
   const jobs=[];
@@ -254,12 +257,12 @@ function buildTrack(G,tr){
     N.grp={};
     N.kickLow=bq(ac,'peaking',85,.8,0); N.kickClick=bq(ac,'peaking',3800,1.2,0); N.kickBox=bq(ac,'peaking',380,1.4,-3);
     N.snBody=bq(ac,'peaking',210,1.1,0); N.snCrack=bq(ac,'peaking',5000,.9,0);
-    for(const g of ['kick','snare','toms','hats','cym']){ N.grp[g]=ac.createGain(); }
+    for(const g of ['kick','snare','toms','hats','cym','perc']){ N.grp[g]=ac.createGain(); }
     N.kickHp=bq(ac,'highpass',42,.8); N.grp.kick.connect(N.kickHp); N.kickHp.connect(N.kickLow); N.kickLow.connect(N.kickBox); N.kickBox.connect(N.kickClick); N.kickClick.connect(N.in1);
     N.grp.snare.connect(N.snBody); N.snBody.connect(N.snCrack); N.snCrack.connect(N.in1);
     N.pc=ac.createDynamicsCompressor(); N.pc.threshold.value=-38; N.pc.ratio.value=12; N.pc.attack.value=0.004; N.pc.release.value=0.12; N.pc.knee.value=3;
     N.pcLow=bq(ac,'lowshelf',90,null,3); N.pg=ac.createGain(); N.kickClick.connect(N.pc); N.snCrack.connect(N.pc); N.grp.toms.connect(N.pc); N.pc.connect(N.pcLow); N.pcLow.connect(N.pg); N.pg.connect(N.hpf);   // nur Trommeln, nicht Becken -> Hi-Hat pumpt nicht
-    for(const g of ['toms','hats','cym']) N.grp[g].connect(N.in1);
+    for(const g of ['toms','hats','cym','perc']) N.grp[g].connect(N.in1);
   }
   G.tracks[tr.id]=N;
   applyTrack(G,tr);
@@ -285,7 +288,7 @@ function applyTrack(G,tr){
   if(N.grp){
     const k=tr.kit;
     N.grp.kick.gain.value=k.kickVol; N.grp.snare.gain.value=k.snareVol; N.grp.toms.gain.value=k.tomsVol;
-    N.grp.hats.gain.value=k.hatsVol; N.grp.cym.gain.value=k.cymVol;
+    N.grp.hats.gain.value=k.hatsVol; N.grp.cym.gain.value=k.cymVol; N.grp.perc.gain.value=k.percVol??1;
     N.kickLow.gain.value=k.kickPunch; N.kickClick.gain.value=k.kickClick; N.kickBox.gain.value= -2-k.kickClick*0.3;
     N.snBody.gain.value=k.snareBody; N.snCrack.gain.value=k.snareCrack;
     if(N.pg) N.pg.gain.value=(k.fat??0.3)*2.2;
@@ -302,9 +305,11 @@ function cutVoices(list,time,tc){
 function playDrum(G,tr,id,vel,time){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return;
   const k=tr.kit, set=KIT[k.set]?k.set:'virt', K=window.KITS[set];
-  let layers=KIT[set][id], norm=K.norm[id]||1, tune=(K.tune&&K.tune[id])||0;
-  if(!layers||!layers[0]){ layers=KIT.virt[id]; norm=window.KITS.virt.norm[id]||1; tune=0; if(!layers||!layers[0]) return; }
-  const n=layers.length, row=DRUM_MAP[id];
+  let layers, norm, tune=0, row;
+  if(id.startsWith('x_')){ const X=EXTRA[id.slice(2)]; if(!X||!X.layers.length) return; layers=X.layers; norm=X.norm; row={g:'perc',pan:X.pan||0}; }
+  else { layers=KIT[set][id]; norm=K.norm[id]||1; tune=(K.tune&&K.tune[id])||0; row=DRUM_MAP[id];
+    if(!layers||!layers[0]){ layers=KIT.virt[id]; norm=window.KITS.virt.norm[id]||1; tune=0; if(!layers||!layers[0]) return; } }
+  const n=layers.length;
   let li=clamp(Math.round((vel/127)*(n-1)+rnd(0.45)),0,n-1);
   const lk=tr.id+'#li'+id;   // nie zweimal hintereinander dieselbe Aufnahme -> kein Maschinengewehr bei schnellen Hi-Hats/Wirbeln
   if(n>1&&G.voices[lk]===li) li = li===n-1 ? li-1 : (li===0 ? 1 : li+(Math.random()<.5?-1:1));
@@ -386,12 +391,25 @@ function playBass(G,tr,code,row,time,vel=100){
   if(v) vl.push(v);
 }
 
+function playSampler(G,tr,code,row,time,vel,sd){
+  const ac=G.ac, N=G.tracks[tr.id]; if(!N) return; const I=INSTR[tr.instr]; if(!I||!I.zones.length) return;
+  const nt=tr.notes[row]; if(!nt) return;
+  const key=tr.hold==='mono'?tr.id+'#all':tr.id+'#r'+row; const vl=G.voices[key]=G.voices[key]||[];
+  cutVoices(vl,time,code==='s'?0.04:0.015); if(code==='s') return;
+  const m=nt.midi+(tr.octave||0)*12; let z=I.zones[0]; for(const q of I.zones) if(Math.abs(q.root-m)<Math.abs(z.root-m)) z=q;
+  const src=ac.createBufferSource(); src.buffer=z.b; src.playbackRate.value=Math.pow(2,(m-z.root)/12);
+  const g=ac.createGain(), gv=Math.pow(vel/100,1.3)*0.8*(I.norm||1);
+  g.gain.setValueAtTime(0,time); g.gain.linearRampToValueAtTime(gv,time+0.004);
+  if(tr.hold==='short'){ const len=Math.max(0.06,(sd||0.1)*0.95); g.gain.setValueAtTime(gv,time+len); g.gain.setTargetAtTime(0,time+len,0.03); src.stop(time+len+0.3); }
+  src.connect(g); g.connect(N.in1); src.start(time,z.off); vl.push({src,g});
+}
+
 /* Ein 16tel-Schritt des Songs */
-function scheduleStep(G,s,time,sd,only,patOverride){
+function scheduleStep(G,s,time,sd,only,patOverride,list){
   if(s<0) return;
   const bar=Math.floor(s/STEPS), p=s%STEPS;
   const sw = (p%2===1) ? S.swing*sd*0.66 : 0;
-  for(const tr of S.tracks){
+  for(const tr of (list||S.tracks)){
     if(tr.type==='audio') continue;
     if(only && tr!==only) continue;
     const pid = patOverride!=null ? patOverride : tr.arr[bar];
@@ -401,11 +419,15 @@ function scheduleStep(G,s,time,sd,only,patOverride){
     const t0=time+sw;
     if(tr.type==='drums'){
       for(const r of DRUM_ROWS){ const v=pat.cells[r.id+':'+p];
-        if(v) playDrum(G,tr,r.id,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h()+(r.g==='kick'?0:0)));
+        if(v) playDrum(G,tr,r.id,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h()));
       }
+      for(const xid of (tr.extra||[])){ const v=pat.cells['x_'+xid+':'+p]; if(v) playDrum(G,tr,'x_'+xid,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h())); }
     } else if(tr.type==='guitar'){
       const vv=clamp((pat.vel?.[p]??100)+rnd(S.human*10),5,127);
       for(let r=0;r<tr.chords.length;r++){ const c=pat.cells[r+':'+p]; if(c){ playGuitar(G,tr,c,r,Math.max(0,t0+h()),vv); break; } }
+    } else if(tr.type==='sampler'){
+      const vv=clamp((pat.vel?.[p]??100)+rnd(S.human*10),5,127);
+      for(let r=0;r<tr.notes.length;r++){ const c=pat.cells[r+':'+p]; if(c) playSampler(G,tr,c,r,Math.max(0,t0+h()),vv,sd); }
     } else if(tr.type==='bass'){
       const vv=clamp((pat.vel?.[p]??100)+rnd(S.human*10),5,127);
       for(let r=0;r<tr.notes.length;r++){ const c=pat.cells[r+':'+p]; if(c){ playBass(G,tr,c,r,Math.max(0,t0+h()),vv); break; } }
@@ -509,13 +531,18 @@ function buildMidi(){
   for(const tr of S.tracks){
     if(tr.type==='audio') continue;
     const ev=[]; const ch = tr.type==='drums'?9 : (chan===9?++chan:chan);
-    if(tr.type!=='drums'){ ev.push({t:0,o:0,data:[0xC0|ch, tr.type==='bass'?34:(tr.fx.amp.type==='clean'?27:30)]}); }
+    if(tr.type!=='drums'){ ev.push({t:0,o:0,data:[0xC0|ch, tr.type==='bass'?34:tr.type==='sampler'?0:(tr.fx.amp.type==='clean'?27:30)]}); }
     const notes=[]; // {t,len,midi,vel}
     for(let s=0;s<total;s++){
       const bar=Math.floor(s/STEPS),p=s%STEPS,pid=tr.arr[bar]; if(pid==null) continue;
       const pat=tr.patterns[pid], t=s*T16+swingT(p);
       if(tr.type==='drums'){
         for(const r of DRUM_ROWS){const v=pat.cells[r.id+':'+p]; if(v) notes.push({t,len:T16/2,midi:r.midi,vel:v});}
+        for(const xid of (tr.extra||[])){ const v=pat.cells['x_'+xid+':'+p]; if(v) notes.push({t,len:T16/2,midi:EXTRA[xid]?.gm||76,vel:v}); }
+      } else if(tr.type==='sampler'){
+        for(let r=0;r<tr.notes.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue;
+          for(const n of notes) if(n.open&&n.row===r){ n.len=Math.max(10,t-n.t); n.open=false; }
+          if(c==='s') continue; notes.push({t,row:r,len:tr.hold==='short'?T16:PPQ*4,midi:tr.notes[r].midi+(tr.octave||0)*12,vel:(pat.vel?.[p]??100),open:tr.hold!=='short'}); }
       } else {
         const rows = tr.type==='guitar'?tr.chords:tr.notes;
         for(let r=0;r<rows.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue;

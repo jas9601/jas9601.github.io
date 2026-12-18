@@ -8,8 +8,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const uid=()=>Math.random().toString(36).slice(2,10);
 const HW=250;
 const COLORS=['#ff3d5a','#ffd23f','#4fc3ff','#5ee08a','#c77dff','#ff8c42','#2ec4b6','#f15bb5'];
-const ICONS={drums:'🥁',guitar:'🎸',bass:'🪕',audio:'🎤'};
-const PATN='ABCDEFGHIJKL', NPAT=12;
+const ICONS={drums:'🥁',guitar:'🎸',bass:'🪕',audio:'🎤',sampler:'🎹'};
+const PATN='ABCDEFGHIJKLMNOPQRSTUVWXYZ', NPAT=26;
 
 let S=null;
 const BUF=new Map(); let bufSeq=1;
@@ -28,20 +28,23 @@ function newTrack(type,role){
   if(type==='drums'){t.kit=defKit();t.name='Schlagzeug';}
   if(type==='guitar'){t.chords=[C(4),C(9),C(11),C(2)];t.name='Gitarre';t.strum=1;}
   if(type==='bass'){t.notes=[28,33,35,38,40].map(m=>({midi:m}));t.name='Bass';t.bassTone='pick';}
+  if(type==='sampler'){t.notes=[60,62,64,65,67,69,71,72].map(m=>({midi:m}));t.name='Sampler';t.instr=Object.keys(INSTR)[0]||null;t.hold='ring';t.octave=0;t.role='sampler';t.fx=defFx('sampler');}
   if(type==='audio'){t.name=t.role==='guitar'?'Gitarre (Aufnahme)':t.role==='bass'?'Bass (Aufnahme)':'Gesang';}
   for(let i=0;i<NPAT;i++) t.patterns.push({name:'',cells:{}});
   t.arr=new Array(S.bars).fill(null);
   return t;
 }
+function normalizeProject(){ for(const t of S.tracks){ if(t.patterns){ while(t.patterns.length<NPAT) t.patterns.push({name:'',cells:{}}); } if(t.type==='drums'&&!t.extra) t.extra=[]; if(t.arr&&t.arr.length<S.bars) t.arr.push(...new Array(S.bars-t.arr.length).fill(null)); } }
 const selTrack=()=>S.tracks.find(t=>t.id===S.sel)||null;
 const trackById=id=>S.tracks.find(t=>t.id===id);
 const armedTrack=()=>S.tracks.find(t=>t.type==='audio'&&t.arm)||null;
-function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : PRESETS.vocals; }
+function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : PRESETS.vocals; }
 function applyPreset(tr,idx){
   const p=presetList(tr)[idx]; if(!p) return;
   const fx=Object.assign(defFx(tr.role),p.fx||{});
   fx.amp=Object.assign(defAmp(tr.role),p.amp||{});
   if(p.amp) fx.amp.on=true;
+  if(tr.type==='sampler'&&!p.amp) fx.amp.on=false;
   if(tr.role==='vocals'||tr.type==='drums') fx.amp.on=false;
   if(tr.type!=='guitar') fx.double=0;
   tr.fx=fx; tr.preset=idx;
@@ -94,7 +97,7 @@ const U={stack:[],redo:[]};
 const ser=()=>JSON.stringify(S);
 function pushUndo(snap){ U.stack.push(snap||ser()); if(U.stack.length>100)U.stack.shift(); U.redo.length=0; }
 function mut(fn){ pushUndo(); fn(); }
-function restore(json){ const pos=S.pos; S=JSON.parse(json); S.pos=pos; syncGraph(); renderAll(); }
+function restore(json){ const pos=S.pos; S=JSON.parse(json); S.pos=pos; normalizeProject(); syncGraph(); renderAll(); }
 function undo(){ if(!U.stack.length) return toast('Nichts mehr rückgängig zu machen. Weiter geht\'s nicht, Digga.'); U.redo.push(ser()); restore(U.stack.pop()); }
 function redo(){ if(!U.redo.length) return; U.stack.push(ser()); restore(U.redo.pop()); }
 
@@ -125,6 +128,7 @@ async function play(from,mode='song'){
   await ensureAudio();
   if(Live.playing) halt(true); else freshGraph();
   const ac=Live.ac, when=ac.currentTime+0.08;
+  if(mode==='preview') for(const t of Live.ptracks) buildTrack(Live.G,t);
   Object.assign(Live,{playing:true,t0:when,pos0:from,mode});
   if(mode==='song'){ Live.startPos=Math.max(0,from);
     for(const tr of S.tracks) if(tr.type==='audio') for(const c of tr.clips) scheduleClip(Live.G,tr,c,when,from); }
@@ -138,6 +142,7 @@ function tick(){
   for(let guard=0;guard<256;guard++){
     const s=Live.next, tt=Live.t0+(s*sd-Live.pos0); if(tt>hz) break;
     if(Live.mode==='pattern'){ if(Live.ptrack) scheduleStep(Live.G,((s%16)+16)%16,tt,sd,Live.ptrack,Live.ptrack.cur); metro(s,tt,true); }
+    else if(Live.mode==='preview'){ const L=Live.plen*16; if(s>=0) scheduleStep(Live.G,((s%L)+L)%L,tt,sd,null,null,Live.ptracks); }
     else { if(s>=total&&!rec.on) break; if(s>=0) scheduleStep(Live.G,s,tt,sd); metro(s,tt,false); }
     Live.next++;
   }
@@ -305,7 +310,7 @@ function drawLane(tr,cv){
     x.fillStyle=tr.color+'38'; x.fillRect(X,3,B-2,H-6); x.fillStyle=tr.color; x.fillRect(X,3,B-2,3);
     if(b===0||tr.arr[b-1]!==pid||B>70){ x.fillStyle='#fff'; x.font='bold 12px Segoe UI'; x.fillText(PATN[pid]+(B>110&&pat.name?' '+pat.name:''),X+4,19); }
     x.fillStyle=tr.color; const sw=(B-6)/16;
-    if(tr.type==='drums'){ const rows=[['crash','ride','hho','hhs','hhc','hhp','bell','splash','cow'],['snare','rim','side','clap','tom1','tom2','tomf'],['kick']];
+    if(tr.type==='drums'){ const rows=[['crash','ride','hho','hhs','hhc','hhp','bell','splash','cow'],['snare','rim','side','clap','tom1','tom2','tomf',...(tr.extra||[]).map(x=>'x_'+x)],['kick']];
       rows.forEach((ids,ri)=>{ for(let s=0;s<16;s++) if(ids.some(id=>pat.cells[id+':'+s])) x.fillRect(X+3+s*sw,26+ri*13,Math.max(2,sw-1),8); });
     } else { const n=(tr.type==='guitar'?tr.chords:tr.notes).length||1;
       for(let s=0;s<16;s++) for(let r=0;r<n;r++){ const c=pat.cells[r+':'+s]; if(!c) continue; const y=H-10-(r/(Math.max(1,n-1)))*(H-40);
@@ -388,11 +393,13 @@ function renderPanel(){
   const body=$('#panelBody'); body.innerHTML='';
   if(UI.tab==='mixer') return renderMixer(body);
   if(UI.tab==='master') return renderMaster(body);
+  if(UI.tab==='kasten') return renderBaukasten(body);
   if(!tr){ body.appendChild(el('div','pdesc','Wähle links eine Spur aus (anklicken) – dann kannst du sie hier bearbeiten.')); return; }
   if(UI.tab==='sound') return renderSound(body,tr);
   if(tr.type==='drums') renderDrumEditor(body,tr);
   else if(tr.type==='guitar') renderGuitarEditor(body,tr);
   else if(tr.type==='bass') renderBassEditor(body,tr);
+  else if(tr.type==='sampler') renderSamplerEditor(body,tr);
   else renderAudioEditor(body,tr);
 }
 function patternBar(body,tr,extra){
@@ -461,21 +468,30 @@ function renderDrumEditor(body,tr){
   const pat=tr.patterns[tr.cur];
   const grid=el('div','grid tall'); const COLS='150px repeat(16,minmax(22px,40px))'; grid.style.gridTemplateColumns=COLS; grid.id='edGrid';
   stepHeader(grid);
-  if(!UI.velRow||!DRUM_MAP[UI.velRow]) UI.velRow=(DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')&&r.id==='snare'))||DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')))||DRUM_MAP.snare).id;
+  const rowName=id=>id.startsWith('x_')?(EXTRA[id.slice(2)]?.name||'?'):DRUM_MAP[id].n;
+  if(!UI.velRow||!(DRUM_MAP[UI.velRow]||(UI.velRow.startsWith('x_')&&(tr.extra||[]).includes(UI.velRow.slice(2))))) UI.velRow=(DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')&&r.id==='snare'))||DRUM_ROWS.find(r=>Object.keys(pat.cells).some(k=>k.startsWith(r.id+':')))||DRUM_MAP.snare).id;
   for(const r of DRUM_ROWS){
     const lb=el('div','rl'+(r.id===UI.velRow?' focus':''),'▶ '+r.n); lb.dataset.help=`${r.n}: Klick = probehören und unten die Lautstärke-Balken dieser Trommel zeigen`; lb.onclick=()=>{ previewDrum(tr,r.id); UI.velRow=r.id; renderPanel(); }; grid.appendChild(lb);
     for(let s=0;s<16;s++){ const v=pat.cells[r.id+':'+s]||0; const c=el('div','cell'+(s%4===0?' b4':''));
       c.dataset.k=r.id+':'+s; c.dataset.s=s; paintVelCell(c,v,s); grid.appendChild(c); }
   }
+  for(const xid of (tr.extra||[])){ const X=EXTRA[xid], id='x_'+xid;
+    const lb=el('div','rl'+(id===UI.velRow?' focus':''));
+    const nm=el('span','',(X?'▶ '+esc(X.name):'⚠️ fehlt')+(X&&X.license!=='free'&&X.license!=='attrib'?' <small title="Lizenz">'+LIC[X.license||'unknown'].short.split(' ')[0]+'</small>':'')); nm.style.cursor='pointer';
+    nm.onclick=()=>{ if(X) previewDrum(tr,id); UI.velRow=id; renderPanel(); };
+    const del=el('button','mini ghost','✕'); del.dataset.help='Zeile aus diesem Schlagzeug entfernen (der Sound bleibt in deiner Bibliothek)'; del.onclick=()=>{ mut(()=>{ tr.extra=tr.extra.filter(x=>x!==xid); }); renderPanel(); drawLanes(); };
+    lb.append(nm,del); lb.dataset.help=X?`Eigener Sound „${X.name}“ – ${LIC[X.license||'unknown'].short}`:'Dieser Sound ist auf diesem PC nicht vorhanden.'; grid.appendChild(lb);
+    for(let s=0;s<16;s++){ const v=pat.cells[id+':'+s]||0; const c=el('div','cell'+(s%4===0?' b4':'')); c.dataset.k=id+':'+s; c.dataset.s=s; paintVelCell(c,v,s,()=>'#4fc3ff'); grid.appendChild(c); } }
   let VL=null;
   gridPaint(grid,(c,cur)=>{ if(UI.drumVel==='h') return null; const v=pat.cells[c.dataset.k]; if(cur) return v===UI.drumVel?v:null; return v===UI.drumVel?v:null; },(c,mode,e)=>{
     const k=c.dataset.k; if(mode==='erase') delete pat.cells[k]; else pat.cells[k]= UI.drumVel==='h' ? velFromY(e,c) : UI.drumVel;
-    paintVelCell(c,pat.cells[k],+c.dataset.s);
+    paintVelCell(c,pat.cells[k],+c.dataset.s,k.startsWith('x_')?()=>'#4fc3ff':null);
     const [rid,st]=k.split(':'); if(rid===UI.velRow&&VL) VL.draw(+st);
     if(mode!=='erase') previewDrum(tr,rid); });
   body.appendChild(grid);
-  VL=velLane(body,COLS,'Lautstärke:<br><b style="color:var(--accent2)">'+DRUM_MAP[UI.velRow].n+'</b>','Lautstärke jedes Schlags: Balken hoch = laut, runter = leise. Klicken oder über mehrere Balken ziehen (z. B. für ein Crescendo). Welche Trommel: links auf den Namen klicken.',
-    st=>pat.cells[UI.velRow+':'+st]||0, (st,v)=>{ pat.cells[UI.velRow+':'+st]=v; const c=grid.querySelector(`[data-k="${UI.velRow}:${st}"]`); if(c) paintVelCell(c,v,st); });
+  const addX=el('button','','＋ Eigener Sound (Rassel, Shaker …)'); addX.style.margin='6px 0'; addX.dataset.help='Fügt eine Zeile mit einem eigenen Sound hinzu – aus deiner Bibliothek oder neu importiert.'; addX.onclick=()=>percMenu(tr,addX); body.appendChild(addX);
+  VL=velLane(body,COLS,'Lautstärke:<br><b style="color:var(--accent2)">'+esc(rowName(UI.velRow))+'</b>','Lautstärke jedes Schlags: Balken hoch = laut, runter = leise. Klicken oder über mehrere Balken ziehen (z. B. für ein Crescendo). Welche Trommel: links auf den Namen klicken.',
+    st=>pat.cells[UI.velRow+':'+st]||0, (st,v)=>{ pat.cells[UI.velRow+':'+st]=v; const c=grid.querySelector(`[data-k="${UI.velRow}:${st}"]`); if(c) paintVelCell(c,v,st,UI.velRow.startsWith('x_')?()=>'#4fc3ff':null); });
   body.appendChild(el('div','pdesc','So geht\'s: Klick in ein Kästchen = Schlag setzen, nochmal = weg. Ziehen = mehrere auf einmal. Jede Spalte ist eine 16tel, die Zahlen oben sind die 4 Schläge des Takts. Die offene Hi-Hat klingt natürlich aus – nur die geschlossene Hi-Hat würgt sie ab, wie beim echten Fußpedal.'));
 }
 function randomDrums(tr){
@@ -575,6 +591,46 @@ function renderBassEditor(body,tr){
     st=>hasB(st)?(pat.vel?.[st]??100):0, (st,v)=>{ pat.vel=pat.vel||{}; pat.vel[st]=v; for(let rr=0;rr<tr.notes.length;rr++){ const c=grid.querySelector(`[data-k="${rr}:${st}"]`); if(c&&pat.cells[rr+':'+st]) cellBs(c,pat.cells[rr+':'+st],st,v); } });
   const add=el('button','','＋ Ton'); add.style.marginTop='8px'; add.onclick=()=>{ if(tr.notes.length>=12) return; mut(()=>tr.notes.push({midi:31})); renderPanel(); }; body.appendChild(add);
   body.appendChild(el('div','pdesc','Tipp: „🔗 Aus Gitarre“ baut dir in einer Sekunde eine passende Basslinie zur programmierten Gitarre – danach kannst du sie hier verfeinern.'));
+}
+function renderSamplerEditor(body,tr){
+  patternBar(body,tr);
+  const tb=toolBar(body,[['o','● Ton','Ton anschlagen. Pro Spalte dürfen mehrere Töne klingen (Akkorde!).'],['s','■ Stopp','Ton in dieser Zeile abdämpfen']],UI.sTool||'o',v=>UI.sTool=v,'NOTE');
+  const is=el('select'); is.appendChild(new Option('– Instrument wählen –','')); for(const [id,x] of Object.entries(INSTR)) is.appendChild(new Option(x.name+' – '+LIC[x.license||'unknown'].short,id)); is.value=tr.instr||'';
+  is.dataset.help='Welches deiner Instrumente diese Spur spielt.'; is.onchange=()=>mut(()=>tr.instr=is.value||null);
+  const ib=el('button','','＋ Instrument importieren'); ib.onclick=()=>openInstrImport(tr);
+  const hs=el('select'); [['ring','Ausklingen lassen'],['short','Kurz (Stakkato)'],['mono','Einstimmig']].forEach(([v,n])=>hs.appendChild(new Option(n,v))); hs.value=tr.hold||'ring';
+  hs.dataset.help='Ausklingen = Ton klingt, bis dieselbe Zeile wieder spielt. Kurz = nur so lang wie das Kästchen. Einstimmig = jeder neue Ton beendet den alten (wie eine Flöte).'; hs.onchange=()=>mut(()=>tr.hold=hs.value);
+  const om=el('button','mini','−'), op=el('button','mini','＋'), ol=el('span','',' Oktave '+((tr.octave||0)>0?'+':'')+(tr.octave||0)+' ');
+  om.onclick=()=>{ mut(()=>tr.octave=Math.max(-3,(tr.octave||0)-1)); renderPanel(); }; op.onclick=()=>{ mut(()=>tr.octave=Math.min(3,(tr.octave||0)+1)); renderPanel(); };
+  tb.append(el('div','sep'),is,ib,el('div','sep'),hs,el('div','sep'),om,ol,op);
+  if(!tr.instr||!INSTR[tr.instr]) body.appendChild(el('div','pdesc','⚠️ Noch kein Instrument gewählt. Importiere eins (z. B. einen einzelnen Klavier-, Orgel- oder Synth-Ton) – dann kannst du hier Melodien und Akkorde programmieren.'));
+  const pat=tr.patterns[tr.cur];
+  const grid=el('div','grid'); const COLS='190px repeat(16,minmax(22px,40px))'; grid.style.gridTemplateColumns=COLS; grid.id='edGrid';
+  stepHeader(grid);
+  const prev=r=>ensureAudio().then(()=>{ const G=Live.G; if(!G.tracks[tr.id]) buildTrack(G,tr); playSampler(G,tr,'o',r,Live.ac.currentTime+0.01,100,0.25); });
+  tr.notes.forEach((nt,r)=>{
+    const lb=el('div','rl'); const pb=el('button','mini','▶'); pb.onclick=()=>prev(r);
+    const ns=el('select'); for(let m=24;m<=96;m++) ns.appendChild(new Option(noteName(m),m)); ns.value=nt.midi; ns.onchange=()=>{ mut(()=>nt.midi=+ns.value); prev(r); };
+    const del=el('button','mini ghost','✕'); del.onclick=()=>{ if(tr.notes.length<2) return; mut(()=>{ tr.notes.splice(r,1); for(const p of tr.patterns){ const n={}; for(const [k,v] of Object.entries(p.cells)){ const [rr,ss]=k.split(':').map(Number); if(rr<r) n[k]=v; else if(rr>r) n[(rr-1)+':'+ss]=v; } p.cells=n; } }); renderPanel(); drawLanes(); };
+    lb.append(pb,ns,del); grid.appendChild(lb);
+    for(let s=0;s<16;s++){ const c=el('div'); c.dataset.k=r+':'+s; c.dataset.s=s; cellBs(c,pat.cells[r+':'+s],s,pat.vel?.[s]); grid.appendChild(c); }
+  });
+  let VLs=null;
+  gridPaint(grid,(c,cur)=>{ const v=pat.cells[c.dataset.k]; if(cur) return v===(UI.sTool||'o')?v:null; return v; },(c,mode)=>{
+    const [r,s]=c.dataset.k.split(':').map(Number);
+    if(mode==='erase'){ delete pat.cells[c.dataset.k]; cellBs(c,null,s); if(VLs) VLs.draw(s); return; }
+    const code=UI.sTool||'o'; pat.cells[c.dataset.k]=code; cellBs(c,code,s,pat.vel?.[s]); if(code==='o') prev(r); if(VLs) VLs.draw(s);
+  });
+  body.appendChild(grid);
+  const hasS=st=>{ for(let rr=0;rr<tr.notes.length;rr++){ const cc=pat.cells[rr+':'+st]; if(cc&&cc!=='s') return true; } return false; };
+  VLs=velLane(body,COLS,'Lautstärke<br>der Töne','Wie laut die Töne in dieser Spalte gespielt werden. Klicken oder ziehen.',
+    st=>hasS(st)?(pat.vel?.[st]??100):0, (st,v)=>{ pat.vel=pat.vel||{}; pat.vel[st]=v; for(let rr=0;rr<tr.notes.length;rr++){ const c=grid.querySelector(`[data-k="${rr}:${st}"]`); if(c&&pat.cells[rr+':'+st]) cellBs(c,pat.cells[rr+':'+st],st,v); } });
+  const tools=el('div','tool'); tools.style.marginTop='8px';
+  const add=el('button','','＋ Ton'); add.onclick=()=>{ mut(()=>tr.notes.unshift({midi:Math.min(96,(tr.notes[0]?.midi||60)+1)})); renderPanel(); };
+  const sc=el('button','','🎼 Zeilen = Tonleiter'); sc.dataset.help='Füllt die Zeilen mit einer Dur- oder Moll-Tonleiter – dann liegt jeder Klick richtig.'; sc.onclick=()=>{ const r=sc.getBoundingClientRect(); const items=[];
+    for(let k=0;k<12;k++) for(const mn of [false,true]) items.push([NOTE_NAMES[k]+(mn?'-Moll':'-Dur'),()=>{ mut(()=>{ const sc2=SCALES[mn?'min':'maj']; const base=60+k-(k>6?12:0); tr.notes=[...sc2.map(d=>base+d),base+12].reverse().map(m=>({midi:m})); for(const p of tr.patterns) p.cells={}; }); renderPanel(); drawLanes(); }]);
+    showMenu(r.left,r.bottom,items); };
+  tools.append(add,sc); body.appendChild(tools);
 }
 function bassFollow(tr,g,R){
   mut(()=>{ tr.notes=[]; for(let i=0;i<NPAT;i++){ tr.patterns[i]=bassFromGuitar(tr,g,g.patterns[i],R); tr.patterns[i].name=g.patterns[i].name; }
@@ -1033,10 +1089,11 @@ const SLOT_RULES=[
   ['kick',/kick|kik|bd|bass.?drum|bassd/],['snare',/snare|snr|sd\b|sn\b/],
 ];
 function guessSlot(name){ const n=name.toLowerCase().replace(/\.[^.]+$/,''); for(const [id,re] of SLOT_RULES) if(re.test(n)) return id; return ''; }
-function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('klangkeller',1); r.onupgradeneeded=()=>r.result.createObjectStore('kits',{keyPath:'id'}); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
-async function idbAll(){ const db=await idb(); return new Promise(res=>{ const q=db.transaction('kits').objectStore('kits').getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>res([]); }); }
-async function idbPut(v){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction('kits','readwrite'); t.objectStore('kits').put(v); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }
-async function idbDel(id){ const db=await idb(); return new Promise(res=>{ const t=db.transaction('kits','readwrite'); t.objectStore('kits').delete(id); t.oncomplete=res; }); }
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('klangkeller',2); r.onupgradeneeded=()=>{ for(const st of ['kits','perc','instr']) if(!r.result.objectStoreNames.contains(st)) r.result.createObjectStore(st,{keyPath:'id'}); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbAll(st='kits'){ const db=await idb(); return new Promise(res=>{ const q=db.transaction(st).objectStore(st).getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>res([]); }); }
+async function idbGet(st,id){ const db=await idb(); return new Promise(res=>{ const q=db.transaction(st).objectStore(st).get(id); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }); }
+async function idbPut(v,st='kits'){ const db=await idb(); return new Promise((res,rej)=>{ const t=db.transaction(st,'readwrite'); t.objectStore(st).put(v); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }
+async function idbDel(id,st='kits'){ const db=await idb(); return new Promise(res=>{ const t=db.transaction(st,'readwrite'); t.objectStore(st).delete(id); t.oncomplete=res; }); }
 const TGT_DB={kick:-9,snare:-10,rim:-9.5,side:-15,clap:-13,tom1:-11,tom2:-11,tomf:-11,hhc:-20,hhp:-22,hhs:-19,hho:-18.5,crash:-16.5,splash:-18,ride:-21,bell:-18,cow:-19};
 function peakLoud(b){ const d=b.getChannelData(0),W=Math.floor(b.sampleRate*0.05); let m=-120; for(let i=0;i+W<d.length;i+=W>>1){ let e=0; for(let k=i;k<i+W;k++) e+=d[k]*d[k]; m=Math.max(m,10*Math.log10(e/W+1e-12)); } return m; }
 async function installUserKit(ac,kit){
@@ -1047,7 +1104,58 @@ async function installUserKit(ac,kit){
   window.KITS[kit.id]={name:kit.name,license:kit.license,source:kit.source,user:true,tune:{},norm,data:{}};
   return Object.keys(slots).length;
 }
-async function loadUserKits(ac){ try{ for(const k of await idbAll()) await installUserKit(ac,k); }catch(e){ console.warn('Eigene Kits nicht geladen',e); } }
+async function loadUserKits(ac){ try{ for(const k of await idbAll('kits')) await installUserKit(ac,k); for(const k of await idbAll('perc')) await installPerc(ac,k); for(const k of await idbAll('instr')) await installInstr(ac,k); }catch(e){ console.warn('Eigene Sounds nicht geladen',e); } }
+async function installPerc(ac,x){
+  const layers=[]; for(const d of x.files){ try{ const b=await ac.decodeAudioData(d.slice(0)); layers.push({b,off:onset(b),l:peakLoud(b)}); }catch(e){} }
+  layers.sort((a,b)=>a.l-b.l); EXTRA[x.id]={name:x.name,license:x.license,source:x.source,layers,norm:layers.length?Math.pow(10,(-16-layers[layers.length-1].l)/20):1,gm:gmForName(x.name),pan:x.pan||0};
+}
+async function installInstr(ac,x){
+  const zones=[]; let loud=-120; for(const z of x.zones){ try{ const b=await ac.decodeAudioData(z.data.slice(0)); zones.push({root:z.root,b,off:onset(b)}); loud=Math.max(loud,peakLoud(b)); }catch(e){} }
+  zones.sort((a,b)=>a.root-b.root); INSTR[x.id]={name:x.name,license:x.license,source:x.source,zones,norm:Math.pow(10,(-14-loud)/20)};
+}
+const noteFromName=n=>{ const m=/(^|[^a-z])([a-g])(#|is|s|b|es)?[ _-]?(-?\d)(?!\d)/i.exec(n.replace(/\.[^.]+$/,'')); if(!m) return null; const pc={c:0,d:2,e:4,f:5,g:7,a:9,b:11,h:11}[m[2].toLowerCase()]; let acc=0; if(m[3]) acc=/^(#|is)$/i.test(m[3])?1:-1; return pc+acc+(+m[4]+1)*12; };
+async function detectRoot(ac,data){ try{ const b=await ac.decodeAudioData(data.slice(0)); const P=await pitchTrack(b); const v=Array.from(P.f0).filter(f=>f>0).map(f0ToMidi).sort((a,b)=>a-b); return v.length>5?Math.round(v[v.length>>1]):60; }catch(e){ return 60; } }
+function pickFiles(multi,cb){ const i=document.createElement('input'); i.type='file'; i.multiple=multi; i.accept='audio/*,.wav,.mp3,.flac,.ogg,.aif,.aiff,.m4a'; i.onchange=()=>cb([...i.files]); i.click(); }
+function licSelect(id,val){ return `<select id="${id}"><option value="free">✅ Frei verwendbar</option><option value="attrib">✅ Frei mit Namensnennung</option><option value="private">⚠️ Nur privat</option><option value="unknown" ${val?'':'selected'}>❓ Weiß ich nicht</option></select>`; }
+function openPercImport(tr){
+  openModal(`<h1>Eigener <b>Sound</b> als Schlagzeug-Zeile</h1>
+  <p>Rassel, Shaker, Tamburin, Schnipsen, Explosion – alles, was man anschlagen kann. Hast du mehrere Aufnahmen desselben Sounds (leise bis laut), wähle alle aus: Krachkeller nutzt sie je nach Lautstärke und abwechselnd, damit es lebendig klingt.</p>
+  <div class="tool"><button class="primary" id="xpF">📂 Datei(en) wählen</button><span id="xpN" class="pdesc" style="margin:0">noch nichts gewählt</span></div>
+  <div class="tool"><input type="text" id="xpName" placeholder="Name, z. B. Rassel" style="width:240px">${licSelect('xpLic')}</div>
+  <div class="tool"><input type="text" id="xpSrc" placeholder="Quelle (Webseite / Hersteller)" style="width:480px"></div>
+  <div class="tool"><button class="primary" id="xpOk">💾 Speichern &amp; Zeile anlegen</button></div>`);
+  let files=[];
+  $('#xpF').onclick=()=>pickFiles(true,async fs=>{ files=await Promise.all(fs.map(f=>f.arrayBuffer())); $('#xpN').textContent=fs.length+' Datei(en): '+fs.map(f=>f.name).join(', ').slice(0,120); if(!$('#xpName').value) $('#xpName').value=fs[0].name.replace(/\.[^.]+$/,'').replace(/[_-]?\d+$/,'').replace(/[_-]+/g,' ').slice(0,24); });
+  $('#xpOk').onclick=async()=>{ if(!files.length) return toast('Erst eine Datei wählen.'); busy(true,'Speichere Sound…');
+    try{ await ensureAudio(); const x={id:'p'+uid(),name:$('#xpName').value.trim()||'Mein Sound',license:$('#xpLic').value,source:$('#xpSrc').value.trim(),files};
+      await installPerc(Live.ac,x); await idbPut(x,'perc');
+      if(tr){ mut(()=>{ tr.extra=tr.extra||[]; tr.extra.push(x.id); }); UI.velRow='x_'+x.id; }
+      closeModal(); renderPanel(); drawLanes(); toast('„'+x.name+'“ ist jetzt eine eigene Zeile im Schlagzeug 🥁');
+    }catch(e){ toast('Import fehlgeschlagen: '+e.message); } finally{ busy(false); } };
+}
+function openInstrImport(tr){
+  openModal(`<h1>Eigenes <b>Instrument</b> für den Sampler</h1>
+  <p>Ein einzelner Ton reicht (z. B. ein Klavier-C) – Krachkeller macht daraus alle anderen Töne. Klingt noch echter mit mehreren Tönen (z. B. C2, C3, C4 …). Die Tonhöhe erkennt Krachkeller am Dateinamen (z. B. „Piano_C4.wav“) oder durch Hinhören – du kannst sie unten korrigieren.</p>
+  <div class="tool"><button class="primary" id="xiF">📂 Datei(en) wählen</button></div>
+  <div id="xiList" class="pdesc">noch nichts gewählt</div>
+  <div class="tool"><input type="text" id="xiName" placeholder="Name, z. B. Klavier" style="width:240px">${licSelect('xiLic')}</div>
+  <div class="tool"><input type="text" id="xiSrc" placeholder="Quelle (Webseite / Hersteller)" style="width:480px"></div>
+  <div class="tool"><button class="primary" id="xiOk">💾 Instrument speichern</button></div>`);
+  let zones=[];
+  const draw=()=>{ const L=$('#xiList'); L.innerHTML=''; const g=el('div','grid'); g.style.gridTemplateColumns='1fr 160px';
+    zones.forEach(z=>{ g.appendChild(el('div','',esc(z.name))); const sel=el('select'); for(let m=24;m<=96;m++) sel.appendChild(new Option(noteName(m),m)); sel.value=z.root; sel.onchange=()=>z.root=+sel.value; g.appendChild(sel); }); L.appendChild(g); };
+  $('#xiF').onclick=()=>pickFiles(true,async fs=>{ busy(true,'Höre die Töne an…'); await ensureAudio();
+    zones=[]; for(const f of fs){ const data=await f.arrayBuffer(); const root=noteFromName(f.name)??await detectRoot(Live.ac,data); zones.push({name:f.name,root,data}); }
+    busy(false); if(!$('#xiName').value) $('#xiName').value=fs[0].name.replace(/\.[^.]+$/,'').replace(/[_ -]*[a-h](#|is|s|b|es)?-?\d$/i,'').replace(/[_-]+/g,' ').slice(0,24); draw(); });
+  $('#xiOk').onclick=async()=>{ if(!zones.length) return toast('Erst Datei(en) wählen.'); busy(true,'Speichere Instrument…');
+    try{ const x={id:'i'+uid(),name:$('#xiName').value.trim()||'Mein Instrument',license:$('#xiLic').value,source:$('#xiSrc').value.trim(),zones:zones.map(z=>({root:z.root,data:z.data}))};
+      await installInstr(Live.ac,x); await idbPut(x,'instr'); if(tr) mut(()=>tr.instr=x.id);
+      closeModal(); renderPanel(); toast('Instrument „'+x.name+'“ gespeichert 🎹');
+    }catch(e){ toast('Import fehlgeschlagen: '+e.message); } finally{ busy(false); } };
+}
+function percMenu(tr,anchor){ const r=anchor.getBoundingClientRect(); const have=new Set(tr.extra||[]);
+  const items=['Aus deiner Bibliothek',...Object.entries(EXTRA).filter(([id])=>!have.has(id)).map(([id,x])=>[`${x.name} – ${LIC[x.license||'unknown'].short}`,()=>{ mut(()=>{tr.extra=tr.extra||[]; tr.extra.push(id);}); UI.velRow='x_'+id; renderPanel(); drawLanes(); }]),'Neu',['📂 Neuen Sound importieren…',()=>openPercImport(tr)]];
+  showMenu(r.left,r.bottom,items); }
 async function deleteUserKit(id,tr){
   const K=window.KITS[id]; if(!K) return; await idbDel(id); delete window.KITS[id]; delete KIT[id];
   for(const t of S.tracks) if(t.type==='drums'&&t.kit.set===id) t.kit.set='virt';
@@ -1093,7 +1201,12 @@ async function saveProject(){
   busy(true,'Speichere…');
   try{ const used=new Set(); S.tracks.forEach(t=>t.clips.forEach(c=>{used.add(c.bufId); if(c.origBufId) used.add(c.origBufId);}));
     const audio={}; for(const id of used){ const b=BUF.get(id); if(b) audio[id]=await blobToDataURL(new Blob([encodeWav(b,1)],{type:'audio/wav'})); }
-    download(new Blob([JSON.stringify({app:'klangkeller',v:1,state:S,audio})],{type:'application/json'}),safeName(S.name)+'.krach');
+    // Eigene Sounds und Instrumente mitspeichern, damit das Projekt auch auf anderen PCs klingt
+    const ab2u=d=>blobToDataURL(new Blob([d]));
+    const lib={perc:{},instr:{}};
+    for(const t of S.tracks){ for(const xid of (t.extra||[])) if(!lib.perc[xid]){ const x=await idbGet('perc',xid); if(x) lib.perc[xid]={...x,files:await Promise.all(x.files.map(ab2u))}; }
+      if(t.type==='sampler'&&t.instr&&!lib.instr[t.instr]){ const x=await idbGet('instr',t.instr); if(x) lib.instr[t.instr]={...x,zones:await Promise.all(x.zones.map(async z=>({root:z.root,data:await ab2u(z.data)})))}; } }
+    download(new Blob([JSON.stringify({app:'krachkeller',v:2,state:S,audio,lib})],{type:'application/json'}),safeName(S.name)+'.krach');
     toast('Projekt gespeichert 💾'); } finally{ busy(false); }
 }
 async function loadProject(file){
@@ -1101,12 +1214,17 @@ async function loadProject(file){
   try{ const data=JSON.parse(await file.text()); if(data.app!=='klangkeller'&&data.app!=='krachkeller') throw new Error('Keine Krachkeller-Datei');
     await ensureAudio(); BUF.clear(); peakCache.clear();
     for(const [id,url] of Object.entries(data.audio||{})){ const ab=await (await fetch(url)).arrayBuffer(); BUF.set(id,await Live.ac.decodeAudioData(ab)); const n=+id.slice(1); if(n>=bufSeq) bufSeq=n+1; }
-    if(Live.playing) halt(); S=data.state; S.pos=0;
+    const u2ab=async u=>(await fetch(u)).arrayBuffer(); let added=0;
+    for(const [id,x] of Object.entries(data.lib?.perc||{})) if(!EXTRA[id]){ const r={...x,files:await Promise.all(x.files.map(u2ab))}; await installPerc(Live.ac,r); await idbPut(r,'perc'); added++; }
+    for(const [id,x] of Object.entries(data.lib?.instr||{})) if(!INSTR[id]){ const r={...x,zones:await Promise.all(x.zones.map(async z=>({root:z.root,data:await u2ab(z.data)})))}; await installInstr(Live.ac,r); await idbPut(r,'instr'); added++; }
+    if(added) setTimeout(()=>toast(added+' eigene(r) Sound(s) aus dem Projekt in deine Bibliothek übernommen.',5000),900);
+    if(Live.playing) halt(); S=data.state; S.pos=0; normalizeProject();
     const miss=S.tracks.filter(t=>t.type==='drums'&&!window.KITS[t.kit.set]); if(miss.length) setTimeout(()=>toast('Ein Schlagzeug-Kit aus diesem Projekt ist auf diesem PC nicht importiert – ich spiele solange das Studio-Kit.',7000),500); U.stack=[];U.redo=[]; freshGraph(); renderAll(); closeModal(); toast('„'+S.name+'“ geladen. Weiter geht\'s!');
   }catch(e){ toast('Konnte die Datei nicht öffnen: '+e.message); } finally{ busy(false); }
 }
 function licenseWarning(){
-  const bad=[...new Set(S.tracks.filter(t=>t.type==='drums').map(t=>window.KITS[t.kit.set]).filter(K=>K&&(K.license==='private'||K.license==='unknown')).map(K=>K.name))];
+  const isBad=K=>K&&(K.license==='private'||K.license==='unknown');
+  const bad=[...new Set([...S.tracks.filter(t=>t.type==='drums').map(t=>window.KITS[t.kit.set]), ...S.tracks.flatMap(t=>(t.extra||[]).map(x=>EXTRA[x])), ...S.tracks.filter(t=>t.type==='sampler').map(t=>INSTR[t.instr])].filter(isBad).map(K=>K.name))];
   return bad.length?'⚠️ Achtung: Dieser Song nutzt Sounds, die nicht frei verwendbar sind ('+bad.join(', ')+'). Für dich privat okay – vor dem Veröffentlichen durch freie Sounds oder echte Instrumente ersetzen!':'';
 }
 async function exportWav(){
@@ -1175,6 +1293,8 @@ function openHelp(){ setTimeout(()=>{ const b=$('#helpUpd'); if(b) b.onclick=()=
   <li>Umgekehrt: WAVs aus anderen Programmen einfach in eine Spur ziehen.</li></ul>
   <h2>7. Akkorde erkennen</h2><p><b>📁 Datei → 🎼 Akkorde aus einem Song erkennen</b> (oder Rechtsklick auf einen Audio-Clip): Krachkeller hört den Song an und schreibt Tonart, Tempo und Akkorde Takt für Takt auf. Mit einem Klick wird daraus ein Projekt mit Gitarre, Bass und Schlagzeug – auf Wunsch mit dem Original als Spur zum Mitspielen. Es ist ein Spickzettel: bei schnellen Riffs und Soli immer mit dem Ohr gegenchecken.</p>
   <h2>8. Tonkorrektur für Gesang</h2><p>Bei einer Gesangs-Aufnahme auf <b>🎯 Tonkorrektur</b> klicken. Du siehst jeden gesungenen Ton als Balken (rot = daneben). Krachkeller schiebt jeden Ton als Ganzes Richtung richtigen Ton – Vibrato, Gleiten und deine Stimmfarbe bleiben, deshalb hört man es nicht. Stärke 60–85 % klingt am natürlichsten. Einzelne Töne kannst du mit der Maus hoch/runter ziehen.</p>
+  <h2>🧱 Baukasten</h2><p>Unten im Tab <b>🧱 Baukasten</b> findest du über 200 fertige Bausteine: komplette Band-Teile (Strophe, Refrain, Intro …) aus allen Stilen, dazu einzelne Beats, Fills, Gitarren-Rhythmen und Basslinien. Akkorde rechts eintippen oder eine Akkordfolge anklicken, mit ▶ anhören, mit ＋ in den Song setzen – der nächste Baustein landet automatisch dahinter. Alles bleibt danach im Editor veränderbar.</p>
+  <h2>🎹 Sampler &amp; eigene Percussion</h2><p><b>＋ Spur → 🎹 Sampler</b>: Lade einen einzelnen Ton (z. B. Klavier, Orgel, Synth) – Krachkeller macht daraus ein spielbares Instrument, auch für Akkorde. Im Schlagzeug-Editor fügt <b>＋ Eigener Sound</b> eine Zeile für Rassel, Shaker, Tamburin &amp; Co. hinzu. Alles landet mit Lizenz in deiner Bibliothek (⚙ Einstellungen → Meine Sounds) und wird beim Speichern ins Projekt gepackt.</p>
   <h2>9. Eigene Sounds</h2><p>Im Sound-Tab des Schlagzeugs: <b>＋ Eigenes Schlagzeug importieren</b>. Gib beim Import die Lizenz an – Krachkeller zeigt sie überall an und warnt beim Export, wenn „nur private“ Sounds im Song sind.</p>
   <h2>10. Tastenkürzel</h2><p>Alle Tasten kannst du unter <b>⚙ Einstellungen</b> selbst festlegen. Standard: <span class="kbd">Leertaste</span> Play/Pause · <span class="kbd">R</span> Aufnahme · <span class="kbd">Pos1</span> Anfang · <span class="kbd">Strg+Z</span>/<span class="kbd">Strg+Y</span> Rückgängig/Wiederholen · <span class="kbd">Strg+S</span> Speichern · <span class="kbd">Entf</span> Clip löschen · <span class="kbd">S</span> Clip teilen · <span class="kbd">Strg+D</span> Clip duplizieren</p>
   <h2>Updates</h2><p>Krachkeller schaut beim Start im Internet nach, ob es eine neue Version gibt, und fragt dich dann. Ohne Internet läuft alles ganz normal weiter.</p><h2>Über die Sounds</h2><p>Alles echte Aufnahmen: Studio-Kit = Virtuosity Drums (Versilian Studios, CC0), Black Pearl &amp; Red Zeppelin = AVL Drumkits (Glen MacArthur, CC-BY-SA 4.0). E-Gitarre clean &amp; gedämpft und E-Bass = MusyngKite-Soundfont (CC-BY-SA 3.0) – jeder Halbton einzeln aufgenommen, verzerrt wird im eingebauten Amp. Die Gitarren klingen dadurch wie in Krachkladde.</p>`);
@@ -1256,7 +1376,7 @@ function wire(){
     'Für dich',['🎧 Song als WAV (fertige Mischung)',exportWav],
     'Für Logic / Cubase / Music Maker',['📦 Stems: jede Spur als WAV (ZIP)',exportStems],['🎹 MIDI-Datei (Noten von Drums, Gitarre, Bass)',exportMidi]]); };
   $('#addTrackBtn').onclick=()=>{ const r=$('#addTrackBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
-    'Programmieren (mit der Maus)',['🥁 Schlagzeug',()=>addTrack('drums')],['🎸 Gitarre',()=>addTrack('guitar')],['🪕 Bass',()=>addTrack('bass')],
+    'Programmieren (mit der Maus)',['🥁 Schlagzeug',()=>addTrack('drums')],['🎸 Gitarre',()=>addTrack('guitar')],['🪕 Bass',()=>addTrack('bass')],['🎹 Sampler (eigenes Instrument)',()=>addTrack('sampler')],
     'Aufnehmen / Audio',['🎤 E-Gitarre aufnehmen',()=>addTrack('audio','guitar')],['🎤 E-Bass aufnehmen',()=>addTrack('audio','bass')],['🎤 Gesang / Mikrofon',()=>addTrack('audio','vocals')]]); };
   $('#fileAudio').onchange=e=>{ const f=[...e.target.files]; const tid=e.target.dataset.tr; e.target.value=''; if(f.length) importFiles(f,tid?+tid:null); };
   $('#fileRef').onchange=e=>{ const f=e.target.files[0]; e.target.value=''; if(f) matchReference(f); };
@@ -1336,6 +1456,7 @@ function openSettings(){
   <h2>Tastenkürzel</h2><p class="pdesc">Auf „Ändern“ klicken, dann die gewünschte Taste drücken (gern auch mit Strg, Umschalt oder Alt). Esc = keine Taste. Ist die Taste schon vergeben, wird sie dort entfernt.</p>
   <div id="keyList"></div>
   <div class="tool" style="margin-top:12px"><button id="keyReset">↺ Alle auf Standard</button></div>
+  <h2>Meine Sounds</h2><p class="pdesc">Alles, was du importiert hast – mit Lizenz. Löschen entfernt es aus der Bibliothek (Projekte, die es nutzen, spielen dann ohne).</p><div id="libList"></div>
   <h2>Audio</h2><div class="tool"><button id="setIO">🎛 Eingang &amp; Latenz einstellen</button><button id="setUpd">🔄 Nach Updates suchen</button></div>`);
   const draw=()=>{ const km=keyMap(), L=$('#keyList'); L.innerHTML='';
     for(const [id,name,def] of ACTIONS){ const r=el('div','keyrow'); r.appendChild(el('div','',esc(name)+(km[id]!==def?' <span style="color:var(--dim);font-size:11px">(Standard: '+keyLabel(def)+')</span>':'')));
@@ -1344,6 +1465,16 @@ function openSettings(){
         KEY_CAPTURE=combo=>{ KEY_CAPTURE=null; const keys=Object.assign({},keyMap()); if(combo) for(const k of Object.keys(keys)) if(keys[k]===combo) keys[k]=''; keys[id]=combo||''; CFG.keys=keys; saveCfg(); draw(); }; };
       r.appendChild(b); L.appendChild(r); } };
   draw();
+  const drawLib=()=>{ const L=$('#libList'); L.innerHTML=''; const rows=[
+      ...Object.entries(window.KITS).filter(([,k])=>k.user).map(([id,k])=>['🥁 Kit',id,k,'kits']),
+      ...Object.entries(EXTRA).map(([id,k])=>['🪇 Sound',id,k,'perc']),
+      ...Object.entries(INSTR).map(([id,k])=>['🎹 Instrument',id,k,'instr'])];
+    if(!rows.length) L.appendChild(el('div','pdesc','Noch nichts importiert.'));
+    for(const [typ,id,k,st] of rows){ const r=el('div','keyrow'); r.style.gridTemplateColumns='120px 1fr 160px 70px';
+      r.append(el('div','',typ),el('div','',esc(k.name)+(k.source?' <span style="color:var(--dim);font-size:11px">'+esc(k.source)+'</span>':'')),el('div','',LIC[k.license||'unknown'].short));
+      const d=el('button','ghost','🗑'); d.onclick=async()=>{ await idbDel(id,st); if(st==='kits'){ delete window.KITS[id]; delete KIT[id]; } if(st==='perc') delete EXTRA[id]; if(st==='instr') delete INSTR[id]; drawLib(); renderPanel(); toast('„'+k.name+'“ gelöscht.'); };
+      r.appendChild(d); L.appendChild(r); } };
+  drawLib();
   $('#keyReset').onclick=()=>{ delete CFG.keys; saveCfg(); draw(); toast('Tastenkürzel zurückgesetzt.'); };
   $('#setIO').onclick=openIO; $('#setUpd').onclick=()=>{ closeModal(); checkUpdate(true); };
 }
@@ -1353,6 +1484,7 @@ function addTrack(type,role){
     if(type==='drums'){ tr.patterns[0]={name:'Rock Standard',cells:drumCells(GROOVES[0].p)}; }
     if(type==='guitar'){ tr.patterns[0]={name:'',cells:gtrCells({r:'d.d.d.d.d.d.d.d.',c:0})}; }
     if(type==='bass'){ tr.patterns[0]={name:'',cells:{'0:0':'o','0:2':'o','0:4':'o','0:6':'o','0:8':'o','0:10':'o','0:12':'o','0:14':'o'}}; }
+    if(type==='sampler'){ tr.patterns[0]={name:'',cells:{'0:0':'o','2:4':'o','4:8':'o','2:12':'o'}}; }
     if(type==='audio'&&!armedTrack()) tr.arm=true;
     S.tracks.push(tr); S.sel=tr.id; });
   syncGraph(); UI.tab='editor'; renderAll();

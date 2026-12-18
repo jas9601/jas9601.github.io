@@ -70,6 +70,13 @@ const PRESETS = {
     {n:'Telefon', d:'Dünn und quäkig – als Effekt.', fx:{hpf:500,lpf:3000,drive:.3,comp:.6}},
     {n:'Großer Hall', d:'Weit weg, viel Raum.', fx:{hpf:100,comp:.5,rev:.6}},
   ],
+  sampler: [
+    {n:'Natürlich', d:'Wie aufgenommen, nur leicht aufgeräumt.', fx:{hpf:40,comp:.2,rev:.1}},
+    {n:'Mit Raum', d:'Etwas Hall, klingt wie im Raum gespielt.', fx:{hpf:50,comp:.25,rev:.35}},
+    {n:'Weit weg & verträumt', d:'Viel Hall und Echo.', fx:{hpf:80,comp:.2,rev:.6,dly:.3,high:-2}},
+    {n:'Lo-Fi Kassette', d:'Dumpf und leicht angezerrt.', fx:{hpf:150,lpf:4500,drive:.3,comp:.5}},
+    {n:'Verzerrt', d:'Durch einen Gitarren-Amp gejagt.', amp:{type:'crunch',gain:.6,bass:.5,mid:.6,treble:.55,cab:'2x12'}, fx:{comp:.3}},
+  ],
   master: [
     {n:'Natürlich', d:'Wenig Bearbeitung, viel Dynamik.', m:{low:0,high:0,glue:.2,loud:.15}},
     {n:'Laut & Punk', d:'Kräftig, aber mit Luft zum Atmen.', m:{low:0,high:-1,glue:.4,loud:.3}},
