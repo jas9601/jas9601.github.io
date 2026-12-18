@@ -134,7 +134,8 @@ async function play(from,mode='song'){
   if(mode==='preview') for(const t of Live.ptracks) buildTrack(Live.G,t);
   Object.assign(Live,{playing:true,t0:when,pos0:from,mode});
   if(mode==='song'){ Live.startPos=Math.max(0,from);
-    for(const tr of S.tracks) if(tr.type==='audio') for(const c of tr.clips) scheduleClip(Live.G,tr,c,when,from); }
+    for(const tr of S.tracks) if(tr.type==='audio') for(const c of tr.clips) scheduleClip(Live.G,tr,c,when,from);
+    scheduleAuto(Live.G,when,Math.max(0,from)); }
   else { Live.ptrack=selTrack(); Live.ppat=Live.ptrack?Live.ptrack.cur:0; }
   Live.next=Math.ceil(timeToTick(from)-1e-7);
   clearInterval(Live.timer); Live.timer=setInterval(tick,25); tick(); updateTransport();
@@ -401,7 +402,7 @@ function renderTracks(){
     th.innerHTML=`<div class="strip" style="background:${tr.color}"></div><div class="body">
       <div class="l1"><span class="icon">${ICONS[tr.type]}</span><input class="name" value="${esc(tr.name)}" data-help="Name der Spur – einfach reinklicken und umbenennen"><button class="mini ghost del" data-help="Spur löschen (Strg+Z holt sie zurück)">✕</button></div>
       <div class="l2"><button class="mini m${tr.mute?' on':''}" data-help="M = Stumm (Mute)">M</button><button class="mini s${tr.solo?' on':''}" data-help="S = Solo: nur diese Spur(en) hören">S</button>
-      ${tr.type==='audio'?`<button class="mini r${tr.arm?' on':''}" data-help="● = Aufnahmebereit (scharf schalten). Aufnahme landet auf dieser Spur.">●</button>`:''}
+      ${tr.type==='audio'?`<button class="mini r${tr.arm?' on':''}" data-help="● = Aufnahmebereit (scharf schalten). Aufnahme landet auf dieser Spur.">●</button>`:''}<button class="mini au${tr.showAuto?' on':''}${tr.auto&&Object.values(tr.auto).some(a=>a&&a.length)?' has':''}" data-help="📈 Automation: Lautstärke, Panorama, Filter oder Hall im Song-Verlauf ändern (z. B. Refrain lauter, Ausblenden).">📈</button>
       <input type="range" min="0" max="1.5" step="0.01" value="${tr.vol}" class="vol" data-help="Lautstärke der Spur (Doppelklick = Standard)"></div></div>`;
     th.onclick=e=>{ if(e.target.closest('button,input')) return; selectTrack(tr.id); };
     const nm=th.querySelector('.name'); nm.onfocus=()=>selectTrack(tr.id,true); nm.onchange=()=>mut(()=>{tr.name=nm.value||tr.name;}); nm.onkeydown=e=>{if(e.key==='Enter')nm.blur();};
@@ -417,11 +418,52 @@ function renderTracks(){
     lane.ondragover=e=>e.preventDefault();
     lane.ondrop=e=>{e.preventDefault(); const x=e.clientX-lane.getBoundingClientRect().left; const t=Math.max(0,xT(x)); if(e.dataTransfer.files.length) importFiles([...e.dataTransfer.files],tr.type==='audio'?tr.id:null,snapT(t));};
     row.appendChild(lane); rows.appendChild(row);
+    th.querySelector('.au').onclick=()=>{ tr.showAuto=!tr.showAuto; if(tr.showAuto&&!tr.autoP) tr.autoP='vol'; renderTracks(); };
+    if(tr.showAuto) rows.appendChild(autoRow(tr));
   }
+  if(UI.showMAuto||(S.mauto&&S.mauto.vol&&S.mauto.vol.length)) rows.appendChild(autoRow(null));
   if(!S.tracks.length) rows.appendChild(el('div','emptyHint','Noch leer hier. Klick oben links auf <b>＋ Spur</b> oder such dir unter <b>🎸 Vorlagen</b> einen fertigen Song aus.<br><br>„Ich bin ein Song – holt mich hier raus!“'));
   drawLanes(); drawRuler(); if(typeof markClipsSel==='function'){ markClipsSel(); renderSelBar(); }
 }
-function selectTrack(id,noFocus){ if(S.sel===id) return; S.sel=id; document.querySelectorAll('.th').forEach((th,i)=>th.classList.toggle('sel',S.tracks[i]?.id===id)); renderPanel(); }
+/* ---------- Automations-Zeile ---------- */
+function autoRow(tr){ const W=tlWidth(), key=tr?(tr.autoP||'vol'):'vol', P=AUTO_P[key], getPts=()=>{ if(tr){ tr.auto=tr.auto||{}; return tr.auto[key]=tr.auto[key]||[]; } S.mauto=S.mauto||{}; return S.mauto.vol=S.mauto.vol||[]; };
+  const row=el('div','row arow'), th=el('div','th ath'); th.innerHTML=`<div class="strip" style="background:${tr?tr.color:'#fff'}"></div><div class="body"><div class="l1"><b>📈 ${tr?esc(tr.name):'🏁 Master (Gesamt)'}</b></div><div class="l2"></div></div>`;
+  const l2=th.querySelector('.l2');
+  if(tr){ const ps=el('select'); for(const [k,v] of Object.entries(AUTO_P)) ps.appendChild(new Option(v.n+((tr.auto?.[k]||[]).length?' ●':''),k)); ps.value=key; ps.dataset.help='Welcher Wert sich im Song verändern soll. ● = hat schon Punkte.'; ps.onchange=()=>{ tr.autoP=ps.value; renderTracks(); }; l2.appendChild(ps); }
+  else l2.appendChild(el('span','pdesc','Lautstärke'));
+  const clr=el('button','mini ghost','🗑'); clr.dataset.help='Alle Punkte dieser Automation löschen'; clr.onclick=()=>{ mut(()=>getPts().length=0); applyLive(); renderTracks(); }; l2.appendChild(clr);
+  if(!tr){ const x=el('button','mini ghost','✕'); x.dataset.help='Master-Automation ausblenden'; x.onclick=()=>{ UI.showMAuto=false; renderTracks(); }; l2.appendChild(x); }
+  row.appendChild(th);
+  const lane=el('div','alane'); lane.style.width=W+'px'; const cv=el('canvas'); cv.width=W; cv.height=56; lane.appendChild(cv); row.appendChild(lane);
+  const H=56, B=ppb(), def=P.def(tr), yOf=v=>4+(1-(v-P.min)/(P.max-P.min))*(H-8), vOf=y=>clamp(P.min+(1-(y-4)/(H-8))*(P.max-P.min),P.min,P.max), xOf=b=>b*B, bOf=x=>x/B;
+  const snapB=b=>{ const q=1/(SPB()/ (UI.zoom>160?1:UI.zoom>60?2:4)); return Math.max(0,Math.round(b/q)*q); };
+  let hov=null;
+  const draw=()=>{ const x=cv.getContext('2d'), pts=getPts(); x.clearRect(0,0,W,H); x.fillStyle='#101217'; x.fillRect(0,0,W,H);
+    for(let b=0;b<tlBars();b++){ x.fillStyle=b%4===0?'#2a2e3a':'#1b1e26'; x.fillRect(b*B,0,1,H); }
+    if(key==='vol'||key==='lpf'){ x.fillStyle='#ffffff10'; x.fillRect(0,yOf(def),W,1); } if(key==='pan'){ x.fillStyle='#ffffff18'; x.fillRect(0,yOf(0),W,1); }
+    x.strokeStyle=tr?tr.color:'#fff'; x.lineWidth=2; x.beginPath();
+    if(!pts.length){ x.setLineDash([5,5]); x.moveTo(0,yOf(def)); x.lineTo(W,yOf(def)); x.stroke(); x.setLineDash([]); x.fillStyle='#8a90a0'; x.font='11px Segoe UI'; x.fillText('Klicken = Punkt setzen · ziehen = verschieben · Doppelklick = löschen',8,H-8); return; }
+    x.moveTo(0,yOf(pts[0].v)); for(const p of pts) x.lineTo(xOf(p.b),yOf(p.v)); x.lineTo(W,yOf(pts[pts.length-1].v)); x.stroke();
+    x.globalAlpha=.12; x.lineTo(W,H); x.lineTo(0,H); x.fillStyle=tr?tr.color:'#fff'; x.fill(); x.globalAlpha=1;
+    for(const p of pts){ x.fillStyle=p===hov?'#fff':(tr?tr.color:'#ffd23f'); x.beginPath(); x.arc(xOf(p.b),yOf(p.v),p===hov?6:4.5,0,7); x.fill(); }
+    if(hov){ x.fillStyle='#fff'; x.font='bold 11px Segoe UI'; x.fillText(P.fmt(hov.v)+' · Takt '+(Math.floor(hov.b)+1),Math.min(W-120,xOf(hov.b)+8),12); } };
+  const hit=(px,py)=>getPts().find(p=>Math.hypot(xOf(p.b)-px,yOf(p.v)-py)<8);
+  let drag=null;
+  cv.oncontextmenu=e=>e.preventDefault();
+  cv.onpointerdown=e=>{ const r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, h=hit(px,py), before=JSON.stringify(getPts());
+    if(e.button===2){ if(h){ mut(()=>{ const a=getPts(); a.splice(a.indexOf(h),1); }); applyLive(); draw(); } return; }
+    cv.setPointerCapture(e.pointerId);
+    if(h){ drag={p:h,before}; return; }
+    const pts=getPts(), np={b:snapB(bOf(px)),v:+vOf(py).toFixed(3)}; pts.push(np); pts.sort((a,b)=>a.b-b.b); drag={p:np,before}; hov=np; draw(); };
+  cv.onpointermove=e=>{ const r=cv.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top;
+    if(!drag){ const h=hit(px,py); if(h!==hov){ hov=h; draw(); } cv.style.cursor=h?'grab':'crosshair'; return; }
+    drag.p.b=clamp(snapB(bOf(px)),0,S.bars); drag.p.v=+vOf(py).toFixed(3); if(key==='pan'&&Math.abs(drag.p.v)<.04) drag.p.v=0; if(key==='vol'&&Math.abs(drag.p.v-1)<.03) drag.p.v=1; getPts().sort((a,b)=>a.b-b.b); hov=drag.p; draw(); };
+  cv.onpointerup=()=>{ if(!drag) return; const after=JSON.stringify(getPts()), before=drag.before; drag=null; if(after!==before){ const set=v=>{ const a=getPts(); a.length=0; a.push(...JSON.parse(v)); }; set(before); mut(()=>set(after)); } applyLive(); if(Live.playing&&Live.mode==='song') scheduleAuto(Live.G,Live.ac.currentTime,curPos()); renderTracks(); };
+  cv.ondblclick=e=>{ const r=cv.getBoundingClientRect(), h=hit(e.clientX-r.left,e.clientY-r.top); if(h){ mut(()=>{ const a=getPts(); a.splice(a.indexOf(h),1); }); applyLive(); renderTracks(); } };
+  cv.onpointerleave=()=>{ if(!drag&&hov){ hov=null; draw(); } };
+  draw(); return row; }
+function masterFadeOut(bars=4){ const end=S.bars; mut(()=>{ S.mauto=S.mauto||{}; S.mauto.vol=[{b:Math.max(0,end-bars),v:1},{b:end,v:0}]; }); UI.showMAuto=true; renderTracks(); applyLive(); toast('🏁 Ausblenden über die letzten '+bars+' Takte gesetzt – unten in der Master-Zeile kannst du die Punkte verschieben.',7000); }
+function selectTrack(id,noFocus){ if(S.sel===id) return; S.sel=id; document.querySelectorAll('.row:not(.arow) .th').forEach((th,i)=>th.classList.toggle('sel',S.tracks[i]?.id===id)); renderPanel(); }
 function drawLanes(){ document.querySelectorAll('.lane').forEach(l=>drawLane(trackById(+l.dataset.id),l.querySelector('canvas'))); }
 function drawLane(tr,cv){
   if(!tr||!cv) return; const x=cv.getContext('2d'),W=cv.width,H=cv.height,B=ppb();
@@ -1322,6 +1364,10 @@ function renderMaster(body){
   ctl(c,'Höhen',M,'high',-6,6,.5,{def:0,fmt:fDb,on:live,help:'Brillanz des ganzen Songs.'});
   ctl(c,'Zusammenkleben',M,'glue',0,1,.01,{def:.35,fmt:fPct,on:live,help:'Bus-Kompressor: lässt alle Instrumente wie eine Band klingen statt wie Einzelteile.'});
   ctl(c,'Lautheit',M,'loud',0,1,.01,{def:.4,fmt:fPct,on:live,help:'Macht den Song lauter, ohne dass es übersteuert (Limiter). Zu viel = platt und anstrengend.'});
+  { const fc=card(cards,'📈 Verlauf & Ausblenden','Lautstärke des ganzen Songs im Verlauf – z. B. sanft ausblenden am Ende.');
+    const row=el('div','l2'); for(const b of [2,4,8]){ const x=el('button','',`🏁 Ausblenden (${b} Takte)`); x.dataset.help=`Der Song wird über die letzten ${b} Takte immer leiser bis zur Stille (Fade-out).`; x.onclick=()=>masterFadeOut(b); row.appendChild(x); }
+    const sh=el('button','','📈 Master-Automation zeigen'); sh.dataset.help='Zeigt unter den Spuren eine Zeile, in der du die Gesamtlautstärke mit Punkten frei zeichnen kannst.'; sh.onclick=()=>{ UI.showMAuto=true; renderTracks(); }; row.appendChild(sh);
+    fc.appendChild(row); }
   { const an=card(cards,'📊 Analyse','Spektrum und Lautheit deines Songs – wie die Mess-Plugins im Profi-Studio.');
     an.appendChild(el('div','pdesc','Spektrum (läuft beim Abspielen): links Bässe, rechts Höhen. Ein guter Mix fällt nach rechts sanft ab – Buckel deuten auf Dröhnen oder Schärfe hin.'));
     const cv=el('canvas'); cv.id='specCv'; cv.width=520; cv.height=150; cv.style.width='100%'; cv.style.background='#0b0c10'; cv.style.borderRadius='6px'; an.appendChild(cv);

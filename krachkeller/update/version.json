@@ -1,12 +1,12 @@
 {
- "version": "1.28.0",
+ "version": "1.29.0",
  "shell": "1.9.0",
- "notes": "🎓 Eingebautes Tutorial unter ❓ Hilfe: „📚 Alle Funktionen“ (nach Bereichen, mit 📍 Zeig mir wo), „🎓 Lektionen“ (geführt Schritt für Schritt) und „✨ Was ist neu“ – erscheint nach jedem Update von selbst.",
+ "notes": "📈 Automation: Lautstärke, Panorama, Filter und Hall verändern sich im Song-Verlauf (Knopf 📈 bei jeder Spur).\n🏁 Song ausblenden mit einem Klick (Master → Verlauf & Ausblenden).",
  "files": [
   {
    "name": "index.html",
-   "size": 26945,
-   "sha256": "13c7342ae1debec2367933c6e3c63c21ea3e532a24c10a874789570f8907acdc"
+   "size": 27247,
+   "sha256": "f7a2a89584e1cf6852638d1e4566f323b96500c171ba4091673e9de5a05febf9"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 232329,
-   "sha256": "ca35f848e0f77caf66b8915e6b3a0257b2d17a117ba08e0be55163989ba79d01"
+   "size": 238739,
+   "sha256": "cd0af7427a3132ee99f78902e29f3624dc5795393710a06d436d6cd2349e1375"
   },
   {
    "name": "engine.js",
-   "size": 56217,
-   "sha256": "5c6b523718e0fd29e681f888857c1c82562f8d8332655aad0b366469473443b6"
+   "size": 59108,
+   "sha256": "02fe1acb172c0d32b0e3709b4d6ac6570a61b5141fabda35652d127235a5105b"
   },
   {
    "name": "presets.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 86874,
-   "sha256": "a1bdf9587bf191fc8c4c7d4a7d953d8ffc9f4255d4e3c83dee74561c80b1afc2"
+   "size": 88160,
+   "sha256": "d8cf57d985b3a1cc0e8ddacd6ef6053e0144da464b0224e73f07f3caba6b235c"
   },
   {
    "name": "drummer.js",

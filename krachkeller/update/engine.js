@@ -223,7 +223,7 @@ function buildGraph(ac, dest, opt={}){
   G.match=MATCH_F.map(f=>bq(ac,'peaking',f,1.1,0));
   if(opt.raw){ G.mix.connect(G.out); }
   else { let n=G.mix; for(const x of [G.mLow,G.mHigh,...G.match,G.glue,G.glueMk,G.limPre,G.lim,G.clip,G.out]){n.connect(x);n=x;} }
-  G.out.connect(G.an); G.out.connect(dest);
+  G.aM=ac.createGain(); G.out.connect(G.aM); G.aM.connect(G.an); G.aM.connect(dest);
   G.kHs=bq(ac,'highshelf',1500,null,4); G.kHp=bq(ac,'highpass',38,.5); G.kAn=ac.createAnalyser(); G.kAn.fftSize=4096; G.out.connect(G.kHs); G.kHs.connect(G.kHp); G.kHp.connect(G.kAn);
   G.revIn=ac.createGain(); G.conv=ac.createConvolver(); G.revRet=ac.createGain();
   G.revIn.connect(G.conv); G.conv.connect(G.revRet); G.revRet.connect(G.mix);
@@ -252,6 +252,7 @@ function applyMaster(G){
   G.dly.delayTime.value=clamp(beat*(map[M.dlyTime]||.75),0.02,1.99);
   G.dlyFb.gain.value=M.dlyFb;
   applyGroups(G);
+  if(G.aM&&!(typeof Live!=='undefined'&&Live.playing&&Live.G===G)) G.aM.gain.value=(S.mauto&&S.mauto.vol&&S.mauto.vol.length)?autoVal(S.mauto.vol,timeToBar(S.pos||0),1):1;
 }
 
 function buildTrack(G,tr){
@@ -277,6 +278,7 @@ function buildTrack(G,tr){
   N.bHp=bq(ac,'highpass',1600,.7); N.bCo=ac.createDynamicsCompressor(); N.bCo.threshold.value=-42; N.bCo.ratio.value=16; N.bCo.attack.value=0.001; N.bCo.release.value=0.08; N.bCo.knee.value=2;
   N.bWs=ac.createWaveShaper(); N.bWs.oversample='4x'; N.bWs.curve=makeCurve('soft',6); N.bLp=bq(ac,'lowpass',9000,.7); N.bG=ac.createGain(); N.bG.gain.value=0;
   N.mk.connect(N.bHp); N.bHp.connect(N.bCo); N.bCo.connect(N.bWs); N.bWs.connect(N.bLp); N.bLp.connect(N.bG); N.bG.connect(N.sum);
+  N.aV=ac.createGain(); N.aF=bq(ac,'lowpass',20000,.6); N.aV.connect(N.aF); N.aF.connect(N.fader);
   buildDeesser(ac,N); buildMod(ac,N);
   N.fader.connect(N.pan); N.pan.connect((tr.group&&G.groups&&G.groups[tr.group])?G.groups[tr.group].in:G.mix); N.pan.connect(N.an);
   N.fader.connect(N.sR); N.sR.connect(G.revIn); N.fader.connect(N.sD); N.sD.connect(G.dlyIn);
@@ -304,7 +306,7 @@ function buildDeesser(ac,N){ const f=6200;
   N.sum.connect(N.dsH1); N.dsH1.connect(N.dsH2); N.dsH2.connect(N.dsC); N.dsC.connect(N.dsOut); }
 /* ---------- Modulation: Chorus, Phaser, Tremolo, Wah, Vibrato ---------- */
 function buildMod(ac,N){ const M=N.mod={};
-  M.dry=ac.createGain(); M.wet=ac.createGain(); N.dsOut.connect(M.dry); M.dry.connect(N.fader); M.wet.connect(N.fader);
+  M.dry=ac.createGain(); M.wet=ac.createGain(); N.dsOut.connect(M.dry); M.dry.connect(N.aV); M.wet.connect(N.aV);
   M.lfo=ac.createOscillator(); M.lfo.type='sine'; M.lfo2=ac.createOscillator(); M.lfo2.type='sine';
   // Chorus / Vibrato: zwei modulierte Verzögerungen, links/rechts
   M.chIn=ac.createGain(); N.dsOut.connect(M.chIn); M.chD1=ac.createDelay(0.1); M.chD2=ac.createDelay(0.1); M.chDep=ac.createGain(); M.chDep2=ac.createGain();
@@ -350,8 +352,10 @@ function applyTrack(G,tr){
   applyDeesser(N,f); applyMod(G.ac,N,f);
   const vol = (G.opt.solo!=null) ? (G.opt.solo===tr.id ? tr.vol : 0) : (audible(tr)?tr.vol:0);
   N.fader.gain.setTargetAtTime(vol, now, 0.012);
-  N.pan.pan.value=tr.pan;
-  N.sR.gain.value=f.rev; N.sD.gain.value=f.dly;
+  const au=tr.auto||{}, idle=!(G.opt&&G.opt.offline)&&!(typeof Live!=='undefined'&&Live.playing&&Live.G===G), pb=idle?timeToBar(S.pos||0):0, has=k=>au[k]&&au[k].length;
+  if(!has('pan')) N.pan.pan.value=tr.pan; else if(idle) N.pan.pan.value=autoVal(au.pan,pb,0);
+  if(!has('rev')) N.sR.gain.value=f.rev; else if(idle) N.sR.gain.value=autoVal(au.rev,pb,0); N.sD.gain.value=f.dly;
+  if(idle){ N.aV.gain.value=has('vol')?autoVal(au.vol,pb,1):1; N.aF.frequency.value=has('lpf')?autoHz(autoVal(au.lpf,pb,1)):20000; }
   if(N.grp){
     const k=tr.kit;
     N.grp.kick.gain.value=k.kickVol; N.grp.snare.gain.value=k.snareVol; N.grp.toms.gain.value=k.tomsVol;
@@ -486,6 +490,27 @@ function playBass(G,tr,code,row,time,vel=100){
 }
 
 
+
+/* ============================================================
+   Automation: Werte, die sich im Song verändern (Lautstärke, Panorama, Filter, Hall, Master-Fade)
+   tr.auto[param]=[{b:Takt (Kommazahl), v}]   S.mauto.vol=[…]
+   ============================================================ */
+const AUTO_P={
+  vol:{n:'Lautstärke',def:()=>1,min:0,max:1.5,fmt:v=>v<=0.001?'−∞ dB':(20*Math.log10(v)).toFixed(1)+' dB',help:'Lautstärke im Verlauf – z. B. Gitarre im Refrain lauter, Ausblenden am Ende.'},
+  pan:{n:'Panorama',def:tr=>tr?.pan||0,min:-1,max:1,fmt:v=>Math.abs(v)<.02?'Mitte':(v<0?'L ':'R ')+Math.round(Math.abs(v)*100),help:'Wandert von links nach rechts – für Effekte und Bewegung.'},
+  lpf:{n:'Filter (dumpf ↔ hell)',def:()=>1,min:0,max:1,fmt:v=>Math.round(autoHz(v))+' Hz',help:'Klassischer „Radio“- oder Intro-Effekt: erst dumpf, dann geht der Filter auf.'},
+  rev:{n:'Hall-Anteil',def:tr=>tr?.fx?.rev||0,min:0,max:1,fmt:v=>Math.round(v*100)+' %',help:'Mehr Hall an bestimmten Stellen – z. B. das letzte Wort im Refrain.'},
+};
+const autoHz=v=>200*Math.pow(100,clamp(v,0,1));
+function autoVal(pts,b,def){ if(!pts||!pts.length) return def; if(b<=pts[0].b) return pts[0].v; for(let i=1;i<pts.length;i++) if(b<=pts[i].b){ const a=pts[i-1],c=pts[i]; return a.v+(c.v-a.v)*((b-a.b)/Math.max(1e-6,c.b-a.b)); } return pts[pts.length-1].v; }
+function scheduleAuto(G,when,from){
+  const items=[]; for(const tr of S.tracks){ const N=G.tracks[tr.id]; if(!N||!tr.auto) continue;
+    for(const [k,pts] of Object.entries(tr.auto)){ if(!pts||!pts.length) continue; const p=k==='vol'?N.aV.gain:k==='pan'?N.pan.pan:k==='lpf'?N.aF.frequency:k==='rev'?N.sR.gain:null; if(p) items.push([p,pts,k==='lpf'?autoHz:(x=>x)]); } }
+  if(S.mauto&&S.mauto.vol&&S.mauto.vol.length&&G.aM) items.push([G.aM.gain,S.mauto.vol,x=>x]);
+  const fromBar=timeToBar(from);
+  for(const [p,pts,map] of items){ p.cancelScheduledValues(0); p.setValueAtTime(map(autoVal(pts,fromBar,1)),when);
+    for(const q of pts){ const t=barToTime(q.b); if(t<=from) continue; p.linearRampToValueAtTime(map(q.v),when+(t-from)); } }
+}
 /* ============================================================
    Tasten & Akustik: echte Aufnahmen aus keys.bin (Flügel, Akustikgitarre, Streicher)
    plus eingebaute Klangerzeuger (Orgel, E-Piano, Synth)
@@ -667,6 +692,7 @@ async function renderSong(opt={}){
   const oac=new OfflineAudioContext(2,Math.ceil(len*sr),sr);
   const G=buildGraph(oac,oac.destination,opt);
   for(const tr of S.tracks) if(tr.type==='audio') for(const c of tr.clips) scheduleClip(G,tr,c,0,0);
+  if(!opt.noAuto) scheduleAuto(G,0,0);
   const total=S.bars*TPB();
   for(let k=0;k<total;k++) scheduleStep(G,k,tickTime(k), opt.only||null);
   return await oac.startRendering();
