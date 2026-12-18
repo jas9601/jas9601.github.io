@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.02, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.13, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -389,7 +389,7 @@ function rotations(M, A, car) {
     const fAv = rkf('rkAv', Math.max(0, rotF - 0.2) * 1.3);
     for (const fb of L.filter(isFB)) { if (fb === car || live(fb)) continue; const R = PROLES[fb.role] || {};
       if (fb.role === 'iav' && I.rkAv !== 'aus') setR(fb, lft(fb) ? 24 : 44, clamp(cv + 4, 28, 52), 3, 'rückt ein');
-      else if (A.dmMark > 10 && fAv > 0 && lft(fb) === (cu < 34) && !(A.avT > now) && rnd() < 0.06 * fAv * (0.6 + (R.inv || 0.3))) { /* Guardiola/Zinchenko: wird der Sechser manngedeckt, rückt der Außenverteidiger daneben – 2 gegen 1, und der Flügel hält außen die Bahn offen */
+      else if (dm0 && A.dmMark > 10 && fAv > 0 && lft(fb) === (cu < 34) && !(A.avT > now) && rnd() < 0.06 * fAv * (0.6 + (R.inv || 0.3))) { /* Guardiola/Zinchenko: wird der Sechser manngedeckt, rückt der Außenverteidiger daneben – 2 gegen 1, und der Flügel hält außen die Bahn offen */
         const [, dv] = toT(side, dm0.x, dm0.y); setR(fb, lft(fb) ? 25 : 43, clamp(dv + 1, 24, 52), 5, 'rückt ein'); A.avT = now + 7;
         const w = L.find(m => isW(m) && m !== car && !live(m) && lft(m) === lft(fb)); if (w) setR(w, lft(fb) ? 3 : 65, clamp(cv + 22, 40, 70), 5, 'hält die Breite'); } }
     const ivs = L.filter(m => m.pos === 'IV');
@@ -1929,18 +1929,19 @@ function decide(M) {
     if (T.verlU > M.clock && Math.abs(u - cu) > 24) ut += p * (0.012 + Math.max(0, g - 0.6) * 0.01); // Verlagerung, wenn es auf der Ballseite eng wird
     if (sw && rr > 9 && g > 0.6) ut += p * (g - 0.6) * 0.012 * Math.min(1.2, rr / 12); // drüben ist Platz: verlagern
     if (long && !sw && v > cv + 15 && !(S.counter > M.clock) && g > 0.6) ut -= (g - 0.6) * 0.06 * (1.2 - direct); // Ballbesitzteams dreschen nicht nach vorn
-    if (p > 0.88) ut += g * 0.013 * (1.2 - direct) * (v < cv - 3 ? (1 - stagK) * 0.5 : 1); // Geduld: sichere Pässe halten den Ball (gepflegter Ballbesitz)
-    if (p < 0.78 && v > cv + 5) ut -= g * 0.08 * (0.78 - p) * (1.4 - I.risiko / 100); // keine Harakiri-Bälle nach vorn
-    if (p < 0.82) ut -= g * g * 0.03 * (0.82 - p);
+    if (p > 0.88) ut += g * 0.013 * (1.2 - direct) * (v < cv - 3 ? (1 - stagK) * (pr < 4 || cv > 72 ? 0.5 : 0.15) : v > cv + 3 ? 1.3 : 1); /* sicher heißt nicht rückwärts: ohne Druck wird der Ball nach vorn getragen, zurück nur, wenn es eng wird */ // Geduld: sichere Pässe halten den Ball (gepflegter Ballbesitz)
+    if (p < 0.78 && v > cv + 5) ut -= g * 0.08 * (0.78 - p) * (1.4 - I.risiko / 100) * (cv > 70 ? 0.35 : cv > 45 ? 0.6 : 1); /* im letzten Drittel muss auch ein Ballbesitzteam den riskanten Ball spielen – dafür hat es den Ball dorthin getragen */ // keine Harakiri-Bälle nach vorn
+    if (p < 0.82) ut -= g * g * 0.03 * (0.82 - p) * (cv > 70 ? 0.35 : cv > 45 ? 0.6 : 1);
     if (I.geduld > 60 && p < 0.6 + I.geduld / 400 && cv < 46 && !(sw && rr > 9 && p > 0.55)) ut -= 0.03; /* Geduld gilt im Aufbau – ab der Mittellinie darf auch ein Ballbesitzteam den Pass zwischen die Linien wagen */ // Ballbesitzteams spielen keine Harakiri-Pässe
     if (cv < 35) { if (I.aufbau === 'kurz') ut += long ? -0.03 : 0.004; else if (I.aufbau === 'lang' && long) ut += 0.015; }
-    if (cv < 76 && v > cv + 6 && !long) ut += clamp((M.clock - S.posAt - (3 + I.geduld * 0.08)) / 8, 0, 1) * 0.03 * p; /* nicht ewig querspielen: Lücke suchen */
-    if (cv > 35 && cv < 70 && v >= 70 && !long) ut += p * p * 0.013 * (1.3 - g * 0.6);
+    if (cv < 76 && v > cv + 6 && !long) ut += clamp((M.clock - S.posAt - (3 + I.geduld * 0.05)) / 8, 0, 1) * 0.045 * p; /* nicht ewig querspielen: Lücke suchen */
+    if (cv > 35 && cv < 70 && v >= 70 && !long) ut += p * p * 0.013 * (0.9 + g * 0.5); /* ins letzte Drittel: gerade Ballbesitzteams wollen dorthin – Geduld heißt, den Ball nicht zu verlieren, nicht, vor dem Strafraum umzudrehen */
     if (cv > 72 && v < 66 && !(S.counter > M.clock)) ut -= 0.012;
     if (cv > 68 && long && !(S.counter > M.clock)) ut -= 0.014; /* vorn wird kombiniert; die weite Verlagerung ist dort die Ausnahme */ /* im letzten Drittel bleibt der Ball vorn – der Rückpass ins Mittelfeld ist die Notlösung */ /* der Pass ins letzte Drittel ist das Ziel des Mittelfeldspiels */
     if (forced === 'gk' && long) ut += (direct - 0.4) * 0.07 + 0.03;
-    if (I.pass >= 60 && cv < 55 && !(S.counter > M.clock) && forced !== 'gk') { const dk = (I.pass - 55) / 45; if (long && v > cv + 15) ut += dk * 0.02 * (0.5 + p); else if (!long && v < cv + 3) ut -= dk * 0.006; } /* direkte Teams (Mauern, Konter): aus der eigenen Hälfte schnell und weit nach vorn – kein gepflegtes Hin- und Herschieben */
-    if (long && !(sw && rr > 8 && g > 0.6) && !(S.counter > M.clock) && !(I.aufbau === 'lang' && cv < 40) && forced !== 'gk') ut -= SIM_T.lng * (0.6 + (1 - direct) * 1.2 + (vert ? g / 0.55 : g) * 0.8) + (vert ? 0.006 : 0); /* vertikal heißt flach und steil, nicht hoch und weit */ // lange Bälle nur, wenn sie sich lohnen
+    if (10 - byp >= 8 && cv > 40 && cv < 80 && pr > 4 && !(S.counter > M.clock)) { if (p > 0.9 && !long) ut += 0.012 * p; if (p < 0.75 && v > cv + 5) ut -= 0.12 * (0.75 - p); } /* gegen den tiefen Block: Ball laufen lassen und auf die Lücke warten – nicht in die Wand spielen */
+    if (I.pass >= 60 && cv < 70 && !(S.counter > M.clock) && forced !== 'gk') { const dk = (I.pass - 55) / 45; if (long && v > cv + 15) ut += dk * 0.05 * (0.5 + p); else if (!long && v < cv + 3) ut -= dk * 0.012; } /* direkte Teams (Mauern, Konter): aus der eigenen Hälfte schnell und weit nach vorn – kein gepflegtes Hin- und Herschieben */
+    if (long && !(sw && rr > 8 && g > 0.6) && !(S.counter > M.clock) && !(I.aufbau === 'lang' && cv < 40) && forced !== 'gk') ut -= (SIM_T.lng * (0.6 + (1 - direct) * 1.2 + (vert ? g / 0.55 : g) * 0.8) + (vert ? 0.006 : 0)) * (I.pass >= 60 && cv < 70 && v > cv + 15 ? 1 - (I.pass - 55) / 45 * 0.7 : 1); /* wer direkt spielen soll, schlägt ihn auch: der lange Ball ist für Mauer-/Konterteams die erste Wahl */ /* vertikal heißt flach und steil, nicht hoch und weit */ // lange Bälle nur, wenn sie sich lohnen
     if (gk && long && (u < 18 || u > 50) && oPress >= 4 && rr > 6 && v > cv + 18 && (I.twChip === 'an' || (I.twChip !== 'aus' && attr(car, 'lpa') >= 64))) ut += p * 0.04 * (I.twChip === 'an' ? 1.6 : clamp((attr(car, 'lpa') - 60) / 20, 0.2, 1)); /* Chip über das Pressing: fünf, sechs Gegner vorn – außen ist Platz */
     opts.push({ a: 'pass', to: m, X, Y, kind: long ? 'long' : 'short', u: ut, p });
     // Steilpass in den Lauf
