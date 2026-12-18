@@ -1791,7 +1791,7 @@ function simFoul(M, victim, off, inBox, wrong) {
   S.tkL = { t: M.clock, o: off.id, v: victim.id, f: 1 };
   off.s.fo++; off.sc -= 0.05; M.st.fo[off._side]++; if (S.tw) S.tw.fo[off._side]++;
   const [u, v] = toT(side, victim.x, victim.y);
-  { const hard = D.ins.hart > 65 || (rnd() < 0.25); if (rnd() < (hard ? 0.13 : 0.05)) { const dur = 35 + rnd() * 70; S.treat = { m: victim, until: M.clock + dur }; ev(M, 'treat', side, { p: victim.id }); if (M.half === 1) M.st1 = Math.min(M.st1 + dur * 0.8, 600); else M.st2 = Math.min(M.st2 + dur * 0.8, 720); if (rnd() < 0.06) injure(M, M.T[side], victim); } }
+  { const hard = D.ins.hart > 65 || (rnd() < 0.25); if (rnd() < (hard ? 0.13 : 0.05)) { const dur = 35 + rnd() * 70; S.treat = { m: victim, until: M.clock + dur }; ev(M, 'treat', side, { p: victim.id, d: Math.round(dur) }); if (M.half === 1) M.st1 = Math.min(M.st1 + dur * 0.8, 600); else M.st2 = Math.min(M.st2 + dur * 0.8, 720); if (rnd() < 0.06) injure(M, M.T[side], victim); } }
   const tac = (S.counter > M.clock && rnd() < 0.4) || (v > 55 && rnd() < 0.3);
   const ci = { v: victim.id, y: 100 - v / 1.05, tac, zone: v > 70 ? 'vor dem Strafraum' : v > 42 ? 'im Mittelfeld' : 'in der gegnerischen Hälfte' };
   const r = rnd(); let carded = true;

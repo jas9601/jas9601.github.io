@@ -183,7 +183,7 @@ function renderLive(full) {
     if ($('#lteam')) $('#lteam').onclick = () => { L.tab = L.tab === 'team' ? '2d' : 'team'; renderLive(true); };
     if ($('#lplay')) $('#lplay').onclick = () => { L.playing = !L.playing; renderLive(true); };
     if ($('#lend')) $('#lend').onclick = () => toEnd();
-    if ($('#l2h')) $('#l2h').onclick = () => { if (needTalk(M) && !L.talked) { toast('Erst die Halbzeitansprache halten'); return; } L.Ms.forEach(m => { if (m.phase === 'ht') secondHalf(m); }); L.half = 2; L.clock = HALF; L.ht = false; L.playing = true; L.talked = false; renderLive(true); };
+    if ($('#l2h')) $('#l2h').onclick = () => { if (needTalk(M) && !L.talked) { toast('Erst die Halbzeitansprache halten'); return; } L.Ms.forEach(m => { if (m.phase === 'ht') secondHalf(m); }); L.half = 2; L.clock = HALF; L.ht = false; L.playing = true; L.talked = false; renderLive(true); if (L.kinoHT) { L.kinoHT = 0; L.tab = '3d'; renderLive(true); openKino(); } }; /* nach der Kabinenansprache geht die Übertragung von selbst weiter */
     if ($('#lfin')) $('#lfin').onclick = finishLive;
     app.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (L.mode === 'hl') { L.hlSpeed = +b.dataset.sp; CS().hlSpeed = L.hlSpeed; } else { L.speed = +b.dataset.sp; CS().speed = L.speed; } renderLive(true); });
     app.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { L.mode = b.dataset.mo; CS().hl = L.mode === 'hl'; if (L.mode === 'hl' && L.tab === 'conf') L.tab = '2d'; renderLive(true); });
@@ -329,7 +329,7 @@ function openKino() {
   const s = document.querySelector('script[src*="live.js"]'); const q = s && s.src.includes('?') ? s.src.slice(s.src.indexOf('?') + 1) : '';
   const f = document.createElement('iframe'); f.id = 'kinoF'; f.src = 'kino.html?live=1&' + (window.KINO_Q ? 'q=' + window.KINO_Q + '&' : '') + q; f.allow = 'fullscreen'; f.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;z-index:9999;background:#000'; document.body.appendChild(f);
 }
-function closeKino() { const f = document.getElementById('kinoF'); if (f) f.remove(); window.KINO_AHEAD = 1; const L = UI.live; if (L) { if (L.spd2d != null) { L.speed = L.spd2d; L.spd2d = null; } L.tab = '2d'; L._3dTry = 0; renderLive(true); } try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } }
+function closeKino() { const f = document.getElementById('kinoF'); if (f) f.remove(); window.KINO_AHEAD = 1; const L = UI.live; if (L) { L.kinoHT = f && L.ht && !L.done ? 1 : 0; if (L.spd2d != null) { L.speed = L.spd2d; L.spd2d = null; } L.tab = '2d'; L._3dTry = 0; renderLive(true); } try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { } }
 function open3DMod() {
   if (useKino()) { openKino(); return; }
   if (window.KP3D) { window.KP3D.open3D(); return; }
