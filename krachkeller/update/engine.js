@@ -135,6 +135,7 @@ async function loadKit(ac){
     P.zones.forEach((z,zi)=>z.layers.forEach((L,li)=>L.forEach((b64,ri)=>jobs.push(dec(b64).then(x=>INSTP[k].zones[zi].layers[li][ri]=x))))); }
   for(const [k,kit] of Object.entries(window.KITS)){ KIT[k]={}; for(const [id,arr] of Object.entries(kit.data)){ KIT[k][id]=new Array(arr.length); arr.forEach((b64,i)=>jobs.push(dec(b64).then(x=>KIT[k][id][i]=x))); } }
   await Promise.all(jobs);
+  KEYS_READY=loadKeysBin(ac);
 }
 
 /* ============================================================
@@ -440,7 +441,7 @@ function playGuitar(G,tr,code,row,time,vel=100){
   const GP=INSTP[tr.gtrSet];   // echte E-Gitarre: Stärken + Wechsel-Aufnahmen; Palm Mute = abgedämpft & dumpfer
   const set=GP?{P:GP,vel,G,key:tr.id+'#g',lp:(pm||dead)?(dead?1500:2300):0}:((pm||dead)?'gm':'gc');
   const full=(ch.type==='maj'||ch.type==='min'||ch.type==='7'||ch.type==='m7'||ch.type==='9');
-  const spread=(dead?0.003: pm?0.003 : down?0.009:0.008)*(tr.strum??1)*(full?1.4:1)*(1-carpet*0.5);
+  const spread=(dead?0.003: pm?0.003 : down?0.009:0.008)*(tr.strum??1)*(full?1.4:1)*(1-carpet*0.5)*(tr.gtrSet==='acoustic'?1.7:1);
   const takes=(tr.fx.double>0)?(carpet>=0.5?4:2):1;
   const base=(down?1:0.85)*(pm?1.2:1)/Math.sqrt(notes.length)*(takes===4?0.75:1)*Math.pow(vel/100,1.3);
   const attackMix = legato ? Math.max(0.12,1-carpet*1.05) : 1;   // wie viel „Plektrum-Knack“ bleibt
@@ -484,6 +485,73 @@ function playBass(G,tr,code,row,time,vel=100){
   if(v) vl.push(v);
 }
 
+
+/* ============================================================
+   Tasten & Akustik: echte Aufnahmen aus keys.bin (Flügel, Akustikgitarre, Streicher)
+   plus eingebaute Klangerzeuger (Orgel, E-Piano, Synth)
+   ============================================================ */
+let KEYS_READY=null;
+async function loadKeysBin(ac){
+  try{ const r=await fetch('keys.bin'); if(!r.ok) return false; const ab=await r.arrayBuffer(), dv=new DataView(ab);
+    if(new TextDecoder().decode(new Uint8Array(ab,0,4))!=='KKI1') return false; const hl=dv.getUint32(4,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,hl))), base=8+hl;
+    const jobs=[];
+    for(const [k,P] of Object.entries(H.packs)){ INSTP[k]={name:P.name,license:P.license,source:P.source,loop:!!P.loop,zones:P.zones.map(z=>({root:z.root,layers:z.layers.map(L=>new Array(L.length))}))};
+      P.zones.forEach((z,zi)=>z.layers.forEach((L,li)=>L.forEach((e,ri)=>{ const ref=Array.isArray(e)?e:e.d;
+        jobs.push(ac.decodeAudioData(ab.slice(base+ref[0],base+ref[0]+ref[1])).then(b=>INSTP[k].zones[zi].layers[li][ri]={b,off:Array.isArray(e)?onset(b):0,ls:e.ls,le:e.le}).catch(()=>{})); }))); }
+    await Promise.all(jobs); return true; }catch(e){ console.warn('keys.bin',e); return false; } }
+const KEY_INST={
+  piano:{name:'🎹 Konzertflügel',pack:'piano',rel:.35,desc:'Echter Steinway-Flügel, 3 Anschlagstärken – für Balladen, Piano-Songs, Akustik.'},
+  acoustic:{name:'🎸 Akustikgitarre (Einzeltöne)',pack:'acoustic',rel:.2,desc:'Echte Akustikgitarre für Melodien und gezupfte Töne. Zum Schrammeln lieber eine Gitarren-Spur mit Klang „Akustik“ nehmen.'},
+  strings:{name:'🎻 Streicher',pack:'strings',rel:.5,att:.14,desc:'Echtes Streicher-Ensemble (Celli, Bratschen, Geigen) – lange Töne für Refrains und Balladen.'},
+  organ:{name:'🎛 Rock-Orgel',synth:'organ',rel:.03,desc:'Hammond-artige Orgel mit Zugriegeln und Tastenklick – Deep Purple, Doors, The Hives.'},
+  epiano:{name:'🎹 E-Piano',synth:'epiano',rel:.25,desc:'Weiches Rhodes-artiges E-Piano – Soul, Indie, ruhige Strophen.'},
+  synth:{name:'🌈 Synth-Lead',synth:'lead',rel:.12,desc:'Kräftiger Synthesizer mit zwei verstimmten Sägezahn-Wellen – New Wave, Synth-Punk.'},
+  pad:{name:'☁ Synth-Fläche',synth:'pad',rel:1.2,att:.6,desc:'Weicher Klangteppich im Hintergrund – füllt den Refrain.'},
+};
+const ORGAN_REG={rock:[8,8,8,0,0,0,0,0,0],jazz:[8,8,8,0,0,0,0,0,8],full:[8,8,8,8,8,8,8,8,8],soft:[0,8,6,0,0,0,0,0,0],gospel:[8,8,8,8,0,0,0,0,8]};
+const ORGAN_H=[1,3,2,4,6,8,10,12,16];   // Zugriegel 16' 5⅓' 8' 4' 2⅔' 2' 1⅗' 1⅓' 1' – als Obertöne des 16'
+const WAVES={};
+function organWave(ac,reg){ const k='o'+reg; if(WAVES[k]&&WAVES[k].ac===ac) return WAVES[k].w; const d=ORGAN_REG[reg]||ORGAN_REG.rock, re=new Float32Array(17), im=new Float32Array(17);
+  d.forEach((v,i)=>{ im[ORGAN_H[i]]+=v?Math.pow(10,(v-8)*3/20)/8*(i===0?.8:1):0; }); const w=ac.createPeriodicWave(re,im); WAVES[k]={ac,w}; return w; }
+function playKeys(G,tr,m,vel,time,dur){
+  const ac=G.ac, N=G.tracks[tr.id]; if(!N) return; time=Math.max(0,time);
+  const I=KEY_INST[tr.inst||'piano']||KEY_INST.piano, ped=dur;
+  const pan=ac.createStereoPanner(); pan.pan.value=clamp((m-60)/40,-.6,.6)*(tr.spread??.7); pan.connect(N.in1);
+  const out=ac.createGain(); out.connect(pan);
+  const end=time+Math.max(.05,ped), rel=I.rel, vg=Math.pow(vel/127,1.4);
+  if(I.pack){ const P=INSTP[I.pack]; if(!P) return; const s=sampleForPack(P,m,vel,G,tr.id+'k'+m); if(!s||!s.x) return;
+    const src=ac.createBufferSource(); src.buffer=s.x.b; src.playbackRate.value=s.rate;
+    if(P.loop&&s.x.le){ src.loop=true; src.loopStart=s.x.ls; src.loopEnd=s.x.le; }
+    const g=ac.createGain(), gv=vg*(I.pack==='strings'?.75:I.pack==='piano'?2.4:2.1);
+    g.gain.setValueAtTime(0,time); g.gain.linearRampToValueAtTime(gv,time+(I.att||.003));
+    g.gain.setValueAtTime(gv,end); g.gain.setTargetAtTime(0,end,rel/3);
+    src.connect(g); g.connect(out); src.start(time,s.x.off); src.stop(end+rel*2+.1);
+    if(I.pack==='piano'&&!tr.pedal){ /* Dämpfer: kurzer Filter-Schluss beim Loslassen */ }
+    return; }
+  const f=440*Math.pow(2,(m-69)/12), stop=end+rel*3+.05;
+  if(I.synth==='organ'){ const o=ac.createOscillator(); o.setPeriodicWave(organWave(ac,tr.organ||'rock')); o.frequency.value=f/2;
+    const g=ac.createGain(), gv=.32; g.gain.setValueAtTime(0,time); g.gain.linearRampToValueAtTime(gv,time+.005); g.gain.setValueAtTime(gv,end); g.gain.linearRampToValueAtTime(0,end+.03);
+    o.connect(g); g.connect(out); o.start(time); o.stop(stop);
+    // Tastenklick
+    const c=ac.createOscillator(), cg=ac.createGain(); c.type='square'; c.frequency.value=f*8; cg.gain.setValueAtTime(.05*vg+.02,time); cg.gain.exponentialRampToValueAtTime(.0001,time+.012); c.connect(cg); cg.connect(out); c.start(time); c.stop(time+.02);
+    if(tr.drive){ /* Verzerrung kommt über den Verstärker der Spur */ }
+    return; }
+  if(I.synth==='epiano'){ const car=ac.createOscillator(), mod=ac.createOscillator(), mg=ac.createGain(), g=ac.createGain(); car.frequency.value=f; mod.frequency.value=f; 
+    const idx=f*(1.2+vg*2.5); mg.gain.setValueAtTime(idx,time); mg.gain.exponentialRampToValueAtTime(f*.15,time+.8); mod.connect(mg); mg.connect(car.frequency);
+    const tine=ac.createOscillator(), tg=ac.createGain(); tine.frequency.value=f*14; tg.gain.setValueAtTime(.06*vg,time); tg.gain.exponentialRampToValueAtTime(.0001,time+.08); tine.connect(tg); tg.connect(out);
+    const gv=.45*vg+.08, dec=Math.max(.8,3.5-(m-40)*.05); g.gain.setValueAtTime(0,time); g.gain.linearRampToValueAtTime(gv,time+.004); g.gain.setTargetAtTime(gv*.25,time+.01,dec); g.gain.setTargetAtTime(0,end,rel/3);
+    car.connect(g); g.connect(out); for(const o of [car,mod,tine]){ o.start(time); o.stop(stop); } return; }
+  // Synth: Lead = 2 Sägezähne, Fläche = 4 Sägezähne langsam
+  const n=I.synth==='pad'?4:2, det=I.synth==='pad'?[-12,-4,5,13]:[-7,7], lp=bq(ac,'lowpass',I.synth==='pad'?1800:600,I.synth==='pad'?.5:4), g=ac.createGain();
+  const cut=I.synth==='pad'?2600:900+vg*5000; lp.frequency.setValueAtTime(I.synth==='pad'?600:400,time); lp.frequency.linearRampToValueAtTime(cut,time+(I.att||.01)+.05); lp.frequency.setTargetAtTime(cut*.5,time+.1,.4);
+  const gv=(I.synth==='pad'?.12:.16)*(.5+vg*.5); g.gain.setValueAtTime(0,time); g.gain.linearRampToValueAtTime(gv,time+(I.att||.005)); g.gain.setValueAtTime(gv,end); g.gain.setTargetAtTime(0,end,rel/3);
+  for(let i=0;i<n;i++){ const o=ac.createOscillator(); o.type='sawtooth'; o.frequency.value=f; o.detune.value=det[i]; o.connect(lp); o.start(time); o.stop(stop); }
+  if(I.synth==='lead'){ const sub=ac.createOscillator(), sg=ac.createGain(); sub.type='square'; sub.frequency.value=f/2; sg.gain.value=.35; sub.connect(sg); sg.connect(lp); sub.start(time); sub.stop(stop); }
+  lp.connect(g); g.connect(out);
+}
+/* Noten einer Tasten-Spur: pat.notes=[{t,len,m,v}] in Ticks ab Muster-Anfang */
+function scheduleKeys(G,tr,pat,lt,time,tickDur){ for(const n of (pat.notes||[])) if(n.t===lt){ const v=clamp((n.v??100)+rnd(S.human*8),5,127); let L=n.len; if(tr.pedal){ const tpb=TPB(), be=(Math.floor(n.t/tpb)+1)*tpb; L=Math.max(L,be-n.t); }   // Haltepedal: klingt bis zum Taktende
+    playKeys(G,tr,n.m+(tr.octave||0)*12,v,time+rnd(S.human*0.006),L*tickDur*(tr.inst==='organ'||tr.inst==='synth'?.98:1)); } }
 function playSampler(G,tr,code,row,time,vel,sd){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return; const I=INSTR[tr.instr]; if(!I||!I.zones.length) return;
   const nt=tr.notes[row]; if(!nt) return;
@@ -507,6 +575,7 @@ function scheduleStep(G,k,time,only,patOverride,list){
     const pid = patOverride!=null ? patOverride : tr.arr[bar];
     if(pid==null) continue;
     const pat=tr.patterns[pid]; if(!pat) continue;
+    if(tr.type==='keys'){ const lt=(patOverride!=null?bar%patLen(pat):patOffset(tr,bar))*tpb+kt; scheduleKeys(G,tr,pat,lt,time,barLenAt(bar)/tpb); continue; }
     const st=patStepT(pat); if(kt%st) continue; const p0=kt/st, NC=patCols(pat); if(p0>=NC) continue; const p=(patOverride!=null?bar%patLen(pat):patOffset(tr,bar))*NC+p0;
     const sd=st/TPS*barLenAt(bar)/SPB();
     const sw = (st===6&&p0%2===1) ? S.swing*sd*0.66 : (st===12&&p0%2===1 ? S.swing*sd*0.33 : 0);
@@ -593,7 +662,7 @@ function songLen(){
    Offline-Rendering (Export)
    ============================================================ */
 async function renderSong(opt={}){
-  await ensureAudio();
+  await ensureAudio(); if(KEYS_READY) await KEYS_READY;
   const len=songLen()+ (opt.tail??2.5), sr=44100;
   const oac=new OfflineAudioContext(2,Math.ceil(len*sr),sr);
   const G=buildGraph(oac,oac.destination,opt);

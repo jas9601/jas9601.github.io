@@ -1,12 +1,12 @@
 {
- "version": "1.26.0",
+ "version": "1.27.0",
  "shell": "1.9.0",
- "notes": "🎚 Studio-Mixer: Gruppen (mehrere Spuren mit einem Regler), De-Esser, Modulation (Chorus, Phaser, Tremolo, Wah, Vibrato).\n🚪 Gate: Rauschen zwischen Tönen entfernen (Rechtsklick auf eine Aufnahme).\n📊 Master: Spektrum und Lautheits-Messer (LUFS) mit Einordnung für Spotify & Co.",
+ "notes": "🎹 Neue Tasten-Spur mit Klavier-Editor: echter Konzertflügel, Streicher-Ensemble, Rock-Orgel, E-Piano, Synthesizer.\n🪵 Akustik: Akustikgitarre (programmiert oder per Mikro aufgenommen), Vorlagen „Akustik aufnehmen“, „Akustik-Ballade“ und „Piano-Song“.\n🔗 Klavier-Begleitung automatisch aus den Gitarren-Akkorden (Ballade, Achtel, Arpeggio …).\nHinweis: Das Update ist diesmal größer (≈ 34 MB) – wegen der echten Instrumenten-Aufnahmen.",
  "files": [
   {
    "name": "index.html",
-   "size": 24992,
-   "sha256": "f4b9851fa3c237e6d37d9e5f2ca8d0cd09b7d3cb1684ce628e3aac8f45ed5513"
+   "size": 25573,
+   "sha256": "a2d20d1327e0b8099acd9298e4e02fedebbfe1c5410e7ce0ca3196e87ad0c898"
   },
   {
    "name": "logo.svg",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 214938,
-   "sha256": "7c774bd6fedd5a04451d0e96662a91d32769a150c950f8075d04424925a5290d"
+   "size": 232022,
+   "sha256": "1f26a8b641e448b299d1c3f83cf9106785da998e641832599262cb712fc29cb7"
   },
   {
    "name": "engine.js",
-   "size": 48623,
-   "sha256": "4518b349c70cfa47576db1d7f73f9a5eeb5058b8918b295f762eb2d8d69ce423"
+   "size": 56217,
+   "sha256": "5c6b523718e0fd29e681f888857c1c82562f8d8332655aad0b366469473443b6"
   },
   {
    "name": "presets.js",
-   "size": 30779,
-   "sha256": "b6bf275f4bb7f827c2cb82fa3af49fafef468e70f0a978beafe44b441840baed"
+   "size": 32947,
+   "sha256": "e8eb1651a573b3fbe1d3bb6f99fee9ca49293f7088b666ba71e5da2cd6792071"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 67795,
-   "sha256": "853cfebfa8e25910c6ee4f4fcc07e8c10e439c761175e4f535e8e58248034e83"
+   "size": 72041,
+   "sha256": "42a86db1009090241b40838d4e089fef17f34a075683b8e2c3c0b199fe24e8e2"
   },
   {
    "name": "drummer.js",
@@ -82,6 +82,11 @@
    "name": "tools.js",
    "size": 12581,
    "sha256": "84f70349aa05a7b9cbaed8b60f93729fd11d459cd312cd8598769cdbf0411284"
+  },
+  {
+   "name": "keys.bin",
+   "size": 12055956,
+   "sha256": "0f9758445c37a15f63a35e71b9372e41dd571479a900ac0f3180f78913c4f9ff"
   }
  ]
 }
