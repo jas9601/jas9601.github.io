@@ -115,10 +115,11 @@ function liveTick() {
     if (L.half === 1) { L.ht = true; } else { L.done = true; }
     renderLive(true); return;
   }
-  renderLive(false);
+  if (!document.getElementById('kinoF')) renderLive(false); /* hinter der Kino-Übertragung nichts zeichnen, das spart Rechenzeit */
 }
 // Wiederholungen: Tore, Großchancen, strittige Szenen – einzeln in den Einstellungen abschaltbar
 function rpCheck(L) {
+  if (document.getElementById('kinoF')) return; /* die Kino-Übertragung macht ihre eigenen Wiederholungen */
   const M = L.Ms[L.focus]; if (!M || !M.sim || !M.sf || L.mode !== 'full' || (L.tab !== '2d' && L.tab !== '3d') || L.lab) return; const S = G.settings;
   L.rpSeen = L.rpSeen || {}; let k = L.rpSeen[L.focus] || 0;
   const tv3 = L.tab === '3d'; /* im 3D erst Jubel, Fans und Bank zeigen, dann die Zeitlupe – wie im Fernsehen */
