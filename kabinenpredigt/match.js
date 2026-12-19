@@ -15,7 +15,7 @@ function teamState(c, side, user, neutral) {
   const tc = ensureTactic(c);
   const lu = buildLineup(c, user ? { fixed: tc.xi, bench: tc.bench } : null);
   const ins = insFull(Object.assign({}, tc.ins));
-  const pl = lu.xi.map(mkMP); const hb = side === 0 && !neutral ? 1.023 : 1; pl.forEach(m => m.hb = hb);
+  const pl = lu.xi.map(mkMP); const hb = side === 0 && !neutral ? 1.03 : 1; pl.forEach(m => m.hb = hb);
   const tak = pl.reduce((s, m) => s + m.p.a[AI.tak], 0) / Math.max(1, pl.length);
   return { c, side, ins, tc, pl, bench: lu.bench.map(p => p.id), subs: 0, win: 0, fam: clamp(c.tac / 100, 0, 1), tak, user: !!user, form: c.tc.f };
 }
@@ -228,8 +228,9 @@ const MODE_D = {
   hold10: { line: -8, press: -10, kompakt: 12 },
   punkt: { press: -10, line: -8, tempo: -8, risiko: -15, geduld: 10, kompakt: 10, set: { rest: 4 } },
   safer: { line: -8, kompakt: 10, press: -6 },
+  push: { risiko: 8, tempo: 6, set: { rest: 3 } },
 };
-const MODE_TXT = { off: 'öffnet das Spiel und geht mehr ins Risiko', all: 'wirft jetzt alles nach vorne', hold: 'zieht sich etwas zurück und verwaltet die Führung', park: 'mauert jetzt – alle hinter den Ball', hold10: 'ordnet sich nach dem Platzverweis neu und steht tiefer', punkt: 'gibt sich mit dem Punkt zufrieden und geht kein Risiko mehr', safer: 'reagiert auf den Druck und steht kompakter', normal: 'kehrt zum ursprünglichen Plan zurück' };
+const MODE_TXT = { off: 'öffnet das Spiel und geht mehr ins Risiko', all: 'wirft jetzt alles nach vorne', hold: 'zieht sich etwas zurück und verwaltet die Führung', park: 'mauert jetzt – alle hinter den Ball', hold10: 'ordnet sich nach dem Platzverweis neu und steht tiefer', punkt: 'gibt sich mit dem Punkt zufrieden und geht kein Risiko mehr', safer: 'reagiert auf den Druck und steht kompakter', push: 'will den Heimsieg und erhöht vorsichtig das Risiko', normal: 'kehrt zum ursprünglichen Plan zurück' };
 function aiCoach(M) {
   const mn = minuteOf(M.half, M.clock);
   for (const T of M.T) {
@@ -242,7 +243,8 @@ function aiCoach(M) {
     if (d < 0 && mn >= 58) mode = mn >= 77 || d <= -2 ? 'all' : 'off';
     else if (d > 0 && mn >= 68) mode = (d === 1 && mn >= 80) ? 'park' : 'hold';
     else if (nOn < nOpp) mode = 'hold10';
-    else if (d === 0 && mn >= 81 && !koAgg(M) && (T.c.str - M.T[1 - T.side].c.str <= -3 || (T.side === 1 && !M.neutral && T.c.str - M.T[1 - T.side].c.str <= 0))) mode = 'punkt'; /* Remis in der Schlussphase: der Außenseiter und das Auswärtsteam nehmen den Punkt mit */
+    else if (d === 0 && mn >= 80 && !koAgg(M) && (T.c.str - M.T[1 - T.side].c.str <= -3 || (T.side === 1 && !M.neutral && T.c.str - M.T[1 - T.side].c.str <= 3))) mode = 'punkt';
+    else if (d === 0 && mn >= 80 && !koAgg(M) && T.side === 0 && !M.neutral) mode = 'push'; /* Heimteam bei Remis: etwas mehr Risiko, aber die Restverteidigung bleibt */ /* Remis in der Schlussphase: der Außenseiter und das Auswärtsteam nehmen den Punkt mit */
     else if (mn > 25 && M.st.xg[1 - T.side] - M.st.xg[T.side] > 1.2) mode = 'safer';
     if (style === 'mauern' && mode === 'hold') mode = 'park';
     if (mode === (T.mode || 'normal')) continue;

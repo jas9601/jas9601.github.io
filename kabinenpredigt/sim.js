@@ -869,6 +869,7 @@ function simAgents(M) {
       const free = onS(D).filter(m => m.pos !== 'TW' && m !== p1 && m !== p2 && m !== gp3 && (!m.inLine || bvD < 30) && !(m.pos === 'ST' && bvD > 28)); /* Stürmer decken nicht im Mittelfeld mit: sie bleiben als erste Linie vor dem Ball */
       for (const [o, , ov] of danger) {
         let best = null, bd = zR; for (const m of free) { if (mark.has(m)) continue; if (!m.inLine && bvD > 30 && ov < lineD + 3) continue; /* Angreifer auf der letzten Linie gehören der Kette – kein Mittelfeldspieler läuft ihnen bis vors eigene Tor nach */ const d = Math.hypot(m.x - o.x, m.y - o.y) - (TUNE('HYS', 1) && m.mkO === o ? 5 : 0); if (d < bd) { bd = d; best = m; } }
+        if (best && best.inLine && bvD > 30 && TUNE('IVF', 1) && ov > lineD + TUNE('IVFM', 7)) { let alt = null, ad = zR; for (const m of free) { if (mark.has(m) || m.inLine) continue; const d = Math.hypot(m.x - o.x, m.y - o.y); if (d < ad) { ad = d; alt = m; } } best = alt; } /* Innenverteidiger folgt dem abkippenden Stürmer höchstens ~7 m vor die Kette – danach Übergabe an den Sechser */
         if (!best) continue;
         const dg = Math.hypot(o.x - gx, o.y - gy) || 1; const k = 1.1 + (100 - best.p.a[AI.ste]) / 80;
         let mx = o.x + (gx - o.x) / dg * k + o.vx * 0.25, my = o.y + (gy - o.y) / dg * k + o.vy * 0.25;
@@ -1783,7 +1784,7 @@ function shotResolve(M) {
   if (res === 'block') {
     const bl = b.blk; if (bl) { bl.s.bl++; bl.sc += 0.14; }
     ev(M, 'block', side, { p: sh.id, b: bl ? bl.id : 0, xg });
-    if (bl && TUNE('HBP', 0.012) && !o.header) { const [hu, hv] = toT(side, bl.x, bl.y); if (hv > 88.5 && Math.abs(hu - 34) < 20.2 && rnd() < TUNE('HBP', 0.012) * (0.6 + (M.refQ || 80) / 200)) { /* Handspiel beim Blocken: Arm vom Körper weg – Elfmeter */ bl.s.fo++; M.st.fo[bl._side]++; if (rnd() < 0.3) card(M, M.T[bl._side], bl, 'yel', { v: sh.id, y: 5, zone: 'im Strafraum', hand: 1 }); if (M.half === 1) M.st1 = Math.min(M.st1 + 60, 600); else M.st2 = Math.min(M.st2 + 60, 600); ev(M, 'pen', side, { p: takerFor(M, side, 'pen').id, v: sh.id, hand: 1 }); const [X, Y] = frT(side, 34, 94); deadBall(M, side, X, Y, 'pen', ri(60, 110)); return; } }
+    if (bl && TUNE('HBP', 0.01) && !o.header) { const [hu, hv] = toT(side, bl.x, bl.y); if (hv > 88.5 && Math.abs(hu - 34) < 20.2 && rnd() < TUNE('HBP', 0.01) * (0.6 + (M.refQ || 80) / 200)) { /* Handspiel beim Blocken: Arm vom Körper weg – Elfmeter */ bl.s.fo++; M.st.fo[bl._side]++; if (rnd() < 0.3) card(M, M.T[bl._side], bl, 'yel', { v: sh.id, y: 5, zone: 'im Strafraum', hand: 1 }); if (M.half === 1) M.st1 = Math.min(M.st1 + 60, 600); else M.st2 = Math.min(M.st2 + 60, 600); ev(M, 'pen', side, { p: takerFor(M, side, 'pen').id, v: sh.id, hand: 1 }); const [X, Y] = frT(side, 34, 94); deadBall(M, side, X, Y, 'pen', ri(60, 110)); return; } }
     if (rnd() < 0.66) { M.st.ec[side]++; const [X, Y] = frT(side, rnd() < 0.5 ? 0.3 : 67.7, 104.7); deadBall(M, side, X, Y, 'corner', ri(14, 24)); return; }
     const ang = rnd() * 6.28; b.st = 'loose'; looseBall(M, Math.cos(ang) * 8, Math.sin(ang) * 8 - (side === 0 ? 4 : -4), 'block'); S.lastTouch = bl || sh; return;
   }
@@ -1839,7 +1840,7 @@ function simTackles(M) {
     // Foul?
     const behind = (() => { const [, ov] = toT(car._side, o.x, o.y), [, cv] = toT(car._side, car.x, car.y); return ov > cv + 0.5; })();
     const inBox = (() => { const [u, v] = toT(car._side, car.x, car.y); return v > 88.5 && Math.abs(u - 34) < 20.2; })();
-    const pF = (M.neutral || !TUNE('HADV', 1) ? 1 : o._side === 1 ? 1.07 : 0.93) * (TUNE('FOB', 0.082) + (D.ins.hart - 50) / 420 + (o.p.a[AI.zwk] < 50 ? 0.04 : 0) + (behind ? TUNE('FOBH', 0.12) : 0) + (shield > 0 ? shield * 0.25 : 0)) * (inBox ? 0.17 : 1) * SIM_T.foul * (o.yel ? 0.6 : 1) * (1 + Math.max(0, (M.mom ? M.mom[1 - car._side] : 0) - (M.mom ? M.mom[car._side] : 0)) * 0.02); // wer abschirmt, zieht Fouls; wer unter Druck steht, foult eher
+    const pF = (M.neutral || !TUNE('HADV', 1) ? 1 : o._side === 1 ? 1.05 : 0.95) * (TUNE('FOB', 0.082) + (D.ins.hart - 50) / 420 + (o.p.a[AI.zwk] < 50 ? 0.04 : 0) + (behind ? TUNE('FOBH', 0.12) : 0) + (shield > 0 ? shield * 0.25 : 0)) * (inBox ? 0.15 : 1) * SIM_T.foul * (o.yel ? 0.6 : 1) * (1 + Math.max(0, (M.mom ? M.mom[1 - car._side] : 0) - (M.mom ? M.mom[car._side] : 0)) * 0.02); // wer abschirmt, zieht Fouls; wer unter Druck steht, foult eher
     const q = M.refQ || 80;
     if (rnd() < pF) {
       const see = inBox ? 0.58 + q * 0.0036 : 0.84 + q * 0.0014; // übersieht der Schiedsrichter das Foul?
@@ -1875,7 +1876,7 @@ function simFoul(M, victim, off, inBox, wrong) {
     if (rnd() < (100 - q) * 0.004) { ci.soft = 1; card(M, D, off, 'yel', ci); refErr(M, 'redMiss', off._side, { p: off.id, yel: 1 }, true); } // Rot verdient, nur Gelb gezeigt
     else card(M, D, off, 'red', ci);
   }
-  else if (r < (0.105 + (D.ins.hart - 50) / 300 + (tac ? 0.25 : 0)) * (off.yel ? 0.45 : 1) * (wrong ? 0.4 : 1) * (M.neutral || !TUNE('HADV', 1) ? 1 : off._side === 1 ? 1.07 : 0.93)) {
+  else if (r < (0.105 + (D.ins.hart - 50) / 300 + (tac ? 0.25 : 0)) * (off.yel ? 0.45 : 1) * (wrong ? 0.4 : 1)) {
     if (!off.yel && rnd() < (100 - q) * 0.00025) { card(M, D, off, 'red', ci); refErr(M, 'redX', off._side, { p: off.id }, true); } // zu harte Strafe
     else card(M, D, off, 'yel', ci);
   }
@@ -1960,7 +1961,7 @@ function decide(M) {
     const gkO = onS(M.T[1 - side]).find(q => q.pos === 'TW'); const gv = gkO ? toT(side, gkO.x, gkO.y) : [34, 105];
     const empty = d < 22 && (!gkO || gv[1] < cv - 0.5 || (105 - gv[1] > 11 && Math.hypot(gv[0] - cu, gv[1] - cv) > 7)) && geo.blockers.length === 0; // Tor wirklich verwaist: Torwart überlaufen oder weit draußen
     if (empty) { opts.push({ a: 'shot', u: 1 }); }
-    const late = minuteOf(M.half, M.clock) >= 75 && M.sc[side] < M.sc[1 - side]; const hmF = M.neutral || !TUNE('HADV', 1) ? 1 : side === 0 ? 1.08 : 0.94; /* Heimteam schießt mutiger, Gäste spielen noch einmal quer */ const shK = hmF * (TUNE('SHD', 1) && !(S.counter > M.clock) && !late ? (geo.close ? TUNE('SHC', 0.5) : 1) * (TUNE('SHA', 1) && cv > 88.5 && d > 4 && Math.abs(Math.atan2(37.66 - cu, 105 - cv) - Math.atan2(30.34 - cu, 105 - cv)) < 0.314 ? TUNE('SHAK', 0.35) : 1) * (d >= 25 ? TUNE('SH25', 0.45) : d >= 16 ? TUNE('SH16', 0.6) : 1) : 1); /* Schuss nur, wenn das Fenster offen ist: Verteidiger direkt davor oder vom Strafraumrand wird lieber abgespielt (außer im Konter oder spät bei Rückstand) */
+    const late = minuteOf(M.half, M.clock) >= 75 && M.sc[side] < M.sc[1 - side]; const hmF = M.neutral || !TUNE('HADV', 1) ? 1 : side === 0 ? 1.08 : 0.94; /* Heimteam schießt mutiger, Gäste spielen noch einmal quer */ const shK = hmF * (TUNE('SHD', 1) && !(S.counter > M.clock) && !late ? (geo.close ? TUNE('SHC', 0.5) : 1) * (TUNE('SHA', 1) && cv > 88.5 && d > 4 && Math.abs(Math.atan2(37.66 - cu, 105 - cv) - Math.atan2(30.34 - cu, 105 - cv)) < 0.314 ? TUNE('SHAK', 0.35) : 1) * (d >= 22 && TUNE('SH22', 1) ? (geo.blockers.length || geo.n > 0 || attr(car, 'dis') < 65 ? TUNE('SH22K', 0.15) : 0.6) : d >= 16 ? TUNE('SH16', 0.6) : 1) : 1); /* Schuss nur, wenn das Fenster offen ist: Verteidiger direkt davor oder vom Strafraumrand wird lieber abgespielt (außer im Konter oder spät bei Rückstand) */
     opts.push({ a: 'shot', u: shK * (SIM_T.shot * xg * (0.75 + q / 300) * (0.8 + PROLES[car.role].sh * 0.4) - 0.012 + (d < 8 ? 0.08 : d < 12 ? 0.004 : d < 17.5 ? 0.02 : 0) * Math.pow(0.78, geo.blockers.length) + (d < 16 && !geo.blockers.length && pr > 2.2 && geo.xg > 0.1 ? 0.022 : 0) + (d > 15 && d < 28 && pr > 2 && !(S.counter > M.clock) ? SIM_T.ls * 0.012 * (attr(car, 'dis') / 65) * (I.dist / 50) * Math.pow(0.82, geo.blockers.length) - g * 0.006 : 0) )});
   }
   // Flanke
