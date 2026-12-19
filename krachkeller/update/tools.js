@@ -40,7 +40,8 @@ async function openExportMp3(){ if(!S.tracks.length) return toast('Erst Musik ma
    <div class="tool"><button class="primary" id="m3Go">⬇ MP3 exportieren</button></div><p class="pdesc" id="m3Info"></p>`);
   $('#m3T').value=C.target; $('#m3K').value=String(C.kbps);
   $('#m3Go').onclick=async()=>{ C.target=$('#m3T').value; C.kbps=+$('#m3K').value; saveCfg(); closeModal();
-    busy(true,'Mische deinen Song ab…'); try{ let b=await renderSong(); const L0=measureLufs(b);
+    busy(true,'Mische deinen Song ab…'); try{ let b=await renderSong(); const fixed=cleanBuf(b); const L0=measureLufs(b);
+      if(!isFinite(L0)||L0<-70){ busy(false); return toast('⚠️ Dein Mix ist stumm – es wurde keine MP3 gespeichert. Prüfe Stumm (M) und Solo (S) bei den Spuren.'+(fixed?' (Es waren auch fehlerhafte Stellen in einer Spur – die sind jetzt repariert.)':''),10000); }
       const T={stream:-14,club:-9,quiet:-18}[C.target]; let gain=T!=null?T-L0:0; b=applyGainLimit(b,gain,-1); const L1=measureLufs(b);
       busy(true,'Wandle in MP3 um… 0 %'); const blob=await encodeMp3(b,C.kbps,p=>busy(true,'Wandle in MP3 um… '+Math.round(p*100)+' %'));
       download(blob,safeName(S.name)+'.mp3'); toast(`🎧 MP3 exportiert: ${L1.toFixed(1)} LUFS, Spitze ${truePeak(b).toFixed(1)} dB.`+(songCredits().length?' Zum Veröffentlichen: Export → 📝 Credits-Text.':''),9000);
@@ -62,7 +63,7 @@ async function autosaveNow(force){ if(AS.busy||!S.tracks.length) return; const j
 function initAutosave(){ clearInterval(AS.timer); AS.timer=setInterval(()=>autosaveNow(false),120000); addEventListener('beforeunload',()=>{ try{ autosaveNow(false); }catch(e){} });
   setTimeout(checkRecover,1500); }
 async function restoreAutosave(rec){ busy(true,'Stelle „'+rec.name+'“ wieder her…'); try{ await ensureAudio(); BUF.clear(); peakCache.clear();
-    for(const k of rec.bufs){ const x=await idbGet('bufs',k); if(!x) continue; const id=k.split(':')[1]; const b=Live.ac.createBuffer(x.ch.length,x.ch[0].length,x.sr); x.ch.forEach((d,c)=>b.copyToChannel(d,c)); BUF.set(id,b); const nn=+id.slice(1); if(nn>=bufSeq) bufSeq=nn+1; }
+    for(const k of rec.bufs){ const x=await idbGet('bufs',k); if(!x) continue; const id=k.split(':')[1]; const b=Live.ac.createBuffer(x.ch.length,x.ch[0].length,x.sr); x.ch.forEach((d,c)=>b.copyToChannel(d,c)); cleanBuf(b); BUF.set(id,b); const nn=+id.slice(1); if(nn>=bufSeq) bufSeq=nn+1; }
     if(Live.playing) halt(); S=JSON.parse(rec.state); S.pos=0; normalizeProject(); U.stack=[];U.redo=[]; AS.last=rec.state; freshGraph(); renderAll(); closeModal(); toast('♻ „'+rec.name+'“ wiederhergestellt (Stand '+new Date(rec.time).toLocaleString('de-DE')+').',7000);
   }catch(e){ toast('Wiederherstellen fehlgeschlagen: '+e.message,8000); } finally{ busy(false); } }
 async function checkRecover(){ try{ const all=(await idbAll('autosave')).sort((a,b)=>b.time-a.time); if(!all.length) return; const r=all[0];

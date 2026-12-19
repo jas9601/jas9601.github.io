@@ -269,7 +269,7 @@ function addTakeClip(t,nc){ const a=nc.start, b=nc.start+nc.dur, out=[]; let gro
 function chooseTake(tr,group,id){ mut(()=>{ for(const c of tr.clips) if(c.take===group) c.mute=c.id!==id; }); UI.selClip=id; if(Live.playing){ const p=curPos(); halt(); setPos(p); play(p); } renderTracks(); toast('🎙 Take gewechselt.'); }
 function takeMenuItems(tr,c){ if(!c.take) return []; const g=tr.clips.filter(x=>x.take===c.take); if(g.length<2) return [];
   return [...g.map((x,i)=>[(x.mute?'○':'●')+' Take '+(i+1)+(x.mute?'':' (aktiv)'),()=>chooseTake(tr,c.take,x.id)]),['🗑 Andere Takes löschen (nur diesen behalten)',()=>{ mut(()=>{ tr.clips=tr.clips.filter(x=>x.take!==c.take||x.id===c.id); c.take=undefined; }); renderTracks(); toast('Nur noch der aktive Take ist da.'); }]]; }
-function addBuf(buf){ const id='b'+(bufSeq++); BUF.set(id,buf); return id; }
+function addBuf(buf){ cleanBuf(buf); const id='b'+(bufSeq++); BUF.set(id,buf); return id; }
 
 /* ---------------- Audio-Import ---------------- */
 

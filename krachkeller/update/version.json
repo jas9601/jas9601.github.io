@@ -1,12 +1,12 @@
 {
- "version": "1.35.0",
+ "version": "1.35.1",
  "shell": "1.9.0",
- "notes": "🤏 9 neue Zupfmuster (Pinch-Travis, Boom-Chick, Rolle, Harfe, Walzer, Bossa …) und eigene Zupfmuster bauen.\n🎹 Gitarre und Bass „Als Einzelnoten bearbeiten“ – jeder Ton einzeln wie MIDI, gleicher Klang.\n🥁 Drumcomputer-Beat übernehmen und Takt für Takt selbst bearbeiten.\n💾 MIDI-Export mit Klavier, Streichern und gezupfter Gitarre.",
+ "notes": "🛠 Fehler behoben: Nach der KI-Trennung konnte die exportierte MP3 komplett stumm sein. Fehlerhafte Stellen aus der Trennung werden jetzt automatisch repariert, stumm geschaltete Spuren werden beim Export gar nicht erst mitgerechnet, und ein stummer Mix wird gemeldet statt gespeichert.",
  "files": [
   {
    "name": "index.html",
    "size": 29421,
-   "sha256": "2d6dca129129ccf7043b09792942b1818b10ddc1c8b4d9ef8f03d9b78eb4ee69"
+   "sha256": "ae981c29d3925656242ef7c88672324ebca2c5db9564077619daffbe52864fbe"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 254533,
-   "sha256": "26d89d0f52a8278f7c9dbdf8d127b72f16c6e88718b1a658c97b357ca574abbd"
+   "size": 254548,
+   "sha256": "c5cd3227d62eb6b683c9ea46e3c24bfe6400ee63d1026409d0f224b908efd445"
   },
   {
    "name": "engine.js",
-   "size": 68019,
-   "sha256": "911954627adcb60aebbd227e45c1122dd0d7bcf116ef06909ca46b58635dfc1d"
+   "size": 68516,
+   "sha256": "90ad03e57691ebf52c0131ef2cb8546835556611c9447d55c769fcf7f428db61"
   },
   {
    "name": "presets.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 99061,
-   "sha256": "6155ed83a36fb88b373f3dcb6f1d90090ce5a985107785a22478834fdefd9406"
+   "size": 99284,
+   "sha256": "0756576e3f09ca3ad3ecd0fb13728b75e3f266797c01154f86f9639a6058a60a"
   },
   {
    "name": "drummer.js",
@@ -50,8 +50,8 @@
   },
   {
    "name": "separate.js",
-   "size": 13114,
-   "sha256": "5e17e9ba8b3fb7081389b7f6bbebde422f1159c8f3bf1578804e075a382d5ed3"
+   "size": 13127,
+   "sha256": "92624c68d73700f0b03ddcf9473e51398b5d6fa7a88f39572660fafea29284a7"
   },
   {
    "name": "select.js",
@@ -80,8 +80,8 @@
   },
   {
    "name": "tools.js",
-   "size": 24150,
-   "sha256": "d242a6fb14d4c5b08f52c79bc28c649507b15f2d396b3abe366163e64a9e882a"
+   "size": 24461,
+   "sha256": "03ffa769cbbc9c13cca54629ddc10ea7d26b878999069a7441f07902c5c87a34"
   },
   {
    "name": "assist.js",

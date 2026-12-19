@@ -751,12 +751,14 @@ function songLen(){
 /* ============================================================
    Offline-Rendering (Export)
    ============================================================ */
+/* Ungültige Samples (NaN/∞, z. B. aus der KI-Trennung) auf 0 setzen – sonst vergiften sie den ganzen Mix */
+function cleanBuf(buf){ let bad=0; for(let c=0;c<buf.numberOfChannels;c++){ const d=buf.getChannelData(c); for(let i=0;i<d.length;i++){ const v=d[i]; if(!(v>-8&&v<8)){ d[i]=v===v&&Math.abs(v)<1e30?Math.max(-1,Math.min(1,v)):0; bad++; } } } if(bad) console.warn('cleanBuf: '+bad+' ungültige Samples repariert'); return bad; }
 async function renderSong(opt={}){
   await ensureAudio(); if(KEYS_READY) await KEYS_READY;
   const len=songLen()+ (opt.tail??2.5), sr=44100;
   const oac=new OfflineAudioContext(2,Math.ceil(len*sr),sr);
   const G=buildGraph(oac,oac.destination,opt);
-  for(const tr of S.tracks) if(tr.type==='audio') for(const c of tr.clips) scheduleClip(G,tr,c,0,0);
+  for(const tr of S.tracks) if(tr.type==='audio'&&audible(tr)) for(const c of tr.clips) scheduleClip(G,tr,c,0,0);   // stumme Spuren gar nicht erst einplanen
   if(!opt.noAuto) scheduleAuto(G,0,0);
   const total=S.bars*TPB();
   for(let k=0;k<total;k++) scheduleStep(G,k,tickTime(k), opt.only||null);

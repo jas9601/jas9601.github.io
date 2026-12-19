@@ -376,6 +376,7 @@ function endTour(){ if(TOUR) clearInterval(TOUR.poll); TOUR=null; document.query
 
 /* ---------- Was ist neu (bei jedem Update oben ergänzen!) ---------- */
 const WHATSNEW=[
+ {v:'1.35.1',items:[['🛠 Fehler behoben: Nach der KI-Trennung konnte die exportierte MP3 stumm sein. Fehlerhafte Stellen werden jetzt automatisch repariert, und ein stummer Mix wird gemeldet statt gespeichert.','mp3']]},
  {v:'1.35.0',items:[['🤏 9 neue Zupfmuster + eigene Zupfmuster bauen.','zupfen'],['🎹 Gitarre & Bass als Einzelnoten bearbeiten – alles im Detail wie MIDI.','einzelnoten'],['🥁 Drumcomputer-Beat Takt für Takt selbst bearbeiten.','einzelnoten'],['💾 MIDI-Export jetzt mit Klavier, Streichern & gezupfter Gitarre.','einzelnoten']]},
  {v:'1.34.0',items:[['🤏 Zupfen (Fingerpicking): Travis, Arpeggio, Folk, Floating – klare Singer-Songwriter-Begleitung.','zupfen'],['🌊 Neues Preset „Floating“ für die Akustikgitarre.','zupfen'],['🎹 Steinway-Flügel in Stereo als Standard – ohne Namensnennung.','keys']]},
  {v:'1.33.0',items:[['🎹 Realistischerer Flügel: Yamaha C5 in Stereo mit 4 Anschlagstärken.','keys'],['🪵 Neue ruhige Akustikgitarre (Martin HD-28), sanfter angeschlagen.','akustikmidi']]},

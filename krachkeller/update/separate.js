@@ -123,7 +123,7 @@ async function openSeparate(){
       const src=BUF.get(f.c.bufId); const sub=sliceBuffer(src,f.c.offset,f.c.dur);
       busy(true,'KI wird gestartet…');
       const R=await separateBuffer(sub,(p,left,prov)=>{ const t=left==null?prov:`KI trennt die Instrumente… ${Math.round(p*100)} % · noch ca. ${fmtTime(left)} · ${prov}`; busy(true,t); const pe=$('#sepProg'); if(pe) pe.textContent=t; });
-      const idx=k=>SEP_SRC.indexOf(k), mk=chs=>{ const b=Live.ac.createBuffer(2,R.len,R.sr); b.copyToChannel(chs[0],0); b.copyToChannel(chs[1],1); return b; };
+      const idx=k=>SEP_SRC.indexOf(k), mk=chs=>{ const b=Live.ac.createBuffer(2,R.len,R.sr); b.copyToChannel(chs[0],0); b.copyToChannel(chs[1],1); cleanBuf(b); return b; };
       const restKeys=['other','piano', ...['drums','bass','guitar','vocals'].filter(k=>!C[k])];
       const made=[];
       mut(()=>{ let at=S.tracks.indexOf(f.t)+1;
