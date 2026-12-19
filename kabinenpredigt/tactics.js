@@ -139,6 +139,8 @@ function insFull(ins) {
   if (i.twh == null) i.twh = 50;
   for (const k of RK_KEYS) if (i[k] == null) i[k] = 'auto'; /* Rotationsketten und Torwart-Optionen: auto = je nach Rotation und Rollen */
   if (i.twLib == null) i.twLib = 'normal';
+  if (i.twAuf == null) i.twAuf = 'auto';
+  if (i.twKlar == null) i.twKlar = 'auto';
   if (i.fuss == null) i.fuss = 'aus';
   return i;
 }
