@@ -96,6 +96,7 @@ const KITSTYLE = {
   'Borussia Dortmund': { s: '#fde100', h: '#111111', st: '#fde100', n: '#111111' },
   'FC Schalke 04': { s: '#004d9d', h: '#ffffff', st: '#004d9d', n: '#ffffff' },
   'FC St. Pauli': { s: '#6b4c3b', h: '#6b4c3b', st: '#6b4c3b', n: '#ffffff' },
+  'Real Madrid': { s: '#ffffff', h: '#ffffff', st: '#ffffff', n: '#1c1c1c' },
 };
 // Trikot-Flächen: Brust vorne, Rücken mit Nummer, Seiten
 

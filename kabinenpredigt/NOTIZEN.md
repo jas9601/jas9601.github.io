@@ -437,5 +437,11 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - APK: Teilen-Ziel braucht Neubau bei PWABuilder mit dem vorhandenen Schlüssel („Use mine“), höhere Versionsnummer.
 
 ## Merkzettel fürs nächste Update (Nutzer, 18.12.)
-- Real Madrid Heimtrikot: komplett weiß (Trikot, Hose, Stutzen) – aktuell zu viel Gold. Primärfarbe weiß. NICHT sofort umsetzen, beim nächsten Update.
+- ✅ (19.12.) Real Madrid Heimtrikot komplett weiß (Trikot, Hose, Stutzen) in 3D-Ansicht und Übertragung.
 - Wünsche (18.12., später planen – großes Thema, erst Plan + „Los“): in Artikeln Spiele und Vereine anklickbar; Suchfunktion für Spieler, Vereine, Trainer, Sportdirektoren (alle Personen im Spiel); UEFA-5-Jahres-Wertung (Länder) plus Vereinskoeffizient über 5 und 10 Jahre (Setzlisten, Startplätze usw.).
+
+## Realismus-Runde 19.12. (Messwerte, Node-Tools in kp-test/tk)
+- real.js (Laufleistung/Tempo/Ballnähe/Formen), depth.js/depth2.js (vor dem Ball, Abseitslinie), cross.js (Strafraum bei Flanken), flick.js (Rollen-Flackern), tac2.js (Taktiken), bench.js (Tore, Ziel 2,7–3,1).
+- Geändert: Kette tiefer zum Ball (defLine 1 + 0,5·by), Mannschaft richtet sich beim Pass nach dem Zielpunkt (ANT), Stürmer/Absicherung/Läufer mit mehr Dringlichkeit, Presser/Doppler/Deckung mit Hysterese + 0,6 s Bestätigung für Rollenwechsel (Flackern −45 %), gegen tiefen Block länger Ball laufen lassen (LOWW 6), Mauern direkt (vertikal, Geduld 15), Gegenpressing 3,5 s / Radius 9 m, SIM_T.fin 1,22.
+- TUNE(k, d) in movement.js: Mess-Schalter für Node (process.env), im Browser immer der Standardwert.
+- Offen/Ideen: Laufintensität HSR ~1,4 km (real ~0,9), Spieler im Schnitt ~9 m vom Zielplatz (viele legitime Umschaltmomente).

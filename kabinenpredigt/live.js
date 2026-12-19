@@ -94,7 +94,6 @@ function liveTick() {
   const L = UI.live; if (!L || UI.view !== viewLive) { clearInterval(UI.liveTimer); if (document.getElementById('kinoF')) closeKino(); return; }
   if (!L.playing) return;
   if (L.rp) return; // Wiederholung läuft
-  if (L.kinoRep && document.getElementById('kinoF') && document.getElementById('kinoF').style.display !== 'none') { L.tickT = performance.now(); return; } // Zeitlupe in der Übertragung: Spiel wartet
   L.tickT = performance.now();
   if (L.mode === 'hl') {
     // Nur Highlights: zwischen den Szenen vorspulen, Szenen im gewählten Tempo zeigen
