@@ -101,7 +101,7 @@ function liveTick() {
     const hl = F.ev.find(e => e.h === L.half && e.c > L.clock - 7 && isHL(e));
     if (hl && L.clock >= hl.c - 16) { L.clock += L.hlSpeed * 0.1; L.inScene = true; }
     else { L.inScene = false; const lim = hl ? hl.c - 16 : L.clock + 60; L.clock = Math.min(L.clock + 60, Math.max(L.clock + 0.1, lim)); }
-  } else L.clock += L.speed * 0.1;
+  } else { const ff = !document.getElementById('kinoF') && L.tab !== 'conf' && [L.Ms[L.focus]].every(M => M && M.phase === 'live' && M.half === L.half && (M.S && M.S.b.st === 'dead' && M.S.dead - L.clock > 1.6 && !(M.S.celeb && L.clock < M.S.celeb.until) && !M.S.var && !M.pso)); L.ff = ff; L.clock += L.speed * 0.1 * (ff ? 3.5 : 1); } /* Zeitraffer, solange der Ball ruht – das Spiel selbst bleibt gleich, nur das Warten wird kürzer */
   for (const M of L.Ms) if (M.etGap && L.half === 2 && L.clock > M.etGap[0] && L.clock < M.etGap[1]) L.clock = M.etGap[1]; // Pause vor der Verlängerung überspringen
   for (const M of L.Ms) stepTo(M, L.half, L.clock + (M === L.Ms[L.focus] && window.KINO_AHEAD ? window.KINO_AHEAD : 1)); /* die Kino-Übertragung braucht ein paar Sekunden Vorlauf, damit Schüsse und Pässe den Ball im richtigen Moment treffen */
   // Halbzeit / Abpfiff, wenn alle Spiele so weit sind
@@ -432,6 +432,8 @@ function start2D() {
           cols.forEach((c, i) => { g2.save(); g2.translate(rx + 4 + i * 5, ry - 6 - 9 * up); g2.rotate(0.15 + i * 0.2); g2.fillStyle = c; g2.fillRect(-4, -6, 8, 12); g2.strokeStyle = 'rgba(0,0,0,.5)'; g2.lineWidth = 0.6; g2.strokeRect(-4, -6, 8, 12); g2.restore(); }); } }
       const [a1x, a1y] = P(0.4, clamp(rr[2] / 105 * 100, 1, 99)), [a2x, a2y] = P(99.6, clamp(rr[3] / 105 * 100, 1, 99)); dot(a1x, a1y, 3.6); dot(a2x, a2y, 3.6);
     }
+    for (const [cx, cy] of [[-1.4, -0.9], [69.4, -0.9], [-1.4, 105.9], [69.4, 105.9]]) { const [hx, hy] = P(cx / 68 * 100, cy / 105 * 100); g2.fillStyle = '#ff7a1a'; g2.beginPath(); g2.moveTo(hx, hy - 4); g2.lineTo(hx - 3, hy + 2); g2.lineTo(hx + 3, hy + 2); g2.closePath(); g2.fill(); } /* Hütchen mit Ersatzball an den Eckfahnen */
+    { const a = f0.b2, c = f1.b2 || f0.b2; if (a) { const x2 = ip(a[0], c[0]) / 68 * 100, y2 = ip(a[1], c[1]) / 105 * 100, z2 = Math.max(0, ip(a[2], c[2])); const [qx, qy] = P(clamp(x2, -6, 106), clamp(y2, -5, 105)); g2.beginPath(); g2.arc(qx, qy - z2 * 2.2, 3.6, 0, 7); g2.fillStyle = 'rgba(255,255,255,.85)'; g2.fill(); g2.strokeStyle = '#333'; g2.lineWidth = 1; g2.stroke(); } } /* zweiter Ball, der ins Aus gespielt wird */
     if (f0.b[2] >= 0 || f1.b[2] >= 0) {
     const [qx, qy] = P(clamp(bx, -6, 106), clamp(by, -5, 105)); const hgt = Math.max(0, bz) * 2.2;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + bz * 0.25, 2.2 + bz * 0.12, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
@@ -450,6 +452,7 @@ function start2D() {
         g2.fillStyle = 'rgba(10,14,20,.88)'; g2.fillRect(x0, y0, tw, 26); const cols = ce.t === 'yel' ? ['#ffd400'] : ce.t === 'red' ? ['#e8212b'] : ['#ffd400', '#e8212b']; cols.forEach((c, i) => { g2.fillStyle = c; g2.fillRect(x0 + 8 + i * 5, y0 + 6, 7, 14); });
         g2.fillStyle = '#fff'; g2.textAlign = 'left'; g2.fillText(txt, x0 + 22 + (cols.length - 1) * 5, y0 + 17); g2.globalAlpha = 1; } }
     if (L.rp) { g2.fillStyle = 'rgba(10,14,20,.8)'; g2.fillRect(8, 8, 172, 24); g2.fillStyle = '#ffd34d'; g2.font = '800 12px system-ui'; g2.textAlign = 'left'; g2.fillText('🔁 WIEDERHOLUNG · ' + L.rp.lab, 14, 24); }
+    if (L.ff && !L.rp) { g2.save(); g2.font = '700 12px system-ui'; g2.textAlign = 'right'; g2.fillStyle = 'rgba(10,14,20,.7)'; g2.beginPath(); g2.roundRect ? g2.roundRect(w - 58, 10, 48, 22, 11) : g2.rect(w - 58, 10, 48, 22); g2.fill(); g2.fillStyle = '#9fd3ff'; g2.fillText('⏩ 3,5×', w - 16, 25); g2.restore(); } /* Zeitraffer-Hinweis */
     let callA = 0; if (f0.call) { let j = i1; while (j > 0 && F[j - 1].call === f0.call && F[j - 1].h === f0.h) j--; callA = Math.max(0, Math.min(1, (3.4 - (now - F[j].c)) / 0.4)); } /* Hinweis (Abstoß, Einwurf …) nur kurz zeigen, dann ausblenden – sonst verdeckt er den Abstoß oben am Tor */
     if (!L.rp && f0.call && callA > 0 && !(M.pso && now >= M.pso.t0 - 70) && !(M.etGap && now > M.etGap[0] - 25 && now < ET0 + 3)) { g2.save(); g2.globalAlpha = callA; g2.font = '700 13px system-ui'; const tw = g2.measureText(f0.call).width + 26; const x0 = (w - tw) / 2; g2.fillStyle = 'rgba(10,14,20,.82)'; g2.beginPath(); g2.roundRect ? g2.roundRect(x0, 10, tw, 26, 13) : g2.rect(x0, 10, tw, 26); g2.fill(); g2.fillStyle = '#ffd54a'; g2.textAlign = 'center'; g2.fillText(f0.call, w / 2, 28); g2.restore(); }
     if (L.mode === 'hl' && !L.inScene && L.playing) { g2.fillStyle = 'rgba(0,0,0,.4)'; g2.fillRect(0, h - 26, w, 26); g2.fillStyle = '#fff'; g2.font = '600 12px system-ui'; g2.textAlign = 'center'; g2.fillText('⏩ Vorspulen bis zur nächsten Szene', w / 2, h - 9); }
