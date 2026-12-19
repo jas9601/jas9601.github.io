@@ -585,7 +585,7 @@ function kiAttack(M, A, car) {
   const freeAt = (u, v) => { const [X, Y] = frT(side, u, v); let d = 99; for (const o of opp) d = Math.min(d, Math.hypot(o.x - X, o.y - Y)); return d; };
   if ((I.stil === 'frei') && (!A._fg || M.clock > (A._fgT || 0))) { A._fgT = M.clock + 60; A._fg = onS(A).filter(m => ['ST', 'ZOM', 'LA', 'RA', 'ZM', 'LM', 'RM'].includes(m.pos)).sort((x, y) => (attr(y, 'ueb') + attr(y, 'kpa') + attr(y, 'bal')) - (attr(x, 'ueb') + attr(x, 'kpa') + attr(x, 'bal'))).slice(0, 2).map(m => m.id); }
   const stil = I.stil || 'position'; const tilt = stil === 'kippen' && cv > 30 ? 0.32 : 0; /* Spielanlage: zur Ballseite kippen = Überzahl am Ball, die ballferne Seite bleibt offen */
-  const jobs = []; const J = (k, u, v, pri, fit, extra) => jobs.push(Object.assign({ k, u: clamp(tilt && k !== 'rest' && k !== 'box' && k !== 'rueck' ? u + (cu - u) * tilt : u, 2, 66), v: clamp(v, 2, k === 'tiefe' ? Math.min(103, onLim + (extra && extra.run ? 7 : 0)) : Math.min(103, onLim)), pri, fit: fit || k }, extra || {}));
+  const jobs = []; const J = (k, u, v, pri, fit, extra) => jobs.push(Object.assign({ k, u: clamp(tilt && k !== 'rest' && k !== 'box' && k !== 'rueck' && !(TUNE('TW8', 1) && k === 'breite') ? u + (cu - u) * tilt : u, 2, 66), v: clamp(v, 2, k === 'tiefe' ? Math.min(103, onLim + (extra && extra.run ? 7 : 0)) : Math.min(103, onLim)), pri, fit: fit || k }, extra || {}));
   // 1. Restverteidigung: jeder vorn gebliebene Gegner wird gesichert, dazu einer mehr als Absicherung
   const high = oT.filter(x => x.v < cv - 8 && x.v < 62).sort((a, b) => a.v - b.v);
   const behind = oT.filter(x => x.v > Math.min(cv - 3, 66)).length; const low = behind >= 7 && cv > 56; // Gegner im tiefen Block (fast alle im letzten Drittel): einschnüren
@@ -634,11 +634,11 @@ function kiAttack(M, A, car) {
   const wide = Math.abs(cu - 34) > 13;
   // 6. Breite auf der ballfernen Seite (Verlagerung) und ballnah, wenn der Ball zentral ist
   const hiW = cv > 50 && !(S.counter > M.clock) ? Math.min(onLim - 1.2, Math.max(cv + 6, onLim - 7)) : null; /* Flügel als Köder: ganz außen auf Höhe der gegnerischen Kette */
-  if (!(tilt && cv > 38) || I.width >= 75) J('breite', sgn < 0 ? 64 : 4, hiW != null && !crossing ? Math.max(hiW, cv < 60 ? cv + 12 : 0) : Math.max(cv - (crossing ? -4 : cv < 60 ? -12 : 3), 26), crossing ? 74 : A.verlU > M.clock || low ? 91 : cv > 28 ? 89 : 82, 'breite'); /* im letzten Drittel werden beide Flügel besetzt: fünf Korridore, das Feld bleibt breit */
+  if (!(tilt && cv > 38) || I.width >= 75 || TUNE('TW8', 1)) J('breite', sgn < 0 ? 64 : 4, hiW != null && !crossing ? Math.max(hiW, cv < 60 ? cv + 12 : 0) : Math.max(cv - (crossing ? -4 : cv < 60 ? -12 : 3), 26), (tilt && cv > 38 && TUNE('TW8', 1) && !(A.verlU > M.clock)) ? TUNE('TWP', 89) : crossing ? 74 : A.verlU > M.clock || low ? 91 : cv > 28 ? 89 : 82, 'breite'); /* auch beim Kippen bleibt einer auf dem ballfernen Flügel – sonst gibt es keine Verlagerung */ /* im letzten Drittel werden beide Flügel besetzt: fünf Korridore, das Feld bleibt breit */
   if (tilt && cv > 38) J('kurz', cu - sgn * 7, cv + 6, 85, 'kurz'); /* ein Mann mehr in Ballnähe statt auf dem ballfernen Flügel */
   if (stil === 'frei' && cv > 30 && !(S.counter > M.clock)) { /* feste Zonen plus Freigeister: zwei Kreative dürfen überall hin – einer bietet sich am Ball an, einer sucht den Raum vor der Abwehr */
     J('frei', clamp(cu + (34 - cu) * 0.35, 8, 60), Math.min(onLim - 2, cv + 8), 92, 'frei', { fg: 0 }); J('frei', 34 - sgn * 6, Math.min(onLim - 3, Math.max(cv + 15, cv > 52 ? 80 : 0)), 91, 'frei', { fg: 1 }); }
-  if (!wide && cv > 28) J('breite', sgn < 0 ? 4 : 64, hiW != null ? hiW : Math.max(cv + 5, cv < 52 ? Math.max(cv + 16, Math.min(onLim - TUNE('MW', 99), cv + 40)) : 0), !tilt ? 87 : 74, 'breite'); /* auch im Aufbau aus der eigenen Hälfte: beide Flügel besetzt und hoch – das Feld groß machen */
+  if (!wide && cv > 28) J('breite', sgn < 0 ? 4 : 64, hiW != null ? hiW : Math.max(cv + 5, cv < 52 ? Math.max(cv + 16, Math.min(onLim - TUNE('MW', 99), cv + 40)) : 0), !tilt ? 87 : TUNE('TW8', 1) ? TUNE('TWN', 88) : 74, 'breite'); /* auch im Aufbau aus der eigenen Hälfte: beide Flügel besetzt und hoch – das Feld groß machen */
   // Zweiter Achter: Lauf in den ballfernen Halbraum, während der andere kurz kommt
   if (cv > 38 && cv < 85) J('tiefe2', 34 - sgn * 11, Math.min(onLim - 2.5, cv + 22), cv < 72 ? TUNE('T2P', 86) : 78, 'zwischen'); /* zweiter Läufer vor den Ball: im Mittelfeld vor der Rückpassstation */
   // 7. Zwischen den Linien im ballnahen Halbraum
