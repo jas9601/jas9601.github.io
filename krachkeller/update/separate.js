@@ -77,11 +77,11 @@ async function sepInstallFile(file){ const buf=await file.arrayBuffer(); const {
 async function sepStudioBytes(){ const m=await idbGet('models','studio').catch(()=>null); if(m&&m.data) return m.data;
   try{ const r=await fetch('models/krachkeller-trenner-studio.kkm'); if(r.ok) return await r.arrayBuffer(); }catch(e){} return null; }
 async function sepHasStudio(){ const m=await idbGet('models','studio').catch(()=>null); if(m) return true; try{ const r=await fetch('models/krachkeller-trenner-studio.kkm',{method:'HEAD'}); return r.ok; }catch(e){ return false; } }
-async function sepStudioSession(buf,k){ await sepSession(); const {hdr,graph,wpos}=sepParse(buf), M=hdr.models[k];
+async function sepStudioSession(buf,k,cpu){ await sepSession(); const {hdr,graph,wpos}=sepParse(buf), M=hdr.models[k];
   const lut=new Float32Array(65536); for(let h=0;h<65536;h++){ const sg=(h&0x8000)?-1:1,e=(h>>10)&31,m=h&1023; lut[h]=e===0?sg*m*5.960464477539063e-8:e===31?(m?NaN:sg*Infinity):sg*Math.pow(2,e-15)*(1+m/1024); }
   const W=new Float32Array(M.total32/4); for(const t of M.tensors){ const src=new Uint16Array(buf,wpos+M.blobOff+t.off,t.n), o=t.o32/4; for(let i=0;i<t.n;i++) W[o+i]=lut[src[i]]; }
   const opt={externalData:[{path:'w.bin',data:new Uint8Array(W.buffer)}],graphOptimizationLevel:'all'};
-  if(SEP_PROV==='Grafikkarte'){ try{ return await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); }catch(e){} }
+  if(SEP_PROV==='Grafikkarte'&&!cpu){ try{ return await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); }catch(e){} }
   return await ort.InferenceSession.create(graph,{...opt,executionProviders:['wasm']}); }
 async function separateBuffer(buf,onProg,o={}){
   await sepSession(t=>onProg&&onProg(0,null,t)); const NS=o.nsrc||6, SH=o.shift||0;
@@ -122,9 +122,17 @@ async function separateQuality(buf,q,onProg){
   // 2) Spezialisten: Schlagzeug, Bass, Gesang – je ein eigenes Modell, abgeglichen mit dem Allrounder
   if(studio){ const sb=await sepStudioBytes(); const hdr=sepParse(sb).hdr;
     for(let k=0;k<hdr.models.length;k++){ const M=hdr.models[k], name={drums:'Schlagzeug',bass:'Bass',vocals:'Gesang'}[M.source];
-      onProg&&onProg(done/total,null,'Lade Spezialist für '+name+'…'); const sess=await sepStudioSession(sb,k);
-      const r=await separateBuffer(buf,prog('Spezialist '+name),{sess,nsrc:4,shift:k*7351}); done++; try{ sess.release&&await sess.release(); }catch(e){}
-      const i6=SEP_SRC.indexOf(M.source); R.sources[i6]=avg(r.sources[M.srcIndex],R.sources[i6],.7); } }
+      const i6=SEP_SRC.indexOf(M.source);
+      // Ergebnis prüfen: keine kaputten Werte, nicht lauter als der ganze Song, ähnlich zum Allrounder – sonst nicht verwenden
+      const check=X=>{ let bad=0,e=0,em=0,ed=0; const A=R.sources[i6]; for(let c=0;c<2;c++){ const x=X[c], m=buf.getChannelData(c), a=A[c]; for(let i=0;i<x.length;i+=3){ const v=x[i]; if(!(v>-4&&v<4)){ bad++; continue; } e+=v*v; em+=m[i]*m[i]; ed+=(v-a[i])*(v-a[i]); } }
+        return {bad, tooLoud:e>em*1.6, off:ed>(e+1e-9)*2.5}; };
+      let use=null, why='';
+      for(const cpu of [false,true]){ if(cpu&&SEP_PROV!=='Grafikkarte') break;
+        onProg&&onProg(done/total,null,'Lade Spezialist für '+name+(cpu?' (Prozessor)':'')+'…'); let sess;
+        try{ sess=await sepStudioSession(sb,k,cpu); const r=await separateBuffer(buf,prog('Spezialist '+name),{sess,nsrc:4,shift:k*7351}); const X=r.sources[M.srcIndex], c=check(X);
+          if(!c.bad&&!c.tooLoud&&!c.off){ use=X; break; } why=c.bad?'kaputte Werte':c.tooLoud?'zu laut':'passt nicht zum Rest'; console.warn('Spezialist '+name+' verworfen: '+why+(cpu?' (Prozessor)':' (Grafikkarte)')); }
+        catch(e){ why=e.message; console.warn('Spezialist '+name,e); } finally{ try{ sess&&sess.release&&await sess.release(); }catch(e){} } }
+      done++; if(use) R.sources[i6]=avg(use,R.sources[i6],.7); else (R.skipped=R.skipped||[]).push(name); } }
   // 3) Nachreinigung: Schlagzeug-Reste aus „alles ohne Schlagzeug“ herausholen
   { const D=SEP_SRC.indexOf('drums'), T=R.len, rest=[0,1].map(c=>{ const src=buf.getChannelData(c); const y=new Float32Array(T); for(let i=0;i<T;i++) y[i]=(src[i]||0)-R.sources[D][c][i]; return y; });
     const rb=Live.ac.createBuffer(2,T,44100); rb.copyToChannel(rest[0],0); rb.copyToChannel(rest[1],1);
@@ -132,7 +140,8 @@ async function separateQuality(buf,q,onProg){
     for(let c=0;c<2;c++) for(let i=0;i<T;i++) R.sources[D][c][i]+=R3.sources[D][c][i]; }
   // 4) Alles muss zusammen wieder genau den Song ergeben: Rest-Unterschied landet bei „Sonstiges“
   { const T=R.len, O=SEP_SRC.indexOf('other'); for(let c=0;c<2;c++){ const src=buf.getChannelData(c); for(let i=0;i<T;i++){ let sum=0; for(const S of R.sources) sum+=S[c][i]; R.sources[O][c][i]+=(src[i]||0)-sum; } } }
-  R.provider+=(studio?' · Studio-Qualität (Allrounder + 3 Spezialisten + Nachreinigung)':' · gründlich (2 Durchgänge + Nachreinigung)');
+  R.provider+=(studio?' · Studio-Qualität (Allrounder + '+(3-(R.skipped||[]).length)+' Spezialisten + Nachreinigung)'+((R.skipped||[]).length?' – Spezialist für '+R.skipped.join(', ')+' lieferte kein sauberes Ergebnis und wurde ausgelassen':''):' · gründlich (2 Durchgänge + Nachreinigung)');
+  for(const S2 of R.sources) for(const ch of S2) for(let i=0;i<ch.length;i++){ const v=ch[i]; if(!(v>-4&&v<4)) ch[i]=0; }   // letzte Sicherung
   return R;
 }
 /* ---------- Oberfläche ---------- */

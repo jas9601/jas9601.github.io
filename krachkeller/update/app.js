@@ -111,9 +111,26 @@ function redo(){ if(!U.redo.length) return; U.stack.push(ser()); restore(U.redo.
 const Live={ac:null,G:null,playing:false,t0:0,pos0:0,startPos:0,next:0,timer:null,mode:'song',ptrack:null,ppat:0};
 let audioReady=null;
 function ensureAudio(){
-  if(!audioReady) audioReady=(async()=>{ const ac=new AudioContext({latencyHint:'interactive'}); Live.ac=ac; await loadKit(ac); await loadUserKits(ac); Live.G=buildGraph(ac,ac.destination); })();
+  if(!audioReady) audioReady=(async()=>{ const ac=new AudioContext({latencyHint:'interactive'}); Live.ac=ac; Live.dest=await makeSafeOut(ac); await loadKit(ac); await loadUserKits(ac); Live.G=buildGraph(ac,Live.dest); })();
   return audioReady.then(()=>{ if(Live.ac.state!=='running') return Live.ac.resume().catch(()=>{}); });
 }
+
+/* ---------- Schutz am Ausgang: fängt kaputte Werte (NaN/∞, riesige Pegel) ab, bevor sie die Boxen
+   oder die Audio-Ausgabe lahmlegen. Meldet sich einmal und baut den Klangweg danach neu auf. ---------- */
+const SAFE_SRC=`class KKSafe extends AudioWorkletProcessor{ constructor(){ super(); this.bad=0; this.sent=0; }
+  process(inp,out){ const i=inp[0], o=out[0]; if(!i||!i.length){ for(const c of o) c.fill(0); return true; } let bad=0;
+    for(let c=0;c<o.length;c++){ const a=i[Math.min(c,i.length-1)], b=o[c]; for(let k=0;k<b.length;k++){ const v=a[k]; if(v>-4&&v<4) b[k]=v; else { b[k]=0; bad++; } } }
+    if(bad){ this.bad+=bad; if(!this.sent||currentFrame-this.sent>sampleRate*2){ this.sent=currentFrame||1; this.port.postMessage(this.bad); } } return true; } }
+registerProcessor('kk-safe',KKSafe);`;
+async function makeSafeOut(ac){ try{ const url=URL.createObjectURL(new Blob([SAFE_SRC],{type:'application/javascript'})); await ac.audioWorklet.addModule(url);
+    const n=new AudioWorkletNode(ac,'kk-safe',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]}); n.connect(ac.destination);
+    n.port.onmessage=()=>{ if(Live.safeWarned&&Date.now()-Live.safeWarned<8000) return; Live.safeWarned=Date.now(); console.warn('Ausgangs-Schutz: kaputte Werte abgefangen');
+      toast('🛡 Ein kaputtes Signal wurde abgefangen und stummgeschaltet, bevor es die Ausgabe lahmlegt. Die Wiedergabe wird neu aufgebaut. Falls eine Spur nur Krach macht: Spur stumm schalten oder neu trennen.',9000);
+      if(Live.playing){ const p=curPos(); halt(); setTimeout(()=>{ freshGraph(); },50); } else freshGraph(); };
+    return n; }catch(e){ console.warn('Ausgangs-Schutz nicht verfügbar',e); return ac.destination; } }
+/* Ton neu starten: falls die Ausgabe hängt (z. B. nach Gerätewechsel oder einem kaputten Signal) */
+async function resetAudio(){ if(Live.playing) halt(); const old=Live.ac; busy(true,'Starte den Ton neu…');
+  try{ try{ await old.close(); }catch(e){} audioReady=null; Live.ac=null; Live.G=null; Live.dest=null; await ensureAudio(); freshGraph(); renderAll(); toast('🔊 Ton neu gestartet.'); } finally{ busy(false); } }
 function syncGraph(){
   if(!Live.G) return; const G=Live.G;
   for(const id of Object.keys(G.tracks)) if(!trackById(+id)){ try{G.tracks[id].pan.disconnect();G.tracks[id].fader.disconnect();}catch(e){} delete G.tracks[id]; }
@@ -125,7 +142,7 @@ function freshGraph(){
   const ac=Live.ac, old=Live.G;
   old.out.gain.cancelScheduledValues(ac.currentTime); old.out.gain.setTargetAtTime(0,ac.currentTime,0.008);
   setTimeout(()=>{try{old.out.disconnect();}catch(e){}},250);
-  Live.G=buildGraph(ac,ac.destination); reconnectInput();
+  Live.G=buildGraph(ac,Live.dest||ac.destination); reconnectInput();
 }
 const curPos=()=>Live.playing?Live.pos0+(Live.ac.currentTime-Live.t0):S.pos;
 async function play(from,mode='song'){
@@ -1889,8 +1906,8 @@ function openKitImport(){
 function download(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
 const safeName=n=>(n||'song').replace(/[^\wäöüÄÖÜß \-]/g,'').trim().replace(/\s+/g,'-')||'song';
 const blobToDataURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b);});
-async function saveProject(){
-  busy(true,'Speichere…');
+async function saveProject(asNew){
+  if(asNew&&typeof asNew!=='boolean') asNew=false; busy(true,'Speichere…');
   try{ const used=new Set(); S.tracks.forEach(t=>t.clips.forEach(c=>{used.add(c.bufId); if(c.origBufId) used.add(c.origBufId);}));
     const audio={}; for(const id of used){ const b=BUF.get(id); if(b) audio[id]=await blobToDataURL(new Blob([encodeWav(b,1)],{type:'audio/wav'})); }
     // Eigene Sounds und Instrumente mitspeichern, damit das Projekt auch auf anderen PCs klingt
@@ -1898,10 +1915,18 @@ async function saveProject(){
     const lib={perc:{},instr:{}};
     for(const t of S.tracks){ for(const xid of (t.extra||[])) if(!lib.perc[xid]){ const x=await idbGet('perc',xid); if(x) lib.perc[xid]={...x,files:await Promise.all(x.files.map(ab2u))}; }
       if(t.type==='sampler'&&t.instr&&!lib.instr[t.instr]){ const x=await idbGet('instr',t.instr); if(x) lib.instr[t.instr]={...x,zones:await Promise.all(x.zones.map(async z=>({root:z.root,data:await ab2u(z.data)})))}; } }
-    download(new Blob([JSON.stringify({app:'krachkeller',v:2,state:S,audio,lib})],{type:'application/json'}),safeName(S.name)+'.krach');
-    CFG.lastSaveTime=Date.now(); saveCfg(); AS.last=ser(); toast('Projekt gespeichert 💾'); } finally{ busy(false); }
+    const blob=new Blob([JSON.stringify({app:'krachkeller',v:2,state:S,audio,lib})],{type:'application/json'});
+    let where='';
+    if(window.showSaveFilePicker){   // einmal fragen, danach immer in dieselbe Datei
+      if(!Live.fileHandle||asNew){ busy(false); try{ Live.fileHandle=await showSaveFilePicker({suggestedName:safeName(S.name)+'.krach',types:[{description:'Krachkeller-Projekt',accept:{'application/json':['.krach']}}]}); }catch(e){ if(e.name==='AbortError') return; Live.fileHandle=null; } busy(true,'Speichere…'); }
+      if(Live.fileHandle){ try{ const w=await Live.fileHandle.createWritable(); await w.write(blob); await w.close(); where=Live.fileHandle.name; }catch(e){ console.warn(e); Live.fileHandle=null; } } }
+    if(!where){ download(blob,safeName(S.name)+'.krach'); where=safeName(S.name)+'.krach'; }
+    CFG.lastSaveTime=Date.now(); saveCfg(); AS.last=ser(); Live.saved=ser(); toast('💾 Gespeichert: '+where); } finally{ busy(false); }
 }
-async function loadProject(file){
+function isDirty(){ return S&&S.tracks.length>0&&ser()!==Live.saved; }
+async function saveProjectAs(){ return saveProject(true); }
+async function openProjectDialog(){ if(window.showOpenFilePicker){ try{ const [h]=await showOpenFilePicker({types:[{description:'Krachkeller-Projekt',accept:{'application/json':['.krach','.klang']}}]}); const f=await h.getFile(); await loadProject(f,h); }catch(e){ if(e.name!=='AbortError') $('#fileProj').click(); } } else $('#fileProj').click(); }
+async function loadProject(file,handle){
   busy(true,'Lade Projekt…');
   try{ const data=JSON.parse(await file.text()); if(data.app!=='klangkeller'&&data.app!=='krachkeller') throw new Error('Keine Krachkeller-Datei');
     await ensureAudio(); BUF.clear(); peakCache.clear();
@@ -1911,7 +1936,7 @@ async function loadProject(file){
     for(const [id,x] of Object.entries(data.lib?.instr||{})) if(!INSTR[id]){ const r={...x,zones:await Promise.all(x.zones.map(async z=>({root:z.root,data:await u2ab(z.data)})))}; await installInstr(Live.ac,r); await idbPut(r,'instr'); added++; }
     if(added) setTimeout(()=>toast(added+' eigene(r) Sound(s) aus dem Projekt in deine Bibliothek übernommen.',5000),900);
     if(Live.playing) halt(); S=data.state; S.pos=0; normalizeProject();
-    const miss=S.tracks.filter(t=>t.type==='drums'&&!window.KITS[t.kit.set]); if(miss.length) setTimeout(()=>toast('Ein Schlagzeug-Kit aus diesem Projekt ist auf diesem PC nicht importiert – ich spiele solange das Studio-Kit.',7000),500); U.stack=[];U.redo=[]; freshGraph(); renderAll(); closeModal(); toast('„'+S.name+'“ geladen. Weiter geht\'s!');
+    const miss=S.tracks.filter(t=>t.type==='drums'&&!window.KITS[t.kit.set]); if(miss.length) setTimeout(()=>toast('Ein Schlagzeug-Kit aus diesem Projekt ist auf diesem PC nicht importiert – ich spiele solange das Studio-Kit.',7000),500); U.stack=[];U.redo=[]; Live.fileHandle=handle||null; Live.saved=ser(); freshGraph(); renderAll(); closeModal(); toast('„'+S.name+'“ geladen. Weiter geht\'s!');
   }catch(e){ toast('Konnte die Datei nicht öffnen: '+e.message); } finally{ busy(false); }
 }
 
@@ -1998,12 +2023,12 @@ function openTemplates(first){
   <button class="tcard" data-t="open"><b>📂 Projekt öffnen</b><span>Eine gespeicherte .klang-Datei laden.</span></button></div>
   <p style="color:var(--dim);font-size:12px;margin-top:14px">„XY-Vibe“ heißt: inspiriert vom Sound dieser Bands – eigene Riffs, keine Kopien.</p>`);
   document.querySelectorAll('.tcard').forEach(b=>b.onclick=()=>{
-    const t=b.dataset.t; if(t==='open'){ $('#fileProj').click(); return; } if(t==='lesson'){ startLesson('first'); return; } if(t==='assist'){ openAssistant(); return; }
+    const t=b.dataset.t; if(t==='open'){ openProjectDialog(); return; } if(t==='lesson'){ startLesson('first'); return; } if(t==='assist'){ openAssistant(); return; }
     if(Live.playing) halt(); if(S&&S.tracks.length) pushUndo();
     if(t==='empty'){ S=newProject(); const d=newTrack('drums'); d.patterns[0]={name:'Rock Standard',cells:drumCells(GROOVES[0].p)}; S.tracks=[d]; S.sel=d.id; }
     else if(t==='acrec'||t==='acballad'||t==='piano') buildAcoustic(t);
     else buildFromTemplate(TEMPLATES[+t]);
-    S.pos=0; freshGraphSafe(); renderAll(); closeModal();
+    S.pos=0; Live.fileHandle=null; Live.saved=ser(); freshGraphSafe(); renderAll(); closeModal();
     if(t!=='empty') toast('„'+S.name+'“ geladen – drück die Leertaste! 🤘'); });
 }
 function freshGraphSafe(){ if(Live.ac) freshGraph(); }
@@ -2077,7 +2102,8 @@ function wire(){
   $('#zoomFit').onclick=()=>runAction('zoomFit');
   document.addEventListener('dragover',e=>{ if(e.dataTransfer&&[...e.dataTransfer.items||[]].some(i=>i.kind==='file')) e.preventDefault(); });
   document.addEventListener('drop',e=>{ if(e.defaultPrevented) return; const f=[...(e.dataTransfer?.files||[])]; if(!f.length) return; e.preventDefault();
-    const pk=f.filter(x=>/\.(kkd|kkm)$/i.test(x.name)); if(pk.length) installPackages(pk); else if(f.some(x=>/\.(krach|klang)$/i.test(x.name))) loadProject(f.find(x=>/\.(krach|klang)$/i.test(x.name))); else importFiles(f,null); });
+    const items=[...(e.dataTransfer?.items||[])], ki=f.findIndex(x=>/\.(krach|klang)$/i.test(x.name)), hp=ki>=0&&items[ki]&&items[ki].getAsFileSystemHandle?items[ki].getAsFileSystemHandle():null;
+    const pk=f.filter(x=>/\.(kkd|kkm)$/i.test(x.name)); if(pk.length) installPackages(pk); else if(ki>=0) (hp?hp.then(h=>loadProject(f[ki],h)).catch(()=>loadProject(f[ki])):loadProject(f[ki])); else importFiles(f,null); });
   document.querySelectorAll('#tools button').forEach(b=>b.onclick=()=>setTool(b.dataset.tool)); initSelect(); initAutosave(); checkWhatsNew(); $('#punchBtn').onclick=()=>{ S.punch=!S.punch; $('#punchBtn').classList.toggle('on',!!S.punch); toast(S.punch?(loopRange()?'⤓ Punch an: Aufnahme nur im markierten Bereich.':'⤓ Punch an – jetzt oben im Lineal den Bereich ziehen, der neu aufgenommen werden soll.'):'Punch aus.',6000); }; $('#meterBtn').onclick=openMeter;
   $('#edZoom').oninput=()=>setCellW(+$('#edZoom').value);
   // Strg + Mausrad: waagerecht zoomen (dort, wo die Maus ist); Strg + Umschalt + Mausrad: Spurhöhe
@@ -2090,11 +2116,11 @@ function wire(){
   $('#tplBtn').onclick=()=>openTemplates(false);
   $('#helpBtn').onclick=()=>openHelp(); $('#ctxHelp').onclick=()=>openHelp(contextTopic()); $('#ioBtn').onclick=openIO; $('#setBtn').onclick=openSettings;
   $('#fileBtn').onclick=()=>{ const r=$('#fileBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
-    ['🆕 Neu (Vorlage oder leer)',()=>openTemplates(false)],['📂 Projekt öffnen…',()=>$('#fileProj').click()],['💾 Projekt speichern (Strg+S)',saveProject],
+    ['🆕 Neu (Vorlage oder leer)',()=>openTemplates(false)],['📂 Projekt öffnen…',openProjectDialog],['💾 Projekt speichern (Strg+S)',()=>saveProject()],['💾 Speichern unter… (neuer Name)',saveProjectAs],
     ['🎵 Audio-Datei importieren…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }],['📥 Spuren / MIDI von der Band (Logic, Cubase …)…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }],
     ['🎼 Akkorde aus einem Song erkennen…',pickSongForChords],
     ['📦 Sound-Paket installieren (.kkd / .kkm)…',pickPackages],
-    ['♻ Automatische Sicherungen…',openBackups],
+    ['♻ Automatische Sicherungen…',openBackups],['🔊 Ton neu starten (falls nichts mehr zu hören ist)',resetAudio],
     ['✏️ Song umbenennen…',renameSong]]); };
   $('#expBtn').onclick=()=>{ const r=$('#expBtn').getBoundingClientRect(); showMenu(r.left-120,r.bottom,[
     'Für dich',['🎧 Song als WAV (fertige Mischung)',exportWav],['🎵 Song als MP3 (mit Lautheits-Ziel)…',openExportMp3],['🎼 Tabs für Gitarre / Bass…',()=>openTabs(selTrack())],
@@ -2114,7 +2140,7 @@ function wire(){
   const sp=$('#split'); sp.onpointerdown=e=>{ sp.setPointerCapture(e.pointerId); const sy=e.clientY, h=$('#panel').offsetHeight; sp.onpointermove=ev=>{$('#panel').style.height=clamp(h-(ev.clientY-sy),120,innerHeight-200)+'px';}; sp.onpointerup=()=>sp.onpointermove=null; };
   // Tastatur
   document.addEventListener('keydown',onKey);
-  window.addEventListener('beforeunload',e=>{ if(U.stack.length){ e.preventDefault(); e.returnValue=''; } });
+  window.addEventListener('beforeunload',e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });
   // Audio nach erstem Klick aufwecken
   document.addEventListener('pointerdown',()=>{ ensureAudio(); },{once:true});
 }
@@ -2137,7 +2163,7 @@ const ACTIONS=[
   ['undo','Rückgängig','Ctrl+KeyZ'],['redo','Wiederholen','Ctrl+KeyY'],['save','Projekt speichern','Ctrl+KeyS'],
   ['split','Clip am Abspielpunkt teilen','KeyS'],['dup','Clip / Auswahl duplizieren','Ctrl+KeyD'],['del','Clip löschen / Auswahl leeren','Delete'],
   ['toolZeiger','Werkzeug: Zeiger','KeyV'],['toolMalen','Werkzeug: Malen','KeyB'],['toolAuswahl','Werkzeug: Auswahl-Rechteck','KeyM'],['toolSchere','Werkzeug: Schere','KeyT'],['toolRadierer','Werkzeug: Radierer','KeyE'],['copy','Auswahl kopieren','Ctrl+KeyC'],['cut','Auswahl ausschneiden','Ctrl+KeyX'],['paste','Einfügen (an der Abspielposition)','Ctrl+KeyV'],['selAll','Alles auswählen','Ctrl+KeyA'],['selNone','Auswahl aufheben','Escape'],
-  ['help','Hilfe öffnen','F1'],['ab','A/B: Referenz-Song ↔ dein Mix','KeyA'],
+  ['help','Hilfe öffnen','F1'],['resetAudio','Ton neu starten (wenn nichts mehr zu hören ist)','Ctrl+Alt+KeyT'],['ab','A/B: Referenz-Song ↔ dein Mix','KeyA'],
 ];
 function keyMap(){ const m={}; for(const [id,,def] of ACTIONS) m[id]=(CFG.keys&&id in CFG.keys)?CFG.keys[id]:def; return m; }
 function comboOf(e){ const mods=[]; if(e.ctrlKey||e.metaKey) mods.push('Ctrl'); if(e.altKey) mods.push('Alt'); if(e.shiftKey) mods.push('Shift'); return [...mods,e.code].join('+'); }
@@ -2148,6 +2174,7 @@ function runAction(id){
   switch(id){
     case 'playPause': return togglePlay();
     case 'ab': return toggleAB();
+    case 'resetAudio': return resetAudio();
     case 'stop': return stopAll();
     case 'rec': return toggleRec();
     case 'toStart': return setPos(0);

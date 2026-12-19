@@ -63,7 +63,7 @@ function openAssistant(){
     document.querySelectorAll('[name=asv]').forEach(r=>r.onchange=()=>{ A.v=+r.value; draw(); }); document.querySelectorAll('[name=asc]').forEach(r=>r.onchange=()=>{ A.c=+r.value; draw(); });
     document.querySelectorAll('[data-in]').forEach(c=>c.onchange=()=>A.inst[c.dataset.in]=c.checked);
     $('#asRnd').onclick=()=>{ A.v=Math.floor(Math.random()*P.length); A.c=Math.floor(Math.random()*P.length); if(A.c===A.v) A.c=(A.c+1)%P.length; A.key=[4,9,7,2,0,5][Math.floor(Math.random()*6)]; A.seed=Math.floor(Math.random()*999); draw(); };
-    $('#asGo').onclick=()=>{ if(Live.playing) halt(); if(S&&S.tracks.length) pushUndo(); buildAssistSong(A); closeModal(); S.pos=0; freshGraphSafe(); renderAll();
+    $('#asGo').onclick=()=>{ if(Live.playing) halt(); if(S&&S.tracks.length) pushUndo(); buildAssistSong(A); closeModal(); S.pos=0; Live.fileHandle=null; Live.saved=ser(); freshGraphSafe(); renderAll();
       toast(`🧙 „${S.name}“ steht! Leertaste drücken. Akkorde änderst du bei der Gitarre, den Ablauf über die Teile oben im Lineal.`,9000); };
   };
   draw();
