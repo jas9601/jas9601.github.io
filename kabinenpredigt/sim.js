@@ -2273,6 +2273,9 @@ function outPlan(M, kind, o) { const S = M.S, b = S.b, [ex, ey] = outRest(o); o.
   o.f = kind === 'corner' ? 'cone' : 'boy';
   if (o.mode === 'bande') k2(); }
 const koBallPend = M => { const o = M.S.outV; return !!(o && o.mode === 'goal' && M.S.b.st === 'dead' && !(o.got && M.clock > o.got + 3.2) && !(o.late && M.clock > o.late + 4)); }; /* Anstoß erst, wenn der Ball am Mittelpunkt liegt */
+function deadIdle(M) { const S = M.S, b = S.b; if (b.st !== 'dead' || !S.rs || S.var) return false; if (M.clock - S.rs.t0 < 3 || S.dead - M.clock < 4) return false; if (S.celeb && M.clock < S.celeb.until) return false;
+  const o = S.outV; if (o) { if (fetchPend(S) || (o.k2 && !(o.k2t && M.clock > o.k2t + 1.3))) return false; if (o.mode === 'goal' && koBallPend(M)) return false; const p = outBallPos(M); if (Math.abs(p[2]) > 0.05 || Math.hypot(p[0] - b.x, p[1] - b.y) > 0.5) return false; }
+  const tk = S.rs.taker; if (S.rs.kind !== 'ko' && tk && Math.hypot(tk.x - b.x, tk.y - b.y) > 3) return false; return true; } /* Unterbrechung ohne Geschehen: Ball liegt, Schütze steht dran, alle warten */
 const fetchPend = S => !!(S.rs && S.outV && !S.outV.got && (S.rs.kind === 'gk' || S.outV.f === 'fetch'));
 function outBall2(M) { const S = M.S, o = S.outV; if (!o || !o.k2 || S.b.st !== 'dead') return null; const dt = M.clock - o.t; if (dt < (o.mode === 'bande' ? 2 : 1.1)) return null; const [x, y] = o.E;
   if (!o.k2t) return [x, y, 0]; const u = M.clock - o.k2t; if (u > 1.3) return null; const dl = [x, PW - x, y, PLEN - y], i = dl.indexOf(Math.min(...dl)), dir = [[-1, 0], [1, 0], [0, -1], [0, 1]][i]; return [x + dir[0] * 14 * u, y + dir[1] * 14 * u, Math.sin(Math.min(1, u / 1.2) * Math.PI) * 2.2]; } /* der zweite Ball wird ins Aus gespielt */
