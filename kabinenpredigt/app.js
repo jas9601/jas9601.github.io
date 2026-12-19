@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.56.25';
+const VERSION = '1.57.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -431,10 +431,13 @@ function viewClub() {
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button>${badge(c, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(c.name)}${G.settings.editor ? ' <button class="btn sm" id="cedit">✏️</button>' : ''}</h1><span class="small muted">${esc(lgName(c.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
   <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div><b style="font-size:20px">${xiAvg.toFixed(1).replace('.', ',')}</b></div><div class="card" style="margin:0"><div class="tiny">Saisonziel</div><b>${expectation(c)}</b></div></div>
   ${(() => { const K = typeof kpProfile === 'function' && !c.nt ? kpProfile(c) : null; return K ? `<div class="card" style="margin-bottom:10px"><div class="tiny">Kaderphilosophie</div><b>${esc(K.name)}</b> <span class="tiny muted">· Ø ${K.age.toFixed(1).replace('.', ',')} Jahre${K.acc ? ' · Fokus: ' + esc(K.acc) : ''}</span>${K.needs.length ? `<div class="tiny" style="margin-top:4px">Sucht: ${esc(K.needs.join(', '))}</div>` : ''}</div>` : ''; })()}
+  ${(() => { const co = c.coach, sd = c.sdir; const k5 = typeof clubCoef5 === 'function' && G.coef ? clubCoef5(c.id) : 0, k10 = typeof clubCoef10 === 'function' && G.coef ? clubCoef10(c.id) : 0; if (!co && !sd && !k5) return ''; return `<div class="card" style="margin-bottom:10px">${co && co.ln ? `<div class="row tap" data-cst="${c.nt ? 'nt' : 'coach'}" style="padding:4px 0"><span>🧢</span><span class="sp small">${c.nt ? 'Nationaltrainer' : 'Trainer'}: <b>${esc(co.fn + ' ' + co.ln)}</b></span><span class="tiny muted">›</span></div>` : ''}${sd && sd.ln && !c.nt ? `<div class="row tap" data-cst="sd" style="padding:4px 0"><span>💼</span><span class="sp small">Sportdirektor: <b>${esc(sd.me ? G.manager.name : sd.fn + ' ' + sd.ln)}</b></span><span class="tiny muted">›</span></div>` : ''}${k5 || k10 ? `<div class="row tap" id="ccoef" style="padding:4px 0"><span>📈</span><span class="sp small">UEFA-Koeffizient: <b>${k5.toFixed(1).replace('.', ',')}</b> <span class="tiny muted">(5 J.)</span> · <b>${k10.toFixed(1).replace('.', ',')}</b> <span class="tiny muted">(10 J.)</span></span><span class="tiny muted">›</span></div>` : ''}</div>`; })()}
   <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn" id="ctrans" style="flex:1">💸 Transfers</button>${G.settings.editor ? '<button class="btn" id="cmove" style="flex:1">🔀 Spieler verschieben</button>' : ''}</div>
   ${squadList(c, c === myClub())}`;
   bindSquad();
   if ($('#cedit')) $('#cedit').onclick = () => go(() => { UI.edC = c.id; UI.view = viewEditClub; });
+  app.querySelectorAll('[data-cst]').forEach(b => b.onclick = () => { const k = b.dataset.cst; const s = k === 'sd' ? c.sdir : c.coach; if (s && !(k === 'sd' && s.me)) staffSheet(s, k, c.id); });
+  if ($('#ccoef')) $('#ccoef').onclick = () => go(() => { UI.cupSel = 'coef'; UI.coefM = 'c5'; UI.view = viewCups; });
   if ($('#ctrans')) $('#ctrans').onclick = () => go(() => { UI.trT = 'verein'; UI.trC = c.id; UI.trS = G.season; UI.view = viewTrans; });
   if ($('#cmove')) $('#cmove').onclick = () => go(() => { UI.edMC = c.id; UI.edSel = []; UI.view = viewEdMove; });
 }

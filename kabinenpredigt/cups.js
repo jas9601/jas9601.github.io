@@ -136,31 +136,38 @@ function cupEU(k, list, y) {
   const datesCO = [[y, 10, 1], [y, 10, 22], [y, 11, 5], [y, 11, 26], [y, 12, 10], [y, 12, 17]];
   const ds = (md === 6 ? datesCO : datesCL).map(([a, b, c]) => wdOnOrAfter(dayOf(a, b, c), wd));
   G.cups[k] = C; // vor dem Ansetzen eintragen, damit eigene Spieltage berücksichtigt werden
-  const pairs = leaguePhasePairs(teams, md);
+  coefClubInit(); const seed = teams.slice().sort((a, b) => clubCoef5(b) - clubCoef5(a)); const nPot = md === 6 ? 6 : 4, per = teams.length / nPot; const pot = {}; seed.forEach((id, i) => pot[id] = Math.floor(i / per)); C.pot = pot; /* Lostöpfe nach dem 5-Jahres-Koeffizienten */
+  const pairs = leaguePhasePairs(teams, md, pot, nPot);
   pairs.forEach((ps, i) => { const R = { d: ds[i], n: `Ligaphase, ${i + 1}. Spieltag`, lp: 1, m: [] }; placeRound(R, ps, k === 'UCL' ? [0, 0, 1, 1] : [0], k === 'UCL' ? [1125, 1260, 1260, 1260] : [1125, 1260]); C.rounds.push(R); });
   C.ko = { po: [[y + 1, 2, 10], [y + 1, 2, 17]], r16: [[y + 1, 3, 3], [y + 1, 3, 10]], qf: [[y + 1, 4, 7], [y + 1, 4, 14]], sf: [[y + 1, 4, 28], [y + 1, 5, 5]] };
   const lastBL = G.leagues.BL1 ? G.leagues.BL1.rounds[G.leagues.BL1.rounds.length - 1].d : dayOf(y + 1, 5, 20);
   C.fd = k === 'UCL' ? Math.min(lastBL + 14, dayOf(y + 1, 5, 31)) : wdOnOrAfter(dayOf(y + 1, 5, k === 'UEL' ? 17 : 23), 2);
   if (wday(C.fd) !== 5 && k === 'UCL') C.fd = satOnOrAfter(C.fd - 6);
   for (const id of teams) { C.tab[id] = [0, 0, 0, 0, 0]; cupPay(G.clubs[id], PRIZE[k].start, 'intl'); coefAdd(G.clubs[id], k === 'UCL' ? 6 : k === 'UEL' ? 1 : 0); }
+  coefPillar(k, teams);
   G.cups[k] = C;
 }
 // 8 (oder 6) Gegner je Team: keine Wiederholung, möglichst kein Duell aus demselben Land
-function leaguePhasePairs(teams, md) {
-  for (let att = 0; att < 40; att++) {
-    const played = new Set(); const home = {}; teams.forEach(t => home[t] = 0); const rounds = []; let ok = true;
+function leaguePhasePairs(teams, md, pot, nPot) {
+  if (pot) { const r = leaguePhasePairs0(teams, md, pot, nPot); if (r.length) return r; } /* mit Lostöpfen: gegen jeden Topf gleich oft */
+  return leaguePhasePairs0(teams, md);
+}
+function leaguePhasePairs0(teams, md, pot, nPot) {
+  const perPot = pot ? md / nPot : 0;
+  for (let att = 0; att < (pot ? 160 : 40); att++) {
+    const played = new Set(); const home = {}; teams.forEach(t => home[t] = 0); const rounds = []; let ok = true; const pc = {}; if (pot) teams.forEach(t => pc[t] = new Array(nPot).fill(0));
     for (let r = 0; r < md && ok; r++) {
       let done = false;
       for (let t2 = 0; t2 < 60 && !done; t2++) {
         const free = teams.slice().sort(() => rnd() - 0.5); const ps = []; const used = new Set(); let fail = false;
         for (const a of free) {
           if (used.has(a)) continue;
-          const cands = free.filter(b => b !== a && !used.has(b) && !played.has(a + '|' + b) && (cNat(G.clubs[a]) !== cNat(G.clubs[b]) || t2 > 40));
+          const cands = free.filter(b => b !== a && !used.has(b) && !played.has(a + '|' + b) && (cNat(G.clubs[a]) !== cNat(G.clubs[b]) || t2 > 40) && (!pot || (pc[a][pot[b]] < perPot && pc[b][pot[a]] < perPot)));
           if (!cands.length) { fail = true; break; }
           const b = cands[0]; used.add(a); used.add(b);
           ps.push(home[a] <= home[b] ? [a, b] : [b, a]);
         }
-        if (!fail && ps.length === teams.length / 2) { done = true; for (const [h, a] of ps) { played.add(h + '|' + a); played.add(a + '|' + h); home[h]++; } rounds.push(ps); }
+        if (!fail && ps.length === teams.length / 2) { done = true; for (const [h, a] of ps) { played.add(h + '|' + a); played.add(a + '|' + h); home[h]++; if (pot) { pc[h][pot[a]]++; pc[a][pot[h]]++; } } rounds.push(ps); }
       }
       if (!done) ok = false;
     }
@@ -359,6 +366,25 @@ function coefAdd(c, pts) {
   if (!c || !G.coef) return; const n = cNat(c); if (!n) return;
   const e = G.coef.cur[n] = G.coef.cur[n] || { p: 0, ids: [] };
   e.p += pts; if (!e.ids.includes(c.id)) e.ids.push(c.id);
+  coefClubInit(); G.coef.cp[c.id] = Math.round(((G.coef.cp[c.id] || 0) + pts) * 100) / 100; /* Vereinskoeffizient: dieselben Punkte für den Verein selbst */
+}
+// ---------- Vereinskoeffizient (5 und 10 Jahre) ----------
+/* je Verein die Europapokal-Punkte der letzten zehn Spielzeiten (ältestes zuerst). Beim ersten Start grob aus dem Ansehen geschätzt.
+   5 Jahre: Setzliste für die Ligaphase (mindestens 20 % des Landeskoeffizienten). 10 Jahre: Koeffizienten-Säule der UEFA-Prämien. */
+function coefClubInit() {
+  if (!G.coef) return; if (!G.coef.cp) G.coef.cp = {}; if (G.coef.ch) return;
+  const ch = G.coef.ch = {};
+  for (const id in G.clubs) { const c = G.clubs[id]; if (!c || c.nt || c.amat || !cNat(c) || !(c.league || (G.europe || []).includes(id))) continue; const r = typeof repOf === 'function' ? repOf(c) : (c.rep || c.str || 50); const base = Math.max(0, (r - 62) * 0.65); if (base < 0.3) continue;
+    const h = []; for (let y = 0; y < 10; y++) { const v = base * (0.55 + rnd() * 0.8) * (0.85 + y * 0.03); h.push(Math.round(v * 4) / 4); } ch[id] = h; }
+}
+const clubCoefN = (id, n) => { if (!G.coef) return 0; if (!G.coef.ch) coefClubInit(); const h = G.coef.ch[id] || []; let s = 0; for (let i = Math.max(0, h.length - n); i < h.length; i++) s += h[i]; return Math.round(s * 100) / 100; };
+function clubCoef5(id) { const c = G.clubs[id]; const own = clubCoefN(id, 5); const n = c && cNat(c); return Math.max(own, n ? Math.round(coefSum(n) * 0.2 * 100) / 100 : 0); }
+const clubCoef10 = id => clubCoefN(id, 10);
+function clubCoefRank(n) { coefClubInit(); const ids = Object.keys((G.coef && G.coef.ch) || {}).concat(Object.keys((G.coef && G.coef.cp) || {})).filter((x, i, a) => a.indexOf(x) === i && G.clubs[x]); const f = n === 10 ? clubCoef10 : clubCoef5; return ids.map(id => ({ id, v: f(id), cur: (G.coef.cp && G.coef.cp[id]) || 0 })).filter(x => x.v > 0 || x.cur > 0).sort((a, b) => b.v - a.v); }
+const VPILL = { UCL: 1.37e6, UEL: 0.2e6, UECL: 0.085e6 }; /* Koeffizienten-Säule (ab 2024/25): Rang im 10-Jahres-Ranking unter den 36 Teilnehmern – Letzter 1 Anteil, Erster 36 Anteile */
+function coefPillar(k, teams) {
+  coefClubInit(); const u = VPILL[k]; if (!u) return; const L = teams.slice().sort((a, b) => clubCoef10(b) - clubCoef10(a) || ((G.clubs[b].str || 0) - (G.clubs[a].str || 0)));
+  const my = myClub(); L.forEach((id, i) => { const amt = Math.round((L.length - i) * u / 1e4) * 1e4; cupPay(G.clubs[id], amt, 'intl'); if (my && id === my.id) news('finanzen', `💶 UEFA-Koeffizientenprämie (${CUPS[k].short}): ${money(amt)} – Rang ${i + 1} von ${L.length} im 10-Jahres-Koeffizienten (${clubCoef10(id).toFixed(1).replace('.', ',')} Punkte).`); });
 }
 const coefSum = n => (G.coef && G.coef.hist[n] ? G.coef.hist[n].reduce((s, v) => s + v, 0) : 0);
 function coefRank() { const ns = Object.keys((G.coef || { hist: COEF0 }).hist); return ns.sort((a, b) => coefSum(b) - coefSum(a)); }
@@ -368,6 +394,7 @@ function coefSeasonEnd() {
   const H = G.coef.hist;
   for (const n in H) { const e = G.coef.cur[n]; const v = e && e.ids.length ? e.p / e.ids.length : H[n][H[n].length - 1] * 0.5; H[n].push(Math.round(v * 100) / 100); if (H[n].length > 5) H[n].shift(); }
   G.coef.cur = {};
+  coefClubInit(); { const ch = G.coef.ch, cp = G.coef.cp || {}; for (const id of new Set(Object.keys(ch).concat(Object.keys(cp)))) { if (!G.clubs[id]) { delete ch[id]; continue; } const h = ch[id] || (ch[id] = []); h.push(Math.round((cp[id] || 0) * 100) / 100); while (h.length > 10) h.shift(); if (!h.some(v => v > 0)) delete ch[id]; } G.coef.cp = {}; } /* Vereinskoeffizient: neue Saison anhängen, nach zehn Jahren fällt die älteste heraus */
   // Ligen-Ansehen: folgt dem Koeffizienten sehr träge (Jahrzehnte)
   const mx = Math.max(...BIG5.map(coefSum));
   for (const n of Object.keys(G.lp)) { const t = 50 + 50 * coefSum(n) / mx; G.lp[n] = Math.round((G.lp[n] + (t - G.lp[n]) * 0.035) * 10) / 10; }

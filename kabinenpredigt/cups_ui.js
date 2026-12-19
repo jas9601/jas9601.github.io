@@ -56,6 +56,21 @@ function roundsHtml(C, my, onlyMine) {
     return `<h2>${esc(R.n)}</h2><div class="card list">${ms.map(m => cupMatchRow(m, my, R)).join('')}</div>`; }).join('');
 }
 function coefHtml() {
+  const md = UI.coefM || 'land';
+  const tabs = `<div class="chips" style="margin-top:-4px">${[['land', 'Länder (5 J.)'], ['c5', 'Vereine (5 J.)'], ['c10', 'Vereine (10 J.)']].map(([k, n]) => `<button class="chip ${md === k ? 'on' : ''}" data-cfm="${k}">${n}</button>`).join('')}</div>`;
+  setTimeout(() => app.querySelectorAll('[data-cfm]').forEach(b => b.onclick = () => { UI.coefM = b.dataset.cfm; render(); }), 0);
+  if (md !== 'land') return tabs + clubCoefHtml(md === 'c10' ? 10 : 5);
+  return tabs + coefHtml0();
+}
+/* Vereinskoeffizient: Rangliste mit Saisonpunkten; 10 Jahre zusätzlich mit der geschätzten UEFA-Koeffizientenprämie für einen Champions-League-Teilnehmer */
+function clubCoefHtml(n) {
+  const my = myClub(); const L = clubCoefRank(n); const mi = my ? L.findIndex(x => x.id === my.id) : -1; const shown = L.slice(0, 60); if (mi >= 60) shown.push(L[mi]);
+  const PR = {}; for (const k of ['UCL', 'UEL', 'UECL']) { const C = G.cups && G.cups[k]; if (!C || !C.teams) continue; const T = C.teams.slice().sort((a, b) => clubCoef10(b) - clubCoef10(a) || ((G.clubs[b].str || 0) - (G.clubs[a].str || 0))); T.forEach((id, j) => PR[id] = `${CUPS[k].short} ${j + 1}. · ${money(Math.round((T.length - j) * VPILL[k] / 1e4) * 1e4)}`); }
+  const pill = i => PR[L[i].id] || '–';
+  return `<div class="card" style="padding:6px 8px"><table><tr><th>#</th><th class="l">Verein</th><th>${n} Jahre</th><th>Saison</th>${n === 10 ? '<th>Prämie* (diese Saison)</th>' : ''}</tr>${shown.map((x) => { const i = L.indexOf(x); const c = G.clubs[x.id]; const me = my && x.id === my.id; return `<tr ${me ? 'style="background:rgba(46,229,157,.1)"' : ''}><td>${i + 1}</td><td class="l"><span class="lk" data-lc="${x.id}">${esc(c.short && c.name.length > 22 ? c.short : c.name)}</span></td><td><b>${x.v.toFixed(1).replace('.', ',')}</b></td><td>${x.cur ? x.cur.toFixed(1).replace('.', ',') : '–'}</td>${n === 10 ? `<td class="tiny">${pill(i)}</td>` : ''}</tr>`; }).join('')}</table>
+  <div class="tiny" style="padding:6px 2px">${n === 5 ? 'Der 5-Jahres-Koeffizient summiert die Europapokal-Punkte eines Vereins der letzten fünf Spielzeiten (Sieg 2, Unentschieden 1, Teilnahme- und Rundenboni). Mindestens zählt ein Fünftel des Landeskoeffizienten. Er bestimmt die Lostöpfe der Ligaphase – jedes Team trifft auf Gegner aus allen Töpfen.' : 'Der 10-Jahres-Koeffizient entscheidet über die Koeffizienten-Säule der UEFA-Prämien: Unter den 36 Teilnehmern eines Wettbewerbs bekommt der Erste 36 Anteile, der Letzte einen (Champions League je Anteil rund 1,37 Mio., Europa League 0,2 Mio., Conference League 0,085 Mio.). *Prämie: Rang und Betrag in dieser Saison für die aktuellen Teilnehmer.'}</div></div>`;
+}
+function coefHtml0() {
   const rk = coefRank(); const yrs = (G.coef.hist.EN || []).length;
   const flags = { EN: 'England', IT: 'Italien', ES: 'Spanien', DE: 'Deutschland', FR: 'Frankreich', PT: 'Portugal', NL: 'Niederlande', BE: 'Belgien', TR: 'Türkei', CZ: 'Tschechien', SC: 'Schottland', AT: 'Österreich', GR: 'Griechenland', NO: 'Norwegen', DK: 'Dänemark', CH: 'Schweiz', HR: 'Kroatien', RS: 'Serbien', PL: 'Polen', UA: 'Ukraine', SE: 'Schweden', HU: 'Ungarn', SK: 'Slowakei' };
   const cur = G.coef.cur;

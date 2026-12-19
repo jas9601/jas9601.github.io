@@ -43,7 +43,7 @@ function viewArticle() {
   if (a.notes && a.notes.length) notes = `<h2>Die Noten</h2><div class="card list">${a.notes.map(([id, r]) => { const p = G.players[id]; if (!p) return ''; const n = mdNote(r); return `<div class="it"><span class="pos ${typeof posCls === 'function' ? posCls(p.pos) : ''}">${p.pos}</span><span class="sp small">${esc(mdName(p))}</span><b style="color:${n <= 2 ? 'var(--acc)' : n >= 4.5 ? '#e57373' : 'inherit'}">${mdNoteTxt(r)}</b></div>`; }).join('')}<div class="tiny" style="padding:6px 2px 0">Schulnoten: 1 = überragend, 6 = ungenügend.</div></div>`;
   let res = a.res ? `<h2>Ergebnisse</h2><div class="card small">${a.res.map(esc).join('<br>')}</div>` : '';
   if (a.box) { notes = brBoxHtml(a); }
-  if (a.ov) res = `<h2>Alle Spiele</h2><div class="card list">${a.ov.map(([dz, t, sc]) => `<div class="it" style="display:block"><div class="tiny muted">${esc(dz)}</div><b class="small">${esc(t)}</b><div class="tiny">${esc(sc)}</div></div>`).join('')}</div>` + (a.eot ? `<h2>Elf des Tages</h2><div class="card small" style="line-height:1.6">${a.eot.map(esc).join('<br>')}</div>` : '');
+  if (a.ov) res = `<h2>Alle Spiele</h2><div class="card list">${a.ov.map(([dz, t, sc]) => `<div class="it" style="display:block"><div class="tiny muted">${esc(dz)}</div>${mdOvRow(t, sc)}</div>`).join('')}</div>` + (a.eot ? `<h2>Elf des Tages</h2><div class="card small" style="line-height:1.6">${a.eot.map(esc).join('<br>')}</div>` : '');
   app.innerHTML = `<div class="top"><h1 class="sp" style="font-size:15px">${o.ic} ${esc(a.o)}</h1></div>
   <div class="card" style="${boul ? 'border-top:6px solid #e53935' : ''}">
     <div class="tiny">${MD_KIND[a.kd] || ''} · ${fmtDate(a.d, true)}</div>${a.dz ? `<div class="small" style="margin-top:6px;color:var(--acc);font-weight:600">${esc(a.dz)}</div>` : ''}
@@ -53,6 +53,8 @@ function viewArticle() {
     ${a.b.map(t => t.startsWith('## ') ? `<h3 style="margin:14px 0 6px;font-size:15px">${esc(t.slice(3))}</h3>` : `<p class="small" style="line-height:1.55;margin:0 0 10px">${typeof linkify === 'function' ? linkify(t) : esc(t)}</p>`).join('')}
   </div>${notes}${res}`;
 }
+/* Spielübersicht im Artikel: Vereine und Ergebnis anklickbar */
+function mdOvRow(t, sc) { if (typeof linkify !== 'function') return `<b class="small">${esc(t)}</b><div class="tiny">${esc(sc)}</div>`; const h = linkify(t + ' \u2016 ' + sc); const k = h.indexOf(' \u2016 '); return k < 0 ? `<b class="small">${h}</b>` : `<b class="small">${h.slice(0, k)}</b><div class="tiny">${h.slice(k + 3)}</div>`; }
 function brBoxHtml(a) {
   const B = a.box; const st = B.st || {}; const f2 = x => x == null ? '–' : (+x).toFixed(2).replace('.', ',');
   const row = (k, x, y) => `<div class="it"><span style="width:44px;text-align:right">${x}</span><span class="sp small" style="text-align:center">${k}</span><span style="width:44px">${y}</span></div>`;

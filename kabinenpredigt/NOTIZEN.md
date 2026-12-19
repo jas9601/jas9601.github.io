@@ -438,7 +438,9 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 
 ## Merkzettel fürs nächste Update (Nutzer, 18.12.)
 - ✅ (19.12.) Real Madrid Heimtrikot komplett weiß (Trikot, Hose, Stutzen) in 3D-Ansicht und Übertragung.
-- Wünsche (18.12., später planen – großes Thema, erst Plan + „Los“): in Artikeln Spiele und Vereine anklickbar; Suchfunktion für Spieler, Vereine, Trainer, Sportdirektoren (alle Personen im Spiel); UEFA-5-Jahres-Wertung (Länder) plus Vereinskoeffizient über 5 und 10 Jahre (Setzlisten, Startplätze usw.).
+- ✅ (19.12., 1.57.0) Ergebnisse in Artikeln/Nachrichten anklickbar (lkScores → Kurzbericht, eigene Spiele 60 Tage gespeichert), Vereine/Spieler waren schon verlinkt.
+- ✅ Suche im Menü (viewSearch): Spieler, Vereine, Trainer, Nationaltrainer, Sportdirektoren (auch vereinslose aus den Pools); Personenkarte staffSheet; Vereinsseite zeigt Trainer, SD, Koeffizient.
+- ✅ Vereinskoeffizient (G.coef.ch: 10 Saisons je Verein, G.coef.cp: laufende Saison): 5 Jahre (min. 20 % Landeskoeffizient) → Lostöpfe der Ligaphase (4 bzw. 6 Töpfe, je Topf gleich viele Gegner); 10 Jahre → Koeffizienten-Säule der Prämien (UCL 1,37 Mio. je Anteil, UEL 0,2, UECL 0,085; Erster 36 Anteile). Länderwertung (5 J.) gab es schon. Tabellen unter Pokal & Europa → Koeffizient.
 
 ## Realismus-Runde 19.12. (Messwerte, Node-Tools in kp-test/tk)
 - real.js (Laufleistung/Tempo/Ballnähe/Formen), depth.js/depth2.js (vor dem Ball, Abseitslinie), cross.js (Strafraum bei Flanken), flick.js (Rollen-Flackern), tac2.js (Taktiken), bench.js (Tore, Ziel 2,7–3,1).

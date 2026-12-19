@@ -25,13 +25,27 @@ function linkify(txt) {
     }
     if (!done) out.push(tk[i]);
   }
-  return out.join(' ').replace(/\u0001(\d+)\u0002/g, (_, k) => ph[+k]);
+  return lkScores(out.join(' ').replace(/\u0001(\d+)\u0002/g, (_, k) => ph[+k]));
+}
+/* Ergebnisse im Text (z. B. „2:1“) werden zum Spiel verlinkt, wenn im selben Satz die beteiligten Vereine stehen und das Spiel gespeichert ist */
+function lkScores(html) {
+  if (!G || !G.mr || html.indexOf(':') < 0) return html;
+  const keys = Object.keys(G.mr); if (!keys.length) return html;
+  return html.replace(/(^|[^\d:<>="a-z])(\d{1,2}):(\d{1,2})(?![\d:]| Uhr)/g, (all, pre, a, b, off) => {
+    const before = html.slice(Math.max(0, off - 400), off); const cut = Math.max(before.lastIndexOf('. '), before.lastIndexOf('! '), before.lastIndexOf('? '), before.lastIndexOf('<p'), before.lastIndexOf('<br'));
+    const after = html.slice(off, off + 160); const cut2 = after.search(/[.!?](\s|$)|<\/p|<br/); const sent = before.slice(cut + 1) + (cut2 > 0 ? after.slice(0, cut2) : after);
+    const ids = []; sent.replace(/data-lc="([^"]+)"/g, (_, id) => { if (!ids.includes(id)) ids.push(id); });
+    if (!ids.length) return all; const x = +a, y = +b; let best = null;
+    for (const k of keys) { const m = G.mr[k]; if (!m || m.hg == null) continue; const inv = ids.includes(m.h) || ids.includes(m.a); if (!inv || (ids.length >= 2 && !(ids.includes(m.h) && ids.includes(m.a)))) continue; if (!((m.hg === x && m.ag === y) || (m.hg === y && m.ag === x))) continue; if (!best || m.d > G.mr[best].d) best = k; }
+    return best ? `${pre}<span class="lk" data-lm="${esc(best)}">${a}:${b}</span>` : all;
+  });
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest && e.target.closest('[data-lc],[data-lp]'); if (!t || !G) return;
+  const t = e.target.closest && e.target.closest('[data-lc],[data-lp],[data-lm]'); if (!t || !G) return;
   if (t.closest('.tap') && !t.classList.contains('lk')) return;
   e.stopPropagation(); e.preventDefault();
   document.querySelectorAll('.sheet').forEach(x => x.remove());
+  if (t.dataset.lm) { miniSheet(t.dataset.lm); return; }
   if (t.dataset.lp) playerSheet(isNaN(+t.dataset.lp) ? t.dataset.lp : +t.dataset.lp);
   else go(() => { UI.clubView = t.dataset.lc; UI.view = viewClub; });
 }, true);
@@ -57,7 +71,7 @@ function menuItems() {
   S.push(['Wettbewerbe', [
     ['📊', 'Ligen & Tabellen', tab('liga')], typeof viewStats === 'function' ? ['📈', 'Statistikportal', view(viewStats)] : null, G.cups ? ['🏆', 'DFB-Pokal', view(viewCups, () => { UI.cupSel = 'DFB'; })] : null, G.cups ? ['⭐', 'Champions League', view(viewCups, () => { UI.cupSel = 'UCL'; })] : null,
     G.cups ? ['🟠', 'Europa League', view(viewCups, () => { UI.cupSel = 'UEL'; })] : null, G.cups ? ['🟢', 'Conference League', view(viewCups, () => { UI.cupSel = 'UECL'; })] : null,
-    G.cups ? ['🌍', 'Pokale im Ausland', view(viewCups, () => { UI.cupSel = 'FAC'; })] : null, G.cups ? ['📈', 'Ligen-Koeffizient', view(viewCups, () => { UI.cupSel = 'coef'; })] : null,
+    G.cups ? ['🌍', 'Pokale im Ausland', view(viewCups, () => { UI.cupSel = 'FAC'; })] : null, G.cups ? ['📈', 'Koeffizienten (Länder & Vereine)', view(viewCups, () => { UI.cupSel = 'coef'; })] : null,
     typeof viewNat === 'function' ? ['🌍', G.nt && G.nt.coach ? 'Nationalmannschaft ' + natN(G.nt.coach.nat) : 'Nationalmannschaften', view(viewNat, () => { UI.ntTab = null; })] : null,
     my && my.nlz && G.yl ? ['🌱', 'Nachwuchsligen', view(viewYouthLeague)] : null,
   ]]);
@@ -71,7 +85,8 @@ function menuItems() {
 }
 function menuHtml() {
   const S = menuItems(); let k = 0; UI._menu = [];
-  return S.map(([n, l]) => `<h2>${esc(n)}</h2><div class="grid2" style="gap:8px;margin-bottom:6px">${l.map(([ic, t, fn]) => { UI._menu.push(fn); return `<button class="card tap" data-mi="${k++}" style="margin:0;text-align:left;padding:12px 28px 12px 12px;min-height:58px"><div style="font-size:18px">${ic}</div><div class="small" style="margin-top:3px;line-height:1.25"><b>${esc(t)}</b></div></button>`; }).join('')}</div>`).join('');
+  setTimeout(() => { const b = document.getElementById('msrch'); if (b) b.onclick = () => go(() => { UI.view = viewSearch; }); }, 0);
+  return `<button class="card tap" id="msrch" style="margin:0 0 10px;width:100%;text-align:left;padding:12px 14px;display:flex;gap:10px;align-items:center"><span style="font-size:18px">🔍</span><span class="muted">Spieler, Vereine, Trainer, Sportdirektoren suchen …</span></button>` + S.map(([n, l]) => `<h2>${esc(n)}</h2><div class="grid2" style="gap:8px;margin-bottom:6px">${l.map(([ic, t, fn]) => { UI._menu.push(fn); return `<button class="card tap" data-mi="${k++}" style="margin:0;text-align:left;padding:12px 28px 12px 12px;min-height:58px"><div style="font-size:18px">${ic}</div><div class="small" style="margin-top:3px;line-height:1.25"><b>${esc(t)}</b></div></button>`; }).join('')}</div>`).join('');
 }
 function bindMenu() { app.querySelectorAll('[data-mi]').forEach(b => b.onclick = () => { const f = UI._menu[+b.dataset.mi]; if (f) f(); }); }
 
@@ -255,7 +270,7 @@ function storeMini(lid, rIdx, m, res) {
   const ntx = lid === 'NAT' ? { hn: club(m[0]).name, an: club(m[1]).name, rn: rLabel(lid, rIdx), pn: Object.fromEntries((res.ev || []).filter(e => e.p && G.players[e.p]).map(e => [e.p, G.players[e.p].ln]).concat((res.ev || []).filter(e => e.as && G.players[e.as]).map(e => [e.as, G.players[e.as].ln]))) } : null;
   R[k] = { d: G.day, lid, r: rIdx, h: m[0], a: m[1], hg: res.hg, ag: res.ag, ko: res.ko || null, ev: (res.ev || []).filter(e => ['goal', 'red', 'yel', 'pen', 'og'].includes(e.t)).map(e => [e.t, e.m, e.side, e.p, e.as || null, e.pen ? 1 : 0]), st: res.stats ? { poss: res.stats.poss, sh: res.stats.sh, sot: res.stats.sot, xg: res.stats.xg } : null, att: res.att || null };
   if (ntx) Object.assign(R[k], ntx);
-  const ks = Object.keys(R); if (ks.length > 450) for (const kk of ks) if (G.day - R[kk].d > 8) delete R[kk];
+  const ks = Object.keys(R); if (ks.length > 450) { const myId = my && my.id; for (const kk of ks) { const x = R[kk]; const mine = myId && (x.h === myId || x.a === myId); if (G.day - x.d > (mine ? 60 : 8)) delete R[kk]; } } /* eigene Spiele bleiben zwei Monate abrufbar (z. B. aus Zeitungsartikeln) */
 }
 function miniSheet(k) {
   const x = G.mr && G.mr[k]; if (!x) return;
@@ -273,4 +288,49 @@ function miniSheet(k) {
   document.body.appendChild(box);
   box.onclick = e => { if (e.target === box) box.remove(); };
   box.querySelector('#mcls').onclick = () => box.remove();
+}
+
+
+// ---------- Suche: alle Personen und Vereine im Spiel ----------
+const srchNorm = t => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/ø/g, 'o').replace(/ł/g, 'l');
+function srchStaff() { const out = []; for (const id in G.clubs) { const c = G.clubs[id]; if (!c || c.amat) continue; if (c.coach && c.coach.ln) out.push({ k: c.nt ? 'nt' : 'coach', s: c.coach, c: id }); if (c.sdir && c.sdir.ln && !c.sdir.me) out.push({ k: 'sd', s: c.sdir, c: id }); }
+  if (G.vb) { for (const s of G.vb.cpool || []) out.push({ k: 'coach', s, c: null }); for (const s of G.vb.spool || []) out.push({ k: 'sd', s, c: null }); }
+  return out; }
+function srchRun(q) {
+  const n = srchNorm(q.trim()); if (n.length < 2) return null; const words = n.split(/\s+/).filter(Boolean); const hit = t => { const x = srchNorm(t); return words.every(w => x.includes(w)); };
+  const score = t => { const x = srchNorm(t); return (x.startsWith(n) ? 0 : x.split(' ').some(w => w.startsWith(words[0])) ? 1 : 2); };
+  const clubs = Object.values(G.clubs).filter(c => c && c.name && !c.amat && (hit(c.name) || (c.short && srchNorm(c.short) === n))).sort((a, b) => score(a.name) - score(b.name) || (b.rep || b.str || 0) - (a.rep || a.str || 0)).slice(0, 25);
+  const pls = []; for (const id in G.players) { const p = G.players[id]; if (!p || !p.ln) continue; const nm = (p.fn ? p.fn + ' ' : '') + p.ln; if (hit(nm)) { pls.push(p); } } pls.sort((a, b) => score((a.fn || '') + ' ' + a.ln) - score((b.fn || '') + ' ' + b.ln) || (b.ovr || 0) - (a.ovr || 0)); 
+  const st = srchStaff().filter(x => hit(x.s.fn + ' ' + x.s.ln));
+  return { clubs, pls: pls.slice(0, 40), plN: pls.length, coach: st.filter(x => x.k !== 'sd').slice(0, 25), sd: st.filter(x => x.k === 'sd').slice(0, 25) };
+}
+function viewSearch() {
+  const q = UI.srchQ || '';
+  app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1 class="sp">Suche</h1></div>
+  <input id="srq" type="search" placeholder="Name eingeben – z. B. Müller, Real, Nagelsmann" value="${esc(q)}" autocomplete="off" style="width:100%;padding:12px 14px;font-size:16px;border-radius:12px;margin-bottom:10px">
+  <div id="srr"></div>`;
+  const inp = $('#srq'); const draw = () => { UI.srchQ = inp.value; const R = srchRun(inp.value); const box = $('#srr'); if (!R) { box.innerHTML = '<div class="tiny muted" style="padding:6px 4px">Mindestens zwei Buchstaben. Gesucht wird in allen Spielern, Vereinen, Trainern und Sportdirektoren der Spielwelt.</div>'; return; }
+    const sec = (t, arr, f) => arr.length ? `<h2>${t}</h2><div class="card list">${arr.map(f).join('')}</div>` : '';
+    const role = x => x.k === 'coach' ? 'Trainer' : x.k === 'nt' ? 'Nationaltrainer' : 'Sportdirektor';
+    box.innerHTML = (sec('Vereine', R.clubs, c => `<div class="it tap" data-src="${c.id}">${badge(c, 'sm')}<span class="sp small"><b>${esc(c.name)}</b><br><span class="tiny muted">${esc(c.league ? lgName(c.league) : (c.nt ? 'Nationalmannschaft' : ''))}</span></span></div>`)
+      + sec(`Spieler${R.plN > R.pls.length ? ` (${R.pls.length} von ${R.plN})` : ''}`, R.pls, p => { const c = p.club && G.clubs[p.club]; return `<div class="it tap" data-srp="${p.id}"><span class="pill">${esc(p.pos || '')}</span><span class="sp small"><b>${esc((p.fn ? p.fn + ' ' : '') + p.ln)}</b><br><span class="tiny muted">${c ? esc(c.name) : 'vereinslos'}${p.age ? ' · ' + p.age + ' J.' : ''}</span></span></div>`; })
+      + sec('Trainer', R.coach, x => `<div class="it tap" data-srs="${x.k}|${x.c || ''}|${esc(x.s.id || '')}|${esc(x.nat || '')}"><span style="font-size:18px">🧢</span><span class="sp small"><b>${esc(x.s.fn + ' ' + x.s.ln)}</b><br><span class="tiny muted">${role(x)}${x.c ? ' · ' + esc(G.clubs[x.c].name) : ' · ohne Verein'}</span></span></div>`)
+      + sec('Sportdirektoren', R.sd, x => `<div class="it tap" data-srs="${x.k}|${x.c || ''}|${esc(x.s.id || '')}|"><span style="font-size:18px">💼</span><span class="sp small"><b>${esc(x.s.fn + ' ' + x.s.ln)}</b><br><span class="tiny muted">Sportdirektor${x.c ? ' · ' + esc(G.clubs[x.c].name) : ' · ohne Verein'}</span></span></div>`)) || '<div class="card empty">Nichts gefunden.</div>';
+    box.querySelectorAll('[data-src]').forEach(b => b.onclick = () => go(() => { UI.clubView = b.dataset.src; UI.view = viewClub; }));
+    box.querySelectorAll('[data-srp]').forEach(b => b.onclick = () => playerSheet(isNaN(+b.dataset.srp) ? b.dataset.srp : +b.dataset.srp));
+    box.querySelectorAll('[data-srs]').forEach(b => b.onclick = () => { const [k, c, sid, nat] = b.dataset.srs.split('|'); staffSheetFind(k, c, sid, nat); }); };
+  let tmo = null; inp.oninput = () => { clearTimeout(tmo); tmo = setTimeout(draw, 160); }; draw(); setTimeout(() => inp.focus(), 50);
+}
+function staffSheetFind(k, cid, sid, nat) { let s = null; if (cid && G.clubs[cid]) s = k === 'sd' ? G.clubs[cid].sdir : G.clubs[cid].coach; else if (G.vb) s = (k === 'sd' ? G.vb.spool : G.vb.cpool).find(x => String(x.id) === sid); if (s) staffSheet(s, k, cid || null, nat); }
+/* kleine Personenkarte für Trainer und Sportdirektoren */
+function staffSheet(s, k, cid, nat) {
+  document.querySelectorAll('.sheet').forEach(x => x.remove()); const c = cid && G.clubs[cid];
+  const st = '★'.repeat(Math.max(1, Math.min(5, Math.round(((s.rep || 50) - 30) / 13)))); const role = k === 'sd' ? 'Sportdirektor' : k === 'nt' ? 'Nationaltrainer' : 'Trainer';
+  const phil = k === 'sd' ? (s.phil && typeof SD_PHIL !== 'undefined' && SD_PHIL[s.phil] ? SD_PHIL[s.phil].n : s.phil || '') : (s.style && typeof STYLES !== 'undefined' && STYLES[s.style] ? STYLES[s.style].n : s.style || '');
+  const box = document.createElement('div'); box.className = 'sheet';
+  box.innerHTML = `<div class="box"><div class="grab"></div><div class="row" style="gap:12px;align-items:center"><span style="font-size:30px">${k === 'sd' ? '💼' : '🧢'}</span><div class="sp col"><b style="font-size:18px">${esc(s.fn + ' ' + s.ln)}</b><span class="small muted">${role}${c ? ` · <span class="lk" data-lc="${c.id}">${esc(c.name)}</span>` : ' · ohne Verein'}</span></div></div>
+    <div class="card" style="margin-top:12px"><div class="grid2"><div><div class="tiny">Ansehen</div><b style="color:var(--amb)">${st}</b> <span class="tiny muted">${Math.round(s.rep || 0)}</span></div><div><div class="tiny">Alter</div><b>${s.age ? s.age + ' Jahre' : '–'}</b></div>
+    <div><div class="tiny">Vertrag bis</div><b>${s.ct ? s.ct : '–'}</b></div><div><div class="tiny">${k === 'sd' ? 'Philosophie' : 'Spielidee'}</div><b class="small">${esc(String(phil || '–'))}</b></div></div></div>
+    <button class="btn" style="width:100%;margin-top:8px" id="ssx">Schließen</button></div>`;
+  document.body.appendChild(box); box.onclick = e => { if (e.target === box || e.target.id === 'ssx') box.remove(); };
 }
