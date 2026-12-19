@@ -1,12 +1,12 @@
 {
- "version": "1.36.1",
+ "version": "1.36.2",
  "shell": "1.9.0",
- "notes": "🛡 Fehler behoben: Nach der Studio-Trennung konnte ein kaputtes Signal den Ton komplett lahmlegen. Jetzt wird jedes Spezialisten-Ergebnis geprüft (bei Problemen: nochmal auf dem Prozessor oder auslassen) und am Ausgang sitzt ein Schutz. Falls trotzdem mal nichts zu hören ist: ☰ Datei → 🔊 Ton neu starten.\n💾 Speichern fragt nur beim ersten Mal nach Name und Ort – danach speichert Strg+S direkt in dieselbe Datei. Neu: „Speichern unter…“.\n✅ Wer gerade gespeichert hat, bekommt beim Schließen keine Warnung mehr.",
+ "notes": "🧠 KI-Trennung: Die Anzeige sagt jetzt ehrlich, ob ein Schritt auf der Grafikkarte oder dem Prozessor rechnet (die großen Spezialisten-Modelle passen nicht auf jede Grafikkarte), und die Restzeit gilt für alle Schritte zusammen.",
  "files": [
   {
    "name": "index.html",
    "size": 29477,
-   "sha256": "41ece1e5cbbe6934d316346762ce74f93664352051ca3f1bd0ea42d7b4889024"
+   "sha256": "00d696eb59182c0d883089755dfe2c4e6de93509c2d641a0c13ddf0b91f27327"
   },
   {
    "name": "logo.svg",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 104754,
-   "sha256": "44310bf9f346191b214a320d40894ffee69db6f43bb18dbe9a7437a5eb09af9b"
+   "size": 104950,
+   "sha256": "4dc0d09068d99e9b6f7af1d2220a7903734ebf51296a41dce767dd606cd1acc3"
   },
   {
    "name": "drummer.js",
@@ -50,8 +50,8 @@
   },
   {
    "name": "separate.js",
-   "size": 20652,
-   "sha256": "dcd20567611ec876173700cb606d846f9345d1c5e62eef8408f221c3aebc6568"
+   "size": 21439,
+   "sha256": "77ef9e3c711ccb3dad9e3c594a8021e4c07073acae502db42229de66dd90e7bc"
   },
   {
    "name": "select.js",

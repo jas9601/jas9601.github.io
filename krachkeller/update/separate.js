@@ -68,7 +68,7 @@ async function sepSession(onStep){
   return SEP_SESS; }
 async function sepRun(mix,mag,T,sess){ const L=mix.length/2;
   const feeds={mix:new ort.Tensor('float32',mix,[1,2,L]),mag:new ort.Tensor('float32',mag,[1,4,2048,T])};
-  if(sess){ const r=await sess.run(feeds); return {xspec:r.xspec.data,xwave:r.xwave.data,provider:SEP_PROV}; }
+  if(sess){ const r=await sess.run(feeds); return {xspec:r.xspec.data,xwave:r.xwave.data,provider:sess._prov||SEP_PROV}; }
   let r; try{ r=await (await sepSession()).run(feeds); }
   catch(e){ if(SEP_PROV!=='Grafikkarte') throw e; SEP_SESS=null; SEP_NOGPU=true; r=await (await sepSession()).run(feeds); }
   return {xspec:r.xspec.data,xwave:r.xwave.data,provider:SEP_PROV}; }
@@ -81,8 +81,9 @@ async function sepStudioSession(buf,k,cpu){ await sepSession(); const {hdr,graph
   const lut=new Float32Array(65536); for(let h=0;h<65536;h++){ const sg=(h&0x8000)?-1:1,e=(h>>10)&31,m=h&1023; lut[h]=e===0?sg*m*5.960464477539063e-8:e===31?(m?NaN:sg*Infinity):sg*Math.pow(2,e-15)*(1+m/1024); }
   const W=new Float32Array(M.total32/4); for(const t of M.tensors){ const src=new Uint16Array(buf,wpos+M.blobOff+t.off,t.n), o=t.o32/4; for(let i=0;i<t.n;i++) W[o+i]=lut[src[i]]; }
   const opt={externalData:[{path:'w.bin',data:new Uint8Array(W.buffer)}],graphOptimizationLevel:'all'};
-  if(SEP_PROV==='Grafikkarte'&&!cpu){ try{ return await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); }catch(e){} }
-  return await ort.InferenceSession.create(graph,{...opt,executionProviders:['wasm']}); }
+  if(SEP_PROV==='Grafikkarte'&&!cpu){ try{ const ss=await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); ss._prov='Grafikkarte'; return ss; }catch(e){ console.warn('Spezialist auf Grafikkarte nicht möglich:',e); SEP_GPUERR=String(e&&e.message||e).slice(0,140); } }
+  const ss=await ort.InferenceSession.create(graph,{...opt,executionProviders:['wasm']}); ss._prov='Prozessor ('+ort.env.wasm.numThreads+' Kerne)'+(cpu?'':' – Grafikkarte hat das große Modell nicht geschafft'); return ss; }
+let SEP_GPUERR='';
 async function separateBuffer(buf,onProg,o={}){
   await sepSession(t=>onProg&&onProg(0,null,t)); const NS=o.nsrc||6, SH=o.shift||0;
   // auf 44,1 kHz Stereo bringen
@@ -114,7 +115,11 @@ async function separateQuality(buf,q,onProg){
   if(buf.sampleRate!==44100||buf.numberOfChannels!==2){ const oc=new OfflineAudioContext(2,Math.ceil(buf.duration*44100),44100); const sn=oc.createBufferSource(); sn.buffer=buf; sn.connect(oc.destination); sn.start(); buf=await oc.startRendering(); }
   if(q==='fast') return await separateBuffer(buf,onProg);
   let done=0; const studio=q==='studio'&&await sepHasStudio(); if(q==='studio'&&!studio) q='good'; const total=(q==='studio'?1:2)+(studio?3:0)+1;
-  const prog=lbl=>(p,left,prov)=>onProg&&onProg((done+p)/total,left,`Schritt ${done+1} von ${total}: ${lbl} · ${prov||''}`);
+  const T0=performance.now(), stepDur=[]; let stepStart=T0, curStep=-1;
+  const prog=lbl=>(p,left,prov)=>{ if(curStep!==done){ if(curStep>=0) stepDur.push((performance.now()-stepStart)/1000); curStep=done; stepStart=performance.now(); }
+    const el=(performance.now()-stepStart)/1000, cur=left!=null?el+left:(p>.05?el/p:null), avg=stepDur.length?stepDur.reduce((a,b)=>a+b,0)/stepDur.length:cur;
+    const totalLeft=left!=null&&avg!=null?left+(total-done-1)*Math.max(avg,cur||0)*(0.9):null;
+    onProg&&onProg((done+p)/total,totalLeft,`Schritt ${done+1} von ${total}: ${lbl} · ${prov||''}`); };
   const avg=(A,B,wa)=>A.map((ch,c)=>{ const r=new Float32Array(ch.length); for(let i=0;i<r.length;i++) r[i]=ch[i]*wa+(B[c][i]||0)*(1-wa); return r; });
   // 1) Allrounder (6 Instrumente), bei „gründlich“ zweimal versetzt
   let R=await separateBuffer(buf,prog('Durchgang 1: Allrounder-KI')); done++;

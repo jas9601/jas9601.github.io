@@ -384,6 +384,7 @@ function endTour(){ if(TOUR) clearInterval(TOUR.poll); TOUR=null; document.query
 
 /* ---------- Was ist neu (bei jedem Update oben ergänzen!) ---------- */
 const WHATSNEW=[
+ {v:'1.36.2',items:[['🧠 KI-Trennung zeigt jetzt ehrlich, ob ein Schritt auf der Grafikkarte oder dem Prozessor rechnet, und die Restzeit gilt für alle Schritte zusammen.','trennqualitaet']]},
  {v:'1.36.1',items:[['🛡 Ausgangs-Schutz: kaputte Signale werden abgefangen, bevor sie den Ton lahmlegen. Neu: ☰ Datei → 🔊 Ton neu starten.','trennqualitaet'],['🏆 Studio-Trennung prüft jetzt jeden Spezialisten – liefert er Unsinn, rechnet er nochmal auf dem Prozessor oder wird ausgelassen.','trennqualitaet'],['💾 Speichern fragt nur noch beim ersten Mal nach dem Namen, danach wird dieselbe Datei überschrieben. „Speichern unter…“ für einen neuen Namen.','tutorial'],['✅ Nach dem Speichern kommt beim Schließen keine Warnung mehr.','tutorial']]},
  {v:'1.36.0',items:[['🤘 Drumcomputer-Stil „Marky Ramone“ + Marky-Sound-Presets + Ramones-Punk im Song-Assistenten.','marky'],['🎚 Hi-Hat-Öffnung pro Schlag und Nachklingen (Teppich).','hhoeffnung'],['📦 Band-Paket für Logic/Cubase, Spuren & MIDI von der Band importieren.','bandpaket'],['🏆 KI-Trennung in Studio-Qualität (Spezialisten-KIs + Nachreinigung).','trennqualitaet']]},
  {v:'1.35.1',items:[['🛠 Fehler behoben: Nach der KI-Trennung konnte die exportierte MP3 stumm sein. Fehlerhafte Stellen werden jetzt automatisch repariert, und ein stummer Mix wird gemeldet statt gespeichert.','mp3']]},
