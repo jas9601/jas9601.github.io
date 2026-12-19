@@ -229,8 +229,10 @@ const MODE_D = {
   punkt: { press: -10, line: -8, tempo: -8, risiko: -15, geduld: 10, kompakt: 10, set: { rest: 4 } },
   safer: { line: -8, kompakt: 10, press: -6 },
   push: { risiko: 8, tempo: 6, set: { rest: 3 } },
+  verw: { press: -10, tempo: -10, geduld: 15, risiko: -8 },
+  under: { kompakt: 18, line: -3 },
 };
-const MODE_TXT = { off: 'öffnet das Spiel und geht mehr ins Risiko', all: 'wirft jetzt alles nach vorne', hold: 'zieht sich etwas zurück und verwaltet die Führung', park: 'mauert jetzt – alle hinter den Ball', hold10: 'ordnet sich nach dem Platzverweis neu und steht tiefer', punkt: 'gibt sich mit dem Punkt zufrieden und geht kein Risiko mehr', safer: 'reagiert auf den Druck und steht kompakter', push: 'will den Heimsieg und erhöht vorsichtig das Risiko', normal: 'kehrt zum ursprünglichen Plan zurück' };
+const MODE_TXT = { off: 'öffnet das Spiel und geht mehr ins Risiko', all: 'wirft jetzt alles nach vorne', hold: 'zieht sich etwas zurück und verwaltet die Führung', park: 'mauert jetzt – alle hinter den Ball', hold10: 'ordnet sich nach dem Platzverweis neu und steht tiefer', punkt: 'gibt sich mit dem Punkt zufrieden und geht kein Risiko mehr', safer: 'reagiert auf den Druck und steht kompakter', push: 'will den Heimsieg und erhöht vorsichtig das Risiko', verw: 'verwaltet die Führung und spart Kräfte', under: 'steht als Außenseiter besonders kompakt', normal: 'kehrt zum ursprünglichen Plan zurück' };
 function aiCoach(M) {
   const mn = minuteOf(M.half, M.clock);
   for (const T of M.T) {
@@ -242,10 +244,12 @@ function aiCoach(M) {
     let mode = 'normal';
     if (d < 0 && mn >= 58) mode = mn >= 77 || d <= -2 ? 'all' : 'off';
     else if (d > 0 && mn >= 68) mode = (d === 1 && mn >= 80) ? 'park' : 'hold';
+    else if (d >= 2 && mn >= 30) mode = 'verw'; /* zwei Tore vorn: Kräfte sparen, Spiel verwalten */
     else if (nOn < nOpp) mode = 'hold10';
     else if (d === 0 && mn >= 80 && !koAgg(M) && (T.c.str - M.T[1 - T.side].c.str <= -3 || (T.side === 1 && !M.neutral && T.c.str - M.T[1 - T.side].c.str <= 3))) mode = 'punkt';
     else if (d === 0 && mn >= 80 && !koAgg(M) && T.side === 0 && !M.neutral) mode = 'push'; /* Heimteam bei Remis: etwas mehr Risiko, aber die Restverteidigung bleibt */ /* Remis in der Schlussphase: der Außenseiter und das Auswärtsteam nehmen den Punkt mit */
     else if (mn > 25 && M.st.xg[1 - T.side] - M.st.xg[T.side] > 1.2) mode = 'safer';
+    else if ((T.c.str || 0) - (M.T[1 - T.side].c.str || 0) <= -7) mode = 'under'; /* klarer Außenseiter: Ketten enger zusammen */
     if (style === 'mauern' && mode === 'hold') mode = 'park';
     if (mode === (T.mode || 'normal')) continue;
     T.mode = mode; const B = T.base; const I = T.ins; const sh = T.shout; shoutEnd(T);

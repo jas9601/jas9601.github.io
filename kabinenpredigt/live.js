@@ -393,8 +393,9 @@ function start2D() {
     const f0 = F[i1], f1 = F[Math.min(F.length - 1, i1 + 1)];
     const k = f1 !== f0 && f1.h === f0.h ? clamp((now - f0.c) / Math.max(0.01, f1.c - f0.c), 0, 1) : 0;
     const ip = (a, b) => a + (b - a) * k;
+    const bJ = f0.b && f1.b && (f0.call || f1.call) && Math.hypot(f1.b[0] - f0.b[0], f1.b[1] - f0.b[1]) > 4; const ipb = (a, b) => bJ ? (k < 0.5 ? a : b) : ip(a, b); /* Unterbrechung: der Ball wechselt (Ersatzball) – nicht über den Platz rutschen lassen */
     { // Kamera: Totale, TV (mitziehen), Nah, Regie (wechselt je nach Szene)
-      const bx0 = ip(f0.b[0], f1.b[0]) / 68 * 100, by0 = ip(f0.b[1], f1.b[1]) / 105 * 100; const mode = L.rp ? 'nah' : (G.settings.cam || 'tot');
+      const bx0 = ipb(f0.b[0], f1.b[0]) / 68 * 100, by0 = ipb(f0.b[1], f1.b[1]) / 105 * 100; const mode = L.rp ? 'nah' : (G.settings.cam || 'tot');
       let z = { tot: 1, tv: 1.55, nah: 2.2 }[mode] || 1; if (mode === 'regie') { const dz = Math.min(by0, 100 - by0); z = f0.call ? 1.9 : dz < 30 ? 1.7 : dz < 42 ? 1.4 : 1.15; }
       const [px0, py0] = P(bx0, by0); const C = L.cam || (L.cam = { x: px0, y: py0, z }); const a = L.rp ? 0.2 : 0.07; C.x += (px0 - C.x) * a; C.y += (py0 - C.y) * a; C.z += (z - C.z) * 0.05;
       const hw = w / 2 / C.z, hh = h / 2 / C.z; const cx = clamp(C.x, hw, w - hw), cy = clamp(C.y, hh, h - hh);
@@ -403,7 +404,7 @@ function start2D() {
     if (L.lanes) drawLanes(M, f0);
     { const mn = minuteOf(f0.h, f0.c); if (L.momK !== M.h + M.a + ':' + mn) { L.momK = M.h + M.a + ':' + mn; drawMom(M, mn); } }
     const K = M.kit || { h: club(M.h).c1, a: club(M.a).c2, gh: '#f6c453', ga: '#b58cff', ref: '#111111' }; const colA = K.h, colB = K.a;
-    const bx = ip(f0.b[0], f1.b[0]) / 68 * 100, by = ip(f0.b[1], f1.b[1]) / 105 * 100, bz = ip(f0.b[2], f1.b[2]);
+    const bx = ipb(f0.b[0], f1.b[0]) / 68 * 100, by = ipb(f0.b[1], f1.b[1]) / 105 * 100, bz = ipb(f0.b[2], f1.b[2]);
     if (f0.t) { const [a1, b1] = P(f0.b[0] / 68 * 100, f0.b[1] / 105 * 100), [c1, d1] = P(f0.t[0] / 68 * 100, f0.t[1] / 105 * 100); g2.strokeStyle = 'rgba(255,255,255,.16)'; g2.setLineDash([4, 5]); g2.beginPath(); g2.moveTo(a1, b1); g2.lineTo(c1, d1); g2.stroke(); g2.setLineDash([]); }
     const list = [];
     for (let s = 0; s < 2; s++) { const T = M.T[s]; T.pl.forEach((m, j) => { if (j >= f0.n[s] || j >= f1.n[s]) return; const o0 = 2 * (s ? f0.n[0] + j : j), o1 = 2 * (s ? f1.n[0] + j : j); const x0 = f0.p[o0], y0 = f0.p[o0 + 1], x1 = f1.p[o1], y1 = f1.p[o1 + 1]; if (x0 !== x0 || x1 !== x1) return; list.push([m, s, ip(x0, x1) / 68 * 100, ip(y0, y1) / 105 * 100, f0.car === m.id, s ? f0.n[0] + j : j]); }); }
