@@ -377,8 +377,10 @@ function cutVoices(list,time,tc){
   for(const v of list){ try{ v.g.gain.cancelScheduledValues(time); v.g.gain.setTargetAtTime(0,time,tc); v.src.stop(time+tc*10);}catch(e){} }
   list.length=0;
 }
-function playDrum(G,tr,id,vel,time){
+function playDrum(G,tr,id,vel,time,open){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return;
+  // Hi-Hat-Öffnung pro Schlag (0 = zu & knackig … 100 = ganz offen), wie das Hi-Hat-Pedal am echten Set
+  let hhDecay=null; if(open!=null&&(id==='hhc'||id==='hhs'||id==='hho')){ id=open<15?'hhc':open<72?'hhs':'hho'; hhDecay=open<15?null:open<40?0.05+(open-15)/25*0.09:open<72?0.16+(open-40)/32*0.38:null; }
   const k=tr.kit, set=KIT[k.set]?k.set:'virt', K=window.KITS[set];
   let layers, norm, tune=0, row;
   if(id.startsWith('x_')){ const X=EXTRA[id.slice(2)]; if(!X||!X.layers.length) return; layers=X.layers; norm=X.norm; row={g:'perc',pan:X.pan||0}; }
@@ -409,8 +411,12 @@ function playDrum(G,tr,id,vel,time){
     g.gain.setValueAtTime(gv,time+hold); g.gain.setTargetAtTime(0,time+hold,0.025+(1-k.tight)*0.08);
     for(const e of extra){ const v=e.g.gain.value; e.g.gain.setValueAtTime(v,time+hold); e.g.gain.setTargetAtTime(0,time+hold,0.03+(1-k.tight)*0.1); }
   }
+  if(hhDecay){ g.gain.setTargetAtTime(0,time+0.012,hhDecay); for(const e of extra) e.g.gain.setTargetAtTime(0,time+0.012,hhDecay*1.3); }
   src.start(time,x.off);
   const hk=tr.id+'#hh'; G.voices[hk]=G.voices[hk]||[];
+  // Nachklingen: wie weit der alte Hi-Hat-Klang unter dem neuen weiterrauscht (Teppich)
+  const ring=Math.max(k.hhRing||0,open!=null&&open>60?(open-60)/40*.7:0);
+  if(row&&row.g==='hats'&&id!=='hhp'&&(id!=='hhc'||open!=null)){ cutVoices(G.voices[hk],time,0.03+ring*0.5); G.voices[hk].push({src,g},...extra); return; }
   // Hi-Hat ist EIN Becken: neuer Schlag regt es neu an (alter Klang blendet weich aus), geschlossen/Pedal würgt ab
   if(id==='hhc'||id==='hhp') cutVoices(G.voices[hk],time,0.02);
   if(id==='hho'||id==='hhs'){ cutVoices(G.voices[hk],time,0.045); G.voices[hk].push({src,g},...extra); }
@@ -674,7 +680,7 @@ function scheduleStep(G,k,time,only,patOverride,list){
     if(tr.type==='drums'){
       const OF=pat.off;   // echte Drummer-Aufnahmen: jeder Schlag hat seine eigene kleine Zeitverschiebung
       for(const r of DRUM_ROWS){ const k=r.id+':'+p, v=pat.cells[k];
-        if(v) playDrum(G,tr,r.id,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h()+(OF&&OF[k]?OF[k]*sd:0)));
+        if(v) playDrum(G,tr,r.id,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h()+(OF&&OF[k]?OF[k]*sd:0)),r.g==='hats'&&pat.hopen?pat.hopen[p]:undefined);
       }
       for(const xid of (tr.extra||[])){ const v=pat.cells['x_'+xid+':'+p]; if(v) playDrum(G,tr,'x_'+xid,clamp(v+rnd(S.human*16),1,127),Math.max(0,t0+h())); }
     } else if(tr.type==='guitar'){
@@ -786,11 +792,11 @@ function makeZip(files){ // [{name, data:ArrayBuffer}]
   for(const f of files){
     const name=enc.encode(f.name), data=new Uint8Array(f.data), crc=crc32(data);
     const h=new DataView(new ArrayBuffer(30));
-    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(8,0,true);
+    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true); h.setUint16(8,0,true);   // 0x0800 = Dateinamen in UTF-8 (Umlaute)
     h.setUint32(14,crc,true); h.setUint32(18,data.length,true); h.setUint32(22,data.length,true); h.setUint16(26,name.length,true);
     parts.push(h.buffer,name,data);
     const c=new DataView(new ArrayBuffer(46));
-    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true);
+    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true);
     c.setUint32(16,crc,true); c.setUint32(20,data.length,true); c.setUint32(24,data.length,true); c.setUint16(28,name.length,true);
     c.setUint32(42,off,true);
     central.push(c.buffer,name);
@@ -811,7 +817,7 @@ function buildMidi(){
   const vlq=n=>{const b=[n&0x7f];while(n>>=7)b.unshift((n&0x7f)|0x80);return b;};
   const trk=(events,name)=>{ // events: [{t,data:[...]}]
     events.sort((a,b)=>a.t-b.t||a.o-b.o);
-    const out=[0,0xFF,0x03,...vlq(name.length),...[...name].map(c=>c.charCodeAt(0)&0x7f)];
+    const nm=name.replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/Ä/g,'Ae').replace(/Ö/g,'Oe').replace(/Ü/g,'Ue').replace(/ß/g,'ss').replace(/[^\x20-\x7e]/g,''); const out=[0,0xFF,0x03,...vlq(nm.length),...[...nm].map(c=>c.charCodeAt(0)&0x7f)];
     let last=0; for(const e of events){ out.push(...vlq(e.t-last),...e.data); last=e.t; }
     out.push(0,0xFF,0x2F,0);
     return [0x4D,0x54,0x72,0x6B,(out.length>>>24)&255,(out.length>>>16)&255,(out.length>>>8)&255,out.length&255,...out];
@@ -819,6 +825,7 @@ function buildMidi(){
   const TK=T16/TPS, M=meterOf(), tempoEv=(t,bpm)=>{ const us=Math.round(60000000/bpm); return {t,o:0,data:[0xFF,0x51,3,(us>>16)&255,(us>>8)&255,us&255]}; };
   const tev=[tempoEv(0,S.bpm),{t:0,o:0,data:[0xFF,0x58,4,M.n,Math.round(Math.log2(M.d)),24,8]}];
   for(const x of (S.tempos||[])) if(x.bar>0&&x.bar<S.bars) tev.push(tempoEv(x.bar*TPB()*TK,x.bpm));
+  for(const m of (S.marks||[]).filter(m=>m.bar<S.bars)){ const b=[...new TextEncoder().encode(String(m.name||'Teil'))].slice(0,60).map(c=>c&0x7f); tev.push({t:Math.round(m.bar*TPB()*TK),o:0,data:[0xFF,0x06,b.length,...b]}); }   // Song-Teile als Marker (Logic zeigt sie an)
   const tracks=[trk(tev,'Tempo')];
   let chan=0;
   const total=S.bars*TPB();
@@ -839,7 +846,7 @@ function buildMidi(){
       const pat=tr.patterns[pid], st=patStepT(pat), kt=k%TPB(); if(kt%st) continue; const p0=kt/st, NC=patCols(pat); if(p0>=NC) continue; const p=patOffset(tr,bar)*NC+p0;
       const t=Math.round(k*TK+(st===6&&p0%2===1?S.swing*T16*0.66:0));
       if(tr.type==='drums'){
-        for(const r of DRUM_ROWS){const k=r.id+':'+p, v=pat.cells[k]; if(v) notes.push({t:Math.max(0,Math.round(t+(pat.off&&pat.off[k]?pat.off[k]*T16:0))),len:T16/2,midi:r.midi,vel:v});}
+        for(const r of DRUM_ROWS){const k=r.id+':'+p, v=pat.cells[k]; if(!v) continue; const tt=Math.max(0,Math.round(t+(pat.off&&pat.off[k]?pat.off[k]*T16:0))); let mi=r.midi; if(r.g==='hats'&&r.id!=='hhp'&&pat.hopen&&pat.hopen[p]!=null){ const o=pat.hopen[p]; mi=o<40?42:46; ev.push({t:tt,o:0,data:[0xB0|9,4,Math.round(127-o*1.27)]}); } notes.push({t:tt,len:T16/2,midi:mi,vel:v});}
         for(const xid of (tr.extra||[])){ const v=pat.cells['x_'+xid+':'+p]; if(v) notes.push({t,len:T16/2,midi:EXTRA[xid]?.gm||76,vel:v}); }
       } else if(tr.type==='sampler'){
         for(let r=0;r<tr.notes.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue;

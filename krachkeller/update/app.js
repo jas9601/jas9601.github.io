@@ -286,10 +286,10 @@ function mapToLayout(cells,off){ const L=drumLayout(); if(!L) return; for(const 
     if(to){ const nk=to+':'+st; if(cells[nk]==null||cells[nk]<v){ cells[nk]=v; if(off&&o) off[nk]=o; } } } }
 function openDrumLayout(){ const cur=drumLayout()||new Set(DRUM_ROWS.map(r=>r.id));
   openModal(`<h1>Mein <b>Schlagzeug-Aufbau</b></h1><p class="pdesc">Hak an, was dein Schlagzeug hat. Gilt für jedes Kit: Im Editor erscheinen nur diese Zeilen, und der Drumcomputer spielt nur darauf (z. B. werden Fills für drei Toms auf deine zwei Toms verteilt). „Links“ und „rechts“ ist aus Sicht des Drummers.</p>
-  <div id="dlL" style="columns:2;margin:10px 0"></div><div class="tool"><button id="dlMine">Mein Set: Bassdrum, Snare, Hi-Hat, Hängetom, Standtom, Crash links & rechts, Ride</button><button id="dlAll">Alles</button><button class="primary" id="dlOk">Übernehmen</button></div>`);
+  <div id="dlL" style="columns:2;margin:10px 0"></div><div class="tool"><button id="dlMine">Mein Set: Bassdrum, Snare, Hi-Hat, Hängetom, Standtom, Crash links & rechts, Ride</button><button id="dlMarky">Marky-Ramone-Set (2 Toms, Crash links/rechts, Ride)</button><button id="dlAll">Alles</button><button class="primary" id="dlOk">Übernehmen</button></div>`);
   const L=$('#dlL'); for(const r of DRUM_ROWS){ const l=el('label','',`<input type="checkbox" data-id="${r.id}"${cur.has(r.id)?' checked':''}> ${r.n}`); l.style.display='block'; L.appendChild(l); }
   const set=ids=>L.querySelectorAll('input').forEach(i=>i.checked=ids.includes(i.dataset.id));
-  $('#dlMine').onclick=()=>set(MY_SET_DEFAULT); $('#dlAll').onclick=()=>set(DRUM_ROWS.map(r=>r.id));
+  $('#dlMine').onclick=()=>set(MY_SET_DEFAULT); $('#dlMarky').onclick=()=>set(['kick','snare','hhc','hhs','hho','hhp','tom1','tomf','crash','crash2','ride','bell']); $('#dlAll').onclick=()=>set(DRUM_ROWS.map(r=>r.id));
   $('#dlOk').onclick=()=>{ const ids=[...L.querySelectorAll('input')].filter(i=>i.checked).map(i=>i.dataset.id); CFG.drumSet=ids.length===DRUM_ROWS.length?null:ids; saveCfg(); closeModal();
     for(const t of S.tracks) if(t.type==='drums'&&t.dc&&t.dc.on){ mut(()=>dcGenerate(t)); } renderAll(); toast('🥁 Aufbau gespeichert'+(CFG.drumSet?': '+ids.length+' Teile.':' (alles).')); }; }
 
@@ -315,8 +315,10 @@ async function installPackages(files){ let n=0;
 function pickPackages(){ const i=el('input'); i.type='file'; i.accept='.kkd,.kkm'; i.multiple=true; i.onchange=()=>installPackages([...i.files]); i.click(); }
 async function importFiles(files,trId,at){
   const pk=files.filter(f=>/\.(kkd|kkm)$/i.test(f.name)); if(pk.length){ await installPackages(pk); files=files.filter(f=>!pk.includes(f)); if(!files.length) return; }
-  await ensureAudio(); let added=0;
-  for(const f of files){
+  const mids=files.filter(f=>/\.(mid|midi|smf)$/i.test(f.name)); if(mids.length){ files=files.filter(f=>!mids.includes(f)); for(const m of mids){ try{ await importMidiFile(m); }catch(e){ toast('MIDI „'+m.name+'“: '+e.message,8000); } } if(!files.length) return; }
+  await ensureAudio(); let added=0; const multi=files.length>1&&trId==null;   // mehrere Dateien = Spuren von der Band: jede eigene Spur, alle ab Takt 1
+  if(multi) at=0;
+  for(const f of files){ if(multi) trId=null;
     busy(true,'Lade „'+f.name+'“…'); let buf;
     try{ buf=await decodeAny(f); }catch(e){ busy(false); toast('„'+f.name+'“ kann ich nicht lesen ('+(f.name.split('.').pop()||'?').toUpperCase()+'). Klappt: WAV, MP3, FLAC, OGG, OPUS, M4A/AAC, AIFF, WebM sowie die Tonspur von MP4/MOV-Videos.',8000); continue; }
     busy(false);
@@ -328,7 +330,7 @@ async function importFiles(files,trId,at){
       S.sel=tr.id; });
     added++;
   }
-  if(added){ syncGraph(); renderAll(); toast(added+' Datei(en) importiert.'+(files.length===1&&S.tracks.some(t=>t.role==='playback')?' Tipp: Rechtsklick auf den Clip → „Tempo übernehmen“ oder „Gesang rausrechnen (Karaoke)“.':''),7000); }
+  if(added){ syncGraph(); renderAll(); if(multi){ const L=Math.max(...S.tracks.flatMap(t=>t.type==='audio'?t.clips.map(c=>c.start+c.dur):[0])); const nb=Math.ceil(timeToBar(L)); if(nb>S.bars){ S.bars=nb; renderAll(); } return toast(`📥 ${added} Spuren importiert – jede auf einer eigenen Spur, alle ab Takt 1 (wie aus Logic exportiert). Tempo stimmt nicht? Oben ${S.bpm} BPM anpassen oder die MIDI-Datei der Band mit reinziehen.`,10000); } toast(added+' Datei(en) importiert.'+(files.length===1&&S.tracks.some(t=>t.role==='playback')?' Tipp: Rechtsklick auf den Clip → „Tempo übernehmen“ oder „Gesang rausrechnen (Karaoke)“.':''),7000); }
 }
 /* Alle Formate, die Windows/Chromium kann – plus eigener AIFF-Leser */
 async function decodeAny(f){
@@ -829,6 +831,15 @@ function renderDrumEditor(body,tr){
   const addX=el('button','','＋ Eigener Sound (Rassel, Shaker …)'); addX.style.margin='6px 0'; addX.dataset.help='Fügt eine Zeile mit einem eigenen Sound hinzu – aus deiner Bibliothek oder neu importiert.'; addX.onclick=()=>percMenu(tr,addX); body.appendChild(addX);
   VL=velLane(body,COLS,'Lautstärke:<br><b style="color:var(--accent2)">'+esc(rowName(UI.velRow))+'</b>','Lautstärke jedes Schlags: Balken hoch = laut, runter = leise. Klicken oder über mehrere Balken ziehen (z. B. für ein Crescendo). Welche Trommel: links auf den Namen klicken.',
     st=>pat.cells[UI.velRow+':'+st]||0, (st,v)=>{ pat.cells[UI.velRow+':'+st]=v; const c=grid.querySelector(`[data-k="${UI.velRow}:${st}"]`); if(c) paintVelCell(c,v,st,UI.velRow.startsWith('x_')?()=>'#4fc3ff':null); });
+  { const hatAt=st=>['hhc','hhs','hho'].find(id=>pat.cells[id+':'+st]);
+    const defO=id=>id==='hhc'?5:id==='hhs'?50:90;
+    const HL=velLane(body,COLS,'Hi-Hat-<br>Öffnung','Wie weit die Hi-Hat bei jedem Schlag offen ist – wie das Pedal am echten Set: Balken unten = zu & knackig, etwas höher = zu, aber scheppernd (Ramones!), Mitte = halb offen, oben = offen (Teppich). Klicken oder ziehen.',
+      st=>{ const id=hatAt(st); if(!id) return 0; const o=pat.hopen?.[st]??defO(id); return Math.max(4,Math.round(o*1.27)); },
+      (st,v)=>{ pat.hopen=pat.hopen||{}; pat.hopen[st]=Math.round(v/1.27); });
+    const hb=el('div','tool'); hb.appendChild(el('span','pdesc','Alle Hi-Hats in diesem Pattern:'));
+    for(const [lab,o,h] of [['zu',5,'Geschlossen und knackig'],['scheppernd',30,'Geschlossen, aber locker getreten – das typische Ramones-Scheppern'],['halb offen',55,'Halb offen: „Tschhh“'],['Teppich',88,'Offen und durchrauschend – der Hi-Hat-Teppich']]){ const b=el('button','',lab); b.dataset.help=h; b.onclick=()=>{ mut(()=>{ pat.hopen=pat.hopen||{}; for(let st=0;st<EDN();st++) if(hatAt(st)) pat.hopen[st]=o; }); renderPanel(); }; hb.appendChild(b); }
+    const rg=el('div','ctl'); rg.dataset.help='Nachklingen: Wie lange der alte Hi-Hat-Klang unter dem neuen weiterrauscht. Hoch = Teppich, niedrig = jeder Schlag sauber getrennt.';
+    rg.appendChild(el('label','','Nachklingen')); const ri=el('input'); ri.type='range'; ri.min=0; ri.max=1; ri.step=.01; ri.value=tr.kit.hhRing||0; bindUndoRange(ri); ri.oninput=()=>{ tr.kit.hhRing=+ri.value; }; rg.appendChild(ri); hb.appendChild(rg); body.appendChild(hb); }
   body.appendChild(el('div','pdesc','So geht\'s: Klick in ein Kästchen = Schlag setzen, nochmal = weg. Ziehen = mehrere auf einmal. Jede Spalte ist eine 16tel, die Zahlen oben sind die 4 Schläge des Takts. Die offene Hi-Hat klingt natürlich aus – nur die geschlossene Hi-Hat würgt sie ab, wie beim echten Fußpedal.'));
 }
 function randomDrums(tr){
@@ -2080,14 +2091,14 @@ function wire(){
   $('#helpBtn').onclick=()=>openHelp(); $('#ctxHelp').onclick=()=>openHelp(contextTopic()); $('#ioBtn').onclick=openIO; $('#setBtn').onclick=openSettings;
   $('#fileBtn').onclick=()=>{ const r=$('#fileBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
     ['🆕 Neu (Vorlage oder leer)',()=>openTemplates(false)],['📂 Projekt öffnen…',()=>$('#fileProj').click()],['💾 Projekt speichern (Strg+S)',saveProject],
-    ['🎵 Audio-Datei importieren…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }],
+    ['🎵 Audio-Datei importieren…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }],['📥 Spuren / MIDI von der Band (Logic, Cubase …)…',()=>{ delete $('#fileAudio').dataset.tr; $('#fileAudio').click(); }],
     ['🎼 Akkorde aus einem Song erkennen…',pickSongForChords],
     ['📦 Sound-Paket installieren (.kkd / .kkm)…',pickPackages],
     ['♻ Automatische Sicherungen…',openBackups],
     ['✏️ Song umbenennen…',renameSong]]); };
   $('#expBtn').onclick=()=>{ const r=$('#expBtn').getBoundingClientRect(); showMenu(r.left-120,r.bottom,[
     'Für dich',['🎧 Song als WAV (fertige Mischung)',exportWav],['🎵 Song als MP3 (mit Lautheits-Ziel)…',openExportMp3],['🎼 Tabs für Gitarre / Bass…',()=>openTabs(selTrack())],
-    'Für Logic / Cubase / Music Maker',['📦 Stems: jede Spur als WAV (ZIP)',exportStems],['🎹 MIDI-Datei (Noten von Drums, Gitarre, Bass)',exportMidi],
+    'Für Logic / Cubase / die Band',['📦 Band-Paket für Logic/Cubase (Spuren + MIDI + Mix + Anleitung)',exportBandPackage],['📦 Nur Stems: jede Spur als WAV (ZIP)',exportStems],['🎹 MIDI-Datei (Noten von Drums, Gitarre, Bass)',exportMidi],
     'Veröffentlichen',['📝 Credits-Text (Namensnennung)',openCredits]]); };
   $('#addTrackBtn').onclick=()=>{ const r=$('#addTrackBtn').getBoundingClientRect(); showMenu(r.left,r.bottom,[
     'Programmieren (mit der Maus)',['🥁 Schlagzeug',()=>addTrack('drums')],['🎸 Gitarre',()=>addTrack('guitar')],['🪕 Bass',()=>addTrack('bass')],['🎹 Klavier / Keys',()=>addTrack('keys','piano')],['🎻 Streicher',()=>addTrack('keys','strings')],['🎛 Orgel',()=>addTrack('keys','organ')],['🌈 Synthesizer',()=>addTrack('keys','synth')],['🎛 Sampler (eigenes Instrument)',()=>addTrack('sampler')],

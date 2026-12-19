@@ -66,34 +66,74 @@ async function sepSession(onStep){
   if(navigator.gpu&&!SEP_NOGPU){ try{ SEP_SESS=await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); SEP_PROV='Grafikkarte'; return SEP_SESS; }catch(e){ SEP_SESS=null; } }
   SEP_SESS=await ort.InferenceSession.create(graph,{...opt,executionProviders:['wasm']}); SEP_PROV='Prozessor ('+ort.env.wasm.numThreads+' Kern'+(ort.env.wasm.numThreads>1?'e':'')+')';
   return SEP_SESS; }
-async function sepRun(mix,mag,T){ const L=mix.length/2;
+async function sepRun(mix,mag,T,sess){ const L=mix.length/2;
   const feeds={mix:new ort.Tensor('float32',mix,[1,2,L]),mag:new ort.Tensor('float32',mag,[1,4,2048,T])};
+  if(sess){ const r=await sess.run(feeds); return {xspec:r.xspec.data,xwave:r.xwave.data,provider:SEP_PROV}; }
   let r; try{ r=await (await sepSession()).run(feeds); }
   catch(e){ if(SEP_PROV!=='Grafikkarte') throw e; SEP_SESS=null; SEP_NOGPU=true; r=await (await sepSession()).run(feeds); }
   return {xspec:r.xspec.data,xwave:r.xwave.data,provider:SEP_PROV}; }
-async function sepInstallFile(file){ const buf=await file.arrayBuffer(); sepParse(buf); await idbPut({id:'trenner',name:file.name,size:buf.byteLength,data:buf},'models'); SEP_SESS=null; }
-async function separateBuffer(buf,onProg){
-  await sepSession(t=>onProg&&onProg(0,null,t));
+async function sepInstallFile(file){ const buf=await file.arrayBuffer(); const {hdr}=sepParse(buf); const id=hdr.kind==='studio'?'studio':'trenner'; await idbPut({id,name:file.name,size:buf.byteLength,data:buf},'models'); if(id==='trenner') SEP_SESS=null; return id; }
+/* ---------- Studio-Modelle: Spezialisten für Schlagzeug, Bass, Gesang (htdemucs_ft) ---------- */
+async function sepStudioBytes(){ const m=await idbGet('models','studio').catch(()=>null); if(m&&m.data) return m.data;
+  try{ const r=await fetch('models/krachkeller-trenner-studio.kkm'); if(r.ok) return await r.arrayBuffer(); }catch(e){} return null; }
+async function sepHasStudio(){ const m=await idbGet('models','studio').catch(()=>null); if(m) return true; try{ const r=await fetch('models/krachkeller-trenner-studio.kkm',{method:'HEAD'}); return r.ok; }catch(e){ return false; } }
+async function sepStudioSession(buf,k){ await sepSession(); const {hdr,graph,wpos}=sepParse(buf), M=hdr.models[k];
+  const lut=new Float32Array(65536); for(let h=0;h<65536;h++){ const sg=(h&0x8000)?-1:1,e=(h>>10)&31,m=h&1023; lut[h]=e===0?sg*m*5.960464477539063e-8:e===31?(m?NaN:sg*Infinity):sg*Math.pow(2,e-15)*(1+m/1024); }
+  const W=new Float32Array(M.total32/4); for(const t of M.tensors){ const src=new Uint16Array(buf,wpos+M.blobOff+t.off,t.n), o=t.o32/4; for(let i=0;i<t.n;i++) W[o+i]=lut[src[i]]; }
+  const opt={externalData:[{path:'w.bin',data:new Uint8Array(W.buffer)}],graphOptimizationLevel:'all'};
+  if(SEP_PROV==='Grafikkarte'){ try{ return await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); }catch(e){} }
+  return await ort.InferenceSession.create(graph,{...opt,executionProviders:['wasm']}); }
+async function separateBuffer(buf,onProg,o={}){
+  await sepSession(t=>onProg&&onProg(0,null,t)); const NS=o.nsrc||6, SH=o.shift||0;
   // auf 44,1 kHz Stereo bringen
   let b=buf; if(b.sampleRate!==44100||b.numberOfChannels!==2){ const oc=new OfflineAudioContext(2,Math.ceil(b.duration*44100),44100); const s=oc.createBufferSource(); s.buffer=b; s.connect(oc.destination); s.start(); b=await oc.startRendering(); }
-  const T=b.length, x=[b.getChannelData(0),b.getChannelData(1)], {L}=SEP;
+  let x=[b.getChannelData(0),b.getChannelData(1)], {L}=SEP;
+  if(SH){ const n=b.length+SH; x=x.map(c=>{ const y=new Float32Array(n); y.set(c,SH); return y; }); }   // Verschiebung: andere Schnittstellen → Mittelwert ist genauer
+  const T=x[0].length;
   let mu=0; for(let i=0;i<T;i++) mu+=(x[0][i]+x[1][i])/2; mu/=T; let sd=0; for(let i=0;i<T;i++){ const v=(x[0][i]+x[1][i])/2-mu; sd+=v*v; } sd=Math.sqrt(sd/T)||1;
   const stride=Math.floor(.75*L), w=new Float32Array(L); for(let i=0;i<L;i++) w[i]=(i<L/2?i+1:L-i)/(L/2);
-  const out=SEP_SRC.map(()=>[new Float32Array(T),new Float32Array(T)]), sw=new Float32Array(T);
+  const out=[...Array(NS)].map(()=>[new Float32Array(T),new Float32Array(T)]), sw=new Float32Array(T);
   const offs=[]; for(let o=0;o<T;o+=stride) offs.push(o);
   const t0=performance.now(); let prov='';
   for(let k=0;k<offs.length;k++){ const off=offs[k], cl=Math.min(L,T-off), d=L-cl, st=off-Math.floor(d/2);
     const seg=[new Float32Array(L),new Float32Array(L)];
     for(let c=0;c<2;c++) for(let i=0;i<L;i++){ const j=st+i; if(j>=0&&j<T) seg[c][i]=(x[c][j]-mu)/sd; }
     const {mag,T:TT}=sepStft(seg); const mix=new Float32Array(2*L); mix.set(seg[0],0); mix.set(seg[1],L);
-    const r=await sepRun(mix,mag,TT); prov=r.provider;
-    const spec=sepIstft(r.xspec,6,TT), xw=r.xwave, d2=Math.floor(d/2);
-    for(let s=0;s<6;s++) for(let c=0;c<2;c++){ const O=out[s][c], Y=spec[s][c], base=(s*2+c)*L; for(let i=0;i<cl;i++){ const ww=w[i]; O[off+i]+=(Y[d2+i]+xw[base+d2+i])*ww; } }
+    const r=await sepRun(mix,mag,TT,o.sess); prov=r.provider;
+    const spec=sepIstft(r.xspec,NS,TT), xw=r.xwave, d2=Math.floor(d/2);
+    for(let s=0;s<NS;s++) for(let c=0;c<2;c++){ const O=out[s][c], Y=spec[s][c], base=(s*2+c)*L; for(let i=0;i<cl;i++){ const ww=w[i]; O[off+i]+=(Y[d2+i]+xw[base+d2+i])*ww; } }
     for(let i=0;i<cl;i++) sw[off+i]+=w[i];
     const el_=(performance.now()-t0)/1000, left=el_/(k+1)*(offs.length-k-1);
     onProg&&onProg((k+1)/offs.length,left,prov); await new Promise(r=>setTimeout(r,0)); }
-  for(const o of out) for(const ch of o) for(let i=0;i<T;i++) ch[i]=ch[i]/(sw[i]||1)*sd+mu;
-  return {sources:out,sr:44100,len:T,provider:prov};
+  for(const oo of out) for(const ch of oo) for(let i=0;i<T;i++) ch[i]=ch[i]/(sw[i]||1)*sd+mu;
+  const res=SH?out.map(oo=>oo.map(ch=>ch.slice(SH))):out;
+  return {sources:res,sr:44100,len:T-SH,provider:prov};
+}
+/* Qualitäts-Stufen: schnell (1 Durchgang) · gründlich (2 versetzte Durchgänge + Nachreinigung) · studio (+ Spezialisten-Modelle, die sich mit dem Allrounder abgleichen) */
+async function separateQuality(buf,q,onProg){
+  if(buf.sampleRate!==44100||buf.numberOfChannels!==2){ const oc=new OfflineAudioContext(2,Math.ceil(buf.duration*44100),44100); const sn=oc.createBufferSource(); sn.buffer=buf; sn.connect(oc.destination); sn.start(); buf=await oc.startRendering(); }
+  if(q==='fast') return await separateBuffer(buf,onProg);
+  let done=0; const studio=q==='studio'&&await sepHasStudio(); if(q==='studio'&&!studio) q='good'; const total=(q==='studio'?1:2)+(studio?3:0)+1;
+  const prog=lbl=>(p,left,prov)=>onProg&&onProg((done+p)/total,left,`Schritt ${done+1} von ${total}: ${lbl} · ${prov||''}`);
+  const avg=(A,B,wa)=>A.map((ch,c)=>{ const r=new Float32Array(ch.length); for(let i=0;i<r.length;i++) r[i]=ch[i]*wa+(B[c][i]||0)*(1-wa); return r; });
+  // 1) Allrounder (6 Instrumente), bei „gründlich“ zweimal versetzt
+  let R=await separateBuffer(buf,prog('Durchgang 1: Allrounder-KI')); done++;
+  if(q!=='studio'){ const R2=await separateBuffer(buf,prog('Durchgang 2: Allrounder-KI, versetzt'),{shift:22050}); done++; R.sources=R.sources.map((S,k)=>avg(S,R2.sources[k],.5)); }
+  // 2) Spezialisten: Schlagzeug, Bass, Gesang – je ein eigenes Modell, abgeglichen mit dem Allrounder
+  if(studio){ const sb=await sepStudioBytes(); const hdr=sepParse(sb).hdr;
+    for(let k=0;k<hdr.models.length;k++){ const M=hdr.models[k], name={drums:'Schlagzeug',bass:'Bass',vocals:'Gesang'}[M.source];
+      onProg&&onProg(done/total,null,'Lade Spezialist für '+name+'…'); const sess=await sepStudioSession(sb,k);
+      const r=await separateBuffer(buf,prog('Spezialist '+name),{sess,nsrc:4,shift:k*7351}); done++; try{ sess.release&&await sess.release(); }catch(e){}
+      const i6=SEP_SRC.indexOf(M.source); R.sources[i6]=avg(r.sources[M.srcIndex],R.sources[i6],.7); } }
+  // 3) Nachreinigung: Schlagzeug-Reste aus „alles ohne Schlagzeug“ herausholen
+  { const D=SEP_SRC.indexOf('drums'), T=R.len, rest=[0,1].map(c=>{ const src=buf.getChannelData(c); const y=new Float32Array(T); for(let i=0;i<T;i++) y[i]=(src[i]||0)-R.sources[D][c][i]; return y; });
+    const rb=Live.ac.createBuffer(2,T,44100); rb.copyToChannel(rest[0],0); rb.copyToChannel(rest[1],1);
+    const R3=await separateBuffer(rb,prog('Nachreinigung: Schlagzeug-Reste')); done++;
+    for(let c=0;c<2;c++) for(let i=0;i<T;i++) R.sources[D][c][i]+=R3.sources[D][c][i]; }
+  // 4) Alles muss zusammen wieder genau den Song ergeben: Rest-Unterschied landet bei „Sonstiges“
+  { const T=R.len, O=SEP_SRC.indexOf('other'); for(let c=0;c<2;c++){ const src=buf.getChannelData(c); for(let i=0;i<T;i++){ let sum=0; for(const S of R.sources) sum+=S[c][i]; R.sources[O][c][i]+=(src[i]||0)-sum; } } }
+  R.provider+=(studio?' · Studio-Qualität (Allrounder + 3 Spezialisten + Nachreinigung)':' · gründlich (2 Durchgänge + Nachreinigung)');
+  return R;
 }
 /* ---------- Oberfläche ---------- */
 async function openSeparate(){
@@ -104,6 +144,8 @@ async function openSeparate(){
    <p class="pdesc">Eine KI hört sich „${esc(f.c.name)}“ an und rechnet jedes Instrument auf eine eigene Spur. Alles, was du nicht abhakst, landet zusammen in „Rest“. Läuft komplett offline auf deinem PC.</p>
    <div id="sepChk" style="margin:8px 0"></div>
    <div class="tool"><label><input type="checkbox" id="sepMute"> Original danach stummschalten</label></div>
+   <div class="ctl"><label>Qualität</label><select id="sepQ"><option value="fast">⚡ Schnell – 1 Durchgang</option><option value="good">✨ Gründlich – 2 versetzte Durchgänge + Nachreinigung (≈ 3× so lang)</option><option value="studio">🏆 Studio – Allrounder + 3 Spezialisten-KIs + Nachreinigung (≈ 5× so lang)</option></select><span></span></div>
+   <div class="pdesc" id="sepQi"></div>
    <div id="sepInfo" class="pdesc"></div>
    <div class="tool"><button class="primary" id="sepGo">🎛 Aufteilen</button><button id="sepInst" class="ghost">Modell-Datei (.kkm) installieren…</button><input type="file" id="sepFile" accept=".kkm" hidden></div>
    <div id="sepProg" class="pdesc" style="font-size:14px"></div>`);
@@ -113,6 +155,9 @@ async function openSeparate(){
   const info=()=>{ $('#sepInfo').innerHTML=have?`✅ KI-Modell ist da${have==='lib'?' (in deiner Bibliothek)':' (im Programm)'}. Dauer: grob 1–3 Minuten pro Song-Minute, mit Grafikkarte schneller. Am schwierigsten ist die Gitarre – Schlagzeug, Bass und Gesang klappen meist am besten.`:
     '⚠️ Das KI-Modell fehlt noch. Es steckt in der neuen Krachkeller-ZIP – oder du installierst die Datei „krachkeller-trenner.kkm“ mit dem Knopf unten (einmalig, danach offline).'; $('#sepGo').disabled=!have; };
   info();
+  const hasStudio=await sepHasStudio(); $('#sepQ').value=CFG.sepQ||'good';
+  const qi=()=>{ const q=$('#sepQ').value; $('#sepQi').innerHTML=q==='studio'?(hasStudio?'🏆 Drei Spezialisten (Schlagzeug, Bass, Gesang) rechnen zusätzlich und gleichen sich mit dem Allrounder ab, danach werden Schlagzeug-Reste nachgereinigt. Klingt am saubersten – ideal für Versionen „ohne Schlagzeug“ oder Karaoke.':'⚠️ Die Studio-Modelle fehlen noch (Datei „krachkeller-trenner-studio.kkm“, in der neuen ZIP). Ohne sie wird „gründlich“ gerechnet.'):q==='good'?'✨ Zwei Durchgänge mit versetzten Schnittstellen werden gemittelt, danach werden Schlagzeug-Reste nachgereinigt – merklich runder als „schnell“.':'⚡ Für einen schnellen Eindruck.'; };
+  $('#sepQ').onchange=()=>{ CFG.sepQ=$('#sepQ').value; saveCfg(); qi(); }; qi();
   $('#sepInst').onclick=()=>$('#sepFile').click();
   $('#sepFile').onchange=async e=>{ const fl=e.target.files[0]; if(!fl) return; busy(true,'Installiere das KI-Modell…'); try{ await sepInstallFile(fl); have='lib'; info(); toast('KI-Modell installiert ✔ – ab jetzt offline nutzbar.'); }catch(err){ toast('Installieren fehlgeschlagen: '+err.message,7000); } finally{ busy(false); } };
   $('#sepGo').onclick=async()=>{
@@ -122,7 +167,7 @@ async function openSeparate(){
     try{
       const src=BUF.get(f.c.bufId); const sub=sliceBuffer(src,f.c.offset,f.c.dur);
       busy(true,'KI wird gestartet…');
-      const R=await separateBuffer(sub,(p,left,prov)=>{ const t=left==null?prov:`KI trennt die Instrumente… ${Math.round(p*100)} % · noch ca. ${fmtTime(left)} · ${prov}`; busy(true,t); const pe=$('#sepProg'); if(pe) pe.textContent=t; });
+      const R=await separateQuality(sub,$('#sepQ').value,(p,left,prov)=>{ const t=left==null?prov:`KI trennt die Instrumente… ${Math.round(p*100)} % · noch ca. ${fmtTime(left)} · ${prov}`; busy(true,t); const pe=$('#sepProg'); if(pe) pe.textContent=t; });
       const idx=k=>SEP_SRC.indexOf(k), mk=chs=>{ const b=Live.ac.createBuffer(2,R.len,R.sr); b.copyToChannel(chs[0],0); b.copyToChannel(chs[1],1); cleanBuf(b); return b; };
       const restKeys=['other','piano', ...['drums','bass','guitar','vocals'].filter(k=>!C[k])];
       const made=[];

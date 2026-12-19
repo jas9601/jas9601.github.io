@@ -1,12 +1,12 @@
 {
- "version": "1.35.1",
+ "version": "1.36.0",
  "shell": "1.9.0",
- "notes": "🛠 Fehler behoben: Nach der KI-Trennung konnte die exportierte MP3 komplett stumm sein. Fehlerhafte Stellen aus der Trennung werden jetzt automatisch repariert, stumm geschaltete Spuren werden beim Export gar nicht erst mitgerechnet, und ein stummer Mix wird gemeldet statt gespeichert.",
+ "notes": "🤘 Neuer Drumcomputer-Stil „Marky Ramone“ (aus 13 Ramones-Aufnahmen analysiert) mit Marky-Sound-Presets und „Ramones-Punk“ im Song-Assistenten.\n🎚 Hi-Hat-Öffnung pro Schlag (zu, scheppernd, halb offen, Teppich) und Nachklingen.\n📦 Band-Paket für Logic/Cubase: alle Spuren als WAV ab Takt 1 + MIDI + Mix + Anleitung. Spuren und MIDI von der Band einfach reinziehen.\n🏆 KI-Trennung jetzt in drei Qualitätsstufen – „Studio“ braucht die Spezialisten-Modelle aus der neuen ZIP.",
  "files": [
   {
    "name": "index.html",
-   "size": 29421,
-   "sha256": "ae981c29d3925656242ef7c88672324ebca2c5db9564077619daffbe52864fbe"
+   "size": 29477,
+   "sha256": "667fee70503dd3c2d23126b6fc3bfb856f988a52fb6e283d4bf50143e7bc6379"
   },
   {
    "name": "logo.svg",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 254548,
-   "sha256": "c5cd3227d62eb6b683c9ea46e3c24bfe6400ee63d1026409d0f224b908efd445"
+   "size": 257423,
+   "sha256": "6447e2a9ca778ed97016d0cf642e49012e98ce5414acc3d8c996a2e578bff4d3"
   },
   {
    "name": "engine.js",
-   "size": 68516,
-   "sha256": "90ad03e57691ebf52c0131ef2cb8546835556611c9447d55c769fcf7f428db61"
+   "size": 70085,
+   "sha256": "24b5971708da5505c3b7af34eb84e66444954f6a04685d45a6b139d421befeff"
   },
   {
    "name": "presets.js",
-   "size": 33823,
-   "sha256": "967982e6469e641c27a190605131d5461b635b627a31c76fca9516e10daf4251"
+   "size": 34578,
+   "sha256": "988eeb6d7bb8818f607535aad5d170ff03d2c45cc7673497e1ec4a6636798a1c"
   },
   {
    "name": "analysis.js",
@@ -40,18 +40,18 @@
   },
   {
    "name": "help.js",
-   "size": 99284,
-   "sha256": "0756576e3f09ca3ad3ecd0fb13728b75e3f266797c01154f86f9639a6058a60a"
+   "size": 104177,
+   "sha256": "f0e4901416e7e58e3ef8fbae6486f6d9ba3eed1e8a1f45da75b0c9a81d9ec1b0"
   },
   {
    "name": "drummer.js",
-   "size": 27484,
-   "sha256": "0d3208fc58ace9e4ca60eb9c2a6711cf03157c52219ded0c03fc3e00983d0548"
+   "size": 34657,
+   "sha256": "cddea803ce1da27e8caeb72df20ca133392ed8278b83655995749556146442d1"
   },
   {
    "name": "separate.js",
-   "size": 13127,
-   "sha256": "92624c68d73700f0b03ddcf9473e51398b5d6fa7a88f39572660fafea29284a7"
+   "size": 19331,
+   "sha256": "ea0459e06a99b4116307fac4835e7e9ed12265cbad47f5da146c465638780277"
   },
   {
    "name": "select.js",
@@ -85,8 +85,13 @@
   },
   {
    "name": "assist.js",
-   "size": 17989,
-   "sha256": "1cc5be664b536dca7ec387abf65d49e2610639c14a2a9cbac7e266ed70671be6"
+   "size": 18195,
+   "sha256": "da22916e59cf61acb3c6fdf85e3d9112ef14fcc7900d9077844cf1f53f153532"
+  },
+  {
+   "name": "exchange.js",
+   "size": 11916,
+   "sha256": "9ddf1457ce341749427248a58c403f1d55cb9c5d8f04a7caff736c593b375c98"
   },
   {
    "name": "keys.bin",

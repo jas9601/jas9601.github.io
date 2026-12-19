@@ -16,7 +16,7 @@ function defFx(role){
 }
 function defKit(){
   return {set:'virt',kickVol:1,kickPitch:0,kickPunch:3,kickClick:0,snareVol:1,snarePitch:0,snareBody:0,snareCrack:0,
-    tomsVol:1,tomsPitch:0,hatsVol:1,cymVol:1,cymPitch:0,tight:0,width:1,fat:.35,micClose:1,micOH:.7,micRoom:.45};
+    tomsVol:1,tomsPitch:0,hatsVol:1,cymVol:1,cymPitch:0,tight:0,width:1,fat:.35,micClose:1,micOH:.7,micRoom:.45,hhRing:0};
 }
 function defMaster(){ return {low:0,high:0,glue:.25,loud:.2,revType:'studio',dlyTime:'1/8.',dlyFb:.3}; }
 
@@ -45,6 +45,8 @@ const PRESETS = {
     {n:'🎙 Muldjord – Rock groß', d:'Echtes Tama-Studioset mit viel Raum – groß und wuchtig. Braucht das Muldjord-Kit-Paket.', kit:{set:'muld',micClose:.9,micOH:.8,micRoom:.8,fat:.4,kickPunch:2}, fx:{comp:.25,rev:.08,hpf:35}},
     {n:'🎙 Naked – Indie & Punk natürlich', d:'Echtes Yamaha-Studioset (Naked Drums), offen und natürlich – Indie, Punk, Garage. Braucht das Naked-Drums-Paket.', kit:{set:'naked',micClose:1,micOH:.75,micRoom:.45,fat:.3}, fx:{comp:.25,rev:.06,hpf:35}},
     {n:'🎙 Naked – Classic Rock Raum', d:'Yamaha-Set mit viel Raum-Mikro – groß, warm, 70er-Rock. Braucht das Naked-Drums-Paket.', kit:{set:'naked',micClose:.85,micOH:.85,micRoom:.9,fat:.35,kickPunch:2}, fx:{comp:.3,rev:.1,hpf:35}},
+    {n:'🤘 Marky – Ramones-Sound', d:'In Richtung Marky Ramone gestimmt: große, tief gestimmte und gedämpfte Toms, trockene Bassdrum mit Klopfen, scheppernde Becken, etwas Raum. Auf dem Naked-Studio-Kit (sonst dem eingebauten).', kit:{set:'naked',tomsPitch:-3,kickPitch:-1,snarePitch:-0.5,tight:.35,kickPunch:2,kickClick:1,micClose:1,micOH:.8,micRoom:.55,fat:.3,hhRing:.2,cymVol:1.05}, fx:{comp:.35,rev:.07,hpf:35,high:1}},
+    {n:'🤘 Marky – live & laut', d:'Wie Marky live: mehr Raum, mehr Becken-Rauschen, Bassdrum vorne. Auf dem Naked-Studio-Kit.', kit:{set:'naked',tomsPitch:-3,kickPitch:-1,tight:.25,kickPunch:3,kickClick:1.5,micClose:.95,micOH:.9,micRoom:.8,fat:.4,hhRing:.35,cymVol:1.12}, fx:{comp:.45,rev:.1,hpf:35,high:1.5}},
   ],
   guitar: [
     {n:'Ramones-Wand (Punk \'95)', d:'Durchgehender Marshall-Teppich: nur Abschläge, viermal eingespielt, viel Biss bei 2–4 kHz, nicht zu breit.', carpet:1, amp:{type:'lead',gain:.85,bass:.55,mid:.64,treble:.6,cab:'4x12'}, fx:{double:.55,comp:.5,rev:.05,hpf:95,lpf:8000,mid:4,midF:2800}},

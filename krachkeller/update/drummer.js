@@ -7,7 +7,7 @@
    Schreibweise: X = betont, x = normal, o = mittel, g = Ghost-Note, . = Pause
    ============================================================ */
 const DC_V={X:122,x:96,o:70,g:36};
-const DC_GENRES={punk:'Punk',rock:'Rock',metal:'Metal',pop:'Pop',funk:'Funk',jazz:'Jazz',hiphop:'Hip-Hop (nur echt)',soul:'Soul (nur echt)',latin:'Latin (nur echt)',reggae:'Reggae (nur echt)',neworleans:'New Orleans (nur echt)',afrobeat:'Afrobeat (nur echt)',afrocuban:'Afro-Cuban (nur echt)'};
+const DC_GENRES={marky:'Marky Ramone (Ramones-Punk)',punk:'Punk',rock:'Rock',metal:'Metal',pop:'Pop',funk:'Funk',jazz:'Jazz',hiphop:'Hip-Hop (nur echt)',soul:'Soul (nur echt)',latin:'Latin (nur echt)',reggae:'Reggae (nur echt)',neworleans:'New Orleans (nur echt)',afrobeat:'Afrobeat (nur echt)',afrocuban:'Afro-Cuban (nur echt)'};
 /* Echte Drummer: Groove MIDI Dataset (Google Magenta, CC-BY 4.0) – Pools je Stil */
 const DC_REAL_MAP={punk:{b:['punk','fastrock'],f:['punk','rock']},rock:{b:['rock'],f:['rock']},pop:{b:['pop','soul'],f:['pop','soul']},funk:{b:['funk'],f:['funk']},jazz:{b:['jazz'],f:['jazz']},
   hiphop:{b:['hiphop'],f:['hiphop']},soul:{b:['soul'],f:['soul']},latin:{b:['latin'],f:['latin']},reggae:{b:['reggae'],f:['reggae']},neworleans:{b:['neworleans'],f:['neworleans']},afrobeat:{b:['afrobeat'],f:['funk']},afrocuban:{b:['afrocuban'],f:['afrocuban']}};
@@ -150,10 +150,64 @@ function dcCleanLoop(perf,rows,seed){ if(perf._loops) return perf._loops[seed%pe
   if(!loops.length) loops.push({i:0,L:1});
   perf._loops=loops; perf._clean=clean.map((c,i)=>c?i:-1).filter(i=>i>=0); return loops[seed%loops.length]; }
 /* Kompletten Schlagzeug-Part erzeugen */
+/* MARKY */
+/* ============================================================
+   MARKY RAMONE – aus der Analyse von 13 Ramones-Aufnahmen:
+   · Snare stur auf 2 und 4, Bassdrum 1+3 (oft „bumbum – tschak – bumbum – tschak“)
+   · Becken durchgehend Achtel, betont auf 2 und 4; Strophe meist Hi-Hat zu/scheppernd, ab und zu geöffnet
+   · Refrain: Hi-Hat-Teppich, Crash- oder Ride-Rauschen
+   · Fills selten, fast nur am Ende von 4er/8er-Gruppen: meist nur ein Snare-Anschubser auf „4 und“,
+     sonst Snare-Achtel, Snare-16tel mit Hängetom → Standtom runter, kurze Kombis; nur 2 Toms
+   ============================================================ */
+function markyDefaults(){ return {kick:'gemischt',verseHat:'wechsel',chorus:'wechsel',open:.3,intro:'fill'}; }
+function markyBars(tr){
+  const dc=tr.dc, mk=dc.mk=Object.assign(markyDefaults(),dc.mk||{}), r=dcRand(dc.seed*131+7), F=songForm(), bars=[], N=SPB(), E=2, B=Math.max(2,Math.round(beatT()/TPS));
+  let crashLR=0; const crash=()=>((crashLR++%2)&&(!drumLayout||!drumLayout()||drumLayout().has('crash2')))?'crash2':'crash';
+  const kickSet=()=>{ const k=mk.kick, x=k==='gerade'?0:k==='doppelt'?2:k==='bumbum'?1:(()=>{ const q=r(); return q<.55?1:q<.8?0:2; })(); return x===0?[0,2*B]:x===1?[0,2*B,2*B+E]:[0,E,2*B,2*B+E]; };
+  const chorusMode=(si)=>mk.chorus==='wechsel'?['teppich','crash','teppich','ride'][si%4]:mk.chorus;
+  let refrainN=0;
+  F.forEach((sec,si)=>{
+    if(sec.type==='count'){ for(let j=0;j<sec.bars;j++){ const c={}; for(let i=0;i<N;i+=B) c['side:'+i]=100; bars[sec.start+j]={c,fill:false,name:'Einzählen'}; } return; }
+    const chorus=sec.type==='refrain'||sec.type==='solo'||sec.type==='outro', pre=sec.type==='pre';
+    const cm=chorus?chorusMode(refrainN++):null; let kicks=kickSet();
+    const last=si===F.length-1, next=F[si+1];
+    for(let j=0;j<sec.bars;j++){ const bar=sec.start+j, c={}, h={}; let fill=false, name=chorus?'Marky Refrain ('+cm+')':'Marky '+DC_SECS[sec.type];
+      if(j%4===0&&mk.kick==='gemischt') kicks=kickSet();
+      // Fill-Intro wie bei „It's Gonna Be Alright“
+      if(sec.type==='intro'&&si===0&&mk.intro==='fill'&&j===0){ for(let i=0;i<N;i++){ const ph=i/N; c[(ph<.5?'snare':ph<.75?'tom1':'tomf')+':'+i]=Math.round(85+30*ph); } c['kick:0']=110; bars[bar]={c,h,fill:true,name:'Fill-Intro'}; continue; }
+      // Becken-Teppich
+      for(let i=0;i<N;i+=E){ const beat=i%B===0, two4=i===B||i===3*B, v=two4?112:beat?96:80;
+        if(chorus&&cm==='crash'){ c['crash:'+i]=Math.round(v*.92); }
+        else if(chorus&&cm==='ride'){ c['ride:'+i]=v; if(two4&&r()<.25) { delete c['ride:'+i]; c['bell:'+i]=100; } }
+        else { c['hhc:'+i]=v; h[i]=chorus?88:pre?55:mk.verseHat==='zu'?8:mk.verseHat==='locker'?30:30; } }
+      if(!chorus&&mk.verseHat==='wechsel'&&r()<mk.open){ const at=r()<.7?3*B+E:B+E; h[at]=78; }   // ab und zu die Hi-Hat aufmachen
+      if(!chorus&&mk.verseHat==='wechsel'&&j%4===3&&r()<mk.open*.8) for(let i=2*B;i<N;i+=E) h[i]=Math.max(h[i]||0,60);
+      for(const k of kicks) c['kick:'+k]=k===0?116:104;
+      c['snare:'+B]=116; c['snare:'+3*B]=118;
+      // Crash auf die Eins am Teil-Anfang
+      if(j===0&&!(sec.type==='intro'&&si===0&&mk.intro!=='fill')){ c[crash()+':0']=120; c['kick:0']=118; if(cm!=='crash') delete c['hhc:0']; }
+      // Fills: selten, am Ende von 4er-/8er-Gruppen und vor neuen Teilen
+      const endSec=j===sec.bars-1&&!last&&dc.fillSec!==false, p4=(j+1)%4===0, p8=(j+1)%8===0;
+      if(endSec||(p4&&r()<dc.fills*(p8?1.6:1))){
+        const big=endSec&&next&&(next.type==='refrain'||next.type==='solo'), q=r();
+        const type=big?(q<.45?'runter':q<.75?'achtel':q<.9?'kombi':'anstoss'):endSec?(q<.4?'anstoss':q<.7?'runter':q<.85?'achtel':'kombi'):(q<.65?'anstoss':q<.8?'runter':q<.9?'achtel':'kombi');
+        const clear=from=>{ for(const k of Object.keys(c)){ const col=+k.split(':')[1]; if(col>=from&&!/^kick:0$/.test(k)) delete c[k]; } for(const k of Object.keys(h)) if(+k>=from) delete h[k]; };
+        if(type==='anstoss'){ c['snare:'+(3*B+E)]=100; name='Anstoß'; }
+        else if(type==='achtel'){ clear(0); for(let i=0;i<N;i+=E) c['snare:'+i]=Math.round(84+i/N*36); c['kick:0']=112; name='Fill: Snare-Achtel'; }
+        else if(type==='runter'){ clear(2*B); const s16=B/4; for(let i=2*B;i<N;i+=s16){ const ph=(i-2*B)/(2*B); c[(ph<.5?'snare':ph<.75?'tom1':'tomf')+':'+i]=Math.round(96+ph*22); } c['kick:'+2*B]=108; name='Fill: Snare → Toms'; }
+        else { clear(2*B); const s16=B/4; [['snare',0],['snare',s16],['tom1',2*s16],['kick',3*s16],['tomf',4*s16],['tomf',5*s16],['snare',6*s16],['kick',7*s16]].forEach(([d,o],i)=>c[d+':'+(2*B+o)]=100+i*2); name='Fill: Kombi'; }
+        fill=type!=='anstoss'; }
+      if(last&&j===sec.bars-1&&dc.endHit){ for(const k of Object.keys(c)) delete c[k]; for(const k of Object.keys(h)) delete h[k]; c[crash()+':0']=124; c['kick:0']=120; c['snare:0']=112; name='Schluss'; }
+      for(const k of Object.keys(c)){ const v=c[k]+(r()*2-1)*dc.human*14; c[k]=Math.max(10,Math.min(127,Math.round(v))); }
+      if(typeof mapToLayout==='function') mapToLayout(c,null);
+      bars[bar]={c,h,fill,name}; } });
+  return bars; }
+
 function dcGenerate(tr){
   const dc=tr.dc, r=dcRand(dc.seed*977+3), F=songForm(), bars=[]; CRASH_N=0;
   const fl=dc.fillLen; const len=(atSec,big)=>fl==='kurz'?1:fl==='mittel'?2:fl==='lang'?4:(atSec&&big?dcPick(r,[2,4,4]):dcPick(r,[1,1,2]));
-  const RP=dcRealOn(dc)?dcRealPool(dc.genre):null;
+  const RP=dc.genre==='marky'?null:dcRealOn(dc)?dcRealPool(dc.genre):null;
+  if(dc.genre==='marky') markyBars(tr).forEach((x,i)=>bars[i]=x); else
   F.forEach((sec,si)=>{ if(sec.type==='count'){ for(let j=0;j<sec.bars;j++){ const c={}, bt=beatT()/TPS; for(let i=0;i<SPB();i+=bt) c['side:'+i]=100; bars[sec.start+j]={c,fill:false,name:'Einzählen'}; } return; }
     const G=dcGrooveFor(dc,sec.type), loud=sec.type==='refrain'||sec.type==='solo'?1.04:sec.type==='intro'||sec.type==='bridge'?.94:1;
     const next=F[si+1], last=si===F.length-1;
@@ -189,8 +243,8 @@ function dcGenerate(tr){
   const seen=new Map();
   tr.arr=tr.arr||[];
   for(let b=0;b<S.bars;b++){ const x=bars[b]; if(!x){ tr.arr[b]=null; continue; }
-    const key=JSON.stringify(Object.keys(x.c).sort().map(k=>[k,x.c[k],x.off&&x.off[k]||0]));
-    if(!seen.has(key)){ seen.set(key,tr.patterns.length); tr.patterns.push({name:x.name,cells:x.c,off:x.off&&Object.keys(x.off).length?x.off:undefined,dc:true,fill:x.fill}); }
+    const key=JSON.stringify([Object.keys(x.c).sort().map(k=>[k,x.c[k],x.off&&x.off[k]||0]),x.h||null]);
+    if(!seen.has(key)){ seen.set(key,tr.patterns.length); tr.patterns.push({name:x.name,cells:x.c,off:x.off&&Object.keys(x.off).length?x.off:undefined,hopen:x.h&&Object.keys(x.h).length?x.h:undefined,dc:true,fill:x.fill}); }
     tr.arr[b]=seen.get(key); }
   tr.arr.length=Math.max(tr.arr.length,S.bars);
   for(let b=S.bars;b<tr.arr.length;b++) if(tr.arr[b]>=NPAT) tr.arr[b]=null;
@@ -204,13 +258,21 @@ function renderDrummer(body,tr){
   const c1=card(wrap,'🤖 Drumcomputer','Der Drumcomputer spielt das ganze Schlagzeug für den Song – mit Grooves je Song-Teil, Fills und kleinen Improvisationen.');
   const sel=(parent,label,val,opts,on,help)=>{ const d=el('div','ctl'); if(help) d.dataset.help=help; d.appendChild(el('label','',label)); const s=el('select'); for(const [k,v] of opts) s.appendChild(new Option(v,k)); s.value=String(val); s.onchange=()=>on(s.value); d.appendChild(s); d.appendChild(el('span')); parent.appendChild(d); return s; };
   sel(c1,'Stil',dc.genre,Object.entries(DC_GENRES),v=>{ dc.genre=v; dc.grooves={}; regen(); if(v==='jazz'&&S.swing<.3) toast('Tipp für Jazz: oben „Swing“ auf etwa 60 % stellen – dann swingt das Ride-Becken richtig.',7000); },'Welche Art Schlagzeuger: Punk, Rock, Metal, Pop, Funk oder Jazz. Grooves und Fills passen sich an.');
-  const RP=dcRealPool(dc.genre);
+  if(dc.genre==='marky'){ const mk=dc.mk=Object.assign(markyDefaults(),dc.mk||{}); const set=(k,v)=>{ mk[k]=v; regen(); };
+    sel(c1,'Bassdrum',mk.kick,[['gemischt','Gemischt wie Marky'],['bumbum','bum – tschak – bumbum – tschak'],['gerade','bum – tschak – bum – tschak'],['doppelt','bumbum – tschak – bumbum – tschak']],v=>set('kick',v),'Welches Bassdrum-Muster. „Gemischt“ wechselt alle 4 Takte so, wie es in den Ramones-Aufnahmen vorkommt.');
+    sel(c1,'Hi-Hat Strophe',mk.verseHat,[['wechsel','Zu, ab und zu offen (Marky)'],['zu','Geschlossen, knackig'],['locker','Geschlossen, scheppernd']],v=>set('verseHat',v),'Wie die Hi-Hat in Strophe/Intro/Bridge klingt. „Zu, ab und zu offen“: meist locker-geschlossen, gelegentlich aufgemacht.');
+    sel(c1,'Refrain-Becken',mk.chorus,[['wechsel','Abwechselnd (Teppich, Crash, Ride)'],['teppich','Hi-Hat-Teppich'],['crash','Crash-Rauschen'],['ride','Ride-Becken']],v=>set('chorus',v),'Was im Refrain rauscht: der offene Hi-Hat-Teppich, Achtel auf dem Crash oder auf dem Ride.');
+    sel(c1,'Intro',mk.intro,[['fill','Mit Fill-Intro (wie „It\'s Gonna Be Alright“)'],['groove','Direkt mit Groove']],v=>set('intro',v),'Wie der Song beginnt.');
+    { const r2=ctl(c1,'Hi-Hat aufmachen',mk,'open',0,1,.01,{help:'Wie oft Marky in der Strophe die Hi-Hat kurz öffnet.',fmt:fPct,on:()=>{}}); r2.addEventListener('change',regen); }
+    c1.appendChild(el('div','pdesc','Analysiert aus 13 Ramones-Aufnahmen: Snare stur auf 2 und 4, gerade Achtel ohne Swing, Fills selten und kurz – meist nur ein Snare-Anschubser. Nur 2 Toms (Hängetom + Standtom). Tempo am besten 160–250 BPM.'));
+    if(S.bpm<150) c1.appendChild(el('div','pdesc','💡 Tipp: Die Ramones spielen meist 160–250 BPM – oben das Tempo hochdrehen.')); }
+  const RP=dc.genre==='marky'?null:dcRealPool(dc.genre);
   if(RP){ sel(c1,'Spielweise',dcRealOn(dc)?'1':'0',[['1','🎙 Echter Drummer (Aufnahmen)'],['0','🧩 Baukasten (generiert)']],v=>{ dc.real=v==='1'; dc.grooves={}; regen(); },'Echter Drummer: Grooves und Fills aus echten Aufnahmen von Schlagzeugern (Groove MIDI Dataset von Google, CC-BY 4.0) – mit ihrem echten Timing und ihren Betonungen. Baukasten: Krachkeller setzt Beats und Fills selbst zusammen.');
     if(SPB()!==16) c1.appendChild(el('div','pdesc','Echte Aufnahmen gibt es nur im 4/4-Takt – hier spielt der Baukasten.')); }
   const F=songForm(), types=[...new Set(F.map(f=>f.type))].filter(t=>t!=='count'); if(!types.includes('refrain')) types.push('refrain'); if(!types.includes('strophe')) types.unshift('strophe');
   const L=DC_GROOVES[dc.genre]||DC_GROOVES.rock;
   const CYM={hhc:'Hi-Hat zu',hho:'Hi-Hat offen',ride:'Ride',crash:'Crash'};
-  for(const t of types){ const cur=dc.grooves[t]??'auto';
+  if(dc.genre!=='marky') for(const t of types){ const cur=dc.grooves[t]??'auto';
     if(dcRealOn(dc)){ const ai=dcRealPick(RP,{...dc,grooves:{...dc.grooves,[t]:'auto'}},t), nm=g=>`${g.n} · ${g.bpm} BPM · ${CYM[g.cym]||g.cym} · ${g.d<14?'sparsam':g.d<22?'mittel':'dicht'}`;
       sel(c1,'Groove '+DC_SECS[t],cur,[['auto','Automatisch ('+nm(RP.beats[ai])+')'],...RP.beats.map((g,i)=>[String(i),'🎙 '+nm(g)])],v=>{ dc.grooves[t]=v==='auto'?'auto':+v; regen(); },'Welche echte Aufnahme in diesem Song-Teil gespielt wird. Die Liste ist von sparsam nach dicht sortiert.'); continue; }
     const auto=dcGrooveFor({...dc,grooves:{...dc.grooves,[t]:'auto'}},t);
