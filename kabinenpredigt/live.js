@@ -438,7 +438,7 @@ function start2D() {
     if (f0.b[2] >= 0 || f1.b[2] >= 0) {
     const [qx, qy] = P(clamp(bx, -6, 106), clamp(by, -5, 105)); const hgt = Math.max(0, bz) * 2.2;
     g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + bz * 0.25, 2.2 + bz * 0.12, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
-    g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 + Math.min(3, bz * 0.3), 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke(); }
+    g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 * (1 + Math.min(0.6, Math.max(0, bz) * 0.15)), 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke(); }
     g2.restore();
     if (M.pso && now >= M.pso.t0 - 70) { // Elfmeterschießen: Anzeigetafel
       const K2 = M.kit || { h: club(M.h).c1, a: club(M.a).c2 }; const vis = M.ev.filter(e => e.t === 'pso' && e.c <= now); const sc = [0, 0]; vis.forEach(e => { if (e.ok) sc[e.side]++; });

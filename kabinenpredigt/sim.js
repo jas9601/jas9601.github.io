@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.0, xg: 2.7, fin: 1.04, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.0, xg: 2.7, fin: 0.96, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -1514,7 +1514,7 @@ function controlBall(M, m, viaAir) {
   S.recvAir = !!viaAir || (b.h ? 1 : 0);
   // Pressing überspielt? Wer nach einem Pass plötzlich nur noch die Restverteidigung vor sich hat, schaltet auf Schnellangriff
   if (m.pos !== 'TW' && !(S.counter > M.clock) && M.clock - (S.fbChk || -9) > 2 && from && from._side === side) { S.fbChk = M.clock; const [, fv] = toT(side, m.x, m.y);
-    if (fv > 26 && fv < 70) { const L0 = counterEval(M, side, m); if (L0.space > 20 && L0.nOut >= 5 && L0.nD <= Math.min(L0.nA, 4) - (M.T[side].ins.gew === 'konter' ? 0 : 1) && L0.nD <= 3) { S.counter = M.clock + 9; S.cn = { side, t0: M.clock, nA: L0.nA, nD: L0.nD, fb: 1 }; ev(M, 'fastbreak', side, { p: m.id }); counterRuns(M, side, m); } } }
+    if (fv > 26 && fv < 70) { const L0 = counterEval(M, side, m); if (L0.space > 20 && L0.nOut >= 5 && L0.nD <= Math.min(L0.nA, 4) - (M.T[side].ins.gew === 'konter' ? 0 : 1) && L0.nD <= 3 && !(TUNE('DRC', 1) && M.half === 2 && M.clock > 78 * 60 && M.sc[0] === M.sc[1] && L0.nD > 2)) { S.counter = M.clock + 9; S.cn = { side, t0: M.clock, nA: L0.nA, nD: L0.nD, fb: 1 }; ev(M, 'fastbreak', side, { p: m.id }); counterRuns(M, side, m); } } }
   // Nachschuss: Abpraller im Strafraum wird direkt verwertet
   if (S.reb && m.pos !== 'TW') { const rb = S.reb; S.reb = null; const [ru, rv] = toT(side, m.x, m.y); if (rb.side === side && M.clock - rb.t < 4 && rv > 85 && Math.abs(ru - 34) < 20) { S.rebShot = m; S.nextDec = M.clock + 0.15 + rnd() * 0.2; } }
   // Schulterblick und Körperstellung: Wer sich vorher umgesehen hat, nimmt offen an und entscheidet schneller
@@ -1846,7 +1846,7 @@ function simTackles(M) {
     // Foul?
     const behind = (() => { const [, ov] = toT(car._side, o.x, o.y), [, cv] = toT(car._side, car.x, car.y); return ov > cv + 0.5; })();
     const inBox = (() => { const [u, v] = toT(car._side, car.x, car.y); return v > 88.5 && Math.abs(u - 34) < 20.2; })();
-    const pF = (M.neutral || !TUNE('HADV', 1) ? 1 : o._side === 1 ? 1.05 : 0.95) * (TUNE('FOB', 0.082) + (D.ins.hart - 50) / 420 + (o.p.a[AI.zwk] < 50 ? 0.04 : 0) + (behind ? TUNE('FOBH', 0.12) : 0) + (shield > 0 ? shield * 0.25 : 0)) * (inBox ? 0.15 : 1) * SIM_T.foul * (o.yel ? 0.6 : 1) * (1 + Math.max(0, (M.mom ? M.mom[1 - car._side] : 0) - (M.mom ? M.mom[car._side] : 0)) * 0.02); // wer abschirmt, zieht Fouls; wer unter Druck steht, foult eher
+    const pF = (M.neutral || !TUNE('HADV', 1) ? 1 : o._side === 1 ? 1.03 : 0.97) * (TUNE('FOB', 0.082) + (D.ins.hart - 50) / 420 + (o.p.a[AI.zwk] < 50 ? 0.04 : 0) + (behind ? TUNE('FOBH', 0.12) : 0) + (shield > 0 ? shield * 0.25 : 0)) * (inBox ? 0.15 : 1) * SIM_T.foul * (o.yel ? 0.6 : 1) * (1 + Math.max(0, (M.mom ? M.mom[1 - car._side] : 0) - (M.mom ? M.mom[car._side] : 0)) * 0.02); // wer abschirmt, zieht Fouls; wer unter Druck steht, foult eher
     const q = M.refQ || 80;
     if (rnd() < pF) {
       const see = inBox ? 0.58 + q * 0.0036 : 0.84 + q * 0.0014; // übersieht der Schiedsrichter das Foul?

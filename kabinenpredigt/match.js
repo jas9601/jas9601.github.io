@@ -246,7 +246,7 @@ function aiCoach(M) {
     else if (d > 0 && mn >= 68) mode = (d === 1 && mn >= 80) ? 'park' : 'hold';
     else if (d >= 2 && mn >= 30) mode = 'verw'; /* zwei Tore vorn: Kräfte sparen, Spiel verwalten */
     else if (nOn < nOpp) mode = 'hold10';
-    else if (d === 0 && mn >= 80 && !koAgg(M) && (T.c.str - M.T[1 - T.side].c.str <= -3 || (T.side === 1 && !M.neutral && T.c.str - M.T[1 - T.side].c.str <= 3))) mode = 'punkt';
+    else if (d === 0 && !koAgg(M) && ((mn >= 80 && T.c.str - M.T[1 - T.side].c.str <= -3) || (mn >= 75 && T.side === 1 && !M.neutral && T.c.str - M.T[1 - T.side].c.str <= 3))) mode = 'punkt';
     else if (d === 0 && mn >= 80 && !koAgg(M) && T.side === 0 && !M.neutral) mode = 'push'; /* Heimteam bei Remis: etwas mehr Risiko, aber die Restverteidigung bleibt */ /* Remis in der Schlussphase: der Außenseiter und das Auswärtsteam nehmen den Punkt mit */
     else if (mn > 25 && M.st.xg[1 - T.side] - M.st.xg[T.side] > 1.2) mode = 'safer';
     else if ((T.c.str || 0) - (M.T[1 - T.side].c.str || 0) <= -7) mode = 'under'; /* klarer Außenseiter: Ketten enger zusammen */
