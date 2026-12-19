@@ -118,6 +118,7 @@ function insFull(ins) {
   const i = ins || {};
   const d = { press: 50, line: 50, tempo: 50, width: 50, pass: 50, hart: 55, rot: 10, gew: 'konter', verl: 'ordnen' };
   for (const k in d) if (i[k] == null) i[k] = d[k];
+  if (i.bus == null) i.bus = 'auto';
   if (i.aufbau == null) i.aufbau = i.pass < 35 ? 'kurz' : i.pass > 65 ? 'lang' : 'gemischt';
   if (i.geduld == null) i.geduld = clamp(100 - i.tempo, 10, 90);
   if (i.risiko == null) i.risiko = 50;

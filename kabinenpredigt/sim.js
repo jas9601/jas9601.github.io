@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.22, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 2, foul: 0.92, cross: 3.6, xg: 2.7, fin: 1.04, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -585,7 +585,7 @@ function kiAttack(M, A, car) {
   const freeAt = (u, v) => { const [X, Y] = frT(side, u, v); let d = 99; for (const o of opp) d = Math.min(d, Math.hypot(o.x - X, o.y - Y)); return d; };
   if ((I.stil === 'frei') && (!A._fg || M.clock > (A._fgT || 0))) { A._fgT = M.clock + 60; A._fg = onS(A).filter(m => ['ST', 'ZOM', 'LA', 'RA', 'ZM', 'LM', 'RM'].includes(m.pos)).sort((x, y) => (attr(y, 'ueb') + attr(y, 'kpa') + attr(y, 'bal')) - (attr(x, 'ueb') + attr(x, 'kpa') + attr(x, 'bal'))).slice(0, 2).map(m => m.id); }
   const stil = I.stil || 'position'; const tilt = stil === 'kippen' && cv > 30 ? 0.32 : 0; /* Spielanlage: zur Ballseite kippen = Überzahl am Ball, die ballferne Seite bleibt offen */
-  const jobs = []; const J = (k, u, v, pri, fit, extra) => jobs.push(Object.assign({ k, u: clamp(tilt && k !== 'rest' && k !== 'box' && k !== 'rueck' && !(TUNE('TW8', 1) && k === 'breite') ? u + (cu - u) * tilt : u, 2, 66), v: clamp(v, 2, k === 'tiefe' ? Math.min(103, onLim + (extra && extra.run ? 7 : 0)) : Math.min(103, onLim)), pri, fit: fit || k }, extra || {}));
+  const jobs = []; const J = (k, u, v, pri, fit, extra) => jobs.push(Object.assign({ k, u: clamp(tilt && k !== 'rest' && k !== 'box' && k !== 'rueck' && !(TUNE('TW8', 1) && (k === 'breite' || k === 'lane')) ? u + (cu - u) * tilt : u, 2, 66), v: clamp(v, 2, k === 'tiefe' ? Math.min(103, onLim + (extra && extra.run ? 7 : 0)) : Math.min(103, onLim)), pri, fit: fit || k }, extra || {}));
   // 1. Restverteidigung: jeder vorn gebliebene Gegner wird gesichert, dazu einer mehr als Absicherung
   const high = oT.filter(x => x.v < cv - 8 && x.v < 62).sort((a, b) => a.v - b.v);
   const behind = oT.filter(x => x.v > Math.min(cv - 3, 66)).length; const low = behind >= 7 && cv > 56; // Gegner im tiefen Block (fast alle im letzten Drittel): einschnüren
@@ -648,6 +648,15 @@ function kiAttack(M, A, car) {
     J('tiefe', 34 + sgn * 13, onLim - 2.6, 84, 'tiefe');
     if (cv > 62) J('rueck', 34 - sgn * 5, clamp(cv - 3, 72, 85), 83, 'rueck');
     if (crossing) J('box', 34 - sgn * 3, 101, 88, 'box', { slot: 'kp' }); }
+  if (TUNE('BUS', 1) && cv < TUNE('BUV', 35) && !(S.counter > M.clock) && car.pos !== 'TW') { /* Aufbaustruktur: wechselnde Formen (2-3, 3-2, 3-1, 2-2, 4-1, 2-1-2) – gebildet von den Nächsten, egal welche Position. Alle anderen besetzen vorne die Korridore */
+    if (A.buH !== M.half + ':' + Math.floor(M.clock / 900)) { A.buH = M.half + ':' + Math.floor(M.clock / 900); const W = { '2-3': 1 + (I.pass < 45 ? 1.5 : 0), '3-2': 1 + restK(I) * 0.6 + (I.pass < 50 ? 0.8 : 0), '3-1': 0.8 + (stil === 'kippen' ? 1.5 : 0) + restK(I) * 0.4, '2-2': 0.8 + (stil === 'kippen' || stil === 'frei' ? 1 : 0), '4-1': 0.4 + (I.aufbau === 'lang' ? 1.5 : 0) + restK(I) * 0.5, '2-1-2': 0.6 + (I.pass > 60 ? 1 : 0) }; let tot = 0; for (const k in W) tot += W[k]; let r = rnd() * tot; A.buS = '2-3'; for (const k in W) { r -= W[k]; if (r <= 0) { A.buS = k; break; } } }
+    if (I.bus && I.bus !== 'auto') A.buS = I.bus; /* als Trainer fest eingestellt */
+    const SHP = { '2-3': [[20, 48], [16, 34, 52]], '3-2': [[12, 34, 56], [25, 43]], '3-1': [[12, 34, 56], [34]], '2-2': [[20, 48], [26, 42]], '4-1': [[6, 24, 44, 62], [34]], '2-1-2': [[20, 48], [34], [22, 46]] }[A.buS];
+    const v1 = clamp(Math.min(cv, 30) - 1, 5, 30); const rows = SHP.map((r, i) => r.map(u => [u, v1 + i * 10])); const all = [].concat(...rows); let ci = -1, cd = 99; all.forEach(([u, v], i) => { const d = Math.hypot(u - cu, v - cv); if (d < cd) { cd = d; ci = i; } }); /* der Ballführende ist schon eine Station der Struktur */
+    all.forEach(([u, v], i) => { if (i === ci && cd < 14) return; J(v === v1 ? 'rest' : 'kurz', clamp(u + (cu - 34) * 0.15, 4, 64), Math.min(v, onLim - 3), 97 - i * 0.3, v === v1 ? 'rest' : 'kurz', { bus: v === v1 ? 1 : 2 }); }); }
+  if (TUNE('LANE', 1) && cv > 18 && cv < 90 && !(S.counter > M.clock)) { /* fünf Korridore vorne besetzt – egal mit welcher Struktur und welchem Spieler: Flügel, Halbräume, Mitte. So gibt es immer eine Verlagerung und immer eine Anspielstation zwischen den Linien */
+    const LN = [[0, 13.6, 5], [13.6, 27.2, 20.4], [27.2, 40.8, 34], [40.8, 54.4, 47.6], [54.4, 68, 63]]; const front = jobs.filter(j => !['rest', 'sicher', 'ring', 'rueck'].includes(j.k) && j.v >= cv + 3);
+    LN.forEach(([a0, a1, uc], i) => { if (front.some(j => j.u >= a0 && j.u < a1)) return; const wideL = i === 0 || i === 4, far = (i < 2) !== (cu < 34); const v = wideL ? Math.min(onLim - 1.5, Math.max(cv + 10, onLim - 8)) : i === 2 ? Math.min(onLim - 1.5, cv + 16) : Math.min(onLim - 2, cv + 13); if (v < cv + 3) return; { const kk = wideL ? 'breite' : i === 2 ? 'tiefe' : 'zwischen'; J(kk, uc, v, wideL && far ? TUNE('LNF', 90) : TUNE('LNP', 88.5), kk, { lane: 1 }); } }); }
   jobs.sort((a, b) => b.pri - a.pri);
   if (cv > 50) { /* Raumaufteilung: auch bei Positionsfreiheit klumpt niemand am Ball – zu enge Ziele werden in den freien Korridor geschoben */
     const placed = [[cu, cv, 'ball']];
@@ -661,12 +670,14 @@ function kiAttack(M, A, car) {
   const fitMul = clamp(1.15 - (((I.rot || 0) + (I.frei || 0)) / 200) * 0.5, 0.7, 1.15); /* Raumbelegung: bei hoher Rotation besetzt jeder jeden Raum (IV auf dem Flügel, AV auf der 6) – positionstreu bleiben die Spezialisten auf ihren Plätzen */
   const base = m => toT(side, m.bx != null ? m.bx : m.x, m.by != null ? m.by : m.y);
   for (const j of jobs) {
-    let best = null, bc = 9.5;
+    let best = null, bc = j.lane || j.bus ? 40 : 9.5;
     for (const m of free) {
       const [mu, mv] = toT(side, m.x, m.y); const [gu] = base(m);
       let c = Math.hypot(mu - j.u, mv - j.v) / 7 + ((KI_FIT[j.fit] || {})[m.pos] != null ? KI_FIT[j.fit][m.pos] : 3) * (j.k === 'rest' ? Math.max(0.85, fitMul) : fitMul);
       if (j.k === 'breite' || j.k === 'rest') c += Math.abs(gu - j.u) / 14; // Seite der Grundposition
       if (j.k === 'frei') c = (A._fg && A._fg[j.fg] === m.id) ? 0 : 99;
+      if (j.lane) c = Math.hypot(mu - j.u, mv - j.v) / 7 + (m.job && m.job.au != null && Math.hypot(m.job.au - j.u, m.job.av - j.v) < 6 ? -1 : 0);
+      if (j.bus) c = Math.hypot(mu - j.u, mv - j.v) / 7 + (['ST', 'LA', 'RA', 'LM', 'RM', 'ZOM'].includes(m.pos) ? 4 : j.bus === 1 ? (['IV', 'LV', 'RV', 'ZDM'].includes(m.pos) ? 0 : 1.5) : (['ZDM', 'ZM'].includes(m.pos) ? 0 : 1)) + (m.job && m.job.au != null && Math.hypot(m.job.au - j.u, m.job.av - j.v) < 6 ? -1 : 0); /* die Aufbaustruktur bilden bevorzugt Verteidiger und Sechser – die Offensiven bleiben vorne */ /* Korridor/Aufbaustruktur: wer am nächsten ist, egal welche Position */
       if (bu && j.k === 'kurz' && m.pos === 'IV') c += 6; /* die Innenverteidiger halten im Aufbau ihre Breite */
       if (j.k === 'rest') { const six = m.pos === 'ZDM' || m.role === 'reg' || m.role === 'tsp'; c += six ? (j.front ? -1.2 : 2.2) : m.pos === 'IV' ? (j.front ? 0.9 : -0.6) : 0; } // der Sechser sichert vor den Innenverteidigern, nicht dahinter
       if (j.k === 'box' && j.slot !== 'em') c -= (attr(m, 'kop') - 60) / 40 * (I.flanke === 'flach' ? 0 : 1);
@@ -681,6 +692,13 @@ function kiAttack(M, A, car) {
     }
     if (best) { free.delete(best); asg.set(best, j); }
   }
+  if (TUNE('LANE', 1) && cv > 18 && cv < 90 && !(S.counter > M.clock)) { /* Kontrolle nach der Verteilung: ist ein Korridor vorne leer, geht ein verzichtbarer Spieler hinein – egal wer */
+    const LB = [0, 13.6, 27.2, 40.8, 54.4, 68], laneOf = u => Math.min(4, Math.max(0, Math.floor(u / 13.6))), isFront = j => j && !['rest', 'sicher', 'ring', 'rueck', 'staff'].includes(j.k) && !(j.bus) && j.v >= cv + 3;
+    const cov = [0, 0, 0, 0, 0]; for (const [m, j] of asg) if (isFront(j)) cov[laneOf(j.u)]++;
+    const order = [0, 1, 2, 3, 4].sort((a, b) => { const far = i => (i <= 1) !== (cu < 34) ? 0 : 1; return (a === 0 || a === 4 ? 0 : 1) - (b === 0 || b === 4 ? 0 : 1) || far(a) - far(b); }); /* zuerst die Flügel, ballfern zuerst (Verlagerung) */
+    for (const i of order) { if (cov[i]) continue; const uc = (LB[i] + LB[i + 1]) / 2 + (i === 0 ? -2 : i === 4 ? 2 : 0), wideL = i === 0 || i === 4; const v = wideL ? Math.min(onLim - 1.5, Math.max(cv + 10, onLim - 8)) : i === 2 ? Math.min(onLim - 1.5, cv + 16) : Math.min(onLim - 2, cv + 13); if (v < cv + 3) continue;
+      let best = null, bc = 99; for (const m of mates) { if (m.run && m.run.until > M.clock) continue; const j = asg.get(m); if (j && (j.k === 'rest' || j.bus === 1 || j.mark || j.k === 'box')) continue; if (j && isFront(j) && cov[laneOf(j.u)] <= 1) continue; const [mu, mv] = toT(side, m.x, m.y); const c = Math.hypot(mu - uc, mv - v) / 7 + (j ? (j.k === 'kurz' ? 0.5 : j.k === 'sicher' ? 0.8 : 0) : -1); if (c < bc) { bc = c; best = m; } }
+      if (best) { const oj = asg.get(best); if (oj && isFront(oj)) cov[laneOf(oj.u)]--; const kk = wideL ? 'breite' : i === 2 ? 'tiefe' : 'zwischen'; asg.set(best, { k: kk, u: uc, v, pri: 89, fit: kk, lane: 1 }); free.delete(best); cov[i]++; } } }
   // Übernehmen – mit eigener Reaktionszeit, gelegentlich mit Fehleinschätzung; jeder sucht sich nahe seiner Aufgabe den besten Platz
   const chosen = [];
   const order = mates.slice().sort((a, b) => ((asg.get(b) || {}).pri || 0) - ((asg.get(a) || {}).pri || 0));
@@ -690,7 +708,7 @@ function kiAttack(M, A, car) {
     if (M.clock >= (m.kiNext || 0) || !m.job) {
       m.kiNext = M.clock + kiReact(m);
       const err = rnd() < (0.02 + (100 - m.p.a[AI.ent]) * 0.0012 + (100 - (m.fam || 70)) * 0.001) * TUNE('ERRK', 1);
-      if (j && !err) { const sp = kiSpot(M, side, car, m, j, chosen, onLim, freeAt); m.job = { k: j.k, u: sp[0], v: sp[1], au: j.u, av: j.v, mark: j.mark || null, t: m.job && m.job.k === j.k ? m.job.t : M.clock }; }
+      if (j && !err) { const sp = kiSpot(M, side, car, m, j, chosen, onLim, freeAt); m.job = { k: j.k, u: sp[0], v: sp[1], au: j.u, av: j.v, mark: j.mark || null, lane: j.lane || 0, t: m.job && m.job.k === j.k ? m.job.t : M.clock }; }
       else if (j && err) m.job = { k: j.k, u: j.u + (rnd() - 0.5) * 12, v: j.v - rnd() * 8, mark: null, t: M.clock };
       else m.job = { k: 'staff', t: M.clock };
     } else if (j && m.job.k === j.k) { const du = j.u - (m.job.au != null ? m.job.au : j.u), dv = j.v - (m.job.av != null ? m.job.av : j.v); m.job.u += du * 0.5; m.job.v += dv * 0.5; m.job.au = j.u; m.job.av = j.v; } // Aufgabe bleibt, Ziel wandert mit dem Ball
@@ -912,7 +930,7 @@ function simAgents(M) {
       else if (chase.has(m)) { tx = px; ty = py; urg = 1; tag = 'holen'; }
       else if (att) {
         if (m.run && m.run.until > M.clock) { tx = m.run.x; ty = m.run.y; urg = (m.run.kind === 'pm' || m.run.kind === 'kurz') ? 0.8 : 1; /* nachrücken und entgegenkommen im Lauftempo, gesprintet wird in die Tiefe */ tag = { pm: 'weiter', dritter: '3. Mann', tief: 'Tiefe!', hinter: 'hinter', luecke: 'Lücke!', kurz: 'kommt', nach: 'nachsetzen', ov: 'überlappt', ul: 'unterläuft' }[m.run.kind] || 'Lauf'; }
-        else { m.run = null; urg = S.counter > M.clock ? 0.8 : 0; const jd = Math.hypot(tx - m.x, ty - m.y), tc = M.clock - (S.carSince || 0); if (m.job && ['kurz', 'zwischen', 'sicher'].includes(m.job.k) && (tc < 3.5 || jd > 6)) urg = Math.max(urg, jd > 7 ? 0.5 : 0.35); /* aktiv anbieten statt traben */ else if (m.job && (m.job.k === 'breite' || m.job.k === 'tiefe2' || m.job.k === 'staff') && jd > 8) urg = Math.max(urg, 0.35); if (m.rot && m.rot.until > M.clock && jd > 9) urg = Math.max(urg, 0.3); if (m.job && (m.job.k === 'box' || m.job.k === 'rueck') && jd > 3) urg = Math.max(urg, jd > 9 ? 0.92 : 0.75); /* in den Strafraum wird gesprintet, nicht getrabt */ if (m.job && (m.job.k === 'tiefe' || (m.job.k === 'tiefe2' && TUNE('FWU', 1))) && jd > 4) urg = Math.max(urg, jd > 10 ? 0.7 : 0.5); if (TUNE('FWU', 1) && m.job && m.job.k === 'breite' && jd > 6) urg = Math.max(urg, 0.45); { const FR = TUNE('FRU', 0.6); if (FR && m.job && ['tiefe', 'tiefe2', 'zwischen', 'breite', 'kurz', 'frei'].includes(m.job.k)) { const bvR = toT(T.side, b.x, b.y)[1], mvR = toT(T.side, m.x, m.y)[1], tvR = toT(T.side, tx, ty)[1]; if (mvR < bvR + 1 && tvR > bvR + 3 && tvR - mvR > 5) urg = Math.max(urg, FR); } } /* nach vorne in den Raum wird gelaufen, nicht getrabt – sonst steht vor dem Ball niemand */ /* der Stürmer klebt an der letzten Linie und bindet sie */ if (m.job && m.job.k === 'rest' && jd > 10) urg = Math.max(urg, 0.45); /* Absicherung steht schnell, bevor ein Konter kommt */ } // im richtigen Moment anbieten
+        else { m.run = null; urg = S.counter > M.clock ? 0.8 : 0; const jd = Math.hypot(tx - m.x, ty - m.y), tc = M.clock - (S.carSince || 0); if (m.job && ['kurz', 'zwischen', 'sicher'].includes(m.job.k) && (tc < 3.5 || jd > 6)) urg = Math.max(urg, jd > 7 ? 0.5 : 0.35); /* aktiv anbieten statt traben */ else if (m.job && (m.job.k === 'breite' || m.job.k === 'tiefe2' || m.job.k === 'staff') && jd > 8) urg = Math.max(urg, 0.35); if (m.rot && m.rot.until > M.clock && jd > 9) urg = Math.max(urg, 0.3); if (m.job && (m.job.k === 'box' || m.job.k === 'rueck') && jd > 3) urg = Math.max(urg, jd > 9 ? 0.92 : 0.75); /* in den Strafraum wird gesprintet, nicht getrabt */ if (m.job && (m.job.k === 'tiefe' || (m.job.k === 'tiefe2' && TUNE('FWU', 1))) && jd > 4) urg = Math.max(urg, jd > 10 ? 0.7 : 0.5); if (TUNE('FWU', 1) && m.job && m.job.k === 'breite' && jd > 6) urg = Math.max(urg, 0.45); { const FR = TUNE('FRU', 0.6); if (FR && m.job && ['tiefe', 'tiefe2', 'zwischen', 'breite', 'kurz', 'frei'].includes(m.job.k)) { const bvR = toT(T.side, b.x, b.y)[1], mvR = toT(T.side, m.x, m.y)[1], tvR = toT(T.side, tx, ty)[1]; if (mvR < bvR + 1 && tvR > bvR + 3 && tvR - mvR > 5) urg = Math.max(urg, FR); } } /* nach vorne in den Raum wird gelaufen, nicht getrabt – sonst steht vor dem Ball niemand */ if (m.job && m.job.lane && jd > 5) urg = Math.max(urg, jd > 12 ? TUNE('LNU', 0.75) : 0.55); /* leerer Korridor: zügig hin */ /* der Stürmer klebt an der letzten Linie und bindet sie */ if (m.job && m.job.k === 'rest' && jd > 10) urg = Math.max(urg, 0.45); /* Absicherung steht schnell, bevor ein Konter kommt */ } // im richtigen Moment anbieten
         // Abseits vermeiden (außer im Lauf, der gerade startet)
         const bvA = toT(T.side, b.x, b.y)[1]; const lim = Math.max(offV, bvA); const [u, v] = toT(T.side, tx, ty); if (v > lim - 0.5 && v > 52 && !(m.run && m.run.until > M.clock)) { const [X, Y] = frT(T.side, u, Math.max(52, lim - 0.8)); tx = X; ty = Y; }
       } else {
