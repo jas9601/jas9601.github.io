@@ -1297,6 +1297,16 @@ function gapRun(M, side, car, cu, cv, offV) {
   const [X, Y] = frT(side, clamp(g.u, 4, 64), Math.min(102, g.v + 9)); best.run = { x: X, y: Y, until: M.clock + 3.2, kind: 'luecke', st: M.clock }; best.runCD = M.clock + 5; best.job = null; T._gapCD = M.clock + 5;
 }
 // Läufe ohne Ball starten (Tiefe, Hinterlaufen, Entgegenkommen)
+// Gegenläufige Bewegung: geht einer in die Tiefe, kommt ein Mitspieler entgegen (und umgekehrt) – so wird die Kette auseinandergezogen
+function pairRun(M, side, m, kind, cu, cv, offV) { const T = M.T[side], I = T.ins, S = M.S; if (!TUNE('PAIR', 1)) return;
+  const pc = clamp(0.45 + ((I.tempo || 50) - 50) / 200 + (I.stil === 'vertikal' ? 0.15 : 0) - ((I.line || 50) < 40 ? 0.2 : 0), 0.2, 0.85) * TUNE('PAIRK', 1); if (rnd() >= pc) return;
+  const [mu, mv] = toT(side, m.x, m.y); let best = null, bd = 99;
+  for (const q of onS(T)) { if (q === m || q === S.car || q.pos === 'TW' || ['IV', 'LV', 'RV', 'ZDM'].includes(q.pos) || (q.run && q.run.until > M.clock)) continue; const [qu, qv] = toT(side, q.x, q.y); const d = Math.hypot(qu - mu, qv - mv); if (d > 24 || d < 4) continue;
+    if (kind === 'kurz' && qv < cv + 12) continue; if (kind === 'tief' && qv < offV - 14) continue; const c = d + (kind === 'kurz' ? (['ST', 'ZOM'].includes(q.pos) ? -4 : 0) : (['ST', 'LA', 'RA'].includes(q.pos) ? -4 : 0)); if (c < bd) { bd = c; best = q; } }
+  if (!best) return; const [bu, bv] = toT(side, best.x, best.y);
+  if (kind === 'kurz') { const [X, Y] = frT(side, bu + (cu - bu) * 0.3, Math.max(cv + 8, bv - 12 - rnd() * 5)); best.run = { x: X, y: Y, until: M.clock + 2.4, kind: 'kurz', st: M.clock + 0.25, pair: m.id }; }
+  else { const tu = clamp(bu + (34 - bu) * 0.2 + (rnd() - 0.5) * 6, 6, 62), tv = Math.min(101, offV + 9 + rnd() * 7); const [X, Y] = frT(side, tu, tv); best.run = { x: X, y: Y, until: M.clock + 3 + rnd(), kind: 'tief', st: M.clock + 0.35, pair: m.id }; best.runCD = M.clock + 6; }
+  best.job = null; S.pairN = (S.pairN || 0) + 1; }
 function startRuns(M) {
   const S = M.S; if (!S.car || S.b.st !== 'car') return;
   const side = S.pos; const T = M.T[side]; const car = S.car;
@@ -1322,7 +1332,7 @@ function startRuns(M) {
     if (runner && timing && space > 12 && v > offV - (buR ? 15 : 9) && (cv > 25 || buR) && v > cv - 5 && rnd() < (buR ? TUNE('BURK', 0.55) : 1) * 0.042 * SIM_T.run * (T.ins.stil === 'vertikal' ? 1.35 : 1) * (0.5 + ant / 100) * (0.6 + T.ins.tempo / 125) * (0.8 + T.ins.pass / 200 + (S.counter > M.clock ? 0.8 : 0)) * (m.role === 'kn' || m.role === 'pst' ? 0.7 : 1) * (1 + Math.max(0, space - 28) / 18 * (0.5 + T.ins.pass / 100))) { // hohe Kette des Gegners: der Raum dahinter lädt zum Lauf ein, vor allem bei direktem Spiel
       m.runCD = M.clock + 5 + rnd() * 4 - tak / 30;
       const tu = clamp(u + (34 - u) * 0.25 + (rnd() - 0.5) * 8, 6, 62), tv = Math.min(101, offV + 10 + rnd() * 8);
-      const [X, Y] = frT(side, tu, tv); m.run = { x: X, y: Y, until: M.clock + 3 + rnd() * 1.5, kind: 'tief', st: M.clock }; continue;
+      const [X, Y] = frT(side, tu, tv); m.run = { x: X, y: Y, until: M.clock + 3 + rnd() * 1.5, kind: 'tief', st: M.clock }; pairRun(M, side, m, 'kurz', cu, cv, offV); continue;
     }
     // Hinterlaufen: Außenverteidiger überholt den Flügelspieler am Ball
     if ((m.pos === 'LV' || m.pos === 'RV') && (car.pos === 'LA' || car.pos === 'RA' || car.pos === 'ZM') && Math.abs(u - cu) < 20 && v < cv && cv > 45 && rnd() < 0.05 * (0.5 + T.ins.width / 100) * (m.duty === 'off' ? 1.5 : m.duty === 'def' ? 0.4 : 1)) {
@@ -1334,7 +1344,7 @@ function startRuns(M) {
     }
     // Entgegenkommen: Stürmer/Zehner bieten sich zwischen den Linien an
     if ((m.pos === 'ST' || m.pos === 'ZOM') && cv < 60 && v - cv > 25 && rnd() < 0.02 * (m.role === 'f9' || m.role === 'zst' || m.role === 'ast' ? 2.5 : 1)) {
-      const [X, Y] = frT(side, u + (cu - u) * 0.3, cv + 14 + rnd() * 6); m.run = { x: X, y: Y, until: M.clock + 2.2, kind: 'kurz', st: M.clock };
+      const [X, Y] = frT(side, u + (cu - u) * 0.3, cv + 14 + rnd() * 6); m.run = { x: X, y: Y, until: M.clock + 2.2, kind: 'kurz', st: M.clock }; pairRun(M, side, m, 'tief', cu, cv, offV);
     }
   }
 }
