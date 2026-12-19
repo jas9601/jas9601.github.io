@@ -1814,7 +1814,7 @@ function simFoul(M, victim, off, inBox, wrong) {
     if (!off.yel && rnd() < (100 - q) * 0.00025) { card(M, D, off, 'red', ci); refErr(M, 'redX', off._side, { p: off.id }, true); } // zu harte Strafe
     else card(M, D, off, 'yel', ci);
   }
-  else carded = false;
+  else { carded = false; if (M.S && M.sim && !inBox && r < 0.3) { M.S.cardTo = { x: off.x, y: off.y, until: M.clock + 6, warn: 1 }; if (M.S.tkL && M.clock - M.S.tkL.t < 0.3) M.S.tkL.f = 4; } } /* Ermahnung: der Schiri geht zum Spieler und redet ihm ins Gewissen (für die 3D-Ansicht: 4) */
   if (inBox) { ev(M, 'pen', side, { p: takerFor(M, side, 'pen').id, v: victim.id }); const [X, Y] = frT(side, 34, 94); deadBall(M, side, X, Y, 'pen', ri(40, 80)); return; }
   const fk = tac ? 'tac' : (() => { const [, ov] = toT(side, off.x, off.y); return ov > v + 0.5 ? 'hinten' : D.ins.hart > 65 ? 'hart' : 'std'; })();
   if (!carded) ev(M, 'foul', off._side, { p: off.id, v: victim.id, y: v / 1.05, u: u / 0.68, tac, fk });

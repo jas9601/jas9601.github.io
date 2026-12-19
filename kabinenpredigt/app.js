@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.57.0';
+const VERSION = '1.58.0';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -489,7 +489,7 @@ function renderMehr() {
   <div class="day"><div class="sp col"><span>Meldungen</span><span class="tiny">Was von anderen Plätzen gemeldet wird</span></div><select id="clvl">${CONF_LEVELS.map(([v, n]) => `<option value="${v}" ${CS().confLevel === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="day"><div class="sp col"><span>Einblendung</span><span class="tiny">Jede Meldung kurz einblenden oder sammeln</span></div><select id="cmode"><option value="einzeln" ${CS().confMode === 'einzeln' ? 'selected' : ''}>Einzeln einblenden</option><option value="gesammelt" ${CS().confMode === 'gesammelt' ? 'selected' : ''}>Gesammelt (nur Tore einblenden)</option></select></div>
   <div class="day"><div class="sp col"><span>Eigenes Spiel startet in</span></div><select id="cview0">${[['ticker', 'Ticker'], ['2d', '2D'], ['3d', '3D (Einlaufen inklusive)']].map(([v, n]) => `<option value="${v}" ${(CS().view0 || 'ticker') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-  <div class="day"><div class="sp col"><span>3D-Ansicht</span></div><select id="ckino">${[['auto', 'Automatisch (PC: TV-Übertragung)'], ['on', 'Immer TV-Übertragung'], ['off', 'Immer leichte 3D-Ansicht']].map(([v, n]) => `<option value="${v}" ${(CS().kino3d || 'auto') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="day"><div class="sp col"><span>3D-Ansicht</span></div><select id="ckino">${[['auto', 'TV-Übertragung (Standard)'], ['off', 'Alte leichte 3D-Ansicht']].map(([v, n]) => `<option value="${v}" ${(CS().kino3d || 'auto') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="day"><div class="sp col"><span>Standard-Tempo</span></div><select id="cspd">${SPEEDS.map(([n, v]) => `<option value="${v}" ${CS().speed === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div style="padding:9px 2px 2px"><span>Ligen am Spieltag</span><div class="tiny">Zusätzlich zu deiner eigenen Liga. Diese Spiele siehst du in der Spieltagsübersicht und in der Konferenz.</div><div class="chips" style="flex-wrap:wrap;margin-top:8px">${LEAGUES.filter(l => G.leagues[l.id]).map(l => `<button class="chip ${CS().confL.includes(l.id) || (myClub() && myClub().league === l.id) ? 'on' : ''}" data-cl="${l.id}">${esc(l.short)}</button>`).join('')}</div></div></div>
   <h2>Historie</h2><div class="card list">${hist.length ? hist.map(h => `<div class="it"><b style="width:56px">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</b><div class="sp col"><span class="small">Meister: ${esc(h.leagues.BL1.t[0][0])}</span>${h.leagues.BL1.top && h.leagues.BL1.top[0] ? `<span class="tiny">Torschützenkönig: ${esc(h.leagues.BL1.top[0][0])} (${h.leagues.BL1.top[0][2]})</span>` : ''}</div><span class="pill">${myPlace(h)}</span></div>`).join('') : '<div class="empty">Die erste Saison läuft noch</div>'}</div>
