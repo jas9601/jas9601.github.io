@@ -469,3 +469,4 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Test-Kamera: &fp=<Spieler-ID>&fpd=<Abstand>.
 - 1.93.0: Abrollen nach hohen, weiten Hechtsprüngen (rollOK: h>0,9, al>1,6, nicht gefangen, 70 %): dive-roll ab 2,05 s, in Hechtrichtung gedreht, 1,5 m Weg, danach P.off. Test: &roll=1.
 - Spreizblock 1-gegen-1 (Schuss <7,5 m, flach, <0,55 s): kneel-down + blockLegs (Bein gestreckt seitlich) + Pose 'blk', Ausblenden über holdW (keine Schwebe beim Aufstehen). Test: &blkall=1.
+- 1.94.0: Assistenten-Fahnenzeichen (Abseits hoch, Einwurf 45°, Ecke schräg unten, Abstoß waagerecht; nur der zuständige), Schiri zeigt nach Tor zum Mittelpunkt; sim refMove: Passweg-Kegel 15° → 2,8 m quer. Test-Kamera &fr=0/1/2.
