@@ -1,12 +1,12 @@
 {
- "version": "1.37.1",
+ "version": "1.38.0",
  "shell": "1.9.0",
- "notes": "🔁 Schleife läuft nahtlos – kein Stottern mehr beim Loopen · 🛠 Abbruch bei Geister-Noten im Bass behoben",
+ "notes": "🎸 Halbakustik-Gitarre (warm, glitzernd, Archtop pur) · 🪵 neue Schlagmuster mit Betonung (z. B. Petty-Strum) · ✕ abgedämpfte Anschläge (Chuck) runter und hoch · 🥁 Marky-Toms tiefer und mit mehr Bums · 🎚 nichts mehr hinter der Tipp-Leiste",
  "files": [
   {
    "name": "index.html",
-   "size": 29477,
-   "sha256": "f3ecc28c46bc7d8d551dcd1b08f13fb16e1bdc6f6ae22879ae40ba19e0355ade"
+   "size": 29694,
+   "sha256": "a5261b9d2c38f73fbb7f9b5ad360c48ea162e34d7e672419f3daa693f9996656"
   },
   {
    "name": "logo.svg",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 263992,
-   "sha256": "6cd782c734314be7e1a1880b327c67b3492fa3fc9bd3cc9f66b675de791da2e5"
+   "size": 266928,
+   "sha256": "daa4758ecd4d74dde099476e1680076efa78511231e6b898821415c8d11e4ed3"
   },
   {
    "name": "engine.js",
-   "size": 71046,
-   "sha256": "e610591cf6fc8cc62a5a047f688d1f108a2b5119f3162a7470473f290fa1be86"
+   "size": 72749,
+   "sha256": "9e43ed423d9e576f648218c77665ee5d1dce49494bbfcb126d28e81eb43684d7"
   },
   {
    "name": "presets.js",
-   "size": 34578,
-   "sha256": "988eeb6d7bb8818f607535aad5d170ff03d2c45cc7673497e1ec4a6636798a1c"
+   "size": 37170,
+   "sha256": "6061cc02577738064bc149bdfae06bd146133750427891fc8348984cca54c259"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 106609,
-   "sha256": "e97249fcecc8e0ccbde02c2b73553f69fad0fef747c63321c931473a6a732c26"
+   "size": 109484,
+   "sha256": "fdf068d6587b9db36fadbc5cf14142ef88ee0d1a29d3add257ed36496c654ce6"
   },
   {
    "name": "drummer.js",
@@ -80,8 +80,8 @@
   },
   {
    "name": "tools.js",
-   "size": 24461,
-   "sha256": "03ffa769cbbc9c13cca54629ddc10ea7d26b878999069a7441f07902c5c87a34"
+   "size": 24494,
+   "sha256": "050ebe1616627dcc824841f471a168b04182ab08277bde4978136922b7819316"
   },
   {
    "name": "assist.js",

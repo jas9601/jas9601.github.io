@@ -37,11 +37,12 @@ function newTrack(type,role){
   t.arr=new Array(S.bars).fill(null);
   return t;
 }
-function normalizeProject(){ if(!S.meter) S.meter={n:4,d:4}; if(!S.tempos) S.tempos=[]; if(!S.groups) S.groups=[]; for(const t of S.tracks){ if(t.fx&&t.fx.bite==null) t.fx.bite=0; if(t.fx&&t.fx.deess==null) t.fx.deess=0; if(t.fx&&!t.fx.mod) t.fx.mod={type:'off',depth:.5,mix:.5,rate:'1/8',speed:.3,pos:.5}; if(t.patterns){ while(t.patterns.length<NPAT) t.patterns.push({name:'',cells:{}}); } if(t.type==='drums'&&!t.extra) t.extra=[]; if(t.arr&&t.arr.length<S.bars) t.arr.push(...new Array(S.bars-t.arr.length).fill(null)); } }
+function normalizeProject(){ if(!S.meter) S.meter={n:4,d:4}; if(!S.tempos) S.tempos=[]; if(!S.groups) S.groups=[]; for(const t of S.tracks){ if(t.kit&&t.kit.set==='naked'&&t.kit.tomsPitch===-3&&t.kit.tom1Pitch==null&&(t.kit.hhRing>0||t.dc?.genre==='marky')) Object.assign(t.kit,{tom1Pitch:-4,floorPitch:-1,floorPunch:6});   // Marky-Kit aus älteren Projekten: neue Tom-Stimmung
+    if(t.fx&&t.fx.bite==null) t.fx.bite=0; if(t.fx&&t.fx.deess==null) t.fx.deess=0; if(t.fx&&!t.fx.mod) t.fx.mod={type:'off',depth:.5,mix:.5,rate:'1/8',speed:.3,pos:.5}; if(t.patterns){ while(t.patterns.length<NPAT) t.patterns.push({name:'',cells:{}}); } if(t.type==='drums'&&!t.extra) t.extra=[]; if(t.arr&&t.arr.length<S.bars) t.arr.push(...new Array(S.bars-t.arr.length).fill(null)); } }
 const selTrack=()=>S.tracks.find(t=>t.id===S.sel)||null;
 const trackById=id=>S.tracks.find(t=>t.id===id);
 const armedTrack=()=>S.tracks.find(t=>t.type==='audio'&&t.arm)||null;
-function presetList(tr){ return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.type==='keys'?(KEY_INST[tr.inst]?.amp?(tr.inst==='ebass'?PRESETS.bass:PRESETS.guitar):PRESETS.keys) : tr.role==='acoustic'||isAcGtr(tr)?PRESETS.acoustic : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
+function presetList(tr){ if(isSemi(tr)) return PRESETS.semi; return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.type==='keys'?(KEY_INST[tr.inst]?.amp?(tr.inst==='ebass'?PRESETS.bass:PRESETS.guitar):PRESETS.keys) : tr.role==='acoustic'||isAcGtr(tr)?PRESETS.acoustic : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
 function presetIdx(tr,start){ const i=presetList(tr).findIndex(p=>p.n.includes(start)); return i<0?0:i; }
 function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   const p=presetList(tr)[idx]; if(!p) return;
@@ -49,7 +50,7 @@ function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   fx.amp=Object.assign(defAmp(tr.role),p.amp||{});
   if(p.amp) fx.amp.on=true;
   if(tr.type==='sampler'&&!p.amp) fx.amp.on=false;
-  if(tr.role==='vocals'||tr.role==='playback'||tr.role==='acoustic'||(tr.role==='keys'&&!KEY_INST[tr.inst]?.amp)||tr.type==='drums'||isAcGtr(tr)) fx.amp.on=false;
+  if(tr.role==='vocals'||tr.role==='playback'||tr.role==='acoustic'||(tr.role==='keys'&&!KEY_INST[tr.inst]?.amp)||tr.type==='drums'||(isAcGtr(tr)&&!isSemi(tr))) fx.amp.on=false;
   if(tr.type!=='guitar') fx.double=0;
   tr.fx=fx; tr.preset=idx; tr.byp={};
   if(tr.type==='drums') tr.kit=Object.assign(defKit(),p.kit||{});
@@ -66,7 +67,7 @@ function bassFromGuitar(b,g,pat,R){
   const cells={},evs=[];
   for(let i=0;i<16;i++)for(let r=0;r<g.chords.length;r++){const c=pat.cells[r+':'+i];if(c){evs.push({i,r,c});break;}}
   if(!evs.length) return {name:'',cells};
-  if(R==='follow'||evs.length<=4){ for(const e of evs) cells[(e.c==='s'?0:bassRowForPc(b,g.chords[e.r].root))+':'+e.i]= e.c==='x'?'g':e.c==='s'?'s':'o'; }
+  if(R==='follow'||evs.length<=4){ for(const e of evs) cells[(e.c==='s'?0:bassRowForPc(b,g.chords[e.r].root))+':'+e.i]= (e.c==='x'||e.c==='X')?'g':e.c==='s'?'s':'o'; }
   else for(let i=0;i<16;i++){ if(!R[i]||R[i]==='.')continue; let ev=evs[0]; for(const e of evs) if(e.i<=i) ev=e; if(ev.c==='s')continue; cells[bassRowForPc(b,g.chords[ev.r].root)+':'+i]=R[i]; }
   return {name:'',cells};
 }
@@ -889,28 +890,30 @@ function randomDrums(tr){
 }
 
 /* ---- Gitarren-Editor ---- */
-const GT_SYM={d:'↓',u:'↑',D:'↓',U:'↑',x:'✕',s:'■'};
-const GT_CLS={d:'g',u:'g',D:'gpm',U:'gpm',x:'gx',s:'gs'};
+const GT_SYM={d:'↓',u:'↑',D:'↓',U:'↑',x:'✕↓',X:'✕↑',s:'■'};
+const GT_CLS={d:'g',u:'g',D:'gpm',U:'gpm',x:'gx',X:'gx',s:'gs'};
 function cellGt(c,code,s,v){ c.className='cell'+(isBeat(s)?(isBarStart(s)?' b4 bs':' b4'):'')+(code?' '+GT_CLS[code]:''); c.innerHTML=code?(GT_SYM[code]+((code==='D'||code==='U')?'<small style="font-size:8px">pm</small>':'')):''; c.style.opacity=code&&code!=='s'?(0.4+0.6*(v??100)/127).toFixed(2):''; }
 function gtToolCode(s){ const t=UI.gTool; if(t==='auto') return s%2?'u':'d'; if(t==='autoPM') return s%2?'U':'D'; return t; }
 function renderGuitarEditor(body,tr){
   patternBar(body,tr,bar=>{
     const lib=el('button','','📚 Rhythmen'); lib.dataset.help='Fertige Anschlag-Rhythmen (Ramones-Achtel, Galopp, Funk …) – nimmt den gelb markierten Akkord.';
-    lib.onclick=()=>{const r=lib.getBoundingClientRect(); showMenu(r.left,r.bottom,GTR_RHYTHMS.map(g=>[g.n,()=>{ mut(()=>{ tr.patterns[tr.cur].cells=gtrCells({r:g.r,c:Math.min(UI.focusRow,tr.chords.length-1)}); }); renderPanel(); drawLanes(); }]));}; bar.appendChild(lib);
+    lib.onclick=()=>{const r=lib.getBoundingClientRect(); showMenu(r.left,r.bottom,GTR_RHYTHMS.map(g=>[g.n,()=>{ mut(()=>{ const P=tr.patterns[tr.cur]; P.cells=gtrCells({r:g.r,c:Math.min(UI.focusRow,tr.chords.length-1)}); if(g.a){ P.vel={}; [...g.r].forEach((ch,i)=>{ if(ch!=='.') P.vel[i]=g.a[i]==='>'?118:g.a[i]==='-'?72:(ch==='u'||ch==='U'?84:96); }); } }); renderPanel(); drawLanes(); }]));}; bar.appendChild(lib);
     const rz=el('button','','🎲 Zufall'); rz.dataset.help='Würfelt einen Rhythmus mit deinen Akkorden.'; rz.onclick=()=>{ const R=GTR_RHYTHMS[Math.floor(Math.random()*GTR_RHYTHMS.length)]; const a=Math.floor(Math.random()*tr.chords.length), b=Math.floor(Math.random()*tr.chords.length);
       mut(()=>{ tr.patterns[tr.cur].cells=gtrCells({r:R.r,c:(a.toString(16).repeat(8)+b.toString(16).repeat(8))}); }); toast('🎲 „'+R.n+'“'); renderPanel(); drawLanes(); }; bar.appendChild(rz);
   });
   const tb=toolBar(body,[['auto','↓↑ Auto','Wie eine echte Schlaghand: auf geraden 16teln runter, auf ungeraden hoch. Für den Anfang perfekt.'],['autoPM','↓↑ Auto gedämpft','Wie Auto, aber gedämpft (Palm Mute) – der typische Punk/Metal-Chug'],
     ['d','↓ Runter','Abschlag (Downstroke): kräftig, alle Saiten'],['u','↑ Hoch','Aufschlag (Upstroke): etwas leiser, eher die hohen Saiten'],['D','↓ PM','Abschlag mit Handballen gedämpft (Palm Mute) – kurz und fett'],['U','↑ PM','Aufschlag gedämpft'],
-    ['x','✕ Schrabbel','Abgedämpfter Percussion-Schlag ohne Ton („chk“) – wichtig für Funk'],['s','■ Abdämpfen','Lässt den Akkord an dieser Stelle verstummen (Stopp)']],UI.gTool,v=>UI.gTool=v,'ANSCHLAG');
+    ['x','✕↓ Chuck runter','Abgedämpfter Anschlag nach unten (Dead Strum, „Chuck“): die Greifhand dämpft die Saiten, es macht nur „tschk“ – und der Akkord davor bricht ab. Typisch für Akustik-Pop, Funk, Reggae.'],['X','✕↑ Chuck hoch','Abgedämpfter Anschlag nach oben – wie ✕↓, nur Aufschlag'],['s','■ Abdämpfen','Lässt den Akkord an dieser Stelle verstummen (Stopp)']],UI.gTool,v=>UI.gTool=v,'ANSCHLAG');
+  toolBar(body,[['n','● Normal','Neue Anschläge normal laut (Aufschläge etwas leiser, wie bei einer echten Hand)'],['a','⬤ Betont','Neue Anschläge betont – kräftig reingehauen (Akzent)'],['q','· Leise','Neue Anschläge leise und sanft (Ghost-Strum)']],UI.gAcc||'n',v=>UI.gAcc=v,'BETONUNG');
   const st=el('span'); st.innerHTML='<span style="color:var(--muted);margin-left:8px">Anschlag-Tempo</span>'; tb.appendChild(st);
   const sr=el('input'); sr.type='range'; sr.min=.3; sr.max=2.5; sr.step=.05; sr.value=tr.strum??1; sr.style.width='90px'; sr.dataset.help='Wie schnell die Saiten nacheinander erklingen. Links = hart & tight, rechts = lockeres Schrammeln.';
   bindUndoRange(sr); sr.oninput=()=>tr.strum=+sr.value; tb.appendChild(sr);
-  { const gs=el('select'); gs.appendChild(new Option('Gitarren-Klang: Standard','')); if(window.INST_PACKS?.emily) gs.appendChild(new Option('🎸 '+window.INST_PACKS.emily.name,'emily')); gs.appendChild(new Option('🪵 Akustikgitarre ruhig (Martin, ohne Verstärker)','acoustic')); gs.appendChild(new Option('🪵 Archtop-Akustik (kräftiger)','archtop')); for(const [id,I] of Object.entries(INSTR)) gs.appendChild(new Option('⭐ Eigener Klang: '+I.name,'u:'+id)); gs.appendChild(new Option('＋ Eigenen Gitarren-Klang importieren…','__imp')); gs.value=tr.gtrSet||''; gs.style.marginLeft='8px';
+  { const gs=el('select'); gs.appendChild(new Option('Gitarren-Klang: Standard','')); if(window.INST_PACKS?.emily) gs.appendChild(new Option('🎸 '+window.INST_PACKS.emily.name,'emily')); gs.appendChild(new Option('🪵 Akustikgitarre ruhig (Martin, ohne Verstärker)','acoustic')); gs.appendChild(new Option('🪵 Archtop-Akustik (kräftiger)','archtop')); gs.appendChild(new Option('🎸 Halbakustik (Hollow-Body, Clean-Verstärker)','semi')); for(const [id,I] of Object.entries(INSTR)) gs.appendChild(new Option('⭐ Eigener Klang: '+I.name,'u:'+id)); gs.appendChild(new Option('＋ Eigenen Gitarren-Klang importieren…','__imp')); gs.value=tr.gtrSet||''; gs.style.marginLeft='8px';
     gs.dataset.help='Welche Gitarre spielt. „Epiphone (echt)“: echte Aufnahmen mit vier Anschlagstärken und wechselnden Aufnahmen – jeder Anschlag klingt etwas anders. „Standard“: der bisherige Klang. Beide laufen durch den Verstärker unter 🔊 Sound & Effekte.';
     gs.onchange=()=>{ if(gs.value==='__imp'){ gs.value=tr.gtrSet||''; openInstrImport(tr,id=>{ mut(()=>tr.gtrSet='u:'+id); renderPanel(); },'Gitarren-Klang'); return; } const was=tr.gtrSet; mut(()=>{ tr.gtrSet=gs.value||undefined;
-      if(isAcGtr(tr)){ applyPreset(tr,0); tr.fx.amp.on=false; tr.fx.double=.35; tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🪵 Akustikgitarre: Verstärker aus, Powerchords zu vollen Dur-Akkorden gemacht (bei Moll bitte umstellen).',7000); }
-      else if(was==='acoustic'||was==='archtop'){ applyPreset(tr,0); } }); applyLive(tr); renderPanel(); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
+      if(isSemi(tr)){ applyPreset(tr,0); tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🎸 Halbakustik: klarer Verstärker, volle Akkorde. Unter „Sound & Effekte“ gibt es „warm“ und „glitzernd“.',7000); }
+      else if(isAcGtr(tr)){ applyPreset(tr,0); tr.fx.amp.on=false; tr.fx.double=.35; tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🪵 Akustikgitarre: Verstärker aus, Powerchords zu vollen Dur-Akkorden gemacht (bei Moll bitte umstellen).',7000); }
+      else if(was==='acoustic'||was==='archtop'||was==='semi'){ applyPreset(tr,0); } }); applyLive(tr); renderPanel(); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
   { const ps=el('select'); ps.appendChild(new Option('Spielweise: Schrammeln (Anschlag)','strum')); for(const [k,v] of Object.entries(PICK_PAT)) ps.appendChild(new Option('🤏 Zupfen: '+v.n,k)); const up={...(CFG.userPicks||{}),...(S.picks||{})}; for(const [k,v] of Object.entries(up)) ps.appendChild(new Option('⭐ Mein Muster: '+v.n,k)); ps.appendChild(new Option('✏️ Eigenes Zupfmuster bauen…','__new')); if(tr.pick&&up[tr.pick]) ps.appendChild(new Option('✏️ „'+up[tr.pick].n+'“ bearbeiten…','__edit')); ps.value=tr.pick||'strum'; ps.style.marginLeft='8px';
     ps.dataset.help='Schrammeln = alle Saiten auf einmal (↓↑). Zupfen = Fingerpicking: Der Daumen spielt Grundton und Quinte, die Finger die hohen Saiten – die Saiten klingen schön ineinander. Beim Zupfen bestimmt das Pattern nur, WANN welcher Akkord gilt; gezupft wird automatisch nach Muster.';
     ps.onchange=()=>{ if(ps.value==='__new'||ps.value==='__edit'){ const ed=ps.value==='__edit'; ps.value=tr.pick||'strum'; openPickEditor(tr,ed?tr.pick:null); return; } if(up[ps.value]){ S.picks=S.picks||{}; S.picks[ps.value]=up[ps.value]; } mut(()=>tr.pick=ps.value==='strum'?undefined:ps.value); if(tr.pick&&!isAcGtr(tr)) toast('Tipp: Zupfen klingt am schönsten mit „🪵 Akustikgitarre ruhig“ und Preset „Floating“.',6000); }; tb.appendChild(ps); }
@@ -933,8 +936,10 @@ function renderGuitarEditor(body,tr){
     const [r,s]=c.dataset.k.split(':').map(Number);
     if(mode==='erase'){ delete pat.cells[c.dataset.k]; cellGt(c,null,s); return; }
     for(let rr=0;rr<tr.chords.length;rr++){ if(pat.cells[rr+':'+s]){ delete pat.cells[rr+':'+s]; const o=grid.querySelector(`[data-k="${rr}:${s}"]`); if(o) cellGt(o,null,s);} }
-    const code=gtToolCode(s); pat.cells[c.dataset.k]=code; cellGt(c,code,s,pat.vel?.[s]); UI.focusRow=r; if(VLg) VLg.draw(s);
-  });
+    const code=gtToolCode(s); pat.cells[c.dataset.k]=code; const A=UI.gAcc||'n'; pat.vel=pat.vel||{}; pat.vel[s]=A==='a'?118:A==='q'?66:(code==='u'||code==='U'?84:96);
+    cellGt(c,code,s,pat.vel[s]); UI.focusRow=r; if(VLg) VLg.draw(s);
+  },{vel:{get:c=>{ const v=pat.cells[c.dataset.k]; return v&&v===gtToolCode(+c.dataset.s)?v:null; },
+    set:(c,v,drag)=>{ const s=+c.dataset.s; pat.vel=pat.vel||{}; pat.vel[s]=v; cellGt(c,pat.cells[c.dataset.k],s,v); if(VLg) VLg.draw(s); c.title='Lautstärke '+Math.round(v/127*100)+' %'; if(!drag) previewGuitar(tr,+c.dataset.k.split(':')[0]); }}});
   body.appendChild(grid);
   const hasEv=st=>{ for(let rr=0;rr<tr.chords.length;rr++){ const cc=pat.cells[rr+':'+st]; if(cc&&cc!=='s') return true; } return false; };
   let VLg=velLane(body,'230px '+edCols(),'Lautstärke<br>der Anschläge','Wie hart jeder Anschlag gespielt wird: Balken hoch = kräftig, runter = sanft. Klicken oder ziehen.',
@@ -1138,7 +1143,7 @@ function notesFromGuitar(tr,pat){ if(tr.pick&&tr.pick!=='strum') return pickEven
   const st=patStepT(pat), NC=patCols(pat)*patLen(pat), L=NC*st, out=[]; let open=[];
   const close=t=>{ open.forEach(n=>n.len=Math.max(1,t-n.t)); open=[]; };
   for(let p=0;p<NC;p++){ for(let r=0;r<tr.chords.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue; const t=p*st; close(t); if(c==='s') break;
-      const down=c==='d'||c==='D'||c==='x', pm=c==='D'||c==='U', dead=c==='x'; let vs=voicing(tr.chords[r]); if(!down){ vs=vs.slice().reverse(); if(vs.length>4) vs=vs.slice(0,4); }
+      const down=c==='d'||c==='D'||c==='x', pm=c==='D'||c==='U', dead=c==='x'||c==='X'; let vs=voicing(tr.chords[r]); if(!down){ vs=vs.slice().reverse(); if(vs.length>4) vs=vs.slice(0,4); }
       const v0=(pat.vel?.[p]??100)*(down?1:.85)*(pm?.9:1), sp=(dead||pm?0.003:0.009)*(tr.strum??1)*(isAcGtr(tr)?1.7:1);
       vs.forEach((m,i)=>{ const n={t,len:dead?2:pm?st:L-t,m,v:Math.round(clamp(v0*(1-i*.05),10,127)),d:+(i*sp).toFixed(4)}; out.push(n); if(!dead&&!pm) open.push(n); }); break; } }
   return out; }
@@ -1147,7 +1152,7 @@ function notesFromBass(tr,pat){ const st=patStepT(pat), NC=patCols(pat)*patLen(p
       const n={t,len:c==='g'?2:L-t,m:tr.notes[r].midi+(tr.octave||0)*12,v:Math.round((c==='g'?60:100)*(pat.vel?.[p]??100)/100)}; out.push(n); if(c!=='g') open=n; break; } }
   return out; }
 function convertToNotes(tr){
-  const isB=tr.type==='bass', inst=isB?'ebass':(tr.gtrSet==='acoustic'?'acoustic':tr.gtrSet==='archtop'?'archtop':'egtr');
+  const isB=tr.type==='bass', inst=isB?'ebass':(tr.gtrSet==='acoustic'?'acoustic':(tr.gtrSet==='archtop'||tr.gtrSet==='semi')?'archtop':'egtr');
   let k; mut(()=>{ k=newTrack('keys',inst); k.name=tr.name+' (Noten)'; k.inst=inst; k.pedal=false; k.fx=JSON.parse(JSON.stringify(tr.fx)); k.vol=tr.vol; k.pan=tr.pan; k.color=tr.color; k.group=tr.group; k.auto=tr.auto?JSON.parse(JSON.stringify(tr.auto)):undefined;
     if(isB) k.octave=0;
     for(let i=0;i<tr.patterns.length;i++){ const pat=tr.patterns[i]; if(!pat) continue; k.patterns[i]={name:pat.name,len:pat.len,res:pat.res,cells:{},notes:isB?notesFromBass(tr,pat):notesFromGuitar(tr,pat)}; }
@@ -1251,7 +1256,7 @@ const FXH={}; // Rückgängig-Verlauf je Effekt (nur für diese Sitzung)
 function modFields(id,tr){ const f=tr&&tr.fx, k=tr&&tr.kit, M=S.master;
   switch(id){
     case 'kit1': return [[k,'kickVol',1],[k,'kickPitch',0],[k,'kickPunch',0],[k,'kickRoom',.3],[k,'kickClick',0],[k,'snareVol',1],[k,'snarePitch',0],[k,'snareBody',0],[k,'snareCrack',0]];
-    case 'kit2': return [[k,'tomsVol',1],[k,'tomsPitch',0],[k,'hatsVol',1],[k,'cymVol',1],[k,'fat',0],[k,'tight',0],[k,'width',1]];
+    case 'kit2': return [[k,'tomsVol',1],[k,'tomsPitch',0],[k,'tom1Pitch',0],[k,'floorPitch',0],[k,'floorPunch',0],[k,'hatsVol',1],[k,'cymVol',1],[k,'fat',0],[k,'tight',0],[k,'width',1]];
     case 'amp': { const a=f.amp, r=[[a,'on',false],[a,'type'],[a,'gain'],[a,'bass'],[a,'mid'],[a,'treble'],[a,'cab'],[a,'level'],[a,'mic'],[a,'room',0]]; if(tr.type==='guitar') r.push([f,'double',0],[tr,'carpet',0]); return r; }
     case 'eq': return [[f,'hpf',20],[f,'low',0],[f,'mid',0],[f,'midF'],[f,'high',0],[f,'lpf',20000]];
     case 'dyn': return [[f,'comp',0],[f,'drive',0],[f,'bite',0],[f,'deess',0]];
@@ -1370,6 +1375,9 @@ function renderSound(body,tr){
     const c2=card(cards,'🥁 Kit (Fortsetzung)'); modBar(c2,'kit2',tr,'🥁 Kit-Feinschliff');
     ctl(c2,'Toms laut',k,'tomsVol',0,1.6,.01,{def:1,on:live,fmt:fPct});
     ctl(c2,'Toms Stimmung',k,'tomsPitch',-6,6,.5,{def:0,on:live,fmt:x=>(x>0?'+':'')+x+' HT'});
+    ctl(c2,'Hängetom extra',k,'tom1Pitch',-8,6,.5,{def:0,on:live,help:'Nur die Hängetom(s) zusätzlich tiefer oder höher stimmen.',fmt:x=>(x>0?'+':'')+x+' HT'});
+    ctl(c2,'Standtom extra',k,'floorPitch',-6,6,.5,{def:0,on:live,help:'Nur die Standtom zusätzlich tiefer oder höher stimmen.',fmt:x=>(x>0?'+':'')+x+' HT'});
+    ctl(c2,'Standtom Bums',k,'floorPunch',0,12,.5,{def:0,on:live,help:'Mehr Bauch und Anschlag nur für die Standtom.',fmt:fDb});
     ctl(c2,'Hi-Hat laut',k,'hatsVol',0,1.6,.01,{def:1,on:live,fmt:fPct});
     ctl(c2,'Becken laut',k,'cymVol',0,1.6,.01,{def:1,on:live,fmt:fPct});
     ctl(c2,'Druck (parallel)',k,'fat',0,1,.01,{def:.3,on:live,help:'Paralleler Kompressor wie im Profi-Studio: eine stark zusammengedrückte Kopie wird dazugemischt. Macht das Schlagzeug fett und druckvoll, ohne die Schläge platt zu machen.',fmt:fPct});
@@ -1459,7 +1467,11 @@ function renderMixer(body){
   const fw=el('div','fwrap'); const cv=el('canvas'); cv.width=10; cv.height=150; cv.dataset.meter='master'; fw.appendChild(cv); ms.appendChild(fw);
   const go=el('button','mini','Einstellen'); go.onclick=()=>{UI.tab='master';renderPanel();}; ms.appendChild(go); m.appendChild(ms);
   if(!S.tracks.length) m.appendChild(el('div','pdesc','Noch keine Spuren.'));
+  requestAnimationFrame(fitMixer);
 }
+// Mischpult passt sich der Höhe an: die Regler werden kürzer, damit unten nichts hinter der Tipp-Leiste verschwindet
+function fitMixer(){ if(UI.tab!=='mixer') return; const b=$('#panelBody'), P=$('#panel'); if(!b||!P) return;
+  const over=b.scrollHeight-b.clientHeight; if(over>0) P.style.height=Math.min(innerHeight-200,P.offsetHeight+over+4)+'px'; }
 function renderMaster(body){
   const M=S.master, live=()=>applyLive();
   const top=el('div','tool presetBox'); body.appendChild(top); top.appendChild(el('b','','MASTER-PRESET'));
@@ -2158,7 +2170,8 @@ function wire(){
   // Info-Leiste
   document.addEventListener('mouseover',e=>{ const h=e.target.closest&&e.target.closest('[data-help]'); $('#infoText').textContent=h?h.dataset.help:'Fahr mit der Maus über etwas – hier steht dann, was es macht.'; });
   // Panel-Höhe
-  const sp=$('#split'); sp.onpointerdown=e=>{ sp.setPointerCapture(e.pointerId); const sy=e.clientY, h=$('#panel').offsetHeight; sp.onpointermove=ev=>{$('#panel').style.height=clamp(h-(ev.clientY-sy),120,innerHeight-200)+'px';}; sp.onpointerup=()=>sp.onpointermove=null; };
+  const sp=$('#split'); sp.onpointerdown=e=>{ sp.setPointerCapture(e.pointerId); const sy=e.clientY, h=$('#panel').offsetHeight; sp.onpointermove=ev=>{$('#panel').style.height=clamp(h-(ev.clientY-sy),120,innerHeight-200)+'px'; fitMixer();}; sp.onpointerup=()=>{ sp.onpointermove=null; CFG.panelH=$('#panel').offsetHeight; saveCfg(); }; };
+  if(CFG.panelH) $('#panel').style.height=clamp(CFG.panelH,120,innerHeight-200)+'px'; addEventListener('resize',()=>fitMixer());
   // Tastatur
   document.addEventListener('keydown',onKey);
   window.addEventListener('beforeunload',e=>{ if(isDirty()){ e.preventDefault(); e.returnValue=''; } });

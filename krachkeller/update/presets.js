@@ -16,7 +16,7 @@ function defFx(role){
 }
 function defKit(){
   return {set:'virt',kickVol:1,kickPitch:0,kickPunch:3,kickClick:0,snareVol:1,snarePitch:0,snareBody:0,snareCrack:0,
-    tomsVol:1,tomsPitch:0,hatsVol:1,cymVol:1,cymPitch:0,tight:0,width:1,fat:.35,micClose:1,micOH:.7,micRoom:.45,hhRing:0};
+    tomsVol:1,tomsPitch:0,tom1Pitch:0,floorPitch:0,floorPunch:0,hatsVol:1,cymVol:1,cymPitch:0,tight:0,width:1,fat:.35,micClose:1,micOH:.7,micRoom:.45,hhRing:0};
 }
 function defMaster(){ return {low:0,high:0,glue:.25,loud:.2,revType:'studio',dlyTime:'1/8.',dlyFb:.3}; }
 
@@ -45,8 +45,8 @@ const PRESETS = {
     {n:'🎙 Muldjord – Rock groß', d:'Echtes Tama-Studioset mit viel Raum – groß und wuchtig. Braucht das Muldjord-Kit-Paket.', kit:{set:'muld',micClose:.9,micOH:.8,micRoom:.8,fat:.4,kickPunch:2}, fx:{comp:.25,rev:.08,hpf:35}},
     {n:'🎙 Naked – Indie & Punk natürlich', d:'Echtes Yamaha-Studioset (Naked Drums), offen und natürlich – Indie, Punk, Garage. Braucht das Naked-Drums-Paket.', kit:{set:'naked',micClose:1,micOH:.75,micRoom:.45,fat:.3}, fx:{comp:.25,rev:.06,hpf:35}},
     {n:'🎙 Naked – Classic Rock Raum', d:'Yamaha-Set mit viel Raum-Mikro – groß, warm, 70er-Rock. Braucht das Naked-Drums-Paket.', kit:{set:'naked',micClose:.85,micOH:.85,micRoom:.9,fat:.35,kickPunch:2}, fx:{comp:.3,rev:.1,hpf:35}},
-    {n:'🤘 Marky – Ramones-Sound', d:'In Richtung Marky Ramone gestimmt: große, tief gestimmte und gedämpfte Toms, trockene Bassdrum mit Klopfen, scheppernde Becken, etwas Raum. Auf dem Naked-Studio-Kit (sonst dem eingebauten).', kit:{set:'naked',tomsPitch:-3,kickPitch:-1,snarePitch:-0.5,tight:.35,kickPunch:2,kickClick:1,micClose:1,micOH:.8,micRoom:.55,fat:.3,hhRing:.2,cymVol:1.05}, fx:{comp:.35,rev:.07,hpf:35,high:1}},
-    {n:'🤘 Marky – live & laut', d:'Wie Marky live: mehr Raum, mehr Becken-Rauschen, Bassdrum vorne. Auf dem Naked-Studio-Kit.', kit:{set:'naked',tomsPitch:-3,kickPitch:-1,tight:.25,kickPunch:3,kickClick:1.5,micClose:.95,micOH:.9,micRoom:.8,fat:.4,hhRing:.35,cymVol:1.12}, fx:{comp:.45,rev:.1,hpf:35,high:1.5}},
+    {n:'🤘 Marky – Ramones-Sound', d:'In Richtung Marky Ramone gestimmt: große, tief gestimmte und gedämpfte Toms, trockene Bassdrum mit Klopfen, scheppernde Becken, etwas Raum. Auf dem Naked-Studio-Kit (sonst dem eingebauten).', kit:{set:'naked',tomsPitch:-3,tom1Pitch:-4,floorPitch:-1,floorPunch:6,kickPitch:-1,snarePitch:-0.5,tight:.35,kickPunch:2,kickClick:1,micClose:1,micOH:.8,micRoom:.55,fat:.3,hhRing:.2,cymVol:1.05}, fx:{comp:.35,rev:.07,hpf:35,high:1}},
+    {n:'🤘 Marky – live & laut', d:'Wie Marky live: mehr Raum, mehr Becken-Rauschen, Bassdrum vorne. Auf dem Naked-Studio-Kit.', kit:{set:'naked',tomsPitch:-3,tom1Pitch:-4,floorPitch:-1,floorPunch:6,kickPitch:-1,tight:.25,kickPunch:3,kickClick:1.5,micClose:.95,micOH:.9,micRoom:.8,fat:.4,hhRing:.35,cymVol:1.12}, fx:{comp:.45,rev:.1,hpf:35,high:1.5}},
   ],
   guitar: [
     {n:'Ramones-Wand (Punk \'95)', d:'Durchgehender Marshall-Teppich: nur Abschläge, viermal eingespielt, viel Biss bei 2–4 kHz, nicht zu breit.', carpet:1, amp:{type:'lead',gain:.85,bass:.55,mid:.64,treble:.6,cab:'4x12'}, fx:{double:.55,comp:.5,rev:.05,hpf:95,lpf:8000,mid:4,midF:2800}},
@@ -95,7 +95,13 @@ const PRESETS = {
     {n:'Orgel kreischt (Rock)', d:'Angezerrte Orgel mit rotierendem Lautsprecher-Gefühl – Deep Purple.', fx:{hpf:80,mid:3,midF:900,comp:.5,drive:.45,rev:.12,mod:{type:'chorus',depth:.7,mix:.5,rate:'1/8',speed:.7,pos:.5}}},
     {n:'Lo-Fi / Kassette', d:'Dumpf, leicht schwankend – Indie, Intro.', fx:{hpf:120,lpf:5000,comp:.5,drive:.1,rev:.12,mod:{type:'vibrato',depth:.25,mix:1,rate:'1/8',speed:.15,pos:.5}}},
   ],
+  semi: [
+    {n:'🎸 Halbakustik warm', d:'Hollow-Body über einen sauberen Combo-Verstärker: rund, mittig, ein bisschen Raum. Gut zum Schrammeln und Zupfen im Bandmix.', amp:{type:'clean',gain:.28,bass:.5,mid:.62,treble:.5,cab:'combo',level:1}, fx:{hpf:100,low:-1,mid:1,midF:700,high:0,comp:.4,rev:.16,dly:.04,double:.4}},
+    {n:'✨ Halbakustik glitzernd', d:'Hell und perlend mit leichtem Chorus und Echo – der klingelnde 80er-/Heartland-Rock-Sound.', amp:{type:'clean',gain:.22,bass:.45,mid:.5,treble:.72,cab:'combo',level:1}, fx:{hpf:130,low:-2,mid:-1,midF:400,high:3,comp:.55,rev:.18,dly:.08,double:.6,mod:{type:'chorus',depth:.3,mix:.35,rate:'1/8',speed:.25,pos:.5}}},
+    {n:'🪵 Archtop pur (ohne Verstärker)', d:'Die Hollow-Body ganz ohne Verstärker – trocken, holzig, direkt.', fx:{hpf:90,low:-1,mid:-1,midF:300,comp:.3,rev:.14,double:.35}},
+  ],
   acoustic: [
+    {n:'🪵 Archtop pur', d:'Kräftig, holzig und direkt – passt am besten zum Klang „Archtop-Akustik“.', fx:{hpf:90,low:-1,mid:-1,midF:300,comp:.3,rev:.14,double:.35}},
     {n:'🌊 Floating (luftig, klar)', d:'Klar und schwebend, man hört jede Saite – leicht gedoppelt, mit Raum und dezentem Echo. Wie die schöne Akustik-Begleitung bei Tom Petty, nur ganz ohne E-Gitarre. Ideal zum Zupfen.', fx:{hpf:90,low:-2,mid:-2,midF:350,high:2,comp:.2,rev:.24,dly:.08,double:.3,mod:{type:'chorus',depth:.2,mix:.25,rate:'1/8',speed:.18,pos:.5}}},
     {n:'Natürlich (Lagerfeuer)', d:'Ehrliche, ruhige Akustikgitarre mit etwas Raum.', fx:{hpf:70,low:-1,midF:250,mid:-1,high:0,comp:.22,rev:.14}},
     {n:'Singer-Songwriter', d:'Warm, nah und sanft – trägt den ganzen Song allein.', fx:{hpf:70,low:0,mid:-2,midF:300,high:1,comp:.3,rev:.18,dly:.03}},
@@ -185,6 +191,23 @@ const GTR_RHYTHMS = [
   {n:'Offbeat (Ska/Reggae)', r:'..u...u...u...u.'},
   {n:'Stops / Akzente', r:'d.....d.....d.s.'},
   {n:'Push (Vorzieher)', r:'d.d.d.d.d.d.d.d.'.slice(0,14)+'.d'},
+  // Akustik & Halbakustik – mit Betonung (a: '>' = betont, '-' = leise)
+  {n:'🪵 Petty-Strum (runter hoch runter hoch · hoch runter hoch)', r:'d.u.d.u...u.d.u.', a:'>...>.......>...'},
+  {n:'🪵 Folk-Strum (runter · runter hoch · hoch runter hoch)', r:'d...d.u...u.d.u.', a:'>...>.......>...'},
+  {n:'🪵 Achtel durch, Betonung auf 2 und 4', r:'d.u.d.u.d.u.d.u.', a:'....>.......>...'},
+  {n:'🪵 Treibend 16tel (Galopp-Strum)', r:'d.dud.dud.dud.du', a:'>...>...>...>...'},
+  {n:'🪵 Ballade ruhig', r:'d.....u.d...u.d.', a:'>.......>.......'},
+  {n:'🪵 Ballade mit 16teln', r:'d..ud.udd..ud.ud', a:'>.......>.......'},
+  {n:'🪵 Country (Bass-Schlag + Strum)', r:'d...d.u.d...d.u.', a:'>.-.>...>.-.>...'},
+  {n:'🪵 Reggae-Akustik (nur hoch, auf und)', r:'....u.......u...', a:'....>.......>...'},
+  {n:'🪵 Shuffle-Strum', r:'d..ud..ud..ud..u', a:'>...>...>...>...'},
+  // mit abgedämpften Anschlägen (✕ = Chuck / Dead Strum)
+  {n:'✕ Runter · hoch · Chuck · hoch', r:'d.u.x.u.d.u.x.u.', a:'>...>...>...>...'},
+  {n:'✕ Pop-Strum mit Chuck auf 2 und 4', r:'d.dux.udd.dux.ud', a:'>...>.......>...'},
+  {n:'✕ Petty-Strum mit Chuck', r:'d.u.x.u...u.x.u.', a:'>...>.......>...'},
+  {n:'✕ Folk mit Chuck', r:'d...x.u...u.x.u.', a:'>...>.......>...'},
+  {n:'✕ Island / Calypso', r:'d.dux.udd.dux.u.', a:'>.......>.......'},
+  {n:'✕ Funk-Akustik 16tel', r:'d.xux.udd.xux.ud', a:'>...>...>...>...'},
 ];
 const BASS_RHYTHMS = [
   {n:'Achtel', r:'o.o.o.o.o.o.o.o.'},

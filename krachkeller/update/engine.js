@@ -74,8 +74,9 @@ function chordLabel(ch){ const n=NOTE_NAMES[ch.root];
 const SBUF = {gc:{},gm:{},bp:{}};
 const INSTP = {};
 const USERP = {};
-const isAcGtr=tr=>tr&&tr.type==='guitar'&&(tr.gtrSet==='acoustic'||tr.gtrSet==='archtop');   // eigene importierte Klänge als Gitarre/Bass: 'u:<id>' → Pack aus INSTR
-function packOf(id){ if(!id) return null; if(INSTP[id]) return INSTP[id]; if(id.startsWith('u:')){ const I=INSTR[id.slice(2)]; if(!I||!I.zones.length) return null; const c=USERP[id]; if(c&&c.src===I) return c.p; const p={name:I.name,zones:I.zones.map(z=>({root:z.root,layers:[[{b:z.b,off:z.off||0}]]}))}; USERP[id]={src:I,p}; return p; } return null; }   // echte Mehrfach-Aufnahmen (z. B. Squier-Bass): Zonen × Stärken × Wechsel-Aufnahmen
+const isAcGtr=tr=>tr&&tr.type==='guitar'&&(tr.gtrSet==='acoustic'||tr.gtrSet==='archtop'||tr.gtrSet==='semi');   // 'semi' = Halbakustik: Archtop-Aufnahmen über Clean-Verstärker
+const isSemi=tr=>tr&&tr.type==='guitar'&&tr.gtrSet==='semi';   // eigene importierte Klänge als Gitarre/Bass: 'u:<id>' → Pack aus INSTR
+function packOf(id){ if(!id) return null; if(id==='semi') id='archtop'; if(INSTP[id]) return INSTP[id]; if(id.startsWith('u:')){ const I=INSTR[id.slice(2)]; if(!I||!I.zones.length) return null; const c=USERP[id]; if(c&&c.src===I) return c.p; const p={name:I.name,zones:I.zones.map(z=>({root:z.root,layers:[[{b:z.b,off:z.off||0}]]}))}; USERP[id]={src:I,p}; return p; } return null; }   // echte Mehrfach-Aufnahmen (z. B. Squier-Bass): Zonen × Stärken × Wechsel-Aufnahmen
 const SRANGE = {gc:[35,76],gm:[35,69],bp:[23,60]};
 function sampleFor(set,m){
   const [lo,hi]=SRANGE[set]; let sm=clamp(m,lo,hi); let x=SBUF[set][sm];
@@ -402,13 +403,15 @@ function playDrum(G,tr,id,vel,time,open){
   G.voices[lk]=li;
   const x=layers[li];
   const src=ac.createBufferSource(); src.buffer=x.b;
-  const pitch = tune + (row.g==='kick'?k.kickPitch : row.g==='snare'?k.snarePitch : row.g==='toms'?k.tomsPitch : row.g==='cym'?(k.cymPitch||0) : 0);
+  const pitch = tune + (row.g==='kick'?k.kickPitch : row.g==='snare'?k.snarePitch : row.g==='toms'?k.tomsPitch+(id==='tomf'?(k.floorPitch||0):(k.tom1Pitch||0)) : row.g==='cym'?(k.cymPitch||0) : 0);
   src.playbackRate.value=Math.pow(2,pitch/12)*(1+rnd(0.004));
   const nat=K&&K.natural&&!id.startsWith('x_');
   const g=ac.createGain(); const gv=norm*(nat?(0.88+0.12*vel/127):(0.62+0.38*vel/127))*0.8*(1+rnd(0.06))*(x.oh||x.room?(k.micClose??1):1);
   g.gain.setValueAtTime(gv,time);
   const p=ac.createStereoPanner(); p.pan.value=row.pan*(k.width??1);
-  src.connect(g); g.connect(p); p.connect(N.grp[row.g]);
+  if(id==='tomf'&&k.floorPunch>0){ const ls=bq(ac,'lowshelf',110,.7); ls.gain.value=k.floorPunch; const pk=bq(ac,'peaking',3500,1.2); pk.gain.value=k.floorPunch*.35; src.connect(g); g.connect(ls); ls.connect(pk); pk.connect(p); }   // Standtom mit mehr Bums: Bauch + Anschlag
+  else { src.connect(g); g.connect(p); }
+  p.connect(N.grp[row.g]);
   const extra=[];   // Overhead- und Raum-Mikro derselben Aufnahme (zeitgleich, gleiche Tonhöhe)
   for(const [buf,dest] of [[x.oh,N.ohG],[x.room,N.roomG]]){ if(!buf||!dest) continue; const s2=ac.createBufferSource(); s2.buffer=buf; s2.playbackRate.value=src.playbackRate.value;
     const kr=row.g==='kick'?(dest===N.roomG?(k.kickRoom??.3):Math.min(1,(k.kickRoom??.3)*1.7)):1;
@@ -444,12 +447,22 @@ function playNote(ac,set,m,time,gain,dest,env,att,skip){ // env: Länge (s) für
   return {src,g};
 }
 const TAKE_DETUNE=[0,7,-6,11], TAKE_OFF=[0,0.012,0.007,0.019];
+// Kurzes Kratz-Geräusch für abgedämpfte Anschläge (Dead Strum / „Chuck“)
+let SCRATCH_BUF=null;
+function deadScratch(ac,dest,t,g0,acoustic){
+  if(!SCRATCH_BUF||SCRATCH_BUF.sampleRate!==ac.sampleRate){ const n=Math.floor(ac.sampleRate*0.06); SCRATCH_BUF=ac.createBuffer(1,n,ac.sampleRate); const d=SCRATCH_BUF.getChannelData(0); for(let i=0;i<n;i++) d[i]=(Math.random()*2-1); }
+  const src=ac.createBufferSource(); src.buffer=SCRATCH_BUF; src.playbackRate.value=0.9+Math.random()*0.2;
+  const bp=ac.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=acoustic?1800:1200; bp.Q.value=0.9;
+  const lo=ac.createBiquadFilter(); lo.type='peaking'; lo.frequency.value=acoustic?180:140; lo.Q.value=1; lo.gain.value=6;   // Korpus-Klopfen
+  const g=ac.createGain(), v=Math.min(1.2,0.55*g0); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+0.002); g.gain.exponentialRampToValueAtTime(0.0008,t+0.05);
+  src.connect(bp); bp.connect(lo); lo.connect(g); g.connect(dest); src.start(t); src.stop(t+0.06);
+}
 function playGuitar(G,tr,code,row,time,vel=100){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return;
   const vl=G.voices[tr.id]=G.voices[tr.id]||[];
   const carpet=tr.carpet??0;
   const last=G.voices[tr.id+'#last'];
-  const down=(code==='d'||code==='D'||code==='x'), pm=(code==='D'||code==='U'), dead=code==='x';
+  const down=(code==='d'||code==='D'||code==='x'), pm=(code==='D'||code==='U'), dead=(code==='x'||code==='X');
   // Teppich: gleicher Akkord, offen gespielt -> Saiten schwingen weiter, nur ein weicher neuer Impuls
   const legato = carpet>0.25 && !pm && !dead && code!=='s' && last && last.row===row && last.open && (time-last.t)<0.45;
   cutVoices(vl,time, code==='s'?0.035 : legato?(0.03+carpet*0.13) : (0.006+carpet*0.012));
@@ -471,6 +484,7 @@ function playGuitar(G,tr,code,row,time,vel=100){
     const inp=(k%2===0)?N.in1:N.in2;
     let ns=notes; if(k>=2&&ch.type==='P'&&down) ns=notes.slice(0,2).concat(notes[0]+12<=76?[notes[0]+12]:[]); // andere Griffweise für die 2. Gitarre je Seite
     const tt=Math.max(0,time+TAKE_OFF[k]+rnd(0.004));
+    if(dead&&k<2) deadScratch(ac,inp,tt,base*(ac0?1.3:1)*(down?1:.8),ac0);   // „Chk“: gedämpfte Saiten + Plektrum-Kratzen
     ns.forEach((m,i)=>{
       const nt=tt+i*spread*(0.7+Math.random()*0.6), gv=base*(1-i*0.05)*(0.88+Math.random()*0.2);
       if(legato){
@@ -841,7 +855,7 @@ function buildMidi(){
     if(tr.type==='audio') continue;
     const ev=[]; const ch = tr.type==='drums'?9 : (chan===9?++chan:chan);
     const GMP={piano:0,yamaha:0,acoustic:25,strings:48,organ:18,epiano:4,synth:81,pad:89};
-    if(tr.type!=='drums'){ ev.push({t:0,o:0,data:[0xC0|ch, tr.type==='keys'?(GMP[tr.inst||'piano']??0):tr.type==='bass'?34:tr.type==='sampler'?0:(isAcGtr(tr)?(tr.pick?24:25):tr.fx.amp.type==='clean'?27:30)]}); }
+    if(tr.type!=='drums'){ ev.push({t:0,o:0,data:[0xC0|ch, tr.type==='keys'?(GMP[tr.inst||'piano']??0):tr.type==='bass'?34:tr.type==='sampler'?0:(isSemi(tr)?26:isAcGtr(tr)?(tr.pick?24:25):tr.fx.amp.type==='clean'?27:30)]}); }
     const notes=[]; // {t,len,midi,vel}
     if(tr.type==='keys'||(tr.type==='guitar'&&tr.pick&&tr.pick!=='strum')){ const T=TPB();
       for(let b=0;b<S.bars;b++){ const pid=tr.arr[b]; if(pid==null) continue; const pat=tr.patterns[pid], off=patOffset(tr,b);
@@ -867,7 +881,7 @@ function buildMidi(){
           if(c==='s') break;
           if(tr.type==='guitar'){
             let vs=voicing(rows[r]); const down=(c==='d'||c==='D'||c==='x'); if(!down) vs=vs.slice().reverse();
-            const pm=(c==='D'||c==='U'||c==='x');
+            const pm=(c==='D'||c==='U'||c==='x'||c==='X');
             const pv=(pat.vel?.[p]??100)/100; vs.forEach((m,i)=>notes.push({t:t+i*8,len:pm?T16:PPQ*4,midi:m,vel:(down?100:84)*pv,open:!pm}));
           } else {
             notes.push({t,len:c==='g'?T16/2:PPQ*4,midi:rows[r].midi,vel:(c==='g'?60:100)*(pat.vel?.[p]??100)/100,open:c!=='g'});

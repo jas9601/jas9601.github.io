@@ -82,13 +82,13 @@ input[type=range]{accent-color:var(--accent);cursor:pointer}
 .emptyHint{position:absolute;left:calc(var(--hw) + 30px);top:70px;color:var(--dim);font-size:15px;max-width:520px;pointer-events:none}
 
 /* ---- Unteres Panel ---- */
-#split{height:6px;background:#000;cursor:ns-resize}
-#panel{height:330px;display:flex;flex-direction:column;background:var(--bg2);min-height:120px}
+#split{height:8px;background:#000 linear-gradient(90deg,transparent calc(50% - 20px),#3a3e4c calc(50% - 20px),#3a3e4c calc(50% + 20px),transparent calc(50% + 20px)) center/100% 2px no-repeat;cursor:ns-resize}
+#panel{height:min(360px,45vh);display:flex;flex-direction:column;background:var(--bg2);min-height:120px}
 #tabs{display:flex;align-items:center;gap:2px;padding:4px 8px 0;background:var(--panel);border-bottom:1px solid #000}
 #tabs .tab{border-radius:6px 6px 0 0;border-bottom:none;background:transparent;font-family:var(--head);text-transform:uppercase;letter-spacing:.5px;padding:6px 14px}
 #tabs .tab.on{background:var(--bg2);color:var(--accent2);border-color:var(--line)}
 #tabs .who{margin-left:12px;color:var(--muted)}
-#panelBody{flex:1;overflow:auto;padding:10px 12px}
+#panelBody{flex:1;overflow:auto;padding:10px 12px 20px}
 .tool{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
 .tool .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .pbtn{min-width:32px;font-weight:700}
@@ -199,6 +199,7 @@ label.chk{display:inline-flex;gap:4px;align-items:center;margin:0 6px;font-size:
 .pdesc{color:var(--muted);font-size:12px;margin-top:4px;max-width:520px}
 /* Mixer */
 .mixer{display:flex;gap:8px;height:100%}
+.strip select{max-width:100%;font-size:11px}
 .strip{width:92px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .strip.sel{border-color:var(--accent2)}
 .strip .nm{font-size:11px;font-weight:600;text-align:center;height:28px;overflow:hidden}
@@ -319,21 +320,21 @@ label.chk{display:inline-flex;gap:4px;align-items:center;margin:0 6px;font-size:
 <input type="file" id="fileRef" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a" hidden>
 <input type="file" id="fileProj" accept=".krach,.klang,.json" hidden>
 
-<script src="sounds.js?v=1.37.1"></script>
-<script src="inst.js?v=1.37.1"></script>
-<script src="presets.js?v=1.37.1"></script>
-<script src="engine.js?v=1.37.1"></script>
-<script src="analysis.js?v=1.37.1"></script>
-<script src="baukasten.js?v=1.37.1"></script>
-<script src="help.js?v=1.37.1"></script>
-<script src="grooves.js?v=1.37.1"></script>
-<script src="drummer.js?v=1.37.1"></script>
-<script src="separate.js?v=1.37.1"></script>
-<script src="select.js?v=1.37.1"></script>
+<script src="sounds.js?v=1.38.0"></script>
+<script src="inst.js?v=1.38.0"></script>
+<script src="presets.js?v=1.38.0"></script>
+<script src="engine.js?v=1.38.0"></script>
+<script src="analysis.js?v=1.38.0"></script>
+<script src="baukasten.js?v=1.38.0"></script>
+<script src="help.js?v=1.38.0"></script>
+<script src="grooves.js?v=1.38.0"></script>
+<script src="drummer.js?v=1.38.0"></script>
+<script src="separate.js?v=1.38.0"></script>
+<script src="select.js?v=1.38.0"></script>
 <script src="lame.min.js"></script>
-<script src="tools.js?v=1.37.1"></script>
-<script src="assist.js?v=1.37.1"></script>
-<script src="exchange.js?v=1.37.1"></script>
-<script src="app.js?v=1.37.1"></script>
+<script src="tools.js?v=1.38.0"></script>
+<script src="assist.js?v=1.38.0"></script>
+<script src="exchange.js?v=1.38.0"></script>
+<script src="app.js?v=1.38.0"></script>
 </body>
 </html>

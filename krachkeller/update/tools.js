@@ -138,7 +138,7 @@ function bassFret(m){ const op=[43,38,33,28]; let best=null; for(let s=0;s<4;s++
 function tabBar(tr,pid,off){ const pat=tr.patterns[pid], NC=patCols(pat), isG=tr.type==='guitar', S6=isG?6:4, W=n=>String(n).length, lines=[...Array(S6)].map(()=>[]), top=[]; let lastCh=null, names=[];
   for(let c=0;c<NC;c++){ const p=off*NC+c, col=[...Array(S6)].fill('-'); let mark=' ';
     if(isG){ for(let r=0;r<tr.chords.length;r++){ const v=pat.cells[r+':'+p]; if(!v) continue; if(v==='s'){ mark='·'; break; } const ch=tr.chords[r], fr=gtrFrets(ch); for(const [s,f] of Object.entries(fr)) col[s]=v==='x'?'x':String(f);
-        mark=v==='d'||v==='D'||v==='x'?'↓':'↑'; if(v==='D'||v==='U') mark=mark==='↓'?'⤓':'⤒'; if(r!==lastCh){ names.push([c,chordLabel(ch)]); lastCh=r; } break; } }
+        mark=v==='d'||v==='D'||v==='x'?'↓':'↑'; if(v==='x'||v==='X') mark='✕'; if(v==='D'||v==='U') mark=mark==='↓'?'⤓':'⤒'; if(r!==lastCh){ names.push([c,chordLabel(ch)]); lastCh=r; } break; } }
     else { for(let r=0;r<tr.notes.length;r++){ const v=pat.cells[r+':'+p]; if(!v||v==='s') continue; const m=tr.notes[r].midi+(tr.octave||0)*12, b=bassFret(m); col[b.s]=v==='g'?'x':String(b.f); mark=v==='g'?'x':' '; break; } }
     const w=Math.max(...col.map(W)); for(let s=0;s<S6;s++) lines[s].push(col[s].padEnd(w,'-')+'-'); top.push(mark.padEnd(w+1,' ')); }
   let chordLine=''; if(isG){ let pos=0; const widths=top.map(t=>t.length), at=[]; let acc=0; widths.forEach(w=>{ at.push(acc); acc+=w; }); for(const [c,n] of names){ const x=at[c]; chordLine=chordLine.padEnd(x,' ')+n+' '; } }
