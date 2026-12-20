@@ -49,7 +49,7 @@ const PRESETS = {
     {n:'🤘 Marky – live & laut', d:'Wie Marky live: mehr Raum, mehr Becken-Rauschen, Bassdrum vorne. Auf dem Naked-Studio-Kit.', kit:{set:'naked',tomsPitch:-3,tom1Pitch:-4,floorPitch:-1,floorPunch:6,kickPitch:-1,tight:.25,kickPunch:3,kickClick:1.5,micClose:.95,micOH:.9,micRoom:.8,fat:.4,hhRing:.35,cymVol:1.12}, fx:{comp:.45,rev:.1,hpf:35,high:1.5}},
   ],
   guitar: [
-    {n:'Ramones-Wand (Punk \'95)', d:'Durchgehender Marshall-Teppich: nur Abschläge, viermal eingespielt, viel Biss bei 2–4 kHz, nicht zu breit.', carpet:1, amp:{type:'lead',gain:.85,bass:.55,mid:.64,treble:.6,cab:'4x12'}, fx:{double:.55,comp:.5,rev:.05,hpf:95,lpf:8000,mid:4,midF:2800}},
+    {n:'Ramones-Wand (Punk \'95)', d:'Durchgehender Marshall-Teppich: nur Abschläge, viermal eingespielt, viel Biss bei 2–4 kHz, nicht zu breit.', carpet:1, gset:'fender', amp:{type:'lead',gain:.85,bass:.55,mid:.64,treble:.6,cab:'4x12'}, fx:{double:.55,comp:.5,rev:.05,hpf:90,lpf:4000,mid:4,midF:2400,low:2,high:-5}},
     {n:'Melodic Hardcore (Bad Religion-Vibe)', d:'Satte Zerre, klar definiert, breiter Teppich.', carpet:.7, amp:{type:'lead',gain:.62,bass:.55,mid:.58,treble:.6,cab:'4x12'}, fx:{double:.95,comp:.3,rev:.08,hpf:95,lpf:9000}},
     {n:'Rock\'n\'Roll-Punk (Social D-Vibe)', d:'Warmer, mittiger Crunch mit Druck – rund statt kratzig, fett gedoppelt.', carpet:.6, amp:{type:'lead',gain:.5,bass:.62,mid:.72,treble:.5,cab:'4x12'}, fx:{double:.9,comp:.3,rev:.1,low:1,mid:1.5,midF:750,lpf:8000,hpf:85}},
     {n:'Pop-Punk fett', d:'Viel Zerre, glatte Höhen, sehr breit.', carpet:.65, amp:{type:'lead',gain:.72,bass:.62,mid:.48,treble:.6,cab:'4x12'}, fx:{double:1,comp:.3,rev:.08,hpf:90}},

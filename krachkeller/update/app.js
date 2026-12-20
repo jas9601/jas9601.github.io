@@ -57,6 +57,7 @@ function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   if(tr.type==='drums') tr.kit=Object.assign(defKit(),p.kit||{});
   if(p.bassTone) tr.bassTone=p.bassTone; if(p.bassSet!==undefined) tr.bassSet=p.bassSet||undefined;
   if(tr.type==='guitar') tr.carpet=p.carpet??0.3;
+  if(tr.type==='guitar'&&p.gset!==undefined&&!isAcGtr(tr)) tr.gtrSet=p.gset||undefined;   // Preset bringt seine Gitarre mit (z. B. Ramones-Wand = Fender)
 }
 function setBars(n){ n=clamp(Math.round(n)||1,1,400); S.bars=n; for(const t of S.tracks){ if(t.arr.length<n) t.arr.push(...new Array(n-t.arr.length).fill(null)); else t.arr.length=n; } }
 
@@ -909,12 +910,12 @@ function renderGuitarEditor(body,tr){
   const st=el('span'); st.innerHTML='<span style="color:var(--muted);margin-left:8px">Anschlag-Tempo</span>'; tb.appendChild(st);
   const sr=el('input'); sr.type='range'; sr.min=.3; sr.max=2.5; sr.step=.05; sr.value=tr.strum??1; sr.style.width='90px'; sr.dataset.help='Wie schnell die Saiten nacheinander erklingen. Links = hart & tight, rechts = lockeres Schrammeln.';
   bindUndoRange(sr); sr.oninput=()=>tr.strum=+sr.value; tb.appendChild(sr);
-  { const gs=el('select'); gs.appendChild(new Option('Gitarren-Klang: Standard','')); if(window.INST_PACKS?.emily) gs.appendChild(new Option('🎸 '+window.INST_PACKS.emily.name,'emily')); gs.appendChild(new Option('🪵 Akustikgitarre ruhig (Martin, ohne Verstärker)','acoustic')); gs.appendChild(new Option('🪵 Archtop-Akustik (kräftiger)','archtop')); gs.appendChild(new Option('🎸 Halbakustik (Hollow-Body, Clean-Verstärker)','semi')); for(const [id,I] of Object.entries(INSTR)) gs.appendChild(new Option('⭐ Eigener Klang: '+I.name,'u:'+id)); gs.appendChild(new Option('＋ Eigenen Gitarren-Klang importieren…','__imp')); gs.value=tr.gtrSet||''; gs.style.marginLeft='8px';
+  { const gs=el('select'); gs.appendChild(new Option('Gitarren-Klang: Standard','')); if(window.INST_PACKS?.emily) gs.appendChild(new Option('🎸 '+window.INST_PACKS.emily.name,'emily')); gs.appendChild(new Option('🎸 Fender E-Gitarre (Single-Coil, 4 Wechsel-Aufnahmen)','fender')); gs.appendChild(new Option('🪵 Akustikgitarre Martin (älter, ruhig)','acoustic')); gs.appendChild(new Option('🎸 Akustikgitarre Stahlsaiten (jede Saite echt)','steel')); gs.appendChild(new Option('🪵 Archtop-Akustik (kräftiger)','archtop')); gs.appendChild(new Option('🎸 Halbakustik (Hollow-Body, Clean-Verstärker)','semi')); for(const [id,I] of Object.entries(INSTR)) gs.appendChild(new Option('⭐ Eigener Klang: '+I.name,'u:'+id)); gs.appendChild(new Option('＋ Eigenen Gitarren-Klang importieren…','__imp')); gs.value=tr.gtrSet||''; gs.style.marginLeft='8px';
     gs.dataset.help='Welche Gitarre spielt. „Epiphone (echt)“: echte Aufnahmen mit vier Anschlagstärken und wechselnden Aufnahmen – jeder Anschlag klingt etwas anders. „Standard“: der bisherige Klang. Beide laufen durch den Verstärker unter 🔊 Sound & Effekte.';
     gs.onchange=()=>{ if(gs.value==='__imp'){ gs.value=tr.gtrSet||''; openInstrImport(tr,id=>{ mut(()=>tr.gtrSet='u:'+id); renderPanel(); },'Gitarren-Klang'); return; } const was=tr.gtrSet; mut(()=>{ tr.gtrSet=gs.value||undefined;
       if(isSemi(tr)){ applyPreset(tr,0); tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🎸 Halbakustik: klarer Verstärker, volle Akkorde. Unter „Sound & Effekte“ gibt es „warm“ und „glitzernd“.',7000); }
       else if(isAcGtr(tr)){ applyPreset(tr,0); tr.fx.amp.on=false; tr.fx.double=.35; tr.chords.forEach(c=>{ if(c.type==='P'||c.type==='P2') c.type='maj'; }); toast('🪵 Akustikgitarre: Verstärker aus, Powerchords zu vollen Dur-Akkorden gemacht (bei Moll bitte umstellen).',7000); }
-      else if(was==='acoustic'||was==='archtop'||was==='semi'){ applyPreset(tr,0); } }); applyLive(tr); renderPanel(); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
+      else if(was==='acoustic'||was==='archtop'||was==='semi'||was==='steel'){ applyPreset(tr,0); } }); applyLive(tr); renderPanel(); previewGuitar(tr,UI.focusRow||0); }; tb.appendChild(gs); }
   { const ps=el('select'); ps.appendChild(new Option('Spielweise: Schrammeln (Anschlag)','strum')); for(const [k,v] of Object.entries(PICK_PAT)) ps.appendChild(new Option('🤏 Zupfen: '+v.n,k)); const up={...(CFG.userPicks||{}),...(S.picks||{})}; for(const [k,v] of Object.entries(up)) ps.appendChild(new Option('⭐ Mein Muster: '+v.n,k)); ps.appendChild(new Option('✏️ Eigenes Zupfmuster bauen…','__new')); if(tr.pick&&up[tr.pick]) ps.appendChild(new Option('✏️ „'+up[tr.pick].n+'“ bearbeiten…','__edit')); ps.value=tr.pick||'strum'; ps.style.marginLeft='8px';
     ps.dataset.help='Schrammeln = alle Saiten auf einmal (↓↑). Zupfen = Fingerpicking: Der Daumen spielt Grundton und Quinte, die Finger die hohen Saiten – die Saiten klingen schön ineinander. Beim Zupfen bestimmt das Pattern nur, WANN welcher Akkord gilt; gezupft wird automatisch nach Muster.';
     ps.onchange=()=>{ if(ps.value==='__new'||ps.value==='__edit'){ const ed=ps.value==='__edit'; ps.value=tr.pick||'strum'; openPickEditor(tr,ed?tr.pick:null); return; } if(up[ps.value]){ S.picks=S.picks||{}; S.picks[ps.value]=up[ps.value]; } mut(()=>tr.pick=ps.value==='strum'?undefined:ps.value); if(tr.pick&&!isAcGtr(tr)) toast('Tipp: Zupfen klingt am schönsten mit „🪵 Akustikgitarre ruhig“ und Preset „Floating“.',6000); }; tb.appendChild(ps); }
@@ -1156,7 +1157,7 @@ function notesFromBass(tr,pat){ const st=patStepT(pat), NC=patCols(pat)*patLen(p
       const n={t,len:c==='g'?2:L-t,m:tr.notes[r].midi+(tr.octave||0)*12,v:Math.round((c==='g'?60:100)*(pat.vel?.[p]??100)/100)}; out.push(n); if(c!=='g') open=n; break; } }
   return out; }
 function convertToNotes(tr){
-  const isB=tr.type==='bass', inst=isB?'ebass':(tr.gtrSet==='acoustic'?'acoustic':(tr.gtrSet==='archtop'||tr.gtrSet==='semi')?'archtop':'egtr');
+  const isB=tr.type==='bass', inst=isB?'ebass':(tr.gtrSet==='acoustic'?'acoustic':(tr.gtrSet==='archtop'||tr.gtrSet==='semi')?'archtop':tr.gtrSet==='steel'?'steel':'egtr');
   let k; mut(()=>{ k=newTrack('keys',inst); k.name=tr.name+' (Noten)'; k.inst=inst; k.pedal=false; k.fx=JSON.parse(JSON.stringify(tr.fx)); k.vol=tr.vol; k.pan=tr.pan; k.color=tr.color; k.group=tr.group; k.auto=tr.auto?JSON.parse(JSON.stringify(tr.auto)):undefined;
     if(isB) k.octave=0;
     for(let i=0;i<tr.patterns.length;i++){ const pat=tr.patterns[i]; if(!pat) continue; k.patterns[i]={name:pat.name,len:pat.len,res:pat.res,cells:{},notes:isB?notesFromBass(tr,pat):notesFromGuitar(tr,pat)}; }
@@ -2037,7 +2038,7 @@ function buildAcoustic(kind){
     setTimeout(()=>toast('🎤 Akustik-Projekt: Mikro unter „🎚 Eingang“ wählen, dann ● Aufnahme. Der Klick zählt vor.',8000),300); return; }
   const chords=[C(7,'maj'),C(2,'maj'),C(4,'min'),C(0,'maj')];   // G – D – Em – C
   S.bpm=kind==='piano'?68:72; S.bars=24; S.marks=[{bar:0,name:'INTRO'},{bar:4,name:'STROPHE'},{bar:12,name:'REFRAIN'},{bar:20,name:'OUTRO'}];
-  const g=newTrack('guitar'); g.gtrSet='acoustic'; g.name='Akustikgitarre'; g.chords=chords.map(c=>({...c})); g.pick='arp';
+  const g=newTrack('guitar'); g.gtrSet='steel'; g.name='Akustikgitarre'; g.chords=chords.map(c=>({...c})); g.pick='arp';
   g.patterns[0]={name:'Ballade',cells:{}}; const strum='D..D.UDU..UD.U..'; for(let r=0;r<4;r++){ const pc={name:'',cells:{}}; [...strum].forEach((ch,k)=>{ if(ch!=='.') pc.cells[r+':'+k]=ch==='D'?'d':'u'; }); g.patterns[r]=pc; }
   for(let b=0;b<S.bars;b++) g.arr[b]=b%4;
   const k=newTrack('keys','piano'); applyPreset(k,1); keysFollowSilent(k,g,kind==='piano'?'ballad':'hold');

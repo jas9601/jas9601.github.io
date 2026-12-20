@@ -74,7 +74,7 @@ function chordLabel(ch){ const n=NOTE_NAMES[ch.root];
 const SBUF = {gc:{},gm:{},bp:{}};
 const INSTP = {};
 const USERP = {};
-const isAcGtr=tr=>tr&&tr.type==='guitar'&&(tr.gtrSet==='acoustic'||tr.gtrSet==='archtop'||tr.gtrSet==='semi');   // 'semi' = Halbakustik: Archtop-Aufnahmen über Clean-Verstärker
+const isAcGtr=tr=>tr&&tr.type==='guitar'&&(tr.gtrSet==='acoustic'||tr.gtrSet==='archtop'||tr.gtrSet==='semi'||tr.gtrSet==='steel');   // 'semi' = Halbakustik: Archtop-Aufnahmen über Clean-Verstärker
 const isSemi=tr=>tr&&tr.type==='guitar'&&tr.gtrSet==='semi';   // eigene importierte Klänge als Gitarre/Bass: 'u:<id>' → Pack aus INSTR
 function packOf(id){ if(!id) return null; if(id==='semi') id='archtop'; if(INSTP[id]) return INSTP[id]; if(id.startsWith('u:')){ const I=INSTR[id.slice(2)]; if(!I||!I.zones.length) return null; const c=USERP[id]; if(c&&c.src===I) return c.p; const p={name:I.name,zones:I.zones.map(z=>({root:z.root,layers:[[{b:z.b,off:z.off||0}]]}))}; USERP[id]={src:I,p}; return p; } return null; }   // echte Mehrfach-Aufnahmen (z. B. Squier-Bass): Zonen × Stärken × Wechsel-Aufnahmen
 const SRANGE = {gc:[35,76],gm:[35,69],bp:[23,60]};
@@ -432,14 +432,17 @@ function playDrum(G,tr,id,vel,time,open){
   if(id==='hho'||id==='hhs'){ cutVoices(G.voices[hk],time,0.045); G.voices[hk].push({src,g},...extra); }
 }
 /* Echte Mehrfach-Aufnahmen: nächste Zone, passende Stärke, abwechselnde Aufnahme */
-function sampleForPack(P,m,vel,G,key){
+function sampleForPack(P,m,vel,G,key,str){
   // nächste Zonen suchen; bei Tonwiederholung auch eine Nachbar-Zone (bis 2 Halbtöne weg, umgestimmt) – „virtuelle Wechsel-Aufnahmen“,
   // damit zwei gleiche Töne hintereinander nicht wie ein Maschinengewehr klingen
   const zs=P.zones.slice().sort((a,b)=>Math.abs(a.root-m)-Math.abs(b.root-m));
   let z=zs[0]; const L0=z.layers.length;
   let li=clamp(Math.round((vel/127)*(L0-0.6)+rnd(0.35)-0.2),0,L0-1);
   const mk=key+'#m'+m, last=G?G.voices[mk]:null;
-  const opts=[]; for(const zz of zs.slice(0,3)) if(Math.abs(zz.root-m)<=3||zz===z){ const Lz=zz.layers.length, l=Math.min(li,Lz-1); zz.layers[l].forEach((_,ri)=>opts.push({z:zz,l,ri})); if(Lz>1){ const l2=clamp(l+(Math.random()<.5?-1:1),0,Lz-1); if(l2!==l) zz.layers[l2].forEach((_,ri)=>opts.push({z:zz,l:l2,ri,alt:1})); } }
+  const opts=[]; for(const zz of (P.strs&&str!=null?[z]:zs.slice(0,3))) if(Math.abs(zz.root-m)<=3||zz===z){ const Lz=zz.layers.length, l=Math.min(li,Lz-1); zz.layers[l].forEach((_,ri)=>opts.push({z:zz,l,ri})); if(Lz>1){ const l2=clamp(l+(Math.random()<.5?-1:1),0,Lz-1); if(l2!==l) zz.layers[l2].forEach((_,ri)=>opts.push({z:zz,l:l2,ri,alt:1})); } }
+  if(P.strs&&str!=null){ const sOf=o=>o.z.layers[o.l][o.ri]?.s??-9;
+    const want=opts.filter(o=>o.z===z).map(sOf).reduce((b,si)=>Math.abs(si-str)<Math.abs(b-str)?si:b,-99);
+    const f=opts.filter(o=>sOf(o)===want&&(o.z===z)); if(f.length) opts.splice(0,opts.length,...f); }   // die richtige Saite für diesen Ton
   let pick=opts[0]; const sig=o=>o.z.root*1000+o.l*10+o.ri;
   if(opts.length>1){ const prim=opts.filter(o=>o.z===z&&!o.alt&&sig(o)!==last); const fresh=opts.filter(o=>sig(o)!==last);
     pick = prim.length ? prim[Math.floor(Math.random()*prim.length)] : fresh.length ? fresh.filter(o=>!o.alt)[0]||fresh[0] : opts[0]; }
@@ -448,7 +451,7 @@ function sampleForPack(P,m,vel,G,key){
   return {x,rate:Math.pow(2,(m-pick.z.root)/12)*Math.pow(2,rnd(4)/1200),gv:pick.alt?(pick.l<li?1.12:0.9):1}; }   // kleine Stimmungs-Schwankung wie eine echte Saite
 function playNote(ac,set,m,time,gain,dest,env,att,skip){ // env: Länge (s) für kurze Töne · skip: Anschlag überspringen (s)
   time=Math.max(0,time);
-  const s=typeof set==='string'?sampleFor(set,m):sampleForPack(set.P,m,set.vel,set.G,set.key); if(!s) return null;
+  const s=typeof set==='string'?sampleFor(set,m):sampleForPack(set.P,m,set.vel,set.G,set.key,set.str); if(!s) return null;
   if(set&&set.lp){ const lp=bq(ac,'lowpass',set.lp*(typeof set==='string'?1:(0.92+Math.random()*0.16)),.7); lp.connect(dest); dest=lp; }
   if(s.gv) gain*=s.gv*(typeof set==='string'?1:(0.93+Math.random()*0.14));
   const src=ac.createBufferSource(); src.buffer=s.x.b; src.playbackRate.value=s.rate;
@@ -468,6 +471,13 @@ function deadScratch(ac,dest,t,g0,acoustic){
   const g=ac.createGain(), v=Math.min(1.2,0.55*g0); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(v,t+0.002); g.gain.exponentialRampToValueAtTime(0.0008,t+0.05);
   src.connect(bp); bp.connect(lo); lo.connect(g); g.connect(dest); src.start(t); src.stop(t+0.06);
 }
+// Echte Aufnahme abgedämpfter Saiten (für Chucks); Rückgabe false, wenn nicht geladen
+let MUTE_LAST=-1;
+function muteSample(ac,dest,t,g0,acoustic){ const P=INSTP.mutes; const rr=P&&P.zones[0].layers[0].filter(Boolean); if(!rr||!rr.length) return false;
+  let i=Math.floor(Math.random()*rr.length); if(i===MUTE_LAST) i=(i+1)%rr.length; MUTE_LAST=i; const x=rr[i];
+  const src=ac.createBufferSource(); src.buffer=x.b; src.playbackRate.value=0.94+Math.random()*0.12;
+  const g=ac.createGain(); g.gain.value=Math.min(1.4,g0*1.1); const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=acoustic?9000:5000;
+  src.connect(f); f.connect(g); g.connect(dest); src.start(t,x.off||0); src.stop(t+0.35); return true; }
 function playGuitar(G,tr,code,row,time,vel=100){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return;
   const vl=G.voices[tr.id]=G.voices[tr.id]||[];
@@ -480,12 +490,12 @@ function playGuitar(G,tr,code,row,time,vel=100){
   G.voices[tr.id+'#last']= code==='s'?null:{row,t:time,open:!pm&&!dead};
   if(code==='s') return;
   const ch=tr.chords[row]; if(!ch) return;
-  let notes=voicing(ch);
+  let notes=voicing(ch); const strOf=new Map(); notes.slice().sort((a,b)=>a-b).forEach((m,j,arr)=>strOf.set(m,6-arr.length+j));   // welche Saite spielt welchen Ton
   if(!down){ notes=notes.slice().reverse(); if(notes.length>4) notes=notes.slice(0,4); }
   const GP=packOf(tr.gtrSet);   // echte E-Gitarre: Stärken + Wechsel-Aufnahmen; Palm Mute = abgedämpft & dumpfer
   const ac0=isAcGtr(tr), soft=ac0&&tr.gtrSet==='acoustic';
   // Akustik: weicher – Aufschläge leiser, Höhen je nach Anschlag (wie mit Daumen/dünnem Plektrum)
-  const set=GP?{P:GP,vel,G,key:tr.id+'#g',lp:(pm||dead)?(dead?1500:2300):(ac0?(isSemi(tr)?Math.round((soft?2600:3600)+Math.pow(vel/127,2)*(soft?6500:7000)*(down?1:.7)):Math.round((soft?5200:6000)+Math.pow(vel/127,2)*9000*(down?1:.8))):0)}:((pm||dead)?'gm':'gc');
+  const set=GP?{P:GP,vel,G,key:tr.id+'#g',lp:(pm||dead)?(dead?1500:2300):(ac0?(tr.gtrSet==='steel'?Math.round(9000+Math.pow(vel/127,2)*9000):isSemi(tr)?Math.round((soft?2600:3600)+Math.pow(vel/127,2)*(soft?6500:7000)*(down?1:.7)):Math.round((soft?5200:6000)+Math.pow(vel/127,2)*9000*(down?1:.8))):0)}:((pm||dead)?'gm':'gc');
   const full=(ch.type==='maj'||ch.type==='min'||ch.type==='7'||ch.type==='m7'||ch.type==='9');
   const spread=(dead?0.003: pm?0.003 : down?0.009:0.008)*(tr.strum??1)*(full?1.4:1)*(1-carpet*0.5)*(isAcGtr(tr)?(isSemi(tr)?1.7:1.3):1);
   const takes=(tr.fx.double>0)?(carpet>=0.5?4:2):1;
@@ -495,15 +505,17 @@ function playGuitar(G,tr,code,row,time,vel=100){
     const inp=(k%2===0)?N.in1:N.in2;
     let ns=notes; if(k>=2&&ch.type==='P'&&down) ns=notes.slice(0,2).concat(notes[0]+12<=76?[notes[0]+12]:[]); // andere Griffweise für die 2. Gitarre je Seite
     const tt=Math.max(0,time+TAKE_OFF[k]+rnd(0.004));
-    if(dead&&k<2) deadScratch(ac,inp,tt,base*(ac0?1.3:1)*(down?1:.8),ac0);   // „Chk“: gedämpfte Saiten + Plektrum-Kratzen
+    if(dead&&k<2){ if(!muteSample(ac,inp,tt,base*(ac0?1.6:1.2)*(down?1:.8),ac0)) deadScratch(ac,inp,tt,base*(ac0?1.3:1)*(down?1:.8),ac0); }   // „Chk“: gedämpfte Saiten + Plektrum-Kratzen
     ns.forEach((m,i)=>{
-      const nt=tt+i*spread*(0.7+Math.random()*0.6), gv=base*(1-i*0.05)*(0.88+Math.random()*0.2);
+      const acS=ac0&&!isSemi(tr)&&!pm&&!dead, ps=acS?(down?0.0065:0.0055)*(tr.strum??1)*(1.3-0.5*vel/127):0;   // Akustik: schneller, gleichmäßiger Anschlag wie eine echte Hand
+      const nt=acS?tt+ps*Math.pow(i,0.92)*(0.9+Math.random()*0.2):tt+i*spread*(0.7+Math.random()*0.6), gv=base*(1-i*0.05)*(0.88+Math.random()*0.2);
+      const set1=set&&typeof set!=='string'&&GP&&GP.strs?{...set,str:strOf.get(m)}:set;
       if(legato){
-        const sus=playNote(ac,set,m,nt,gv*1.05,inp,0,0.02+carpet*0.03,0.05+Math.random()*0.05);
+        const sus=playNote(ac,set1,m,nt,gv*1.05,inp,0,0.02+carpet*0.03,0.05+Math.random()*0.05);
         if(sus){ sus.src.detune.value=TAKE_DETUNE[k]+rnd(2); vl.push(sus); }
-        if(attackMix>0.13){ const at=playNote(ac,set,m,nt,gv*attackMix*0.6,inp,0.06,0.004); if(at){ at.src.detune.value=TAKE_DETUNE[k]; vl.push(at);} }
+        if(attackMix>0.13){ const at=playNote(ac,set1,m,nt,gv*attackMix*0.6,inp,0.06,0.004); if(at){ at.src.detune.value=TAKE_DETUNE[k]; vl.push(at);} }
       } else {
-        const v=playNote(ac,set,m,nt,GP?gv*(pm?1.15:1.0):gv,inp, dead?0.045:pm?(GP?0.16:0.22):0, 0.003+carpet*(pm?0.003:0.014));
+        const v=playNote(ac,set1,m,nt,GP?gv*(pm?1.15:1.0):gv,inp, dead?0.045:pm?(GP?0.16:0.22):0, 0.003+carpet*(pm?0.003:0.014));
         if(v){ v.src.detune.value=TAKE_DETUNE[k]*(ac0&&!isSemi(tr)?.3:1)+rnd(ac0&&!isSemi(tr)?1:2); vl.push(v); }
       }
     });
@@ -610,20 +622,22 @@ function scheduleAuto(G,when,from,cancelAt=0){
    plus eingebaute Klangerzeuger (Orgel, E-Piano, Synth)
    ============================================================ */
 let KEYS_READY=null;
-const KP_GAIN={piano:1.6,steinway:1.6,acoustic:1.9,archtop:1.5,emily:1.2,growly:1.3};   // Pegel-Abgleich der Instrumente
+const KP_GAIN={piano:1.6,steinway:1.6,acoustic:1.9,archtop:1.5,steel:2.2,fender:1.3,emily:1.2,growly:1.3};   // Pegel-Abgleich der Instrumente
 async function loadKeysBin(ac){
   try{ const r=await fetch('keys.bin'); if(!r.ok) return false; const ab=await r.arrayBuffer(), dv=new DataView(ab);
     if(new TextDecoder().decode(new Uint8Array(ab,0,4))!=='KKI1') return false; const hl=dv.getUint32(4,true), H=JSON.parse(new TextDecoder().decode(new Uint8Array(ab,8,hl))), base=8+hl;
     const jobs=[];
-    for(const [k,P] of Object.entries(H.packs)){ INSTP[k]={name:P.name,license:P.license,source:P.source,loop:!!P.loop,zones:P.zones.map(z=>({root:z.root,layers:z.layers.map(L=>new Array(L.length))}))};
+    for(const [k,P] of Object.entries(H.packs)){ INSTP[k]={name:P.name,license:P.license,source:P.source,loop:!!P.loop,strs:k==='steel',zones:P.zones.map(z=>({root:z.root,layers:z.layers.map(L=>new Array(L.length))}))};
       P.zones.forEach((z,zi)=>z.layers.forEach((L,li)=>L.forEach((e,ri)=>{ const ref=Array.isArray(e)?e:e.d;
-        jobs.push(ac.decodeAudioData(ab.slice(base+ref[0],base+ref[0]+ref[1])).then(b=>INSTP[k].zones[zi].layers[li][ri]={b,off:Array.isArray(e)?onset(b):0,ls:e.ls,le:e.le}).catch(()=>{})); }))); }
+        jobs.push(ac.decodeAudioData(ab.slice(base+ref[0],base+ref[0]+ref[1])).then(b=>INSTP[k].zones[zi].layers[li][ri]={b,off:Array.isArray(e)||e.s!=null?onset(b):0,ls:e.ls,le:e.le,s:e.s}).catch(()=>{})); }))); }
     await Promise.all(jobs); return true; }catch(e){ console.warn('keys.bin',e); return false; } }
 const KEY_INST={
   piano:{name:'🎹 Konzertflügel (Steinway, frei)',pack:'steinway',rel:.35,desc:'Echter Steinway-B-Flügel in Stereo, 3 Anschlagstärken – frei nutzbar, keine Namensnennung nötig.'},
   yamaha:{name:'🎹 Konzertflügel (Yamaha C5)',pack:'piano',rel:.35,desc:'Echter Yamaha-C5-Flügel in Stereo, 4 Anschlagstärken – sehr fein, braucht beim Veröffentlichen eine Namensnennung (steht im Credits-Text).'},
   acoustic:{name:'🎸 Akustikgitarre (Einzeltöne)',pack:'acoustic',rel:.2,desc:'Echte Akustikgitarre für Melodien und gezupfte Töne. Zum Schrammeln lieber eine Gitarren-Spur mit Klang „Akustik“ nehmen.'},
+  fender:{name:'🎸 Fender E-Gitarre (Einzeltöne)',pack:'fender',rel:.12,amp:true,desc:'Echte Fender-E-Gitarre (Single-Coil) als Einzelnoten, 4 Wechsel-Aufnahmen pro Ton – läuft durch den Verstärker der Spur.'},
   egtr:{name:'🎸 E-Gitarre (Einzeltöne)',pack:'emily',rel:.12,amp:true,desc:'Echte E-Gitarre als Einzelnoten – läuft durch den Verstärker der Spur. Für Riffs, Soli und Akkorde, die du Ton für Ton baust.'},
+  steel:{name:'🎸 Stahlsaiten-Akustik (Einzeltöne)',pack:'steel',rel:.2,desc:'Echte Stahlsaiten-Akustikgitarre, jede Saite einzeln aufgenommen, 3 Anschlagstärken – sehr natürlich.'},
   archtop:{name:'🪵 Archtop-Akustik (Einzeltöne)',pack:'archtop',rel:.2,desc:'Kräftigere Akustikgitarre als Einzelnoten.'},
   ebass:{name:'🪕 E-Bass (Einzeltöne)',pack:'growly',rel:.08,amp:true,desc:'Echter Squier-Bass als Einzelnoten – jeder Ton frei setzbar, mit Länge und Anschlag.'},
   strings:{name:'🎻 Streicher',pack:'strings',rel:.5,att:.14,desc:'Echtes Streicher-Ensemble (Celli, Bratschen, Geigen) – lange Töne für Refrains und Balladen.'},
@@ -679,9 +693,9 @@ function playKeys(G,tr,m,vel,time,dur){
 /* Noten einer Tasten-Spur: pat.notes=[{t,len,m,v}] in Ticks ab Muster-Anfang */
 function scheduleKeys(G,tr,pat,lt,time,tickDur){ for(const n of (pat.notes||[])) if(n.t===lt){ const v=clamp((n.v??100)+rnd(S.human*8),5,127); let L=n.len; if(tr.pedal){ const tpb=TPB(), be=(Math.floor(n.t/tpb)+1)*tpb; L=Math.max(L,be-n.t); }   // Haltepedal: klingt bis zum Taktende
     const tt=time+(n.d||0)+rnd(S.human*0.006);
-    if(n.x){ playKeys(G,tr,n.m+(tr.octave||0)*12,v*.55,tt,0.035); deadScratch(G.ac,G.tracks[tr.id].in1,tt,(v/127)*0.9,isAcInst(tr)); continue; }   // Chuck / Dead Note
+    if(n.x){ playKeys(G,tr,n.m+(tr.octave||0)*12,v*.55,tt,0.035); if(!muteSample(G.ac,G.tracks[tr.id].in1,tt,(v/127)*1.1,isAcInst(tr))) deadScratch(G.ac,G.tracks[tr.id].in1,tt,(v/127)*0.9,isAcInst(tr)); continue; }   // Chuck / Dead Note
     playKeys(G,tr,n.m+(tr.octave||0)*12,v,tt,L*tickDur*(tr.inst==='organ'||tr.inst==='synth'?.98:1)); } }
-const isAcInst=tr=>tr.inst==='acoustic'||tr.inst==='archtop';
+const isAcInst=tr=>tr.inst==='acoustic'||tr.inst==='archtop'||tr.inst==='steel';
 function playSampler(G,tr,code,row,time,vel,sd){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return; const I=INSTR[tr.instr]; if(!I||!I.zones.length) return;
   const nt=tr.notes[row]; if(!nt) return;

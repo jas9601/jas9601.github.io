@@ -74,7 +74,7 @@ function buildAssistSong(A){
   S.human=st.soft?.35:.25;
   // Akkorde sammeln: Strophe, Refrain, Bridge (Refrain-Folge rückwärts/verschoben), Intro = Refrain
   const vP=P[A.v].c, cP=P[A.c].c, bP=P[(A.c+2)%P.length].c.slice().reverse();
-  const g=newTrack('guitar'); if(st.acoustic) g.gtrSet='acoustic';
+  const g=newTrack('guitar'); if(st.acoustic) g.gtrSet='steel';
   const chordId={}, chords=[]; const idx=([o,t])=>{ const root=(key+o)%12, type=st.pw?'P':(t==='m'?'min':'maj'), k=root+type; if(chordId[k]==null){ chordId[k]=chords.length; chords.push(C(root,type)); } return chordId[k]; };
   const secProg={intro:cP,strophe:vP,pre:[cP[3],cP[3],vP[1],vP[1]].map(x=>x),refrain:cP,bridge:bP,solo:vP,outro:cP};
   for(const p of Object.values(secProg)) p.forEach(idx);
