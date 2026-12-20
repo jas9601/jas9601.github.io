@@ -1,12 +1,12 @@
 {
- "version": "1.39.1",
+ "version": "1.40.0",
  "shell": "1.9.0",
- "notes": "🎸 Stahlsaiten-Strum gleichmäßiger in der Lautstärke",
+ "notes": "🥁 lebendigere Hi-Hat · 🤘 Marky-Toms in Originalstimmung, weniger Hall · Ramones-Assistent mit offenen Abschlägen",
  "files": [
   {
    "name": "index.html",
    "size": 29694,
-   "sha256": "75c2ce5fb6126043ee47719097aefd779c9235197e3f4239bed3ed46993a36c3"
+   "sha256": "ed4933e75465a098ab0c845959af71946f8122437339566bf392f88a6f38ab96"
   },
   {
    "name": "logo.svg",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 268133,
-   "sha256": "08aaf8cf2cc29e04f2b697ba940e2df39ea3969dca6771bc164422506ab3655e"
+   "size": 268227,
+   "sha256": "63dc98884b17b1385275dd3968b5632d0843549cd2009206b8cb15ecc9cd8761"
   },
   {
    "name": "engine.js",
-   "size": 76657,
-   "sha256": "0b441069ce7ffe939dc666158c9f5cd1b8337783dbd0ba6dc8031e9e433db7a7"
+   "size": 77374,
+   "sha256": "ed4569d51c7da466c41880b676f18865acbe4809fcdd61966d44ddf15e21c5e1"
   },
   {
    "name": "presets.js",
-   "size": 37446,
-   "sha256": "95673cad7e7179a12f650f7e2bfed54e279cc0ed8af8470e9d7a329cddf70506"
+   "size": 37439,
+   "sha256": "4ab203e14e2ef61d81cecf8ca493998b2cd83b60820f425317a9a3e5032f1634"
   },
   {
    "name": "analysis.js",
@@ -40,13 +40,13 @@
   },
   {
    "name": "help.js",
-   "size": 111444,
-   "sha256": "dccc357215525f11bcb851f3ce6e1c79ba45277720bcaff46c2c083b088b1645"
+   "size": 111919,
+   "sha256": "69bebcf84aa3d182ccacc16caa50e6c24c0fc6eae947ec0fc1dad97f7559d894"
   },
   {
    "name": "drummer.js",
-   "size": 34657,
-   "sha256": "cddea803ce1da27e8caeb72df20ca133392ed8278b83655995749556146442d1"
+   "size": 34770,
+   "sha256": "fa074a7e40f8f58b09bc951983e819bbffc09e6a8d1d103eacc6eb7942875119"
   },
   {
    "name": "separate.js",
@@ -86,7 +86,7 @@
   {
    "name": "assist.js",
    "size": 18232,
-   "sha256": "dba8de049bba3913a6c92305546d4c28c320c063c14ecae6e08daaa8e35d5e01"
+   "sha256": "3cc5eda9f9148bea6621b45da67107e77c8638289d9cf25d5a1a09cf7c04f963"
   },
   {
    "name": "exchange.js",

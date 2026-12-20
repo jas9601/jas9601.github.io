@@ -388,25 +388,29 @@ function playDrum(G,tr,id,vel,time,open){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return;
   // Hi-Hat-Öffnung pro Schlag (0 = zu & knackig … 100 = ganz offen), wie das Hi-Hat-Pedal am echten Set
   let hhDecay=null; if(open!=null&&(id==='hhc'||id==='hhs'||id==='hho')){ id=open<15?'hhc':open<72?'hhs':'hho'; hhDecay=open<15?null:open<40?0.05+(open-15)/25*0.09:open<72?0.16+(open-40)/32*0.38:null; }
-  const k=tr.kit, set=KIT[k.set]?k.set:'virt', K=window.KITS[set];
+  const k=tr.kit, set0=KIT[k.set]?k.set:'virt', ov=k.srcSet&&k.srcSet[id], set=ov&&KIT[ov]&&KIT[ov][id]&&KIT[ov][id][0]?ov:set0, K=window.KITS[set];   // einzelne Trommeln aus einem anderen Kit möglich
   let layers, norm, tune=0, row;
   if(id.startsWith('x_')){ const X=EXTRA[id.slice(2)]; if(!X||!X.layers.length) return; layers=X.layers; norm=X.norm; row={g:'perc',pan:X.pan||0}; }
   else { layers=KIT[set][id]; norm=K.norm[id]||1; tune=(K.tune&&K.tune[id])||0; row=DRUM_MAP[id];
     if((!layers||!layers[0])&&id==='crash2'&&KIT[set].crash&&KIT[set].crash[0]){ layers=KIT[set].crash; norm=K.norm.crash||1; tune=1.5; }   // kein eigenes rechtes Crash: das linke, etwas höher gestimmt
     if(!layers||!layers[0]){ layers=KIT.virt[id]||(id==='crash2'?KIT.virt.crash:null); norm=window.KITS.virt.norm[id]||window.KITS.virt.norm.crash||1; tune=id==='crash2'&&!KIT.virt[id]?1.5:0; if(!layers||!layers[0]) return; } }
   const n=layers.length;
-  let li=clamp(Math.round((vel/127)*(n-1)+rnd(0.45)),0,n-1);
+  let li=clamp(Math.round((vel/127)*(n-1)+rnd(0.45)),0,n-1), comp=1;
   if(K&&K.natural&&!id.startsWith('x_')&&layers[0].l!=null){ // echte Dynamik: Aufnahme passend zur Lautstärke wählen
-    const top=layers[n-1].l, want=top-(1-vel/127)*24+rnd(1.2); let bd=1e9; for(let i=0;i<n;i++){ const d=Math.abs(layers[i].l-want); if(d<bd){bd=d;li=i;} } }
-  const lk=tr.id+'#li'+id;   // nie zweimal hintereinander dieselbe Aufnahme -> kein Maschinengewehr bei schnellen Hi-Hats/Wirbeln
-  if(n>1&&G.voices[lk]===li) li = li===n-1 ? li-1 : (li===0 ? 1 : li+(Math.random()<.5?-1:1));
+    const top=layers[n-1].l, want=top-(1-vel/127)*24+rnd(1.2);
+    // alle Aufnahmen in der Nähe der gewünschten Stärke sind Kandidaten – zufällig, aber nie eine der letzten beiden (kein A-B-A-B-Muster)
+    const lk2=tr.id+'#lh'+id, hist=G.voices[lk2]||[]; const cand=[...layers.keys()].sort((a,b)=>Math.abs(layers[a].l-want)-Math.abs(layers[b].l-want)).slice(0,Math.min(n,4));
+    const ok=cand.filter(i=>!hist.includes(i)&&Math.abs(layers[i].l-want)<6); li=ok.length?ok[Math.floor(Math.random()*ok.length)]:cand.find(i=>i!==hist[0])??cand[0];
+    G.voices[lk2]=[li,...hist].slice(0,2); comp=Math.pow(10,(want-layers[li].l)/20*0.6); }   // Lautstärke teilweise angleichen
+  const lk=tr.id+'#li'+id;
+  if(!(K&&K.natural)&&n>1&&G.voices[lk]===li) li = li===n-1 ? li-1 : (li===0 ? 1 : li+(Math.random()<.5?-1:1));
   G.voices[lk]=li;
   const x=layers[li];
   const src=ac.createBufferSource(); src.buffer=x.b;
   const pitch = tune + (row.g==='kick'?k.kickPitch : row.g==='snare'?k.snarePitch : row.g==='toms'?k.tomsPitch+(id==='tomf'?(k.floorPitch||0):(k.tom1Pitch||0)) : row.g==='cym'?(k.cymPitch||0) : 0);
-  src.playbackRate.value=Math.pow(2,pitch/12)*(1+rnd(0.004));
+  src.playbackRate.value=Math.pow(2,pitch/12)*(1+rnd(row.g==='hats'||row.g==='cym'?0.012:0.004));
   const nat=K&&K.natural&&!id.startsWith('x_');
-  const g=ac.createGain(); const gv=norm*(nat?(0.88+0.12*vel/127):(0.62+0.38*vel/127))*0.8*(1+rnd(0.06))*(x.oh||x.room?(k.micClose??1):1);
+  const g=ac.createGain(); const gv=norm*(nat?(0.88+0.12*vel/127):(0.62+0.38*vel/127))*0.8*(1+rnd(0.06))*(x.oh||x.room?(k.micClose??1):1)*clamp(comp,.7,1.4);
   g.gain.setValueAtTime(gv,time);
   const p=ac.createStereoPanner(); p.pan.value=row.pan*(k.width??1);
   if(id==='tomf'&&k.floorPunch>0){ const ls=bq(ac,'lowshelf',110,.7); ls.gain.value=k.floorPunch; const pk=bq(ac,'peaking',3500,1.2); pk.gain.value=k.floorPunch*.35; src.connect(g); g.connect(ls); ls.connect(pk); pk.connect(p); }   // Standtom mit mehr Bums: Bauch + Anschlag
@@ -421,7 +425,7 @@ function playDrum(G,tr,id,vel,time,open){
     g.gain.setValueAtTime(gv,time+hold); g.gain.setTargetAtTime(0,time+hold,0.025+(1-k.tight)*0.08);
     for(const e of extra){ const v=e.g.gain.value; e.g.gain.setValueAtTime(v,time+hold); e.g.gain.setTargetAtTime(0,time+hold,0.03+(1-k.tight)*0.1); }
   }
-  if(hhDecay){ g.gain.setTargetAtTime(0,time+0.012,hhDecay); for(const e of extra) e.g.gain.setTargetAtTime(0,time+0.012,hhDecay*1.3); }
+  if(hhDecay){ hhDecay*=0.8+Math.random()*0.4; g.gain.setTargetAtTime(0,time+0.012,hhDecay); for(const e of extra) e.g.gain.setTargetAtTime(0,time+0.012,hhDecay*1.3); }   // jeder Schlag schließt das Pedal etwas anders
   src.start(time,x.off);
   const hk=tr.id+'#hh'; G.voices[hk]=G.voices[hk]||[];
   // Nachklingen: wie weit der alte Hi-Hat-Klang unter dem neuen weiterrauscht (Teppich)

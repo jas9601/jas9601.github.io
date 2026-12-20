@@ -24,7 +24,7 @@ const A_PROGS={
     {n:'i – III – VII – IV',d:'Dunkel, aber mit Licht am Ende – Alternative.',c:[[0,'m'],[3,'M'],[10,'M'],[5,'M']]} ],
 };
 const ASTYLES={
-  ramones:{n:'🤘 Ramones-Punk (Marky)',bpm:192,dc:'marky',pw:true,verse:'D.D.D.D.D.D.D.D.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},
+  ramones:{n:'🤘 Ramones-Punk (Marky)',bpm:192,dc:'marky',pw:true,verse:'d.d.d.d.d.d.d.d.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},
   punk:{n:'🤘 Punk',bpm:180,dc:'punk',pw:true,verse:'D.D.D.D.D.D.D.D.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},
   poppunk:{n:'🛹 Pop-Punk',bpm:168,dc:'punk',pw:true,verse:'D.D.D.D.D.D.D.D.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},
   rock:{n:'🎸 Rock',bpm:126,dc:'rock',pw:true,verse:'d..d..d.d..d..d.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},

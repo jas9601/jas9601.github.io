@@ -176,10 +176,10 @@ function markyBars(tr){
       // Fill-Intro wie bei „It's Gonna Be Alright“
       if(sec.type==='intro'&&si===0&&mk.intro==='fill'&&j===0){ for(let i=0;i<N;i++){ const ph=i/N; c[(ph<.5?'snare':ph<.75?'tom1':'tomf')+':'+i]=Math.round(85+30*ph); } c['kick:0']=110; bars[bar]={c,h,fill:true,name:'Fill-Intro'}; continue; }
       // Becken-Teppich
-      for(let i=0;i<N;i+=E){ const beat=i%B===0, two4=i===B||i===3*B, v=two4?112:beat?96:80;
+      for(let i=0;i<N;i+=E){ const beat=i%B===0, two4=i===B||i===3*B, v=Math.round(clamp((two4?110:beat?96:80)+(r()-.5)*14,60,124));   // Hand ist nie ganz gleich
         if(chorus&&cm==='crash'){ c['crash:'+i]=Math.round(v*.92); }
         else if(chorus&&cm==='ride'){ c['ride:'+i]=v; if(two4&&r()<.25) { delete c['ride:'+i]; c['bell:'+i]=100; } }
-        else { c['hhc:'+i]=v; h[i]=chorus?88:pre?55:mk.verseHat==='zu'?8:mk.verseHat==='locker'?30:30; } }
+        else { c['hhc:'+i]=v; const o=chorus?88:pre?55:mk.verseHat==='zu'?8:30; h[i]=Math.round(clamp(o+(r()-.5)*(o>20?16:6)+(beat?-3:3),0,100)); } }
       if(!chorus&&mk.verseHat==='wechsel'&&r()<mk.open){ const at=r()<.7?3*B+E:B+E; h[at]=78; }   // ab und zu die Hi-Hat aufmachen
       if(!chorus&&mk.verseHat==='wechsel'&&j%4===3&&r()<mk.open*.8) for(let i=2*B;i<N;i+=E) h[i]=Math.max(h[i]||0,60);
       for(const k of kicks) c['kick:'+k]=k===0?116:104;

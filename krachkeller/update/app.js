@@ -37,7 +37,7 @@ function newTrack(type,role){
   t.arr=new Array(S.bars).fill(null);
   return t;
 }
-function normalizeProject(){ if(!S.meter) S.meter={n:4,d:4}; if(!S.tempos) S.tempos=[]; if(!S.groups) S.groups=[]; for(const t of S.tracks){ if(t.kit&&t.kit.set==='naked'&&t.kit.tomsPitch===-3&&t.kit.tom1Pitch==null&&(t.kit.hhRing>0||t.dc?.genre==='marky')) Object.assign(t.kit,{tom1Pitch:-4,floorPitch:-1,floorPunch:6});   // Marky-Kit aus älteren Projekten: neue Tom-Stimmung
+function normalizeProject(){ if(!S.meter) S.meter={n:4,d:4}; if(!S.tempos) S.tempos=[]; if(!S.groups) S.groups=[]; for(const t of S.tracks){ if(t.kit&&t.kit.set==='naked'&&t.kit.tomsPitch===-3&&(t.kit.tom1Pitch==null||t.kit.tom1Pitch===-4)&&(t.kit.hhRing>0||t.dc?.genre==='marky')) Object.assign(t.kit,{tomsPitch:0,tom1Pitch:0,floorPitch:0,floorPunch:0,micRoom:Math.min(t.kit.micRoom??.3,.3)});   // Marky-Kit aus älteren Projekten: Toms in Originalstimmung, weniger Raum
     if(t.fx&&t.fx.bite==null) t.fx.bite=0; if(t.fx&&t.fx.deess==null) t.fx.deess=0; if(t.fx&&!t.fx.mod) t.fx.mod={type:'off',depth:.5,mix:.5,rate:'1/8',speed:.3,pos:.5}; if(t.patterns){ while(t.patterns.length<NPAT) t.patterns.push({name:'',cells:{}}); } if(t.type==='drums'&&!t.extra) t.extra=[]; if(t.arr&&t.arr.length<S.bars) t.arr.push(...new Array(S.bars-t.arr.length).fill(null)); } }
 const selTrack=()=>S.tracks.find(t=>t.id===S.sel)||null;
 const trackById=id=>S.tracks.find(t=>t.id===id);
