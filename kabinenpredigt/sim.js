@@ -958,11 +958,11 @@ function simAgents(M) {
           if (kr && m.p.a[AI.ant] > 45) { const e = dist(kr, car) || 1; ux = ux * (1 - arc) + (kr.x - car.x) / e * arc; uy = uy * (1 - arc) + (kr.y - car.y) / e * arc; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l; }
           // Stellen statt grätschen: auf Abstand bleiben, nach innen zustellen und zur Seitenlinie lenken – erst im richtigen Moment attackieren
           const [cuu] = toT(As, car.x, car.y); const inside = cuu < 34 ? 1 : -1; const [ix, iy] = (() => { const [a1, b1] = frT(As, cuu + inside * 0.8, 0); const [a0, b0] = frT(As, cuu, 0); return [a1 - a0, b1 - b0]; })();
-          if (dist(m, car) < 3.2) { if (m._stC !== car) { m._stC = car; m._stT = M.clock; } } else m._stC = null; const stLim = TUNE('STL', 1.4) - (T.ins.pint - 50) / 120 - (T.ins.hart - 50) / 200 - (attr(m, 'zwk') - 60) / 150; const waited = m._stC === car && M.clock - m._stT > stLim;
+          if (dist(m, car) < 3.2) { if (m._stC !== car) { m._stC = car; m._stT = M.clock; } } else m._stC = null; const stLim = TUNE('STL', 2.0) - (T.ins.pint - 50) / 120 - (T.ins.hart - 50) / 200 - (attr(m, 'zwk') - 60) / 150; const waited = m._stC === car && M.clock - m._stT > stLim;
           const go = S.heavy > M.clock || (As === 0 ? car.vy : -car.vy) < -1 || onS(T).some(q => q !== m && q.pos !== 'TW' && dist(q, car) < 4.5) || toT(T.side, car.x, car.y)[1] < 30 || (TUNE('STG', 1) && (waited || (car.pos === 'TW' && !S.inHand))); /* nicht ewig davor stehen: nach kurzem Stellen wird attackiert, den Torwart läuft man direkt an */
           const delay = S.counter > M.clock && toT(T.side, car.x, car.y)[1] > 24 && !onS(T).some(q => q !== m && q.pos !== 'TW' && dist(q, car) < 7); // im Konter allein gegen den Ball: verzögern, nicht stechen
-          const sd = delay ? 3 : go ? 0.9 : 1.6 + (100 - T.ins.hart) / 120;
-          tx = car.x + ux * sd + ix; ty = car.y + uy * sd + iy; urg = 1; tag = delay ? 'verzögern' : go ? 'Attacke' : 'Stellen'; if (car.pos === 'TW' && S.inHand) { tx = car.x + ux * 9; ty = car.y + uy * 9; urg = 0.4; tag = 'Abstand'; } } /* Torwart hat den Ball in den Händen: Abstand halten, nicht bedrängen */
+          const gpw = S.lossSide === T.side && M.clock - S.lossAt < 4; const sd = delay ? 3 : go ? 0.9 : (TUNE('JSD', 1) && !gpw ? 2.4 + (60 - T.ins.hart) / 150 : 1.6 + (100 - T.ins.hart) / 120); /* Stellen: auf ~2,5 m abbremsen (außer im Gegenpressing-Fenster) */
+          tx = car.x + ux * sd + ix; ty = car.y + uy * sd + iy; urg = !go && !delay && TUNE('JSD', 1) && dist(m, car) < 5 ? 0.6 : 1; tag = delay ? 'verzögern' : go ? 'Attacke' : 'Stellen'; if (car.pos === 'TW' && S.inHand) { tx = car.x + ux * 9; ty = car.y + uy * 9; urg = 0.4; tag = 'Abstand'; } } /* Torwart hat den Ball in den Händen: Abstand halten, nicht bedrängen */
         else if (m === p2) { const car = S.car; tx = (car.x + m.bx) / 2; ty = (car.y + m.by) / 2; urg = 0.8; tag = 'Doppeln'; if (S.lossSide === T.side && M.clock - S.lossAt < 5 && T.ins.verl === 'gegenpress') { tx = car.x + (m.x - car.x) * 0.15; ty = car.y + (m.y - car.y) * 0.15; urg = 1; tag = 'Jagen'; } /* Gegenpressing: der Zweite geht mit auf den Ball, nicht in die Absicherung */ if (toT(T.side, car.x, car.y)[1] < 27) { const [gx2, gy2] = frT(T.side, 34, 0); const dg2 = Math.hypot(car.x - gx2, car.y - gy2) || 1; tx = car.x + (gx2 - car.x) / dg2 * 3.4; ty = car.y + (gy2 - car.y) / dg2 * 3.4; urg = 1; tag = 'Schussbahn'; } /* der Zweite stellt die Schussbahn zu */ }
         else if (m === pAir) { const k = airBox ? 1.6 : 2.6; const dg = Math.hypot(b.x1 - gxA, b.y1 - gyA) || 1; tx = b.x1 + (gxA - b.x1) / dg * k; ty = b.y1 + (gyA - b.y1) / dg * k; urg = airBox ? 1 : 0.7; tag = 'Anlaufen'; }
         else if (m === pAir2) { const k = 4.5; const dg = Math.hypot(b.x1 - gxA, b.y1 - gyA) || 1; tx = b.x1 + (gxA - b.x1) / dg * k; ty = b.y1 + (gyA - b.y1) / dg * k; urg = 0.85; tag = 'Absichern'; } /* Pressing auf den Pass: der Nächste läuft schon an, während der Ball unterwegs ist */
@@ -1531,6 +1531,7 @@ function controlBall(M, m, viaAir) {
   S.nextDec = M.clock + (0.25 + (100 - m.p.a[AI.bal]) / 400 + rnd() * 0.25 + (scanned ? -0.08 : 0.22)) * decK(M, m);
   S.carryFrom = [m.x, m.y];
   if (S.oneT) S.nextDec = M.clock + 0.3;
+  if (TUNE('OTP', 1) && wasPass && m.pos !== 'TW' && !S.oneT) { const od = nearestOpp(M, side, m.x, m.y); if (od < 5 && od > 1 && rnd() < 0.35 + (attr(m, 'kpa') - 60) / 120 + (attr(m, 'ant') - 60) / 200) { const f = gkFree(M, m); if (f > 0 && f !== 10) S.nextDec = Math.min(S.nextDec, M.clock + 0.18 + rnd() * 0.15); } } /* Pre-Scan: Gegner kommt, Mitspieler frei – direkt weiterspielen */
   if (m.pos === 'TW' && !S.inHand && TUNE('GKQ', 1)) { const f = gkFree(M, m); if (f > 0) S.nextDec = Math.min(S.nextDec, M.clock + (f >= 10 ? 0.8 + rnd() * 1.0 : 1.2 + rnd() * 0.8) * (M.T[side].ins.tempo > 70 ? 0.8 : 1)); } /* Torwart am Fuß: ist jemand frei, wird schnell gespielt (1–2 Kontakte) – nur gegen Mann-gegen-Mann wird gelockt */
   if (S.openBody && m.pos !== 'TW' && from && from._side === side) { // erste Ballmitnahme in den freien Raum
     const [mu, mv] = toT(side, m.x, m.y); const [fx, fy] = frT(side, mu, mv + 6);
@@ -2023,7 +2024,9 @@ function decide(M) {
     if (closed && v < cv && d < 16) val *= 1.12; // klatschen lassen
     if (S.oneT && M.clock - (S.carSince || 0) < 0.3) { if (d < 16) val *= 1.18; else p *= 0.85; } // Direktspiel: kurz und klatschen
     let ut = p * val - (1 - p) * lossM(u, v) * 1.1 * SIM_T.risk * lossMul + (long ? (direct - 0.5) * TUNE('LBC', 0.015) + (cv < 35 ? 0.0135 : 0) : (0.5 - direct) * 0.004); /* direkte Teams suchen den langen Ball, Ballbesitzteams meiden ihn */
+    if (TUNE('GKS2', 1) && gk && long && pr > 6 && !S.inHand) ut -= TUNE('GKS2K', 0.025); /* Torwart frei am Fuß: erst kurz auf den freien Verteidiger, nicht gleich weit */
     if (TUNE('LBT', 1) && long && cv < 35 && pr > 2.5 && !gk) ut -= TUNE('LBTK', 0.06) * (I.aufbau === 'lang' ? 1 : 0.6); /* hinten nur lang, wenn wirklich Druck da ist – sonst erst ruhig quer */
+    if (TUNE('GKB', 1) && m.pos === 'TW' && cv < 35 && rr > 5 && pr < 4 && (I.aufbau === 'lang' || I.line < 35) && p > 0.85) ut += 0.012; /* Mauern: erst sicher zurück zum Torwart, der verlagert – statt sofort lang */
     if (TUNE('BBN', 1) && I.geduld >= 60 && pr < 3.5 && cv > 30 && !long) { const gk2 = (I.geduld - 50) / 50; if (v < cv - 3 && rr > 4 && p > 0.85) ut += 0.014 * gk2; else if (v > cv + 4 && p < 0.75) ut -= 0.02 * gk2; } /* Ballbesitz-Team unter Druck: nicht hineinspielen, sondern zurück, neu aufbauen und verlagern */
     if (TUNE('BBR', 1) && I.geduld >= 70 && cv < 70 && !long && v > cv + 8 && p < 0.45) ut -= 0.05; /* Ballbesitz-Teams: keine Hoffnungs-Steilpässe im Mittelfeld */
     if (!long && d < 30) ut += p * onward(M, side, car, m, X, Y) * (0.14 + ueb / 450) * ((car.fam || 70) / 85); // zwei Pässe vorausdenken
@@ -2087,7 +2090,7 @@ function decide(M) {
       if (dv > 5 && cv < 80 && !gk) { const [X2, Y2] = frT(side, nu, Math.min(103, nv + 5)); const sp2 = nearestOpp(M, side, X2, Y2); if (sp > 6 && sp2 > 7) ut += (0.008 + Math.min(10, sp2 - 7) * 0.0012) * (dsk / 70) * (closed ? 0.3 : 1); } // freien Raum vor sich: Ball treiben, Raum gewinnen
       if (car.pos === 'IV' && dv > 4 && cv > 15 && cv < 62 && sp > 9 && pr > 7 && !(S.counter > M.clock)) ut += 0.062 * (0.6 + I.frei / 150); /* freier Innenverteidiger: andribbeln, bis einer herausrückt */ /* andribbeln: der freie Innenverteidiger trägt den Ball, bis ein Gegner herausrückt – erst das öffnet die Lücke */
       if (S.counter > M.clock && dv > 3 && sp > 5) ut += 0.02 + Math.min(sp, 12) * 0.0015; // Konter: mit Tempo in den freien Raum
-      opts.push({ a: 'drib', X, Y, u: ut - (cv < 65 && sp < 8 ? Math.max(0, I.geduld - 55) * 0.00035 : 0) - (S.oneT && M.clock - (S.carSince || 0) < 0.3 ? 0.01 : 0) });
+      opts.push({ a: 'drib', X, Y, u: ut - (TUNE('BBD', 1) && I.geduld >= 70 && cv > 30 && cv < 70 && pr < 4 ? 0.012 : 0) - (cv < 65 && sp < 8 ? Math.max(0, I.geduld - 55) * 0.00035 : 0) - (S.oneT && M.clock - (S.carSince || 0) < 0.3 ? 0.01 : 0) });
     }
     // Ball halten (abschirmen, auf Anspielstation warten)
     const prT = S.prC === car ? M.clock - S.prT0 : 0, prK = TUNE('PRK', 1);
