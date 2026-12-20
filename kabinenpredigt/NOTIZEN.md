@@ -453,3 +453,10 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Neue Clips: Hüfte nur in der Höhe übernommen (Position kommt aus der Sim → kein Wegrutschen nach dem Clip). Schleifen-Sprung im letzten Bild wird beim Packen abgeschnitten. `dr` = erstes Bild, in dem die Hüfte fällt (Stürze steigen dort ein).
 - Rückwärts gehend/trabend/laufend, Seitschritte gehend, Ruhe-Varianten je Spieler, 9 Sturz-Varianten mit passendem Aufstehen (Rücken/Bauch), Emotions-Clips (emoClip), Knierutscher (kneel-down), 4 neue Jubel.
 - Wichtig: cleanPose – three.js schreibt Knochen nur bei Wertänderung; eingefrorene Haltungen behielten sonst Korrekturen (Glättung, Blick, IK) → aufschaukeln. groundFix hebt beim Knien auf den Rasen.
+
+## Jubel nach echten Vorbildern (1.90.x–1.91.0, 20./21.12.)
+- Analyse: Arsenal 25/26 (4 Jubel), Knierutscher-Kompilation, WM 2026 Iconic. Werkzeug: Browserfenster + Canvas-Kontaktbogen (__sheet) auf youtube.com.
+- celInit/celAt: gestaffelte Ankunft, weit entfernte (>34 m) jubeln an Ort, Umarmungsarten (hug/hugB/pat/sh/fistU), Paare (pr/fol/side) gehen Arm um Schulter zurück, Auflösung gestaffelt (tL, vb 1,7–2,5 m/s), Traube wippt (jp).
+- Signature-Jubel 27–32: Maske, Cold (zittern), Hey Jude, Schläfe, V, Sujud (Verbeugung). Knierutscher (3) mit kneel-idle2, Rücklage, Flügel-Arme.
+- Fixes: Einwurf-Blickregel griff bei Knie-Halten (rückwärts rutschen); Ausweichen maß von verschobener Position → Hin-und-Her (sepB-Basis); Rückwärtslaufen nach Tor aus (TOR|Anstoß); Traube 0,48 m Abstand, Stehende 0,52 m.
+- Prüfwerkzeug kp-test/celchk.py (tele/back/slide je Jubelart), probe3dx.py (X=Query).
