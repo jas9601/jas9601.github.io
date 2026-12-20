@@ -261,6 +261,7 @@ function aiCoach(M) {
     T.mode = mode; const B = T.base; const I = T.ins; const sh = T.shout; shoutEnd(T);
     for (const k in B) I[k] = B[k];
     const D = MODE_D[mode]; if (D) { for (const k in D) if (k !== 'set') I[k] = clamp((I[k] != null ? I[k] : 50) + D[k], 0, 100); for (const k in (D.set || {})) I[k] = D.set[k]; }
+    if (mode === 'punkt' && T.side === 1) { I.press = Math.min(I.press, 45); I.tempo = Math.round(I.tempo * 0.85); } else if (mode === 'push') I.press = Math.round(I.press * 0.85); /* Remis spät: die Kräfte nach 75 Minuten Pressing sind weg – kompakter, kontrollierter */
     // Formation: Brechstange mit zweitem Stürmer, Mauern mit Fünferkette
     const F = T.form || T.tc.f; const nST = (FORMATIONS[F] || []).filter(x => x[0] === 'ST').length;
     let nf = null;

@@ -1765,6 +1765,7 @@ function simShot(M, sh, o) {
   if (wk) { const wf = wfOf(sh.p); pGoal *= 0.6 + 0.4 * wf / 100; if (kind === 'schlenzer' && wf < 60) kind = 'flach'; M.S.wfId = sh.id; }
   const KMOD = { flach: [1, 1.03], schlenzer: [1.14, 0.88], volley: [0.86, 0.8], spitz: [0.93, 0.95], voll: [1.02, 0.92], lupfer: [1.05, 0.8], kopf: [1.45, 1.12] }[kind] || [1, 1];
   if (!o.pen) pGoal *= KMOD[0];
+  if (TUNE('CHD', 1) && o.header && o.via === 'corner' && nearestOpp(M, side, sh.x, sh.y) < 1.5) pGoal *= 0.85; /* bedrängter Kopfball nach Ecke: seltener platziert */
   if (!o.pen && gk && d > 11 && TUNE('SCR', 1)) { let sc = 0; const dx = gk.x - sh.x, dy = gk.y - sh.y, L = Math.hypot(dx, dy) || 1; for (const q of onS(A).concat(onS(D))) { if (q === sh || q === gk || blockers.includes(q)) continue; const t = ((q.x - sh.x) * dx + (q.y - sh.y) * dy) / (L * L); if (t < 0.15 || t > 0.9) continue; if (Math.abs((q.x - sh.x) * dy - (q.y - sh.y) * dx) / L < 1.1) sc++; } if (sc) pGoal *= 1 + Math.min(2, sc) * TUNE('SCRK', 0.1); } /* verdeckter Schuss: der Torwart sieht den Ball spät */
   pGoal = clamp(pGoal, 0.005, 0.96);
   M.st.sh[side]++; M.st.xg[side] += xg; sh.s.sh++; sh.s.xg += xg; if (S.tw) { S.tw.sh[side]++; S.tw.xg[side] += xg; }
@@ -1861,7 +1862,7 @@ function simTackles(M) {
     // Foul?
     const behind = (() => { const [, ov] = toT(car._side, o.x, o.y), [, cv] = toT(car._side, car.x, car.y); return ov > cv + 0.5; })();
     const inBox = (() => { const [u, v] = toT(car._side, car.x, car.y); return v > 88.5 && Math.abs(u - 34) < 20.2; })();
-    const pF = (M.neutral || !TUNE('HADV', 1) ? 1 : o._side === 1 ? 1.03 : 0.97) * (TUNE('FOB', 0.082) + (D.ins.hart - 50) / 420 + (o.p.a[AI.zwk] < 50 ? 0.04 : 0) + (behind ? TUNE('FOBH', 0.12) : 0) + (shield > 0 ? shield * 0.25 : 0)) * (inBox ? 0.13 : 1) * SIM_T.foul * (o.yel ? 0.6 : 1) * (1 + Math.max(0, (M.mom ? M.mom[1 - car._side] : 0) - (M.mom ? M.mom[car._side] : 0)) * 0.02); // wer abschirmt, zieht Fouls; wer unter Druck steht, foult eher
+    const pF = (M.neutral || !TUNE('HADV', 1) ? 1 : o._side === 1 ? 1.03 : 0.97) * (TUNE('FOB', 0.082) + (D.ins.hart - 50) / 420 + (o.p.a[AI.zwk] < 50 ? 0.04 : 0) + (behind ? TUNE('FOBH', 0.12) : 0) + (shield > 0 ? shield * 0.25 : 0)) * (inBox ? 0.17 : 1) * SIM_T.foul * (o.yel ? 0.6 : 1) * (1 + Math.max(0, (M.mom ? M.mom[1 - car._side] : 0) - (M.mom ? M.mom[car._side] : 0)) * 0.02); // wer abschirmt, zieht Fouls; wer unter Druck steht, foult eher
     const q = M.refQ || 80;
     if (rnd() < pF) {
       const see = inBox ? 0.58 + q * 0.0036 : 0.84 + q * 0.0014; // übersieht der Schiedsrichter das Foul?
