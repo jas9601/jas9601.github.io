@@ -1,12 +1,12 @@
 {
- "version": "1.40.0",
+ "version": "1.40.1",
  "shell": "1.9.0",
- "notes": "🥁 lebendigere Hi-Hat · 🤘 Marky-Toms in Originalstimmung, weniger Hall · Ramones-Assistent mit offenen Abschlägen",
+ "notes": "🎸🎸 Soundwand per Knopfdruck: Gitarre links/rechts doppeln (der Ramones-Assistent macht es automatisch)",
  "files": [
   {
    "name": "index.html",
    "size": 29694,
-   "sha256": "ed4933e75465a098ab0c845959af71946f8122437339566bf392f88a6f38ab96"
+   "sha256": "3038a05e9dd7e43548ef4fe71657c5ec366f1610b54041da337375a230b1d3e9"
   },
   {
    "name": "logo.svg",
@@ -15,8 +15,8 @@
   },
   {
    "name": "app.js",
-   "size": 268227,
-   "sha256": "63dc98884b17b1385275dd3968b5632d0843549cd2009206b8cb15ecc9cd8761"
+   "size": 269965,
+   "sha256": "dcade57f6bdd5fffb7cccc318ef678eafae45cfd46c8dd307a948333ecb4fc0e"
   },
   {
    "name": "engine.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 111919,
-   "sha256": "69bebcf84aa3d182ccacc16caa50e6c24c0fc6eae947ec0fc1dad97f7559d894"
+   "size": 112445,
+   "sha256": "f3f697b069efeae284fcda2eaaba13e11d4e0b8d484a4b1a6b361268164a9fd2"
   },
   {
    "name": "drummer.js",
@@ -85,8 +85,8 @@
   },
   {
    "name": "assist.js",
-   "size": 18232,
-   "sha256": "3cc5eda9f9148bea6621b45da67107e77c8638289d9cf25d5a1a09cf7c04f963"
+   "size": 18277,
+   "sha256": "24fd034c90d6f0a0549223a255b24326b70c1d6ae2de2d395d1fa3a875288ff7"
   },
   {
    "name": "exchange.js",

@@ -24,7 +24,7 @@ const A_PROGS={
     {n:'i – III – VII – IV',d:'Dunkel, aber mit Licht am Ende – Alternative.',c:[[0,'m'],[3,'M'],[10,'M'],[5,'M']]} ],
 };
 const ASTYLES={
-  ramones:{n:'🤘 Ramones-Punk (Marky)',bpm:192,dc:'marky',pw:true,verse:'d.d.d.d.d.d.d.d.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},
+  ramones:{n:'🤘 Ramones-Punk (Marky)',bpm:192,dc:'marky',pw:true,wall:true,verse:'d.d.d.d.d.d.d.d.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},
   punk:{n:'🤘 Punk',bpm:180,dc:'punk',pw:true,verse:'D.D.D.D.D.D.D.D.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},
   poppunk:{n:'🛹 Pop-Punk',bpm:168,dc:'punk',pw:true,verse:'D.D.D.D.D.D.D.D.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},
   rock:{n:'🎸 Rock',bpm:126,dc:'rock',pw:true,verse:'d..d..d.d..d..d.',chorus:'d.d.d.d.d.d.d.d.',bass:'o.o.o.o.o.o.o.o.',mood:'hell'},
@@ -89,7 +89,7 @@ function buildAssistSong(A){
   for(const [type,n] of form){ S.marks.push({bar,name:DC_SECS[type]}); for(let k=0;k<n;k++){ g.arr[bar+k]=(type==='intro'&&st.soft&&k<2)?null:patFor(type==='outro'&&k===n-1?'outro':type,type==='outro'&&k===n-1?n-1:k%4); } bar+=n; }
   applyPreset(g,0); if(st.acoustic){ g.fx.amp.on=false; g.fx.double=.35; }
   if(A.inst.drums){ const d=newTrack('drums'); applyPreset(d,st.dc==='marky'?presetIdx(d,'Marky – Ramones'):st.dc==='punk'?1:0); d.dc=Object.assign(dcDefaults(),{on:true,genre:st.dc,seed:A.seed||1,_g:1,human:st.soft?.5:.35}); d.arr=new Array(S.bars).fill(null); S.tracks.push(d); dcGenerate(d); if(st.soft) d.vol=.65; }
-  if(A.inst.gtr) S.tracks.push(g);
+  if(A.inst.gtr){ S.tracks.push(g); if(st.wall) wallDouble(g,true); }
   if(A.inst.bass){ const b=newTrack('bass'); applyPreset(b,0); b.notes=[]; for(let i=0;i<NPAT;i++){ b.patterns[i]=bassFromGuitar(b,g,g.patterns[i],st.bass); b.patterns[i].name=g.patterns[i].name; } if(!b.notes.length) b.notes=[{midi:28}]; b.arr=g.arr.slice(); S.tracks.push(b); }
   if(A.inst.keys){ const k=newTrack('keys','piano'); applyPreset(k,st.acoustic?1:3); keysFollow(k,g,st.keys||'pulse',true); k.vol=st.acoustic?.7:.5; S.tracks.push(k); }
   if(A.inst.strings){ const s=newTrack('keys','strings'); applyPreset(s,1); keysFollow(s,g,'hold',true); s.arr=s.arr.map((p,b)=>{ const sec=songForm().find(f=>b>=f.start&&b<f.start+f.bars); return sec&&(sec.type==='refrain'||sec.type==='outro')?p:null; }); s.vol=.45; S.tracks.push(s); }
