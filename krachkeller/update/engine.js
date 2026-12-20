@@ -215,7 +215,7 @@ const MATCH_F=[40,85,170,340,680,1350,2700,5400,10800];
 let _scc=null;
 function softClipCurve(){ if(_scc) return _scc; const n=8192,c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1, a=Math.abs(x); c[i]=Math.sign(x)*(a<0.8?a:0.8+0.2*Math.tanh((a-0.8)/0.2)); } return _scc=c; }
 function buildGraph(ac, dest, opt={}){
-  const G={ac, tracks:{}, voices:{}, sources:[], opt};
+  const G={ac, tracks:{}, voices:{}, sources:[], keep:[], opt};
   G.mix=ac.createGain();
   G.mLow=bq(ac,'lowshelf',100,null,0); G.mHigh=bq(ac,'highshelf',8000,null,0);
   G.glue=ac.createDynamicsCompressor(); G.glueMk=ac.createGain();
@@ -282,9 +282,9 @@ function buildTrack(G,tr){
   N.bWs=ac.createWaveShaper(); N.bWs.oversample='4x'; N.bWs.curve=makeCurve('soft',6); N.bLp=bq(ac,'lowpass',9000,.7); N.bG=ac.createGain(); N.bG.gain.value=0;
   N.mk.connect(N.bHp); N.bHp.connect(N.bCo); N.bCo.connect(N.bWs); N.bWs.connect(N.bLp); N.bLp.connect(N.bG); N.bG.connect(N.sum);
   N.aV=ac.createGain(); N.aF=bq(ac,'lowpass',20000,.6); N.aV.connect(N.aF); N.aF.connect(N.fader);
-  buildDeesser(ac,N); buildMod(ac,N);
+  buildDeesser(ac,N); buildMod(ac,N); (G.keep||(G.keep=[])).push(N.mod.lfo,N.mod.lfo2);
   N.fader.connect(N.pan); N.pan.connect((tr.group&&G.groups&&G.groups[tr.group])?G.groups[tr.group].in:G.mix); N.pan.connect(N.an);
-  N.fader.connect(N.sR); N.sR.connect(G.revIn); N.fader.connect(N.sD); N.sD.connect(G.dlyIn);
+  N.sRhp=bq(ac,'highpass',tr.type==='drums'?320:tr.type==='bass'?250:140,.6); N.fader.connect(N.sRhp); N.sRhp.connect(N.sR); N.sR.connect(G.revIn); N.fader.connect(N.sD); N.sD.connect(G.dlyIn);
   if(tr.type==='drums'){
     N.grp={};
     N.kickLow=bq(ac,'peaking',85,.8,0); N.kickClick=bq(ac,'peaking',3800,1.2,0); N.kickBox=bq(ac,'peaking',380,1.4,-3);
@@ -308,6 +308,12 @@ function buildDeesser(ac,N){ const f=6200;
   N.sum.connect(N.dsL1); N.dsL1.connect(N.dsL2); N.dsL2.connect(N.dsOut);
   N.sum.connect(N.dsH1); N.dsH1.connect(N.dsH2); N.dsH2.connect(N.dsC); N.dsC.connect(N.dsOut); }
 /* ---------- Modulation: Chorus, Phaser, Tremolo, Wah, Vibrato ---------- */
+// Alten Audio-Graphen wirklich abschalten: dauerlaufende LFOs stoppen, sonst rechnen alte Graphen ewig weiter
+// (bei jedem Loop-Durchlauf kam einer dazu → Prozessor überlastet, Ton wurde langsam und kaputt)
+function disposeGraph(G){ if(!G||G.disposed) return; G.disposed=true;
+  for(const o of G.keep||[]){ try{ o.stop(); }catch(e){} try{ o.disconnect(); }catch(e){} }
+  for(const N of Object.values(G.tracks||{})){ try{ N.fader&&N.fader.disconnect(); }catch(e){} }
+  try{ G.out&&G.out.disconnect(); }catch(e){} G.keep=[]; }
 function buildMod(ac,N){ const M=N.mod={};
   M.dry=ac.createGain(); M.wet=ac.createGain(); N.dsOut.connect(M.dry); M.dry.connect(N.aV); M.wet.connect(N.aV);
   M.lfo=ac.createOscillator(); M.lfo.type='sine'; M.lfo2=ac.createOscillator(); M.lfo2.type='sine';
@@ -405,7 +411,8 @@ function playDrum(G,tr,id,vel,time,open){
   src.connect(g); g.connect(p); p.connect(N.grp[row.g]);
   const extra=[];   // Overhead- und Raum-Mikro derselben Aufnahme (zeitgleich, gleiche Tonhöhe)
   for(const [buf,dest] of [[x.oh,N.ohG],[x.room,N.roomG]]){ if(!buf||!dest) continue; const s2=ac.createBufferSource(); s2.buffer=buf; s2.playbackRate.value=src.playbackRate.value;
-    const g2=ac.createGain(); g2.gain.setValueAtTime(norm*(nat?(0.88+0.12*vel/127):1)*0.8,time); s2.connect(g2); g2.connect(dest); s2.start(time,x.off); extra.push({src:s2,g:g2}); }
+    const kr=row.g==='kick'?(dest===N.roomG?(k.kickRoom??.3):Math.min(1,(k.kickRoom??.3)*1.7)):1;
+    const g2=ac.createGain(); g2.gain.setValueAtTime(norm*(nat?(0.88+0.12*vel/127):1)*0.8*kr,time); s2.connect(g2); g2.connect(dest); s2.start(time,x.off); extra.push({src:s2,g:g2}); }
   if(k.tight>0 && (row.g==='kick'||row.g==='snare'||row.g==='toms')){
     const hold=0.05+(1-k.tight)*0.45;
     g.gain.setValueAtTime(gv,time+hold); g.gain.setTargetAtTime(0,time+hold,0.025+(1-k.tight)*0.08);

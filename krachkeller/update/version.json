@@ -1,12 +1,12 @@
 {
- "version": "1.36.2",
+ "version": "1.37.0",
  "shell": "1.9.0",
- "notes": "🧠 KI-Trennung: Die Anzeige sagt jetzt ehrlich, ob ein Schritt auf der Grafikkarte oder dem Prozessor rechnet (die großen Spezialisten-Modelle passen nicht auf jede Grafikkarte), und die Restzeit gilt für alle Schritte zusammen.",
+ "notes": "🔍 Zoom ohne Grenze · 🥁 Rechtsklick löscht, Linksklick/Ziehen stellt Lautstärke ein · 🛠 Loop wurde langsam und kaputt – behoben · 🥁 Bassdrum trockener mit mehr Punch · 🧠 KI-Trennung prüft die Grafikkarte und weicht bei Unsinn auf den Prozessor aus",
  "files": [
   {
    "name": "index.html",
    "size": 29477,
-   "sha256": "00d696eb59182c0d883089755dfe2c4e6de93509c2d641a0c13ddf0b91f27327"
+   "sha256": "fad8023a8df5499eb1a1db7faadcbb23a3be4520cd0d8dd6363d32673ddbb36d"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 261376,
-   "sha256": "b7c58f570684fd3aaaa84c7f5a1990bf22f6cde12632fab407f64c4496bbb3c3"
+   "size": 263058,
+   "sha256": "717e779271e9803e02ad92873db4caba46eb828d08dcdf2f4115e62938775694"
   },
   {
    "name": "engine.js",
-   "size": 70085,
-   "sha256": "24b5971708da5505c3b7af34eb84e66444954f6a04685d45a6b139d421befeff"
+   "size": 70875,
+   "sha256": "6709e609364bec407e773b80e8f0cdef24e1e75e4d70d8bf9c0bd48a0ce627b7"
   },
   {
    "name": "presets.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 104950,
-   "sha256": "4dc0d09068d99e9b6f7af1d2220a7903734ebf51296a41dce767dd606cd1acc3"
+   "size": 106168,
+   "sha256": "310bffa26be27f5dbf8636eb6f949ef979f0de148fa6ad1865a53f059e0349bc"
   },
   {
    "name": "drummer.js",
@@ -50,8 +50,8 @@
   },
   {
    "name": "separate.js",
-   "size": 21439,
-   "sha256": "77ef9e3c711ccb3dad9e3c594a8021e4c07073acae502db42229de66dd90e7bc"
+   "size": 22537,
+   "sha256": "63aeefcb5bef72546b182fdd19d3264ae770e9c03137fb8d342e1363eb4751bf"
   },
   {
    "name": "select.js",

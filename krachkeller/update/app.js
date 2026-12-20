@@ -141,7 +141,7 @@ function applyLive(tr){ if(!Live.G) return; if(tr) applyTrack(Live.G,tr); else {
 function freshGraph(){
   const ac=Live.ac, old=Live.G;
   old.out.gain.cancelScheduledValues(ac.currentTime); old.out.gain.setTargetAtTime(0,ac.currentTime,0.008);
-  setTimeout(()=>{try{old.out.disconnect();}catch(e){}},250);
+  setTimeout(()=>disposeGraph(old),400);
   Live.G=buildGraph(ac,Live.dest||ac.destination); reconnectInput();
 }
 const curPos=()=>Live.playing?Live.pos0+(Live.ac.currentTime-Live.t0):S.pos;
@@ -423,6 +423,8 @@ async function clipTempo(){
 /* ============================================================
    Arrangement-Ansicht
    ============================================================ */
+const ZMIN=0.25, ZMAX=400, zClamp=z=>clamp(z,ZMIN,ZMAX), zStep=(B,px)=>{ let s=1; while(s*B<px) s*=2; return s; };   // Zoom ohne Untergrenze-Gefühl: bis ¼ Pixel pro Takt
+const zToSl=z=>Math.round(1000*Math.log(z/ZMIN)/Math.log(ZMAX/ZMIN)), slToZ=v=>ZMIN*Math.pow(ZMAX/ZMIN,v/1000);
 const ppb=()=>UI.zoom, pps=()=>UI.zoom/barDur();
 const tX=t=>timeToBar(t)*ppb(), xT=x=>barToTime(x/ppb());   // Zeit ↔ Bildschirm (berücksichtigt Tempowechsel)
 const tlBars=()=>Math.max(S.bars,Math.ceil(timeToBar(songLen())))+6;
@@ -482,7 +484,7 @@ function autoRow(tr){ const W=tlWidth(), key=tr?(tr.autoP||'vol'):'vol', P=AUTO_
   const snapB=b=>{ const q=1/(SPB()/ (UI.zoom>160?1:UI.zoom>60?2:4)); return Math.max(0,Math.round(b/q)*q); };
   let hov=null;
   const draw=()=>{ const x=cv.getContext('2d'), pts=getPts(); x.clearRect(0,0,W,H); x.fillStyle='#101217'; x.fillRect(0,0,W,H);
-    for(let b=0;b<tlBars();b++){ x.fillStyle=b%4===0?'#2a2e3a':'#1b1e26'; x.fillRect(b*B,0,1,H); }
+    { const gs=zStep(B,4); for(let b=0;b<tlBars();b+=gs){ x.fillStyle=b%(gs*4)===0?'#2a2e3a':'#1b1e26'; x.fillRect(b*B,0,1,H); } }
     if(key==='vol'||key==='lpf'){ x.fillStyle='#ffffff10'; x.fillRect(0,yOf(def),W,1); } if(key==='pan'){ x.fillStyle='#ffffff18'; x.fillRect(0,yOf(0),W,1); }
     x.strokeStyle=tr?tr.color:'#fff'; x.lineWidth=2; x.beginPath();
     if(!pts.length){ x.setLineDash([5,5]); x.moveTo(0,yOf(def)); x.lineTo(W,yOf(def)); x.stroke(); x.setLineDash([]); x.fillStyle='#8a90a0'; x.font='11px Segoe UI'; x.fillText('Klicken = Punkt setzen · ziehen = verschieben · Doppelklick = löschen',8,H-8); return; }
@@ -511,9 +513,11 @@ function drawLanes(){ document.querySelectorAll('.lane').forEach(l=>drawLane(tra
 function drawLane(tr,cv){
   if(!tr||!cv) return; const x=cv.getContext('2d'),W=cv.width,H=cv.height,B=ppb();
   x.clearRect(0,0,W,H);
+  const gs=zStep(B,4), bs=zStep(B,1)*4;
+  if(B<4){ x.fillStyle='#14161b'; x.fillRect(0,0,S.bars*B,H); x.fillStyle='#0b0c0f'; x.fillRect(S.bars*B,0,W,H); }
   for(let b=0;b<tlBars();b++){ const X=b*B;
-    x.fillStyle=b>=S.bars?'#0b0c0f':(b%8<4?'#14161b':'#171a20'); x.fillRect(X,0,B,H);
-    x.fillStyle=b%4===0?'#2a2e3a':'#1e2129'; x.fillRect(X,0,1,H);
+    if(B>=4){ x.fillStyle=b>=S.bars?'#0b0c0f':(b%8<4?'#14161b':'#171a20'); x.fillRect(X,0,B,H); }
+    if(b%gs===0){ x.fillStyle=b%(gs*4)===0?'#2a2e3a':'#1e2129'; x.fillRect(X,0,1,H); }
     if(B>60){x.fillStyle='#1a1d24';for(let q=1;q<4;q++)x.fillRect(X+q*B/4,0,1,H);}
   }
   for(const m of S.marks||[]){ x.fillStyle='rgba(255,210,63,.25)'; x.fillRect(m.bar*B,0,2,H); }
@@ -523,7 +527,8 @@ function drawLane(tr,cv){
     x.fillStyle=tr.color+'38'; x.fillRect(X+(first?1:0),3,B-(first?1:0)-(last?1:0),H-6); x.fillStyle=tr.color; x.fillRect(X+(first?1:0),3,B-(first?1:0)-(last?1:0),3);
     if(first){ x.fillStyle=tr.color; x.fillRect(X+1,3,2,H-6); }
     if(last){ x.fillStyle='#0008'; x.fillRect(X+B-1,3,1,H-6); } else { x.fillStyle=tr.color+'55'; x.fillRect(X+B-1,8,1,H-16); }
-    if(first||B>70){ x.fillStyle='#fff'; x.font='bold 12px Segoe UI'; const L=patLen(pat); x.fillText((PATN[pid]??(pat.fill?'Fill':'🤖'))+(L>1?' ·'+(off+1)+'/'+L:'')+(first&&(blk.b-blk.a)*B>110&&pat.name&&!pat.dc?' '+pat.name:''),X+5,19); }
+    if((first&&(blk.b-blk.a)*B>=34)||B>70){ x.fillStyle='#fff'; x.font='bold 12px Segoe UI'; const L=patLen(pat); x.fillText((PATN[pid]??(pat.fill?'Fill':'🤖'))+(L>1?' ·'+(off+1)+'/'+L:'')+(first&&(blk.b-blk.a)*B>110&&pat.name&&!pat.dc?' '+pat.name:''),X+5,19); }
+    if(B<26) continue;   // ganz weit draußen: nur die farbigen Blöcke
     x.fillStyle=tr.color; const NC=patCols(pat), sw=(B-6)/NC, o0=off*NC;
     if(tr.type==='drums'){ const rows=[['crash','crash2','ride','hho','hhs','hhc','hhp','bell','splash','cow'],['snare','rim','side','clap','tom1','tom2','tomf',...(tr.extra||[]).map(x=>'x_'+x)],['kick']];
       rows.forEach((ids,ri)=>{ for(let s=0;s<NC;s++) if(ids.some(id=>pat.cells[id+':'+(o0+s)])) x.fillRect(X+3+s*sw,26+ri*13,Math.max(2,sw-1),8); });
@@ -674,8 +679,8 @@ function clipMenu(x,y){ const f=findClip(UI.selClip); showMenu(x,y,[...(f?takeMe
 function drawRuler(){
   const cv=$('#ruler'), W=tlWidth(); cv.width=W; cv.style.width=W+'px'; const x=cv.getContext('2d'), B=ppb();
   x.fillStyle='#1b1d24'; x.fillRect(0,0,W,30); x.font='11px Segoe UI';
-  const every=B<40?4:B<60?2:1;
-  for(let b=0;b<tlBars();b++){ const X=b*B; x.fillStyle=b>=S.bars?'#3a3e4c':'#5d6275'; x.fillRect(X,b%4?20:12,1,30);
+  const every=zStep(B,34), tick=zStep(B,6);
+  for(let b=0;b<tlBars();b++){ const X=b*B; if(b%tick===0){ x.fillStyle=b>=S.bars?'#3a3e4c':'#5d6275'; x.fillRect(X,b%(tick*4)?20:12,1,30); }
     if(b%every===0){ x.fillStyle=b>=S.bars?'#4a4f60':'#aeb2c2'; x.fillText(b+1,X+3,27); } }
   x.fillStyle='rgba(255,61,90,.8)'; x.fillRect(S.bars*B,0,2,30);
   for(const t of (S.tempos||[])){ if(t.bar<=0) continue; x.fillStyle='#7dd3fc'; x.fillRect(t.bar*B,14,2,16); x.font='bold 10px Segoe UI'; x.fillText('♩'+t.bpm,t.bar*B+4,24); }
@@ -773,13 +778,15 @@ function toolBar(body,items,cur,set,label){
   for(const [v,txt,help] of items){ const b=el('button',v===cur?'on':'',txt); b.dataset.help=help; b.onclick=()=>{set(v); renderPanel();}; bar.appendChild(b); }
   body.appendChild(bar); return bar;
 }
-function gridPaint(grid,getCode,setCell){ // generisches Malen im Raster
-  let mode=null; const done=new Set();
+function gridPaint(grid,getCode,setCell,opt={}){ // generisches Malen im Raster
+  let mode=null, adj=null; const done=new Set();
   const act=(c,e)=>{ const k=c.dataset.k; if(!k||done.has(k)) return; done.add(k); setCell(c,mode,e); };
   grid.onpointerdown=e=>{ const c=e.target.closest('.cell'); if(!c) return; e.preventDefault(); pushUndo(); done.clear();
+    // Wie im Music Maker: Linksklick auf einen vorhandenen Schlag = Lautstärke nach Klickhöhe, hoch/runter ziehen = lauter/leiser; Rechtsklick löscht
+    if(opt.vel&&e.button===0&&opt.vel.get(c)){ const v=velFromY(e,c); adj={c,y:e.clientY,v}; opt.vel.set(c,v); grid.setPointerCapture(e.pointerId); return; }
     mode=(e.button===2||getCode(c))?'erase':'set'; if(e.button!==2&&getCode(c)&&getCode(c)!==getCode(c,true)) mode='set'; act(c,e); grid.setPointerCapture(e.pointerId); };
-  grid.onpointermove=e=>{ if(!mode) return; const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell'); if(c&&grid.contains(c)) act(c,e); };
-  grid.onpointerup=()=>{ if(mode){ mode=null; drawLanes(); } };
+  grid.onpointermove=e=>{ if(adj){ opt.vel.set(adj.c,Math.round(clamp(adj.v+(adj.y-e.clientY)*1.2,8,127)),true); return; } if(!mode) return; const c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell'); if(c&&grid.contains(c)) act(c,e); };
+  grid.onpointerup=()=>{ if(adj){ adj=null; drawLanes(); return; } if(mode){ mode=null; drawLanes(); } };
   grid.oncontextmenu=e=>e.preventDefault();
 }
 function velFromY(e,el){ const r=el.getBoundingClientRect(); return Math.round(clamp((1-(e.clientY-r.top)/r.height)*127,8,127)); }
@@ -819,7 +826,7 @@ function renderDrumEditor(body,tr){
     const rz=el('button','','🎲 Zufall'); rz.dataset.help='Würfelt einen Beat aus – „Der Würfel hat entschieden.“'; rz.onclick=()=>{ randomDrums(tr); renderPanel(); drawLanes(); }; bar.appendChild(rz);
     const ly=el('button','','🥁 Mein Aufbau'); ly.dataset.help='Welche Trommeln und Becken dein Schlagzeug hat. Im Editor erscheinen dann nur diese Zeilen, und der Drumcomputer spielt nur auf diesen Teilen – für jedes Kit.'; ly.onclick=openDrumLayout; bar.appendChild(ly);
   });
-  toolBar(body,[['h','↕ Nach Klickhöhe','Lautstärke hängt davon ab, wie weit oben du ins Kästchen klickst: oben = laut, unten = leise. Rechtsklick löscht.'],[100,'● Normal','Normaler Schlag'],[127,'⬤ Betont','Betonter, harter Schlag (Akzent)'],[45,'· Leise (Ghost)','Ganz leiser Schlag – Ghost-Notes machen Funk-Grooves lebendig']],UI.drumVel,v=>UI.drumVel=v,'SCHLAG');
+  toolBar(body,[['h','↕ Nach Klickhöhe','Neue Schläge: Lautstärke hängt davon ab, wie weit oben du ins Kästchen klickst. Vorhandene Schläge: Linksklick = Lautstärke nach Klickhöhe, hoch/runter ziehen = lauter/leiser. Rechtsklick löscht.'],[100,'● Normal','Normaler Schlag'],[127,'⬤ Betont','Betonter, harter Schlag (Akzent)'],[45,'· Leise (Ghost)','Ganz leiser Schlag – Ghost-Notes machen Funk-Grooves lebendig']],UI.drumVel,v=>UI.drumVel=v,'SCHLAG');
   const pat=tr.patterns[tr.cur];
   const grid=el('div','grid tall'); const COLS='150px '+edCols(); grid.style.gridTemplateColumns=COLS; grid.id='edGrid';
   stepHeader(grid);
@@ -843,7 +850,9 @@ function renderDrumEditor(body,tr){
     const k=c.dataset.k; if(mode==='erase') delete pat.cells[k]; else pat.cells[k]= UI.drumVel==='h' ? velFromY(e,c) : UI.drumVel;
     paintVelCell(c,pat.cells[k],+c.dataset.s,k.startsWith('x_')?()=>'#4fc3ff':null);
     const [rid,st]=k.split(':'); if(rid===UI.velRow&&VL) VL.draw(+st);
-    if(mode!=='erase') previewDrum(tr,rid); });
+    if(mode!=='erase') previewDrum(tr,rid); },
+    {vel:{get:c=>pat.cells[c.dataset.k], set:(c,v,drag)=>{ const k=c.dataset.k; pat.cells[k]=v; paintVelCell(c,v,+c.dataset.s,k.startsWith('x_')?()=>'#4fc3ff':null);
+      const [rid,st]=k.split(':'); if(rid===UI.velRow&&VL) VL.draw(+st); c.title='Lautstärke '+Math.round(v/127*100)+' %'; if(!drag) previewDrum(tr,rid); }}});
   body.appendChild(grid);
   const addX=el('button','','＋ Eigener Sound (Rassel, Shaker …)'); addX.style.margin='6px 0'; addX.dataset.help='Fügt eine Zeile mit einem eigenen Sound hinzu – aus deiner Bibliothek oder neu importiert.'; addX.onclick=()=>percMenu(tr,addX); body.appendChild(addX);
   VL=velLane(body,COLS,'Lautstärke:<br><b style="color:var(--accent2)">'+esc(rowName(UI.velRow))+'</b>','Lautstärke jedes Schlags: Balken hoch = laut, runter = leise. Klicken oder über mehrere Balken ziehen (z. B. für ein Crescendo). Welche Trommel: links auf den Namen klicken.',
@@ -1230,7 +1239,7 @@ function saveFxp(){ try{ localStorage.setItem('kk_fxp',JSON.stringify(FXP)); }ca
 const FXH={}; // Rückgängig-Verlauf je Effekt (nur für diese Sitzung)
 function modFields(id,tr){ const f=tr&&tr.fx, k=tr&&tr.kit, M=S.master;
   switch(id){
-    case 'kit1': return [[k,'kickVol',1],[k,'kickPitch',0],[k,'kickPunch',0],[k,'kickClick',0],[k,'snareVol',1],[k,'snarePitch',0],[k,'snareBody',0],[k,'snareCrack',0]];
+    case 'kit1': return [[k,'kickVol',1],[k,'kickPitch',0],[k,'kickPunch',0],[k,'kickRoom',.3],[k,'kickClick',0],[k,'snareVol',1],[k,'snarePitch',0],[k,'snareBody',0],[k,'snareCrack',0]];
     case 'kit2': return [[k,'tomsVol',1],[k,'tomsPitch',0],[k,'hatsVol',1],[k,'cymVol',1],[k,'fat',0],[k,'tight',0],[k,'width',1]];
     case 'amp': { const a=f.amp, r=[[a,'on',false],[a,'type'],[a,'gain'],[a,'bass'],[a,'mid'],[a,'treble'],[a,'cab'],[a,'level'],[a,'mic'],[a,'room',0]]; if(tr.type==='guitar') r.push([f,'double',0],[tr,'carpet',0]); return r; }
     case 'eq': return [[f,'hpf',20],[f,'low',0],[f,'mid',0],[f,'midF'],[f,'high',0],[f,'lpf',20000]];
@@ -1341,6 +1350,7 @@ function renderSound(body,tr){
     ctl(c,'Bassdrum laut',k,'kickVol',0,1.6,.01,{def:1,on:live,fmt:fPct});
     ctl(c,'Bassdrum Stimmung',k,'kickPitch',-6,6,.5,{def:0,on:live,help:'Tiefer = dumpfer und größer.',fmt:x=>(x>0?'+':'')+x+' HT'});
     ctl(c,'Bassdrum Druck',k,'kickPunch',-6,10,.5,{def:0,on:live,help:'Mehr Wumms im Tiefbass.',fmt:fDb});
+    ctl(c,'Bassdrum Raum',k,'kickRoom',0,1,.05,{def:.3,on:live,help:'Wie viel Raum- und Overhead-Mikro bei der Bassdrum mitklingt. Weniger = trockener, mehr Punch. Mehr = groß und hallig.',fmt:v=>Math.round(v*100)+' %'});
     ctl(c,'Bassdrum Klick',k,'kickClick',-6,12,.5,{def:0,on:live,help:'Der „Klack“ vom Schlägel – Metal liebt das.',fmt:fDb});
     ctl(c,'Snare laut',k,'snareVol',0,1.6,.01,{def:1,on:live,fmt:fPct});
     ctl(c,'Snare Stimmung',k,'snarePitch',-6,6,.5,{def:0,on:live,help:'Höher = knackiger (Funk), tiefer = fetter (Rock).',fmt:x=>(x>0?'+':'')+x+' HT'});
@@ -2083,7 +2093,7 @@ function busy(on,txt){ const b=$('#busy'); b.hidden=!on; if(txt) b.textContent=t
 function renderTop(){
   $('#bpm').value=S.bpm; { const m=meterOf(), nt=(S.tempos||[]).length; $('#meterBtn').textContent=m.n+'/'+m.d+(nt?' · '+nt+'×♩':''); } $('#bars').value=S.bars; $('#swing').value=S.swing; $('#human').value=S.human;
   $('#loopBtn').classList.toggle('on',S.loop); $('#metroBtn').classList.toggle('on',S.metro); $('#countBtn').classList.toggle('on',S.countIn);
-  $('#zoom').value=UI.zoom; $('#zoomV').value=UI.rowh; $('#edZoom').value=UI.cw; $('#edZoomBox').style.display=UI.tab==='editor'?'':'none'; document.title=S.name+' – Krachkeller';
+  $('#zoom').value=zToSl(UI.zoom); $('#zoomV').value=UI.rowh; $('#edZoom').value=UI.cw; $('#edZoomBox').style.display=UI.tab==='editor'?'':'none'; document.title=S.name+' – Krachkeller';
 }
 function updateTransport(){ $('#playBtn').classList.toggle('on',Live.playing&&Live.mode==='song'); $('#playBtn').textContent=Live.playing&&Live.mode==='song'?'⏸':'▶'; $('#recBtn').classList.toggle('on',rec.on); }
 function renderAll(){ renderTop(); renderTracks(); renderPanel(); updateTransport(); }
@@ -2097,7 +2107,7 @@ function wire(){
   for(const k of ['swing','human']){ const e=$('#'+k); bindUndoRange(e); e.oninput=()=>S[k]=+e.value; }
   $('#loopBtn').onclick=()=>{S.loop=!S.loop;renderTop();}; $('#metroBtn').onclick=()=>{S.metro=!S.metro;renderTop();}; $('#countBtn').onclick=()=>{S.countIn=!S.countIn;renderTop();};
   $('#undoBtn').onclick=undo; $('#redoBtn').onclick=redo;
-  $('#zoom').oninput=()=>{ UI.zoom=+$('#zoom').value; renderTracks(); };
+  $('#zoom').oninput=()=>{ UI.zoom=slToZ(+$('#zoom').value); renderTracks(); };
   $('#zoomV').oninput=()=>{ setRowH(+$('#zoomV').value); };
   $('#zoomFit').onclick=()=>runAction('zoomFit');
   document.addEventListener('dragover',e=>{ if(e.dataTransfer&&[...e.dataTransfer.items||[]].some(i=>i.kind==='file')) e.preventDefault(); });
@@ -2110,7 +2120,7 @@ function wire(){
   $('#arr').addEventListener('wheel',e=>{ if(!e.ctrlKey&&!e.metaKey) return; e.preventDefault();
     if(e.shiftKey){ setRowH(UI.rowh*(e.deltaY<0?1.12:1/1.12)); return; }
     const a=$('#arr'), mx=e.clientX-a.getBoundingClientRect().left+a.scrollLeft-HW, t=xT(mx);
-    UI.zoom=clamp(Math.round(UI.zoom*(e.deltaY<0?1.15:1/1.15)),30,400); renderTop(); renderTracks();
+    UI.zoom=zClamp(UI.zoom*(e.deltaY<0?1.15:1/1.15)); renderTop(); renderTracks();
     a.scrollLeft=Math.max(0,tX(t)+HW-(e.clientX-a.getBoundingClientRect().left)); },{passive:false});
   $('#panel').addEventListener('wheel',e=>{ if(!(e.ctrlKey||e.metaKey)||!e.target.closest('#edGrid,.grid')) return; e.preventDefault(); setCellW(UI.cw*(e.deltaY<0?1.1:1/1.1)); },{passive:false});
   $('#tplBtn').onclick=()=>openTemplates(false);
@@ -2186,9 +2196,9 @@ function runAction(id){
     case 'patPlay': return togglePatternPlay().then(()=>renderPanel());
     case 'prevPat': case 'nextPat': if(tr&&tr.type!=='audio'){ tr.cur=(tr.cur+(id==='nextPat'?1:NPAT-1))%NPAT; if(Live.mode==='pattern') Live.ppat=tr.cur; renderPanel(); drawLanes(); } return;
     case 'prevTrack': case 'nextTrack': { if(!S.tracks.length) return; let i=S.tracks.findIndex(t=>t.id===S.sel); i=clamp(i+(id==='nextTrack'?1:-1),0,S.tracks.length-1); S.sel=S.tracks[i].id; renderTracks(); renderPanel(); return; }
-    case 'zoomIn': UI.zoom=Math.min(400,Math.round(UI.zoom*1.25)); renderTop(); return renderTracks();
-    case 'zoomOut': UI.zoom=Math.max(30,Math.round(UI.zoom/1.25)); renderTop(); return renderTracks();
-    case 'zoomFit': { const a=$('#arr'), bars=Math.max(4,Math.ceil(Math.max(S.bars,timeToBar(songLen())))); UI.zoom=clamp(Math.floor((a.clientWidth-HW-30)/bars),30,400); a.scrollLeft=0; renderTop(); return renderTracks(); }
+    case 'zoomIn': UI.zoom=zClamp(UI.zoom*1.25); renderTop(); return renderTracks();
+    case 'zoomOut': UI.zoom=zClamp(UI.zoom/1.25); renderTop(); return renderTracks();
+    case 'zoomFit': { const a=$('#arr'), bars=Math.max(4,Math.ceil(Math.max(S.bars,timeToBar(songLen())))); UI.zoom=zClamp((a.clientWidth-HW-30)/bars); a.scrollLeft=0; renderTop(); return renderTracks(); }
     case 'undo': return undo(); case 'redo': return redo(); case 'save': return saveProject();
     case 'split': return UI.selClip&&clipAction('split'); case 'dup': return UI.rsel?selDup():UI.selClip&&clipAction('dup'); case 'del': return UI.rsel?selClear():UI.selClip&&clipAction('del');
     case 'toolZeiger': return setTool('zeiger'); case 'toolMalen': return setTool('malen'); case 'toolAuswahl': return setTool('auswahl'); case 'toolSchere': return setTool('schere'); case 'toolRadierer': return setTool('radierer'); case 'copy': return selCopy(); case 'cut': return selCut(); case 'paste': return selPaste(); case 'selAll': return selAll(); case 'selNone': return selNone();

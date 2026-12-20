@@ -63,7 +63,7 @@ async function sepSession(onStep){
   const lut=new Float32Array(65536); for(let h=0;h<65536;h++){ const sg=(h&0x8000)?-1:1,e=(h>>10)&31,m=h&1023; lut[h]=e===0?sg*m*5.960464477539063e-8:e===31?(m?NaN:sg*Infinity):sg*Math.pow(2,e-15)*(1+m/1024); }
   const W=new Float32Array(hdr.total32/4); for(const t of hdr.tensors){ const src=new Uint16Array(buf,wpos+t.off,t.n), o=t.o32/4; for(let i=0;i<t.n;i++) W[o+i]=lut[src[i]]; }
   const opt={externalData:[{path:'w.bin',data:new Uint8Array(W.buffer)}],graphOptimizationLevel:'all'};
-  if(navigator.gpu&&!SEP_NOGPU){ try{ SEP_SESS=await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); SEP_PROV='Grafikkarte'; return SEP_SESS; }catch(e){ SEP_SESS=null; } }
+  if(navigator.gpu&&!SEP_NOGPU&&!CFG.sepNoGpu){ try{ SEP_SESS=await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); SEP_PROV='Grafikkarte'; return SEP_SESS; }catch(e){ SEP_SESS=null; } }
   SEP_SESS=await ort.InferenceSession.create(graph,{...opt,executionProviders:['wasm']}); SEP_PROV='Prozessor ('+ort.env.wasm.numThreads+' Kern'+(ort.env.wasm.numThreads>1?'e':'')+')';
   return SEP_SESS; }
 async function sepRun(mix,mag,T,sess){ const L=mix.length/2;
@@ -81,9 +81,13 @@ async function sepStudioSession(buf,k,cpu){ await sepSession(); const {hdr,graph
   const lut=new Float32Array(65536); for(let h=0;h<65536;h++){ const sg=(h&0x8000)?-1:1,e=(h>>10)&31,m=h&1023; lut[h]=e===0?sg*m*5.960464477539063e-8:e===31?(m?NaN:sg*Infinity):sg*Math.pow(2,e-15)*(1+m/1024); }
   const W=new Float32Array(M.total32/4); for(const t of M.tensors){ const src=new Uint16Array(buf,wpos+M.blobOff+t.off,t.n), o=t.o32/4; for(let i=0;i<t.n;i++) W[o+i]=lut[src[i]]; }
   const opt={externalData:[{path:'w.bin',data:new Uint8Array(W.buffer)}],graphOptimizationLevel:'all'};
-  if(SEP_PROV==='Grafikkarte'&&!cpu){ try{ const ss=await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); ss._prov='Grafikkarte'; return ss; }catch(e){ console.warn('Spezialist auf Grafikkarte nicht möglich:',e); SEP_GPUERR=String(e&&e.message||e).slice(0,140); } }
+  if(SEP_PROV==='Grafikkarte'&&!cpu&&!CFG.sepNoGpu){ try{ const ss=await ort.InferenceSession.create(graph,{...opt,executionProviders:['webgpu']}); ss._prov='Grafikkarte'; return ss; }catch(e){ console.warn('Spezialist auf Grafikkarte nicht möglich:',e); SEP_GPUERR=String(e&&e.message||e).slice(0,140); } }
   const ss=await ort.InferenceSession.create(graph,{...opt,executionProviders:['wasm']}); ss._prov='Prozessor ('+ort.env.wasm.numThreads+' Kerne)'+(cpu?'':' – Grafikkarte hat das große Modell nicht geschafft'); return ss; }
 let SEP_GPUERR='';
+function sepSegOk(seg,spec,xw,NS,d2,cl){ let e=0,d=0;
+  for(let c=0;c<2;c++) for(let i=0;i<cl;i+=2){ let sum=0; for(let s2=0;s2<NS;s2++) sum+=spec[s2][c][d2+i]+xw[(s2*2+c)*SEP.L+d2+i]; const m=seg[c][d2+i];
+    if(!(sum>-1e4&&sum<1e4)) return false; e+=m*m; d+=(sum-m)*(sum-m); }
+  return e<1e-3*cl||d<e*0.1; }
 async function separateBuffer(buf,onProg,o={}){
   await sepSession(t=>onProg&&onProg(0,null,t)); const NS=o.nsrc||6, SH=o.shift||0;
   // auf 44,1 kHz Stereo bringen
@@ -100,8 +104,16 @@ async function separateBuffer(buf,onProg,o={}){
     const seg=[new Float32Array(L),new Float32Array(L)];
     for(let c=0;c<2;c++) for(let i=0;i<L;i++){ const j=st+i; if(j>=0&&j<T) seg[c][i]=(x[c][j]-mu)/sd; }
     const {mag,T:TT}=sepStft(seg); const mix=new Float32Array(2*L); mix.set(seg[0],0); mix.set(seg[1],L);
-    const r=await sepRun(mix,mag,TT,o.sess); prov=r.provider;
-    const spec=sepIstft(r.xspec,NS,TT), xw=r.xwave, d2=Math.floor(d/2);
+    let r=await sepRun(mix,mag,TT,o.sess); prov=r.provider;
+    let spec=sepIstft(r.xspec,NS,TT), xw=r.xwave, d2=Math.floor(d/2);
+    // Plausibilitäts-Check: alle Instrumente zusammen müssen wieder ungefähr das Eingangs-Stück ergeben.
+    // Rechnet die Grafikkarte Unsinn (kommt bei manchen Treibern vor), wird das Stück auf dem Prozessor neu gerechnet.
+    if(String(prov).startsWith('Grafikkarte')&&!sepSegOk(seg,spec,xw,NS,d2,cl)){
+      console.warn('Grafikkarte liefert falsche Werte – ab jetzt Prozessor.'); SEP_GPUERR='Grafikkarte rechnet falsch (Plausibilitäts-Check)';
+      CFG.sepNoGpu=true; saveCfg(); SEP_NOGPU=true;
+      if(o.sess) throw new Error('Grafikkarte rechnet falsch');
+      try{ SEP_SESS&&SEP_SESS.release&&await SEP_SESS.release(); }catch(e){} SEP_SESS=null;
+      r=await sepRun(mix,mag,TT); prov=r.provider; spec=sepIstft(r.xspec,NS,TT); xw=r.xwave; }
     for(let s=0;s<NS;s++) for(let c=0;c<2;c++){ const O=out[s][c], Y=spec[s][c], base=(s*2+c)*L; for(let i=0;i<cl;i++){ const ww=w[i]; O[off+i]+=(Y[d2+i]+xw[base+d2+i])*ww; } }
     for(let i=0;i<cl;i++) sw[off+i]+=w[i];
     const el_=(performance.now()-t0)/1000, left=el_/(k+1)*(offs.length-k-1);
