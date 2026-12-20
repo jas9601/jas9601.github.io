@@ -552,8 +552,8 @@ function playBass(G,tr,code,row,time,vel=100){
     const src=ac.createBufferSource(); src.buffer=x.b; src.playbackRate.value=Math.pow(2,(m-z.root)/12);
     const g=ac.createGain(), gv=1.2*(code==='g'?0.55:1)*(0.85+0.3*vel/127)*(0.95+Math.random()*0.1);
     g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(gv,t+0.002);
-    if(code==='g'){ g.gain.setValueAtTime(gv,t+0.05); g.gain.setTargetAtTime(0,t+0.05,0.015); src.stop(t+0.3); }
-    src.connect(g); g.connect(dest); src.start(t,x.off); vl.push({src,g}); return; }
+    if(code==='g'){ g.gain.setValueAtTime(gv,t+0.05); g.gain.setTargetAtTime(0,t+0.05,0.015); }
+    src.connect(g); g.connect(dest); src.start(t,x.off); if(code==='g') src.stop(t+0.3); vl.push({src,g}); return; }
   const v=playNote(ac,'bp',nt.midi,time+0.002,(code==='g'?0.6:1)*(0.92+Math.random()*0.12)*Math.pow(vel/100,1.3),dest, code==='g'?0.06:0);
   if(v) vl.push(v);
 }
@@ -572,12 +572,12 @@ const AUTO_P={
 };
 const autoHz=v=>200*Math.pow(100,clamp(v,0,1));
 function autoVal(pts,b,def){ if(!pts||!pts.length) return def; if(b<=pts[0].b) return pts[0].v; for(let i=1;i<pts.length;i++) if(b<=pts[i].b){ const a=pts[i-1],c=pts[i]; return a.v+(c.v-a.v)*((b-a.b)/Math.max(1e-6,c.b-a.b)); } return pts[pts.length-1].v; }
-function scheduleAuto(G,when,from){
+function scheduleAuto(G,when,from,cancelAt=0){
   const items=[]; for(const tr of S.tracks){ const N=G.tracks[tr.id]; if(!N||!tr.auto) continue;
     for(const [k,pts] of Object.entries(tr.auto)){ if(!pts||!pts.length) continue; const p=k==='vol'?N.aV.gain:k==='pan'?N.pan.pan:k==='lpf'?N.aF.frequency:k==='rev'?N.sR.gain:null; if(p) items.push([p,pts,k==='lpf'?autoHz:(x=>x)]); } }
   if(S.mauto&&S.mauto.vol&&S.mauto.vol.length&&G.aM) items.push([G.aM.gain,S.mauto.vol,x=>x]);
   const fromBar=timeToBar(from);
-  for(const [p,pts,map] of items){ p.cancelScheduledValues(0); p.setValueAtTime(map(autoVal(pts,fromBar,1)),when);
+  for(const [p,pts,map] of items){ p.cancelScheduledValues(cancelAt); p.setValueAtTime(map(autoVal(pts,fromBar,1)),when);
     for(const q of pts){ const t=barToTime(q.b); if(t<=from) continue; p.linearRampToValueAtTime(map(q.v),when+(t-from)); } }
 }
 /* ============================================================
@@ -663,8 +663,8 @@ function playSampler(G,tr,code,row,time,vel,sd){
   const src=ac.createBufferSource(); src.buffer=z.b; src.playbackRate.value=Math.pow(2,(m-z.root)/12);
   const g=ac.createGain(), gv=Math.pow(vel/100,1.3)*0.8*(I.norm||1);
   g.gain.setValueAtTime(0,time); g.gain.linearRampToValueAtTime(gv,time+0.004);
-  if(tr.hold==='short'){ const len=Math.max(0.06,(sd||0.1)*0.95); g.gain.setValueAtTime(gv,time+len); g.gain.setTargetAtTime(0,time+len,0.03); src.stop(time+len+0.3); }
-  src.connect(g); g.connect(N.in1); src.start(time,z.off); vl.push({src,g});
+  if(tr.hold==='short'){ const len=Math.max(0.06,(sd||0.1)*0.95); g.gain.setValueAtTime(gv,time+len); g.gain.setTargetAtTime(0,time+len,0.03); }
+  src.connect(g); g.connect(N.in1); src.start(time,z.off); if(tr.hold==='short') src.stop(time+Math.max(0.06,(sd||0.1)*0.95)+0.3); vl.push({src,g});
 }
 
 /* Ein Tick des Songs (6 Ticks = 1 16tel). Spielt alles, was in diesem Tick liegt. */
@@ -720,6 +720,7 @@ function scheduleClip(G,tr,c,when,from){
     pts.sort((a,b)=>a-b); if(fo>0) pts.unshift(t1-fo);
     for(const t of pts) if(t>now+1e-4) g.gain.linearRampToValueAtTime(val(t),t); }
   src.start(when+delay,off,dur);
+  const cs=G.clipSrc||(G.clipSrc=new Set()); cs.add(src); src.onended=()=>cs.delete(src);
   G.sources.push(src);
 }
 

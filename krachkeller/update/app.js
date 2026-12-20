@@ -144,13 +144,24 @@ function freshGraph(){
   setTimeout(()=>disposeGraph(old),400);
   Live.G=buildGraph(ac,Live.dest||ac.destination); reconnectInput();
 }
-const curPos=()=>Live.playing?Live.pos0+(Live.ac.currentTime-Live.t0):S.pos;
+const curPos=()=>{ if(!Live.playing) return S.pos; const now=Live.ac.currentTime, D=Live.disp;
+  if(D&&now<D.until) return D.pos0+(now-D.t0); return Live.pos0+(now-Live.t0); };
+// Nahtlose Schleife: am Loop-Ende wird NICHT neu gestartet (das baute jedes Mal alle Klangwege neu → Aussetzer),
+// sondern die Zeitrechnung springt sample-genau zurück an den Loop-Anfang.
+function loopWrap(LR,tpb,ktime){
+  const G=Live.G, wrapT=Live.t0+(ktime(LR.b*tpb)-Live.pos0), from=barToTime(LR.a);
+  Live.disp={t0:Live.t0,pos0:Live.pos0,until:wrapT}; Live.t0=wrapT; Live.pos0=from; Live.next=Math.ceil(timeToTick(from)-1e-7);
+  for(const src of G.clipSrc||[]){ try{ src.stop(wrapT); }catch(e){} }
+  for(const vl of Object.values(G.voices)) if(Array.isArray(vl)) cutVoices(vl,wrapT,0.006);
+  for(const tr of S.tracks) if(tr.type==='audio') for(const c of tr.clips) scheduleClip(G,tr,c,wrapT,from);
+  scheduleAuto(G,wrapT,from,wrapT);
+}
 async function play(from,mode='song'){
   await ensureAudio();
   if(Live.playing) halt(true); else freshGraph();
   const ac=Live.ac, when=ac.currentTime+0.08;
   if(mode==='preview') for(const t of Live.ptracks) buildTrack(Live.G,t);
-  Object.assign(Live,{playing:true,t0:when,pos0:from,mode});
+  Object.assign(Live,{playing:true,t0:when,pos0:from,mode,disp:null});
   if(mode==='song'){ Live.startPos=Math.max(0,from);
     for(const tr of S.tracks) if(tr.type==='audio') for(const c of tr.clips) scheduleClip(Live.G,tr,c,when,from);
     scheduleAuto(Live.G,when,Math.max(0,from)); if(Live.ab==='B'&&REF.buf){ Live.G.abG.gain.value=0; refStart(when,Math.max(0,from)); } }
@@ -166,7 +177,7 @@ function tick(){
     const s=Live.next, tt=Live.t0+(ktime(s)-Live.pos0); if(tt>hz) break;
     if(Live.mode==='pattern'){ if(Live.ptrack){ const L=patLen(Live.ptrack.patterns[Live.ptrack.cur])*tpb; scheduleStep(Live.G,((s%L)+L)%L,tt,Live.ptrack,Live.ptrack.cur); } metro(s,tt,true); }
     else if(Live.mode==='preview'){ const L=Live.plen*tpb; if(s>=0) scheduleStep(Live.G,((s%L)+L)%L,tt,null,null,Live.ptracks); }
-    else { if(s>=total&&!rec.on) break; if(loopRange()&&!rec.on&&s>=loopRange().b*tpb) break; if(s>=0) scheduleStep(Live.G,s,tt); metro(s,tt,false); }
+    else { if(s>=total&&!rec.on) break; const LRg=loopRange(); if(LRg&&!rec.on&&s>=LRg.b*tpb){ if(Live.ab==='B') break; loopWrap(LRg,tpb,ktime); continue; } if(s>=0) scheduleStep(Live.G,s,tt); metro(s,tt,false); }
     Live.next++;
   }
 }
@@ -2283,7 +2294,7 @@ function frame(){
   if(grid&&grid._step!==step){ grid._step=step; grid.querySelectorAll('.cell.now').forEach(c=>c.classList.remove('now')); if(step>=0) grid.querySelectorAll(`.cell[data-s="${step}"]`).forEach(c=>c.classList.add('now')); }
   // Song-Ende
   const LR=loopRange();
-  if(LR&&Live.playing&&Live.mode==='song'&&!rec.on&&!Live.relooping&&pos>=barToTime(LR.b)-0.085){ Live.relooping=true; play(barToTime(LR.a),'song').then(()=>Live.relooping=false); }
+  if(LR&&Live.ab==='B'&&Live.playing&&Live.mode==='song'&&!rec.on&&!Live.relooping&&pos>=barToTime(LR.b)-0.085){ Live.relooping=true; play(barToTime(LR.a),'song').then(()=>Live.relooping=false); }
   else if(Live.playing&&Live.mode==='song'&&!rec.on&&pos>=songLen()){ if(S.loop) play(0,'song'); else { halt(); S.pos=Live.startPos; } }
   if(rec.on&&rec.punch&&Live.playing&&pos>=rec.punch.b+0.6){ stopRec(); halt(); S.pos=rec.punch.a; updateTransport(); }
   // Aufnahme-Vorschau
