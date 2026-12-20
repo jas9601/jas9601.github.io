@@ -52,6 +52,7 @@ function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   if(tr.type==='sampler'&&!p.amp) fx.amp.on=false;
   if(tr.role==='vocals'||tr.role==='playback'||tr.role==='acoustic'||(tr.role==='keys'&&!KEY_INST[tr.inst]?.amp)||tr.type==='drums'||(isAcGtr(tr)&&!isSemi(tr))) fx.amp.on=false;
   if(tr.type!=='guitar') fx.double=0;
+  if(isAcGtr(tr)&&!isSemi(tr)&&(p.fx?.double==null)) fx.double=0;   // Akustik: nicht automatisch doppeln – das klang verwaschen
   tr.fx=fx; tr.preset=idx; tr.byp={};
   if(tr.type==='drums') tr.kit=Object.assign(defKit(),p.kit||{});
   if(p.bassTone) tr.bassTone=p.bassTone; if(p.bassSet!==undefined) tr.bassSet=p.bassSet||undefined;

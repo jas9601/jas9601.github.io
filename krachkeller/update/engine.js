@@ -432,18 +432,29 @@ function playDrum(G,tr,id,vel,time,open){
   if(id==='hho'||id==='hhs'){ cutVoices(G.voices[hk],time,0.045); G.voices[hk].push({src,g},...extra); }
 }
 /* Echte Mehrfach-Aufnahmen: nächste Zone, passende Stärke, abwechselnde Aufnahme */
-function sampleForPack(P,m,vel,G,key){ let z=P.zones[0]; for(const zz of P.zones) if(Math.abs(zz.root-m)<Math.abs(z.root-m)) z=zz;
-  const L=z.layers.length, li=clamp(Math.round((vel/127)*(L-0.6)+rnd(0.35)-0.2),0,L-1), rr=z.layers[li];
-  let ri=Math.floor(Math.random()*rr.length); const k=key+'#'+z.root; if(G&&rr.length>1&&G.voices[k]===li*10+ri) ri=(ri+1)%rr.length; if(G) G.voices[k]=li*10+ri;
-  const x=rr[ri]; return x?{x,rate:Math.pow(2,(m-z.root)/12)}:null; }
+function sampleForPack(P,m,vel,G,key){
+  // nächste Zonen suchen; bei Tonwiederholung auch eine Nachbar-Zone (bis 2 Halbtöne weg, umgestimmt) – „virtuelle Wechsel-Aufnahmen“,
+  // damit zwei gleiche Töne hintereinander nicht wie ein Maschinengewehr klingen
+  const zs=P.zones.slice().sort((a,b)=>Math.abs(a.root-m)-Math.abs(b.root-m));
+  let z=zs[0]; const L0=z.layers.length;
+  let li=clamp(Math.round((vel/127)*(L0-0.6)+rnd(0.35)-0.2),0,L0-1);
+  const mk=key+'#m'+m, last=G?G.voices[mk]:null;
+  const opts=[]; for(const zz of zs.slice(0,3)) if(Math.abs(zz.root-m)<=3||zz===z){ const Lz=zz.layers.length, l=Math.min(li,Lz-1); zz.layers[l].forEach((_,ri)=>opts.push({z:zz,l,ri})); if(Lz>1){ const l2=clamp(l+(Math.random()<.5?-1:1),0,Lz-1); if(l2!==l) zz.layers[l2].forEach((_,ri)=>opts.push({z:zz,l:l2,ri,alt:1})); } }
+  let pick=opts[0]; const sig=o=>o.z.root*1000+o.l*10+o.ri;
+  if(opts.length>1){ const prim=opts.filter(o=>o.z===z&&!o.alt&&sig(o)!==last); const fresh=opts.filter(o=>sig(o)!==last);
+    pick = prim.length ? prim[Math.floor(Math.random()*prim.length)] : fresh.length ? fresh.filter(o=>!o.alt)[0]||fresh[0] : opts[0]; }
+  if(G) G.voices[mk]=sig(pick);
+  const x=pick.z.layers[pick.l][pick.ri]; if(!x) return null;
+  return {x,rate:Math.pow(2,(m-pick.z.root)/12)*Math.pow(2,rnd(4)/1200),gv:pick.alt?(pick.l<li?1.12:0.9):1}; }   // kleine Stimmungs-Schwankung wie eine echte Saite
 function playNote(ac,set,m,time,gain,dest,env,att,skip){ // env: Länge (s) für kurze Töne · skip: Anschlag überspringen (s)
   time=Math.max(0,time);
   const s=typeof set==='string'?sampleFor(set,m):sampleForPack(set.P,m,set.vel,set.G,set.key); if(!s) return null;
-  if(set&&set.lp){ const lp=bq(ac,'lowpass',set.lp,.7); lp.connect(dest); dest=lp; }
+  if(set&&set.lp){ const lp=bq(ac,'lowpass',set.lp*(typeof set==='string'?1:(0.92+Math.random()*0.16)),.7); lp.connect(dest); dest=lp; }
+  if(s.gv) gain*=s.gv*(typeof set==='string'?1:(0.93+Math.random()*0.14));
   const src=ac.createBufferSource(); src.buffer=s.x.b; src.playbackRate.value=s.rate;
   const g=ac.createGain(); g.gain.setValueAtTime(0,time); g.gain.linearRampToValueAtTime(gain,time+(att||0.003));
   if(env){ g.gain.setValueAtTime(gain,time+env); g.gain.setTargetAtTime(0,time+env,0.02); }
-  src.connect(g); g.connect(dest); src.start(time,s.x.off+(skip||0)); if(env) src.stop(time+env+0.2);
+  src.connect(g); g.connect(dest); src.start(time,s.x.off+(skip||0)+(typeof set==='string'?0:Math.random()*0.0018)); if(env) src.stop(time+env+0.2);
   return {src,g};
 }
 const TAKE_DETUNE=[0,7,-6,11], TAKE_OFF=[0,0.012,0.007,0.019];
@@ -474,9 +485,9 @@ function playGuitar(G,tr,code,row,time,vel=100){
   const GP=packOf(tr.gtrSet);   // echte E-Gitarre: Stärken + Wechsel-Aufnahmen; Palm Mute = abgedämpft & dumpfer
   const ac0=isAcGtr(tr), soft=ac0&&tr.gtrSet==='acoustic';
   // Akustik: weicher – Aufschläge leiser, Höhen je nach Anschlag (wie mit Daumen/dünnem Plektrum)
-  const set=GP?{P:GP,vel,G,key:tr.id+'#g',lp:(pm||dead)?(dead?1500:2300):(ac0?Math.round((soft?2600:3600)+Math.pow(vel/127,2)*(soft?6500:7000)*(down?1:.7)):0)}:((pm||dead)?'gm':'gc');
+  const set=GP?{P:GP,vel,G,key:tr.id+'#g',lp:(pm||dead)?(dead?1500:2300):(ac0?(isSemi(tr)?Math.round((soft?2600:3600)+Math.pow(vel/127,2)*(soft?6500:7000)*(down?1:.7)):Math.round((soft?5200:6000)+Math.pow(vel/127,2)*9000*(down?1:.8))):0)}:((pm||dead)?'gm':'gc');
   const full=(ch.type==='maj'||ch.type==='min'||ch.type==='7'||ch.type==='m7'||ch.type==='9');
-  const spread=(dead?0.003: pm?0.003 : down?0.009:0.008)*(tr.strum??1)*(full?1.4:1)*(1-carpet*0.5)*(isAcGtr(tr)?1.7:1);
+  const spread=(dead?0.003: pm?0.003 : down?0.009:0.008)*(tr.strum??1)*(full?1.4:1)*(1-carpet*0.5)*(isAcGtr(tr)?(isSemi(tr)?1.7:1.3):1);
   const takes=(tr.fx.double>0)?(carpet>=0.5?4:2):1;
   const base=(down?1:(ac0?0.62:0.85))*(pm?1.2:1)/Math.sqrt(notes.length)*(takes===4?0.75:1)*Math.pow(vel/100,ac0?1.6:1.3)*(ac0?0.85:1);
   const attackMix = legato ? Math.max(0.12,1-carpet*1.05) : 1;   // wie viel „Plektrum-Knack“ bleibt
@@ -493,7 +504,7 @@ function playGuitar(G,tr,code,row,time,vel=100){
         if(attackMix>0.13){ const at=playNote(ac,set,m,nt,gv*attackMix*0.6,inp,0.06,0.004); if(at){ at.src.detune.value=TAKE_DETUNE[k]; vl.push(at);} }
       } else {
         const v=playNote(ac,set,m,nt,GP?gv*(pm?1.15:1.0):gv,inp, dead?0.045:pm?(GP?0.16:0.22):0, 0.003+carpet*(pm?0.003:0.014));
-        if(v){ v.src.detune.value=TAKE_DETUNE[k]+rnd(2); vl.push(v); }
+        if(v){ v.src.detune.value=TAKE_DETUNE[k]*(ac0&&!isSemi(tr)?.3:1)+rnd(ac0&&!isSemi(tr)?1:2); vl.push(v); }
       }
     });
   }

@@ -1,12 +1,12 @@
 {
- "version": "1.38.1",
+ "version": "1.38.2",
  "shell": "1.9.0",
- "notes": "✕ Chuck auch für Einzelton-Riffs und Powerchords im Noten-Editor · dazu alles aus 1.38.0: Halbakustik, Schlagmuster mit Betonung, Marky-Toms",
+ "notes": "🪵 Akustikgitarre näher und klarer (neues Preset „Nah & direkt“) · 🎯 gleiche Töne hintereinander klingen nicht mehr maschinell",
  "files": [
   {
    "name": "index.html",
    "size": 29694,
-   "sha256": "fdb68d6b6172c2740c208ed709c85f02e46cb0ca8874e4f43da720c97dc1bb97"
+   "sha256": "7dcd6675d9e395102d03fc6c68d90605b14a94ceef608fe1d3afdf28d4fdf766"
   },
   {
    "name": "logo.svg",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 267631,
-   "sha256": "9ab71b29771059fdfb8dbb0bd372dacf1bd2270f1e1aab75b1db23f3ab4791ab"
+   "size": 267762,
+   "sha256": "b3794fc8d073d23cc64f0306add22989d271b9e55d69cae0fd91e54cee3955b7"
   },
   {
    "name": "engine.js",
-   "size": 72996,
-   "sha256": "f122d240025e0602509f2e84f133a4d72bacafee649170bb7c13bf020ee1a963"
+   "size": 74248,
+   "sha256": "8a15dc383baad1fa1abf5d1c3a13793c2359e35b3bcc19bbff7703ff15b00515"
   },
   {
    "name": "presets.js",
-   "size": 37170,
-   "sha256": "6061cc02577738064bc149bdfae06bd146133750427891fc8348984cca54c259"
+   "size": 37417,
+   "sha256": "4e8871b81e9cbc041ed0d1cd1d0ea42811b518394582de424d0a9e879d67e35c"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 110029,
-   "sha256": "412eb15cd1c11c20c6e9585288317e5aeee105985d9144cf6084770ddffb3377"
+   "size": 110483,
+   "sha256": "a03a38275052a4b138681365d14c88febb56d4757fee82bcdb2762cfbf44254a"
   },
   {
    "name": "drummer.js",
