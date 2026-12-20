@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 1.7, foul: 0.92, cross: 3.0, xg: 2.7, fin: 0.91, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 1.7, foul: 0.92, cross: 3.0, xg: 2.7, fin: 0.97, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -1513,12 +1513,16 @@ function crossTarget(M, side, car, vk) {
   const [X, Y] = frT(side, clamp(tgt[0], 22, 46), clamp(tgt[1], 91, 101));
   return { m: best, x: X, y: Y };
 }
+function airLam(b) { return b.h ? 0.3 : 0.45; } /* Luftwiderstand bzw. Rasenreibung: der Ball wird gleichmäßig langsamer, statt am Ziel plötzlich zu stehen */
 function ballPosAir(M) {
-  const b = M.S.b; const k = clamp((M.clock - b.t0) / b.T, 0, 1); const e = b.h ? k : 1 - (1 - k) * (1 - k) * 0.35 - (1 - k) * 0.65 * (1 - k) * 0 ; // Bodenpass leicht gebremst
-  const kk = b.h ? k : 1 - Math.pow(1 - k, 1.35);
+  const b = M.S.b; const k = clamp((M.clock - b.t0) / b.T, 0, 1);
+  let kk; if (TUNE('BPH', 1)) { const L = airLam(b), den = 1 - Math.exp(-L * b.T); kk = den > 1e-4 ? (1 - Math.exp(-L * k * b.T)) / den : k; } else kk = b.h ? k : 1 - Math.pow(1 - k, 1.35);
   b.x = b.x0 + (b.x1 - b.x0) * kk; b.y = b.y0 + (b.y1 - b.y0) * kk; b.z = b.h ? 4 * b.h * k * (1 - k) : 0;
+  if (!b.h && TUNE('BEX', 1) && M.clock - b.t0 > b.T) { const [vx, vy] = airEndVel(b), e = Math.min(0.2, M.clock - b.t0 - b.T); b.x += vx * e; b.y += vy * e; } /* am Ziel rollt er weiter, bis ihn jemand annimmt – er bleibt nicht davor stehen */
+  if (b.h && TUNE('BPH', 1)) { const D = Math.hypot(b.x1 - b.x0, b.y1 - b.y0); if (D > 18) { const sg = (b.from && b.from.p && b.from.p.ft === 'L' ? -1 : 1) * (b.kind === 'cross' ? 1 : 0.6), cv = sg * Math.min(2.6, D * 0.05) * Math.sin(Math.PI * k), nx = -(b.y1 - b.y0) / D, ny = (b.x1 - b.x0) / D; b.x += nx * cv; b.y += ny * cv; } } /* Effet: Flanken und weite Bälle ziehen im Bogen – Rechtsfüße anders herum als Linksfüße */
   return k;
 }
+function airEndVel(b) { const D = Math.hypot(b.x1 - b.x0, b.y1 - b.y0) || 0.01, L = airLam(b), den = 1 - Math.exp(-L * b.T); const v = den > 1e-4 ? D * L * Math.exp(-L * b.T) / den : D / b.T; return [(b.x1 - b.x0) / D * v, (b.y1 - b.y0) / D * v]; } /* Tempo des Balls am Ziel */
 function controlBall(M, m, viaAir) {
   const S = M.S; const side = m._side; const b = S.b;
   const from = b.from; const pass = b.kind; const wasPass = b.st === 'air' && !b.h; const backK = TUNE('BPK', 1) && b.st === 'loose' && (b.src === 'nobody' || b.src === 'clear') && S.lastTouch && S.lastTouch !== m && S.lastTouch._side === side; /* auch der zu kurz geratene Rückpass oder der Befreiungsschlag des Mitspielers: mit dem Fuß */
@@ -1579,7 +1583,9 @@ function knockOut(M, m, src) {
   const dL = m.x, dR = PW - m.x; const [, v] = toT(m._side, m.x, m.y); const own = m._side === 0 ? m.y : PLEN - m.y; // Abstand zur eigenen Grundlinie
   let vx, vy; if (own < 9 && Math.min(dL, dR) > 7 && rnd() < 0.6) { const D = own + 1.5; vy = (m._side === 0 ? -1 : 1) * Math.max(7, D * 2.6); vx = (rnd() - 0.5) * 5 + (m.x < 34 ? -2 : 2); } // hinter das eigene Tor: Ecke
   else { const left = dL < dR; const D = Math.min(dL, dR) + 1.5; vx = (left ? -1 : 1) * Math.max(6, D * 2.6); vy = (rnd() - 0.5) * 6 + (m._side === 0 ? 1.5 : -1.5); }
-  looseBall(M, vx, vy, src || 'tackle', src === 'clear' ? 3 + rnd() * 3 : rnd() * 1.2); M.S.lastTouch = m; M.S.outBy = M.clock; M.S.b.free = M.clock + 1;
+  const vz0 = src === 'clear' ? 3 + rnd() * 3 : rnd() * 1.2;
+  if (TUNE('BKO', 1)) { const L0 = Math.hypot(vx, vy) || 1, need = L0 / 2.6 + 4 + rnd() * 5; let lo = 1, hi = 34; for (let i = 0; i < 20; i++) { const md = (lo + hi) / 2; if (rollDist(md, vz0) < need) lo = md; else hi = md; } const v = Math.min(30, hi); vx = vx / L0 * v; vy = vy / L0 * v; } /* nur so fest, dass er sicher über die Linie geht – kein 50-km/h-Strich über den Platz */
+  looseBall(M, vx, vy, src || 'tackle', vz0); M.S.lastTouch = m; M.S.outBy = M.clock; M.S.b.free = M.clock + 1;
 }
 const nearLine = (m, d) => Math.min(m.x, PW - m.x) < d;
 // Entscheidungstempo: im Aufbau hat man Zeit am Ball, im letzten Drittel wird schnell und instinktiv gehandelt
@@ -1619,7 +1625,7 @@ function simBall(M) {
   } else if (b.st === 'loose') {
     // Ballphysik: Flugkurve, Aufsetzer, Rollreibung
     b.x += b.vx * dt; b.y += b.vy * dt;
-    if (b.z > 0 || b.vz > 0) { b.z = (b.z || 0) + (b.vz || 0) * dt; b.vz = (b.vz || 0) - 9.81 * dt; if (b.z <= 0) { b.z = 0; b.vz = Math.abs(b.vz) > 1.5 ? -b.vz * 0.42 : 0; b.vx *= 0.82; b.vy *= 0.82; } }
+    if (b.z > 0 || b.vz > 0) { b.z = (b.z || 0) + (b.vz || 0) * dt; b.vz = (b.vz || 0) - 9.81 * dt; if (b.z <= 0) { b.z = 0; const B = TUNE('BPH', 1); b.vz = Math.abs(b.vz) > (B ? 0.9 : 1.5) ? -b.vz * (B ? 0.55 : 0.42) : 0; b.vx *= B ? 0.78 : 0.82; b.vy *= B ? 0.78 : 0.82; } } /* Aufsetzer: springt wie ein echter Ball auf Rasen, wird dabei flacher und langsamer */
     if (TUNE('BFR', 1) && !(b.z > 0.2)) { const sp = Math.hypot(b.vx, b.vy); const ns = Math.max(0, sp * Math.exp(-TUNE('BFK', 0.75) * dt) - TUNE('BFL', 1.1) * dt); const k = sp > 0 ? ns / sp : 0; b.vx *= k; b.vy *= k; } else { const f = Math.max(0, 1 - (b.z > 0.2 ? 0.5 : 1.8) * dt); b.vx *= f; b.vy *= f; } /* Rasen: der Ball rollt aus statt abrupt liegen zu bleiben */
     let best = null, bd = 1.1, riv = null, rd = 1.8;
     if (!(b.free > M.clock)) for (const T of M.T) for (const m of onS(T)) { const keep = m.pos === 'TW' && inOwnBox(m); if (b.z > (keep ? 2.6 : 1.9)) continue; const d = Math.hypot(m.x - b.x, m.y - b.y) - (keep ? 0.9 : 0); if (d < bd) { bd = d; best = m; } }
@@ -1649,7 +1655,7 @@ function arrive(M) {
   if (tgt) for (const o of onS(M.T[1 - tgt._side])) { const e = Math.hypot(o.x - b.x, o.y - b.y); if (o.pos !== 'TW' && e < (b.h ? 2.4 : TUNE('DUR', 1.8)) && dT < 2.6) { if (!duo || e < Math.hypot(duo.x - b.x, duo.y - b.y)) duo = o; } else if (e < dT + 0.3 && e < (o.pos === 'TW' ? 3.5 : 2.2)) { oppCloser = true; break; } }
   if (tgt && duo && !oppCloser) return duel(M, tgt, duo);
   if (tgt && !oppCloser && dT < 3.2 + attr(tgt, 'ant') / 60) { best = tgt; bd = Math.min(1.6, Math.hypot(tgt.x - b.x, tgt.y - b.y) / 2); }
-  if (!best || bd > reach) { const ux = (b.x1 - b.x0) / (b.T || 1), uy = (b.y1 - b.y0) / (b.T || 1); looseBall(M, ux * 0.35, uy * 0.35, 'nobody'); return; }
+  if (!best || bd > reach) { if (TUNE('BPH', 1)) { const [vx, vy] = airEndVel(b), hz = b.h ? 4 * b.h / b.T : 0; looseBall(M, vx * (b.h ? 0.7 : 1), vy * (b.h ? 0.7 : 1), 'nobody', hz * 0.5); return; } const ux = (b.x1 - b.x0) / (b.T || 1), uy = (b.y1 - b.y0) / (b.T || 1); looseBall(M, ux * 0.35, uy * 0.35, 'nobody'); return; } /* keiner dran: der Ball läuft mit seinem Tempo weiter bzw. springt auf */
   if (best._side === b.from._side) {
     // Ballannahme unter Druck
     let pr = 99; for (const o of onS(M.T[1 - best._side])) { const e = Math.hypot(o.x - b.x, o.y - b.y); if (e < pr) pr = e; }
