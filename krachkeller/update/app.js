@@ -1069,6 +1069,7 @@ function renderKeysEditor(body,tr){
   tb.appendChild(el('div','sep'));
   const ls=el('select'); for(const [t,n] of KLEN) ls.appendChild(new Option('Neue Note: '+n,t)); ls.value=UI.kLen||12; ls.dataset.help='Wie lang eine neu gesetzte Note ist. Ziehen am rechten Rand einer Note macht sie länger/kürzer.'; ls.onchange=()=>UI.kLen=+ls.value; tb.appendChild(ls);
   const ss=el('select'); for(const [k,n] of STAMPS) ss.appendChild(new Option('Klick setzt: '+n,k)); ss.value=UI.kStamp||''; ss.dataset.help='Akkord-Stempel: Ein Klick setzt gleich einen ganzen Akkord mit diesem Ton als Grundton – ohne Musiktheorie.'; ss.onchange=()=>UI.kStamp=ss.value; tb.appendChild(ss);
+  const ck=el('button',UI.kChuck?'on':'','✕ Chuck'); ck.dataset.help='Chuck / Dead Note: neue Noten werden abgedämpft gespielt – nur „tschk“, ohne Ton, und was davor klingt, bricht ab. Für Riffs und Powerchords. Vorhandene Note umschalten: Shift + Klick.'; ck.onclick=()=>{ UI.kChuck=!UI.kChuck; renderPanel(); }; tb.appendChild(ck);
   body.appendChild(tb);
   if(!INSTP.piano && KEY_INST[tr.inst||'piano'].pack) body.appendChild(el('div','pdesc','⏳ Die echten Klavier-/Gitarren-/Streicher-Aufnahmen werden noch geladen …'));
   // --- Piano-Roll ---
@@ -1086,7 +1087,8 @@ function renderKeysEditor(body,tr){
     for(let t=0;t<=total;t+=snap){ x.fillStyle=t%T===0?'#4a5060':t%beatT()===0?'#2b2f3a':'#1d2028'; x.fillRect(Math.round(xOf(t)),0,t%T===0?2:1,H); }
     for(const n of pat.notes){ const X=xOf(n.t), Y=yOf(n.m), w=Math.max(3,xOf(n.len)-1), a=.45+.55*((n.v??100)/127);
       x.fillStyle=n===sel?'#fff':tr.color; x.globalAlpha=a; x.fillRect(X+1,Y+1,w,RH-2); x.globalAlpha=1; x.fillStyle='#0008'; x.fillRect(X+w-2,Y+2,2,RH-4);
-      if(w>26){ x.fillStyle='#000c'; x.font='9px Segoe UI'; x.fillText(noteName(n.m),X+3,Y+RH-3); } }
+      if(n.x){ x.fillStyle='#555b6e'; x.fillRect(X+1,Y+1,w,RH-2); x.fillStyle='#fff'; x.font='bold 10px Segoe UI'; x.fillText('✕',X+2,Y+RH-3); }
+      else if(w>26){ x.fillStyle='#000c'; x.font='9px Segoe UI'; x.fillText(noteName(n.m),X+3,Y+RH-3); } }
     if(Live.playing&&Live.mode==='pattern'&&Live.ptrack===tr){ } };
   drawKeys(); draw();
   // in die Mitte der vorhandenen Noten scrollen
@@ -1098,9 +1100,10 @@ function renderKeysEditor(body,tr){
   gc.onpointerdown=e=>{ const r=gc.getBoundingClientRect(), px=e.clientX-r.left, py=e.clientY-r.top, t=tOf(px), m=mOf(py), h=hit(t,m);
     if(e.button===2||UI.tool==='erase'){ if(h){ mut(()=>pat.notes.splice(pat.notes.indexOf(h),1)); sel=null; draw(); drawVel(); drawLanes(); } return; }
     gc.setPointerCapture(e.pointerId);
+    if(h&&e.shiftKey){ mut(()=>{ if(h.x) delete h.x; else h.x=1; }); if(h.x) previewKey(tr,h.m,h.v??100); draw(); drawLanes(); return; }
     if(h){ sel=h; const edge=px>xOf(h.t+h.len)-7; drag={n:h,mode:edge?'len':'move',t0:t,m0:m,ot:h.t,om:h.m,ol:h.len,snap0:JSON.stringify(pat.notes)}; if(!edge) previewKey(tr,h.m,h.v??100); draw(); return; }
     const st=Math.max(0,Math.min(total-snap,Math.floor(t/snap)*snap)), len=Math.min(UI.kLen||12,total-st), before=JSON.stringify(pat.notes);
-    const pcs=UI.kStamp?CHORD_PC[UI.kStamp]:[0], add=pcs.map(i=>({t:st,len,m:m+i,v:100})).filter(n=>n.m<=HI);
+    const pcs=UI.kStamp?CHORD_PC[UI.kStamp]:[0], add=pcs.map(i=>UI.kChuck?{t:st,len:Math.min(len,snap),m:m+i,v:100,x:1}:{t:st,len,m:m+i,v:100}).filter(n=>n.m<=HI);
     pat.notes.push(...add); sel=add[0]; drag={n:add[0],group:add,mode:'len',t0:t,ol:len,ot:st,snap0:before,created:true};
     add.forEach((n,i)=>setTimeout(()=>previewKey(tr,n.m),i*8)); draw(); drawVel(); };
   gc.onpointermove=e=>{ if(!drag){ const r=gc.getBoundingClientRect(), px=e.clientX-r.left, h=hit(tOf(px),mOf(e.clientY-r.top)); gc.style.cursor=h?(px>xOf(h.t+h.len)-7?'ew-resize':'grab'):'crosshair'; return; }
@@ -1145,7 +1148,7 @@ function notesFromGuitar(tr,pat){ if(tr.pick&&tr.pick!=='strum') return pickEven
   for(let p=0;p<NC;p++){ for(let r=0;r<tr.chords.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue; const t=p*st; close(t); if(c==='s') break;
       const down=c==='d'||c==='D'||c==='x', pm=c==='D'||c==='U', dead=c==='x'||c==='X'; let vs=voicing(tr.chords[r]); if(!down){ vs=vs.slice().reverse(); if(vs.length>4) vs=vs.slice(0,4); }
       const v0=(pat.vel?.[p]??100)*(down?1:.85)*(pm?.9:1), sp=(dead||pm?0.003:0.009)*(tr.strum??1)*(isAcGtr(tr)?1.7:1);
-      vs.forEach((m,i)=>{ const n={t,len:dead?2:pm?st:L-t,m,v:Math.round(clamp(v0*(1-i*.05),10,127)),d:+(i*sp).toFixed(4)}; out.push(n); if(!dead&&!pm) open.push(n); }); break; } }
+      vs.forEach((m,i)=>{ const n={t,len:dead?2:pm?st:L-t,m,v:Math.round(clamp(v0*(1-i*.05),10,127)),d:+(i*sp).toFixed(4)}; if(dead) n.x=1; out.push(n); if(!dead&&!pm) open.push(n); }); break; } }
   return out; }
 function notesFromBass(tr,pat){ const st=patStepT(pat), NC=patCols(pat)*patLen(pat), L=NC*st, out=[]; let open=null;
   for(let p=0;p<NC;p++){ for(let r=0;r<tr.notes.length;r++){ const c=pat.cells[r+':'+p]; if(!c) continue; const t=p*st; if(open){ open.len=Math.max(1,t-open.t); open=null; } if(c==='s') break;

@@ -667,7 +667,10 @@ function playKeys(G,tr,m,vel,time,dur){
 }
 /* Noten einer Tasten-Spur: pat.notes=[{t,len,m,v}] in Ticks ab Muster-Anfang */
 function scheduleKeys(G,tr,pat,lt,time,tickDur){ for(const n of (pat.notes||[])) if(n.t===lt){ const v=clamp((n.v??100)+rnd(S.human*8),5,127); let L=n.len; if(tr.pedal){ const tpb=TPB(), be=(Math.floor(n.t/tpb)+1)*tpb; L=Math.max(L,be-n.t); }   // Haltepedal: klingt bis zum Taktende
-    playKeys(G,tr,n.m+(tr.octave||0)*12,v,time+(n.d||0)+rnd(S.human*0.006),L*tickDur*(tr.inst==='organ'||tr.inst==='synth'?.98:1)); } }
+    const tt=time+(n.d||0)+rnd(S.human*0.006);
+    if(n.x){ playKeys(G,tr,n.m+(tr.octave||0)*12,v*.55,tt,0.035); deadScratch(G.ac,G.tracks[tr.id].in1,tt,(v/127)*0.9,isAcInst(tr)); continue; }   // Chuck / Dead Note
+    playKeys(G,tr,n.m+(tr.octave||0)*12,v,tt,L*tickDur*(tr.inst==='organ'||tr.inst==='synth'?.98:1)); } }
+const isAcInst=tr=>tr.inst==='acoustic'||tr.inst==='archtop';
 function playSampler(G,tr,code,row,time,vel,sd){
   const ac=G.ac, N=G.tracks[tr.id]; if(!N) return; const I=INSTR[tr.instr]; if(!I||!I.zones.length) return;
   const nt=tr.notes[row]; if(!nt) return;

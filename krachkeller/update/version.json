@@ -1,12 +1,12 @@
 {
- "version": "1.38.0",
+ "version": "1.38.1",
  "shell": "1.9.0",
- "notes": "🎸 Halbakustik-Gitarre (warm, glitzernd, Archtop pur) · 🪵 neue Schlagmuster mit Betonung (z. B. Petty-Strum) · ✕ abgedämpfte Anschläge (Chuck) runter und hoch · 🥁 Marky-Toms tiefer und mit mehr Bums · 🎚 nichts mehr hinter der Tipp-Leiste",
+ "notes": "✕ Chuck auch für Einzelton-Riffs und Powerchords im Noten-Editor · dazu alles aus 1.38.0: Halbakustik, Schlagmuster mit Betonung, Marky-Toms",
  "files": [
   {
    "name": "index.html",
    "size": 29694,
-   "sha256": "a5261b9d2c38f73fbb7f9b5ad360c48ea162e34d7e672419f3daa693f9996656"
+   "sha256": "fdb68d6b6172c2740c208ed709c85f02e46cb0ca8874e4f43da720c97dc1bb97"
   },
   {
    "name": "logo.svg",
@@ -15,13 +15,13 @@
   },
   {
    "name": "app.js",
-   "size": 266928,
-   "sha256": "daa4758ecd4d74dde099476e1680076efa78511231e6b898821415c8d11e4ed3"
+   "size": 267631,
+   "sha256": "9ab71b29771059fdfb8dbb0bd372dacf1bd2270f1e1aab75b1db23f3ab4791ab"
   },
   {
    "name": "engine.js",
-   "size": 72749,
-   "sha256": "9e43ed423d9e576f648218c77665ee5d1dce49494bbfcb126d28e81eb43684d7"
+   "size": 72996,
+   "sha256": "f122d240025e0602509f2e84f133a4d72bacafee649170bb7c13bf020ee1a963"
   },
   {
    "name": "presets.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 109484,
-   "sha256": "fdf068d6587b9db36fadbc5cf14142ef88ee0d1a29d3add257ed36496c654ce6"
+   "size": 110029,
+   "sha256": "412eb15cd1c11c20c6e9585288317e5aeee105985d9144cf6084770ddffb3377"
   },
   {
    "name": "drummer.js",
