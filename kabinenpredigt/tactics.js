@@ -91,7 +91,7 @@ function autoPosB(pos, gx, gy, role, duty) {
 // ---------- KI-Trainer ----------
 const STYLES = {
   gegenpress: { n: 'Gegenpressing', f: ['4-2-3-1', '4-3-3', '4-2-2-2'], ins: { stil: 'vertikal', press: 82, line: 68, tempo: 76, width: 50, pass: 45, rot: 20, hart: 65, gew: 'konter', verl: 'gegenpress' }, roles: { ST: 'pst', ZDM: 'bgw', ZM: 'b2b' } },
-  ballbesitz: { n: 'Ballbesitzfußball', f: ['4-3-3', '3-4-2-1', '4-1-4-1'], ins: { stil: 'frei', press: 66, line: 66, tempo: 34, width: 66, pass: 18, rot: 35, hart: 45, gew: 'aufbau', verl: 'gegenpress' }, roles: { TW: 'tw', IV: 'biv', ZDM: 'tsp', ZM: 'mez', LV: 'iav', RV: 'iav', ST: 'f9', LA: 'ifl', RA: 'ifl' } },
+  ballbesitz: { n: 'Ballbesitzfußball', f: ['4-3-3', '3-4-2-1', '4-1-4-1'], ins: { stil: 'frei', press: 66, line: 66, tempo: 34, width: 66, pass: 18, rot: 35, hart: 45, gew: 'aufbau', verl: 'gegenpress' }, roles: { TW: 'atw', IV: 'biv', ZDM: 'tsp', ZM: 'mez', LV: 'iav', RV: 'iav', ST: 'f9', LA: 'ifl', RA: 'ifl' } },
   konter: { n: 'Konterfußball', f: ['4-4-2', '4-4-1-1', '4-2-3-1'], ins: { stil: 'vertikal', press: 36, line: 30, tempo: 74, width: 45, pass: 62, rot: 8, hart: 60, gew: 'konter', verl: 'ordnen' }, roles: { ST: 'ms', LA: 'fl', RA: 'fl' } },
   mauern: { n: 'Defensive Stabilität', f: ['5-4-1', '5-3-2', '4-1-4-1'], ins: { stil: 'vertikal', geduld: 25, press: 25, line: 25, tempo: 50, width: 40, pass: 76, rot: 4, hart: 62, gew: 'konter', verl: 'ordnen' }, roles: { IV: 'kiv', ZDM: 'abr', LA: 'dfl', RA: 'dfl', ST: 'zsp', LV: 'fv', RV: 'fv' } },
   fluegel: { n: 'Flügelspiel', f: ['4-4-2', '3-4-3', '4-3-3'], ins: { press: 52, line: 50, tempo: 60, width: 86, pass: 55, rot: 12, hart: 55, gew: 'konter', verl: 'ordnen' }, roles: { LA: 'fl', RA: 'fl', LV: 'fv', RV: 'fv', ST: 'zsp' } },
