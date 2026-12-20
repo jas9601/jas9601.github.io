@@ -460,3 +460,10 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Signature-Jubel 27–32: Maske, Cold (zittern), Hey Jude, Schläfe, V, Sujud (Verbeugung). Knierutscher (3) mit kneel-idle2, Rücklage, Flügel-Arme.
 - Fixes: Einwurf-Blickregel griff bei Knie-Halten (rückwärts rutschen); Ausweichen maß von verschobener Position → Hin-und-Her (sepB-Basis); Rückwärtslaufen nach Tor aus (TOR|Anstoß); Traube 0,48 m Abstand, Stehende 0,52 m.
 - Prüfwerkzeug kp-test/celchk.py (tele/back/slide je Jubelart), probe3dx.py (X=Query).
+
+## Torwart-Physik (1.92.0, 21.12. nachts)
+- Kein Hinrutschen mehr: Hand-Korrektur max. 0,45 m (Tor) / 0,85 m (gehalten), mit 1,6 m/s und als Seitschritt (corr-Bewegung fließt in vx/vz).
+- Reaktion 0,14–0,22 s (Neuer-Analyse: Abdruck ~0,1 s nach Schuss, ~0,35 s bis zum Ball). Nahschuss gehalten (<0,6 s Flug): Reflex mit dem Schuss, Tempo bis 2,6×. Tor: max 1,25× → kommt zu spät; Hände min. 0,5 m am Ball vorbei (R_SHOT.miss).
+- Unhaltbar (Tav<0,3 s oder >3,6 m seitlich bei <0,7 s): keine Reaktion (R_SHOT.none).
+- Grundstellung gk-ready (mx:goalkeeper-idle) wenn Ball <45 m; seitlich = Seitschritte; Federn auf den Ballen; Auftaktsprung 4,5 cm, Landung 0,12 s vor Schuss; Neuer-Handhaltung 'gkset'.
+- Test-Kamera: &fp=<Spieler-ID>&fpd=<Abstand>.
