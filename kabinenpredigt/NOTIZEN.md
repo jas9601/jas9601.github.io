@@ -447,3 +447,9 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Geändert: Kette tiefer zum Ball (defLine 1 + 0,5·by), Mannschaft richtet sich beim Pass nach dem Zielpunkt (ANT), Stürmer/Absicherung/Läufer mit mehr Dringlichkeit, Presser/Doppler/Deckung mit Hysterese + 0,6 s Bestätigung für Rollenwechsel (Flackern −45 %), gegen tiefen Block länger Ball laufen lassen (LOWW 6), Mauern direkt (vertikal, Geduld 15), Gegenpressing 3,5 s / Radius 9 m, SIM_T.fin 1,22.
 - TUNE(k, d) in movement.js: Mess-Schalter für Node (process.env), im Browser immer der Standardwert.
 - Offen/Ideen: Laufintensität HSR ~1,4 km (real ~0,9), Spieler im Schnitt ~9 m vom Zielplatz (viele legitime Umschaltmomente).
+
+## Mixamo-Paket 2 (1.90.0, 20.12.)
+- 257 Mixamo-Bewegungen geladen (Rohdaten nur lokal), 96 ausgewählt → kino/mx2.* (X Bot) und kino/mxh2.* (MakeHuman), 16-Bit, je 2,3 MB, Werkzeuge: kp-test/mx2_sel.txt, conv2.py, pack_mx2.py.
+- Neue Clips: Hüfte nur in der Höhe übernommen (Position kommt aus der Sim → kein Wegrutschen nach dem Clip). Schleifen-Sprung im letzten Bild wird beim Packen abgeschnitten. `dr` = erstes Bild, in dem die Hüfte fällt (Stürze steigen dort ein).
+- Rückwärts gehend/trabend/laufend, Seitschritte gehend, Ruhe-Varianten je Spieler, 9 Sturz-Varianten mit passendem Aufstehen (Rücken/Bauch), Emotions-Clips (emoClip), Knierutscher (kneel-down), 4 neue Jubel.
+- Wichtig: cleanPose – three.js schreibt Knochen nur bei Wertänderung; eingefrorene Haltungen behielten sonst Korrekturen (Glättung, Blick, IK) → aufschaukeln. groundFix hebt beim Knien auf den Rasen.
