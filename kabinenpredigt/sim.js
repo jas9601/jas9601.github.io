@@ -1409,7 +1409,7 @@ function simPass(M, car, to, X, Y, kind, setpiece) {
   const I = T.ins; const drill = lofted ? 1 : 1.08 - (100 - I.pass) * 0.0012 - I.geduld * 0.0008; // eingespieltes Kurzpassspiel
   const famF = 1 + (200 - (car.fam || 70) - ((to && to.fam) || 70)) / 700; // eingespielte Spieler finden sich blind
   const wk = !setpiece && kind !== 'ko' && d > 6 && weakFoot(M, car, X, Y, false); if (wk) M.S.wfId = car.id;
-  const sig = (side === 0 && !M.neutral && pr < 4 && TUNE('HADV', 1) ? 0.95 : 1) * (0.3 + d * (112 - sk) / 1150) * pressF * drill * famF * (setpiece ? 0.8 : 1) * SIM_T.pass * (M.wxP || 1) * (wk ? 1 + (1 - wfOf(car.p) / 100) * (lofted ? 0.6 : 0.4) : 1);
+  const sig = (TUNE('FSP', 1) && pr > 4 && d < 20 && !lofted ? 0.85 : 1) * (side === 0 && !M.neutral && pr < 4 && TUNE('HADV', 1) ? 0.95 : 1) * (0.3 + d * (112 - sk) / 1150) * pressF * drill * famF * (setpiece ? 0.8 : 1) * SIM_T.pass * (M.wxP || 1) * (wk ? 1 + (1 - wfOf(car.p) / 100) * (lofted ? 0.6 : 0.4) : 1);
   const ex = gauss(0, sig), ey = gauss(0, sig);
   let X1 = X + ex, Y1 = Y + ey;
   if (!lofted && pr > 4) { X1 = clamp(X1, 0.8, 67.2); Y1 = clamp(Y1, 0.8, 104.2); } // unbedrängt spielt keiner ins Aus
@@ -1427,7 +1427,8 @@ function simPass(M, car, to, X, Y, kind, setpiece) {
   const D = Math.hypot(X1 - car.x, Y1 - car.y);
   S.b = { st: 'air', x: car.x, y: car.y, z: 0, x0: car.x, y0: car.y, x1: X1, y1: Y1, t0: M.clock, T: Math.max(0.25, D / v), h: lofted ? clamp(D * 0.12, 2.2, 9) : 0, to: misTo ? null : to, from: car, kind, vx: 0, vy: 0, err: Math.hypot(ex, ey) };
   if (misTo) { S.b.mis = misTo.id; ev(M, 'mis', side, { p: car.id, m: misTo.id }); }
-  car.s.pa++; M.st.pa[side]++; if (kind === 'cross' && S.tw) S.tw.cr[side]++;
+  const clr = TUNE('CLR', 1) && !setpiece && lofted && kind !== 'cross' && car.pos !== 'TW' && cv < 30 && pr < 2 && D > 25 && !onS(T).some(q => q !== car && Math.hypot(q.x - X1, q.y - Y1) < 5); /* Befreiungsschlag: unter Druck aus dem ersten Drittel weit weg, kein Mitspieler im Zielraum – zählt wie bei Opta nicht als Pass */
+  if (clr) { S.b.clr = 1; car.s.cl++; } else { car.s.pa++; M.st.pa[side]++; } if (kind === 'cross' && S.tw) S.tw.cr[side]++;
   S.car = null; S.lastTouch = car;
   if (to) { to.recv = 1; }
   if (to && (kind === 'short' || kind === 'through') && !setpiece && car.pos !== 'TW') kiAfterPass(M, car, to, X1, Y1);
@@ -1503,7 +1504,7 @@ function controlBall(M, m, viaAir) {
   b.st = 'car'; b.vx = b.vy = 0; b.z = 0; m.recv = 0;
   for (const T of M.T) for (const q of T.pl) q.recv = 0;
   if (from && from._side === side && from !== m) {
-    from.s.po++; M.st.po[side]++; if (M.an) { const k = from.id + '-' + m.id; M.an.pass[k] = (M.an.pass[k] || 0) + 1; } if (S.dbg) S.dbg.cur = (S.dbg.cur || 0) + 1;
+    if (!S.b.clr) { from.s.po++; M.st.po[side]++; } if (M.an) { const k = from.id + '-' + m.id; M.an.pass[k] = (M.an.pass[k] || 0) + 1; } if (S.dbg) S.dbg.cur = (S.dbg.cur || 0) + 1;
     if (S.tw) { S.tw.ps[side]++; S.cmb = (S.cmb || 0) + 1; const [u0, vv0] = toT(side, b.x0, b.y0), [u1, vv1] = toT(side, b.x, b.y);
       if (S.cmb >= 9 && vv1 > 64 && !S.cmbDone) { S.cmbDone = true; scene(M, side, 'combo', { n: S.cmb, ids: S.chain.slice(-3), p: m.id }); }
       else if (Math.abs(u1 - u0) > 30 && b.h) scene(M, side, 'switch', { p: from.id, r: m.id }); }
@@ -1531,7 +1532,7 @@ function controlBall(M, m, viaAir) {
   S.nextDec = M.clock + (0.25 + (100 - m.p.a[AI.bal]) / 400 + rnd() * 0.25 + (scanned ? -0.08 : 0.22)) * decK(M, m);
   S.carryFrom = [m.x, m.y];
   if (S.oneT) S.nextDec = M.clock + 0.3;
-  if (TUNE('OTP', 1) && wasPass && m.pos !== 'TW' && !S.oneT) { const od = nearestOpp(M, side, m.x, m.y); if (od < 5 && od > 1 && rnd() < 0.35 + (attr(m, 'kpa') - 60) / 120 + (attr(m, 'ant') - 60) / 200) { const f = gkFree(M, m); if (f > 0 && f !== 10) S.nextDec = Math.min(S.nextDec, M.clock + 0.18 + rnd() * 0.15); } } /* Pre-Scan: Gegner kommt, Mitspieler frei – direkt weiterspielen */
+  if (TUNE('OTP', 1) && wasPass && m.pos !== 'TW' && !S.oneT) { const od = nearestOpp(M, side, m.x, m.y); if (od < 5 && od > 1 && rnd() < 0.55 + (attr(m, 'kpa') - 60) / 150 + (attr(m, 'ant') - 60) / 250) { const f = gkFree(M, m); if (f > 0) S.nextDec = Math.min(S.nextDec, M.clock + 0.18 + rnd() * 0.15); } } /* Pre-Scan: Gegner kommt, Mitspieler frei – direkt weiterspielen */
   if (m.pos === 'TW' && !S.inHand && TUNE('GKQ', 1)) { const f = gkFree(M, m); if (f > 0) S.nextDec = Math.min(S.nextDec, M.clock + (f >= 10 ? 0.8 + rnd() * 1.0 : 1.2 + rnd() * 0.8) * (M.T[side].ins.tempo > 70 ? 0.8 : 1)); } /* Torwart am Fuß: ist jemand frei, wird schnell gespielt (1–2 Kontakte) – nur gegen Mann-gegen-Mann wird gelockt */
   if (S.openBody && m.pos !== 'TW' && from && from._side === side) { // erste Ballmitnahme in den freien Raum
     const [mu, mv] = toT(side, m.x, m.y); const [fx, fy] = frT(side, mu, mv + 6);
@@ -1627,7 +1628,7 @@ function arrive(M) {
   if (best._side === b.from._side) {
     // Ballannahme unter Druck
     let pr = 99; for (const o of onS(M.T[1 - best._side])) { const e = Math.hypot(o.x - b.x, o.y - b.y); if (e < pr) pr = e; }
-    const pc = 1 - ((TUNE('CTF', 1) ? (pr >= 3 && !b.h ? 0.02 : 0.034) : 0.045) * SIM_T.ctl) + (attr(best, 'bal') - 60) / 450 - (pr < 1.5 ? 0.2 : pr < 3 ? 0.08 : 0) * clamp(1 + (70 - (attr(best, 'bal') * 0.6 + attr(best, 'ner') * 0.4)) / 30, 0.5, 2) * ((() => { const [bu0, bv0] = toT(best._side, b.x, b.y); return bv0 > 88.5 && Math.abs(bu0 - 34) < 20 ? 1.9 : 1; })()) /* Ballannahme unter Druck ist eine Frage der Klasse */ - (b.h ? 0.06 : 0) - Math.max(0, bd - 1) * 0.08 - Math.min(0.12, b.err * 0.02);
+    const pc = 1 - ((TUNE('CTF', 1) ? (pr >= 3 && !b.h ? 0.013 : 0.034) : 0.045) * SIM_T.ctl) + (attr(best, 'bal') - 60) / 450 - (pr < 1.5 ? 0.2 : pr < 3 ? 0.08 : 0) * clamp(1 + (70 - (attr(best, 'bal') * 0.6 + attr(best, 'ner') * 0.4)) / 30, 0.5, 2) * ((() => { const [bu0, bv0] = toT(best._side, b.x, b.y); return bv0 > 88.5 && Math.abs(bu0 - 34) < 20 ? 1.9 : 1; })()) /* Ballannahme unter Druck ist eine Frage der Klasse */ - (b.h ? 0.06 : 0) - Math.max(0, bd - 1) * 0.08 - Math.min(0.12, b.err * 0.02);
     if (rnd() < pc || (best.pos === 'TW' && inOwnBox(best) && b.h)) { controlBall(M, best); return; }
     const ang = rnd() * 6.28; looseBall(M, Math.cos(ang) * 4, Math.sin(ang) * 4, 'miscontrol'); S.lastTouch = best; S.badTouch = M.clock + 1.5; return;
   }
@@ -1928,6 +1929,7 @@ function gkFree(M, car) { /* Torwart am Fuß: freie Anspielstationen (≥4,5 m P
   const mm = n25 > 0 && tight >= n25 - (n25 >= 4 ? 1 : 0); /* Mann-gegen-Mann: (fast) jeder in 25 m ist eng gedeckt */
   return mm && n < 2 ? 0 : Math.max(n, 1) + (mm ? 0 : 10); /* 0 = Köder-Modus erlaubt, sonst schnell spielen */
 }
+function isClr(M) { return !!(M.S.b && M.S.b.clr); }
 function blkNear(M, D, sh) { let r = null, rd = 6; for (const q of onS(D)) { if (q.pos === 'TW') continue; const e = dist(q, sh); if (e < rd) { rd = e; r = q; } } return r; }
 function cornerOut(M, side, left) { /* abgefälscht oder pariert zur Ecke: der Ball rollt wirklich über die Torauslinie, nicht im Feld liegen bleiben */
   const b = M.S.b; b.fx = [b.x, b.y]; const u = left ? 34 - 4 - rnd() * 9 : 34 + 4 + rnd() * 9; const [X, Y] = frT(side, u, 105.6); const [X2, Y2] = frT(side, u + (left ? -3 : 3), 108); b.x = X; b.y = Y; b.vx = (X2 - X) * 1.4; b.vy = (Y2 - Y) * 1.4; b.z = 0; return frT(side, left ? 0.3 : 67.7, 104.7); }
@@ -2028,6 +2030,7 @@ function decide(M) {
     if (TUNE('LBT', 1) && long && cv < 35 && pr > 2.5 && !gk) ut -= TUNE('LBTK', 0.06) * (I.aufbau === 'lang' ? 1 : 0.6); /* hinten nur lang, wenn wirklich Druck da ist – sonst erst ruhig quer */
     if (TUNE('GKB', 1) && m.pos === 'TW' && cv < 35 && rr > 5 && pr < 4 && (I.aufbau === 'lang' || I.line < 35) && p > 0.85) ut += 0.012; /* Mauern: erst sicher zurück zum Torwart, der verlagert – statt sofort lang */
     if (TUNE('BBN', 1) && I.geduld >= 60 && pr < 3.5 && cv > 30 && !long) { const gk2 = (I.geduld - 50) / 50; if (v < cv - 3 && rr > 4 && p > 0.85) ut += 0.014 * gk2; else if (v > cv + 4 && p < 0.75) ut -= 0.02 * gk2; } /* Ballbesitz-Team unter Druck: nicht hineinspielen, sondern zurück, neu aufbauen und verlagern */
+    if (TUNE('BBF', 1) && I.geduld >= 70 && cv > 70 && !long && !(S.counter > M.clock)) { const gk3 = (I.geduld - 50) / 50; if (v < cv - 10 && v > 42 && rr > 4 && p > 0.85) ut += 0.01 * gk3; else if (v > cv + 3 && rr < 3 && p < 0.6) ut -= 0.015 * gk3; } /* Ballbesitz am Strafraum: lieber zurück zum Sechser und neu aufbauen als der 50/50-Pass */
     if (TUNE('BBR', 1) && I.geduld >= 70 && cv < 70 && !long && v > cv + 8 && p < 0.45) ut -= 0.05; /* Ballbesitz-Teams: keine Hoffnungs-Steilpässe im Mittelfeld */
     if (!long && d < 30) ut += p * onward(M, side, car, m, X, Y) * (0.14 + ueb / 450) * ((car.fam || 70) / 85); // zwei Pässe vorausdenken
     let prs2 = false; if (m.pos === 'TW') { let nCl = 0; for (const o of onS(M.T[1 - side])) { const dd = Math.hypot(o.x - car.x, o.y - car.y); if (dd < 9 && dd > 0.5 && ((car.x - o.x) * (o.vx || 0) + (car.y - o.y) * (o.vy || 0)) / dd > 2.5) nCl++; } prs2 = pr < 2.5 || nCl >= 2 || (m.role === 'atw' && nCl >= 1 && pr < 7); }
