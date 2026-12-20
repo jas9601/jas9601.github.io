@@ -467,3 +467,5 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Unhaltbar (Tav<0,3 s oder >3,6 m seitlich bei <0,7 s): keine Reaktion (R_SHOT.none).
 - Grundstellung gk-ready (mx:goalkeeper-idle) wenn Ball <45 m; seitlich = Seitschritte; Federn auf den Ballen; Auftaktsprung 4,5 cm, Landung 0,12 s vor Schuss; Neuer-Handhaltung 'gkset'.
 - Test-Kamera: &fp=<Spieler-ID>&fpd=<Abstand>.
+- 1.93.0: Abrollen nach hohen, weiten Hechtsprüngen (rollOK: h>0,9, al>1,6, nicht gefangen, 70 %): dive-roll ab 2,05 s, in Hechtrichtung gedreht, 1,5 m Weg, danach P.off. Test: &roll=1.
+- Spreizblock 1-gegen-1 (Schuss <7,5 m, flach, <0,55 s): kneel-down + blockLegs (Bein gestreckt seitlich) + Pose 'blk', Ausblenden über holdW (keine Schwebe beim Aufstehen). Test: &blkall=1.
