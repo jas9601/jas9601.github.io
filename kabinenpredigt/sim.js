@@ -148,7 +148,7 @@ function deadBall(M, side, X, Y, kind, delay, taker, call) {
 function quickRestart(M) {
   const S = M.S, rs = S.rs, b = S.b; if (!rs || !['ti', 'gk', 'fk'].includes(rs.kind)) return false;
   if (M.clock - rs.t0 < 2.2 || (S.outV && !S.outV.p3 && !S.outV.got)) return false;
-  const tk = rs.taker; if (!tk || Math.hypot(tk.x - b.x, tk.y - b.y) > 1.5) return false;
+  const tk = rs.taker; if (!tk || Math.hypot(tk.x - b.x, tk.y - b.y) > (rs.kind === 'gk' ? 3.6 : 1.5)) return false;
   if (rs.kind === 'fk') { const [bu, bv] = toT(rs.side, b.x, b.y); if (bv > 65) return false; }
   const opp = onS(M.T[1 - rs.side]); let unsorted = 0; for (const o of opp) if (o.tx != null && Math.hypot(o.tx - o.x, o.ty - o.y) > 5) unsorted++;
   let free = false; for (const m of onS(M.T[rs.side])) { if (m === tk || m.pos === 'TW') continue; const d = Math.hypot(m.x - b.x, m.y - b.y); if (d > 26 || d < 5) continue; let nd = 99; for (const o of opp) nd = Math.min(nd, Math.hypot(o.x - m.x, o.y - m.y)); if (nd > 7) { free = true; break; } }
@@ -220,6 +220,7 @@ function doRestart(M) {
   if (rs.kind === 'pen') { simShot(M, tk, { pen: true, via: 'pen' }); return; }
   if (rs.kind === 'fkd' && rs.trick && rs.trick.on && dist(rs.trick, tk) < 9) { const m2 = rs.trick; ev(M, 'svar', side, { p: tk.id, m: m2.id, k: 'trick' }); simPass(M, tk, m2, m2.x, m2.y, 'short', true); S.rebShot = m2; S.rebVia = 'fkv'; return; }
   if (rs.kind === 'fkd') { simShot(M, tk, { fk: true, via: 'fk' }); return; }
+  if (rs.kind === 'ti') tk.down = M.clock + 1.1; /* nach dem Einwurf erst einmal stehen: Arme runter, dann ins Feld */
   if (rs.kind === 'ti' && rs.lt) { const tgt = crossTarget(M, side, tk); if (tgt.m) { ev(M, 'svar', side, { p: tk.id, k: 'lang' }); simPass(M, tk, tgt.m, tgt.x, tgt.y, 'cross', true); S.cornerTk = null; return; } }
   if (rs.kind === 'fk' && S.fkP && S.fkP.t0 === rs.t0 && S.fkP.cross && rnd() < 0.8) { // Flanke aus dem Halbfeld: die Kopfballspieler starten mit der Ausführung
     const box = S.fkP.box.filter(m => m.on); if (box.length) {
@@ -1123,6 +1124,8 @@ function deadLife(M, m, att, tx, ty, urg) {
     if (['corner', 'fk', 'fkd', 'gk'].includes(rs.kind) && rem < 5.5 && rem > 0.7) { // Ball liegt – ein paar Schritte zurück für den Anlauf
       const [gx, gy] = frT(rs.side, 34, rs.kind === 'gk' ? 40 : 94); const L = Math.hypot(gx - b.x, gy - b.y) || 1;
       return [b.x - (gx - b.x) / L * 1.7 + Math.sin(ph) * 0.4, b.y - (gy - b.y) / L * 1.7, 0.25]; }
+    if (TUNE('DLV2', 1) && rs.kind === 'ti' && rem > 2.5) { const along = b.x < 1 || b.x > PW - 1; const sw = Math.sin(c * 0.35 + ph) * 1.2 * fade; return along ? [b.x, b.y + sw, 0.2] : [b.x + sw, b.y, 0.2]; } /* Einwerfer geht mit dem Ball an der Linie auf und ab und sucht eine Anspielstation */
+    if (TUNE('DLV2', 1) && rs.kind === 'gk' && rem > 6) { const [gx, gy] = frT(rs.side, 34, 30); const L = Math.hypot(gx - b.x, gy - b.y) || 1; return [b.x - (gx - b.x) / L * 3 + Math.sin(c * 0.3 + ph) * 1.5 * fade, b.y - (gy - b.y) / L * 3, 0.2]; } /* Torwart: Ball hingelegt, ein paar Schritte zurück, Blick nach vorn, dirigiert */
     return [b.x + Math.sin(c * 0.8 + ph) * 0.25 * fade, b.y + Math.cos(c * 0.6 + ph) * 0.2 * fade, 0.25]; // Ball zurechtlegen, Rasen glattklopfen
   }
   const d = Math.hypot(m.x - tx, m.y - ty);
@@ -1141,6 +1144,11 @@ function deadLife(M, m, att, tx, ty, urg) {
     const A = (inBox ? 1.1 : 0.6) * fade; // Gerangel im Strafraum, Positionswechsel, kurze Antritte
     return [tx + Math.sin(c * 0.9 + ph) * A, ty + Math.cos(c * 0.7 + ph * 0.6) * A * 0.75, inBox ? 0.4 : 0.2];
   }
+  if (TUNE('DLV2', 1) && m.pos !== 'TW' && (rs.kind === 'ti' || rs.kind === 'gk' || rs.kind === 'fk')) { const db = Math.hypot(tx - b.x, ty - b.y);
+    if (att && db < 32 && db > 4) { const cyc = 6.5 + (m.id % 4) * 1.3, u = ((c + ph * 4.1) % cyc) / cyc; /* Anspielstationen bieten sich an: erst weg vom Ball (den Gegenspieler mitziehen), dann kurz entgegenkommen */
+      if (u > 0.5) { const dx = b.x - tx, dy = b.y - ty, L = Math.hypot(dx, dy) || 1, sd = (m.id % 2 ? 1 : -1); const away = u < 0.7, k = away ? -2.2 : 4.5, lat = away ? 1.6 * sd : -0.8 * sd; return [tx + (dx / L * k - dy / L * lat) * fade, ty + (dy / L * k + dx / L * lat) * fade, away ? 0.45 : 0.75]; } }
+    if (!att && db < 34) { let a = null, ad = 8; for (const q of onS(M.T[rs.side])) { if (q === rs.taker || q.pos === 'TW') continue; const e = Math.hypot(q.x - tx, q.y - ty); if (e < ad) { ad = e; a = q; } } /* Gegenspieler geht mit – torseitig, mit kleinem Abstand */
+      if (a && fade > 0) { const [gx, gy] = frT(m._side, 34, 0); const L = Math.hypot(gx - a.x, gy - a.y) || 1; const mx = a.x + (gx - a.x) / L * 1.6, my = a.y + (gy - a.y) / L * 1.6; return [tx + (mx - tx) * 0.75 * fade, ty + (my - ty) * 0.75 * fade, Math.hypot(m.x - mx, m.y - my) > 3 ? 0.6 : 0.3]; } } }
   const A = 0.5 * fade; return [tx + Math.sin(c * 0.4 + ph) * A, ty + Math.cos(c * 0.35 + ph) * A, Math.min(urg || 0.15, 0.2)]; // locker auf der Stelle, Arme schütteln, Stutzen hochziehen
 }
 function koGkFetch(M, m) { const S = M.S, rs = S.rs;
@@ -1591,7 +1599,7 @@ function simBall(M) {
   const S = M.S; const b = S.b; const dt = SDT;
   if (b.st === 'car') {
     const m = S.car; if (!m || !m.on) { looseBall(M, 0, 0, 'carlost'); return; }
-    const sp = Math.hypot(m.vx, m.vy) || 1; b.x = m.x + m.vx / sp * 0.6; b.y = m.y + m.vy / sp * 0.6; b.z = 0;
+    const sp = Math.hypot(m.vx, m.vy) || 1, fx = m.x + m.vx / sp * 0.6, fy = m.y + m.vy / sp * 0.6; if (TUNE('GLU', 1) && b.cid !== m.id) { b.cid = m.id; b.glue = 1; } const ex = fx - b.x, ey = fy - b.y, el = Math.hypot(ex, ey); if (b.glue && el > 1.5) { b.x += ex / el * 1.5; b.y += ey / el * 1.5; } else { b.x = fx; b.y = fy; b.glue = 0; } b.z = 0; /* angenommen: der Ball kommt zum Fuß – er springt nicht dorthin */
   } else if (b.st === 'air') {
     const k = ballPosAir(M);
     // Abseits: Pfiff, sobald der Ball beim Spieler ankommt
@@ -1899,7 +1907,7 @@ function simTackles(M) {
 }
 function simFoul(M, victim, off, inBox, wrong) {
   const S = M.S; const side = victim._side; const D = M.T[off._side]; const q = M.refQ || 80;
-  S.tkL = { t: M.clock, o: off.id, v: victim.id, f: 1 };
+  S.tkL = { t: M.clock, o: off.id, v: victim.id, f: 1 }; victim.down = M.clock + 2.7; victim.vx = victim.vy = 0; /* der Gefoulte liegt erst einmal am Boden – in der 3D-Ansicht genauso lange wie hier */
   off.s.fo++; off.sc -= 0.05; M.st.fo[off._side]++; if (S.tw) S.tw.fo[off._side]++;
   const [u, v] = toT(side, victim.x, victim.y);
   { const hard = D.ins.hart > 65 || (rnd() < 0.25); if (rnd() < (hard ? 0.13 : 0.05)) { const dur = 35 + rnd() * 70; S.treat = { m: victim, until: M.clock + dur }; ev(M, 'treat', side, { p: victim.id, d: Math.round(dur) }); if (M.half === 1) M.st1 = Math.min(M.st1 + dur * 0.8, 600); else M.st2 = Math.min(M.st2 + dur * 0.8, 720); if (rnd() < 0.06) injure(M, M.T[side], victim); } }
@@ -2357,7 +2365,7 @@ function simStep(M) {
     else if (S.b.st === 'car' && toT(car._side, car.x, car.y)[1] > 84 && Math.abs(toT(car._side, car.x, car.y)[0] - 34) < 20 && S.nextDec - M.clock > 0.25) S.nextDec = M.clock + 0.2; // vor dem Tor nicht trödeln
     if (S.car === car && S.b.st === 'car') { if (!(S.dribUntil > M.clock)) { car.urg = 0; } }
   }
-  for (const T of M.T) for (const m of T.pl) if (m.on) { m._cb = S.car === m && b.st === 'car' ? (S.counter > M.clock && T.ins.gew === 'konter' ? 2 : 1) : 0; steer(m, SDT); }
+  for (const T of M.T) for (const m of T.pl) if (m.on) { m._cb = S.car === m && b.st === 'car' ? (S.counter > M.clock && T.ins.gew === 'konter' ? 2 : 1) : 0; if (m.down > M.clock) { m.vx = m.vy = 0; } else steer(m, SDT); }
   refMove(M); varStep(M); tickWin(M);
   if (b.st === 'dead') {
     if (!S.var && S.rs && S.rs.kind !== 'pen') subFlush(M);
