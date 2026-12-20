@@ -514,7 +514,7 @@ const TREAT = [];
 function lvL3Tick() { if (!l3El) return; if (REP) { L3ON = null; return; } const q = L3Q.find(x => tPlay >= x.t0 && tPlay < x.t1); if (q) { if (L3ON !== q) { L3ON = q; l3El.innerHTML = q.h; } l3El.style.opacity = 1; } else if (L3ON) { L3ON = null; l3El.style.opacity = 0; }
   for (const P of players) { const tr = TREAT.find(x => x.id === P.m.id && tPlay >= x.c0 && tPlay < x.c1 - 4); P.treatT = tr ? tr.c1 - 4 : 0; } }
 /* ---------- Stadion-Ton: komplett im Browser erzeugt (keine Dateien) – Grundrauschen, Raunen, Aufstöhnen, Torjubel mit Gesang, Pfiff, Schussgeräusch ---------- */
-const SND = (() => { const S = { on: (() => { try { return localStorage.getItem('kp_snd') !== '0'; } catch (e) { return true; } })(), ctx: null };
+const SND = (() => { const S = { on: (() => { try { return localStorage.getItem('kp_snd') === '1'; /* Ton standardmäßig aus */ } catch (e) { return true; } })(), ctx: null };
   const init = () => { if (S.ctx || !S.on) return; try { const C = S.ctx = new (window.AudioContext || window.webkitAudioContext)(); const n = C.sampleRate * 4, buf = C.createBuffer(2, n, C.sampleRate);
       for (let ch = 0; ch < 2; ch++) { const d = buf.getChannelData(ch); let b0 = 0, b1 = 0, b2 = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0527; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.12; } } /* Rosa-Rauschen */
       const src = C.createBufferSource(); src.buffer = buf; src.loop = true; const bp = S.bp = C.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.6; const lp = C.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
