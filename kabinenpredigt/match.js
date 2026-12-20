@@ -230,9 +230,10 @@ const MODE_D = {
   safer: { line: -8, kompakt: 10, press: -6 },
   push: { risiko: 8, tempo: 6, set: { rest: 3 } },
   verw: { press: -10, tempo: -10, geduld: 15, risiko: -8 },
+  deckel: { press: -20, tempo: -20, geduld: 30, risiko: -18, line: -6 },
   under: { kompakt: 18, line: -3 },
 };
-const MODE_TXT = { off: 'öffnet das Spiel und geht mehr ins Risiko', all: 'wirft jetzt alles nach vorne', hold: 'zieht sich etwas zurück und verwaltet die Führung', park: 'mauert jetzt – alle hinter den Ball', hold10: 'ordnet sich nach dem Platzverweis neu und steht tiefer', punkt: 'gibt sich mit dem Punkt zufrieden und geht kein Risiko mehr', safer: 'reagiert auf den Druck und steht kompakter', push: 'will den Heimsieg und erhöht vorsichtig das Risiko', verw: 'verwaltet die Führung und spart Kräfte', under: 'steht als Außenseiter besonders kompakt', normal: 'kehrt zum ursprünglichen Plan zurück' };
+const MODE_TXT = { off: 'öffnet das Spiel und geht mehr ins Risiko', all: 'wirft jetzt alles nach vorne', hold: 'zieht sich etwas zurück und verwaltet die Führung', park: 'mauert jetzt – alle hinter den Ball', hold10: 'ordnet sich nach dem Platzverweis neu und steht tiefer', punkt: 'gibt sich mit dem Punkt zufrieden und geht kein Risiko mehr', safer: 'reagiert auf den Druck und steht kompakter', push: 'will den Heimsieg und erhöht vorsichtig das Risiko', verw: 'verwaltet die Führung und spart Kräfte', deckel: 'lässt den Ball nur noch laufen – das Spiel ist entschieden', under: 'steht als Außenseiter besonders kompakt', normal: 'kehrt zum ursprünglichen Plan zurück' };
 function aiCoach(M) {
   const mn = minuteOf(M.half, M.clock);
   for (const T of M.T) {
@@ -243,6 +244,7 @@ function aiCoach(M) {
     if (!T.base) { T.base = Object.assign({}, T.ins); T.baseF = T.form || T.tc.f; }
     let mode = 'normal';
     if (d < 0 && mn >= 58) mode = mn >= 77 || d <= -2 ? 'all' : 'off';
+    else if (d >= 3) mode = 'deckel'; /* drei Tore vorn: Ball laufen lassen, nicht mehr nachsetzen */
     else if (d > 0 && mn >= 68) mode = (d === 1 && mn >= 80) ? 'park' : 'hold';
     else if (d >= 2 && mn >= 30) mode = 'verw'; /* zwei Tore vorn: Kräfte sparen, Spiel verwalten */
     else if (nOn < nOpp) mode = 'hold10';

@@ -19,6 +19,7 @@ function renderTaktik() {
   const coachInfo = edit ? '' : `<div class="card"><b>${esc(c.coach.fn + ' ' + c.coach.ln)}</b><div class="small muted">Trainer · Stil: ${esc((STYLES[c.coach.style] || {}).n || '')}</div><div class="tiny" style="margin-top:6px">Aufstellung und Taktik legt dein Trainer fest. Du siehst hier, wie er spielen lässt.</div></div>`;
   app.innerHTML = `<div class="top"><h1 class="sp">Taktik</h1><span class="pill">${esc(tc.f)}</span></div>${coachInfo}
   ${edit ? `<div class="chips">${Object.keys(FORMATIONS).map(f => `<button class="chip ${f === tc.f ? 'on' : ''}" data-f="${f}">${f}</button>`).join('')}</div>` : ''}
+  ${edit ? tSavedHtml() : ''}
   <div class="seg"><button class="${mode === 'g' ? 'on' : ''}" data-b="g">Gegen den Ball</button><button class="${mode === 'b' ? 'on' : ''}" data-b="b">Im Ballbesitz</button></div>
   <div class="pitch" id="pitch">${pitchLines()}${lu.xi.map(x => token(x, mode)).join('')}</div>
   <div class="tiny" style="margin:6px 2px 0">${edit ? (mode === 'b' ? 'Zieh jeden Spieler frei dorthin, wo er im Ballbesitz stehen soll, auch den Torwart. Tippen öffnet Spieler und Rolle.' : 'Tippen öffnet Spieler, Rolle und Auftrag. Ziehen verschiebt die Grundposition gegen den Ball leicht.') : ''}</div>
@@ -33,7 +34,7 @@ function renderTaktik() {
   app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { if (b.dataset.f === tc.f) return; tc.f = b.dataset.f; tc.posG = null; tc.posB = null; tc.roles = null; tc.duty = null; const l2 = buildLineup(c); tc.xi = slotArray(l2.xi); tc.bench = l2.bench.map(p => p.id); c.tac = Math.max(0, c.tac - 8); save(); render(); toast('Neue Formation: ' + tc.f); });
   $('#best').onclick = () => { const l2 = buildLineup(c); tc.xi = slotArray(l2.xi); tc.bench = l2.bench.map(p => p.id); save(); render(); toast('Beste Elf aufgestellt'); };
   $('#resetb').onclick = () => { if (UI.tboard === 'b') tc.posB = null; else tc.posG = null; save(); render(); };
-  bindIns(tc);
+  bindIns(tc); bindSaved(tc, c);
   app.querySelectorAll('[data-std]').forEach(s => s.onchange = () => { tc.std[s.dataset.std] = s.value ? +s.value : null; save(); });
   bindPitch(lu, mode);
 }
@@ -133,10 +134,28 @@ const INS_SEG = {
   twKlar: ['Torwart unter Druck', [['auto', 'Auto'], ['frei', 'Darf wegschlagen'], ['nie', 'Flach, wenn irgend möglich']]],
   twLib: ['Torwart als Libero (Bälle hinter die Kette ablaufen)', [['vor', 'Vorsichtig'], ['normal', 'Normal'], ['mutig', 'Mutig']]],
 };
+/* gespeicherte Taktiken – liegen auf dem Gerät, unabhängig vom Spielstand (wie im Football Manager) */
+const TSAVE_KEY = 'kp_taktiken';
+const tSaved = () => { try { return JSON.parse(localStorage.getItem(TSAVE_KEY)) || []; } catch (e) { return []; } };
+const tSavedSet = a => { try { localStorage.setItem(TSAVE_KEY, JSON.stringify(a)); return true; } catch (e) { return false; } };
+const tCopy = o => o == null ? null : JSON.parse(JSON.stringify(o));
+function tSavedHtml() {
+  const L = tSaved(); const open = UI.tsOpen;
+  return `<div class="card" style="margin-bottom:10px"><div class="row"><b class="small sp">💾 Meine Taktiken</b><button class="btn" id="tsTog" style="padding:4px 10px;font-size:12px">${open ? 'Zu' : (L.length ? L.length + ' gespeichert' : 'Speichern')}</button></div>
+  ${open ? `<div class="row" style="margin-top:8px;gap:6px"><input id="tsName" class="sp" maxlength="30" placeholder="Name, z. B. Heimspiel 4-3-3" style="min-width:0;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--tx)"><button class="btn" id="tsSave">Speichern</button></div>
+  <div class="list" style="margin-top:6px">${L.map((t, i) => `<div class="it"><span class="sp small"><b>${esc(t.n)}</b> <span class="muted">${esc(t.f)}</span></span><button class="btn" data-tsl="${i}" style="padding:4px 10px;font-size:12px">Laden</button><button class="btn" data-tsd="${i}" style="padding:4px 8px;font-size:12px">🗑</button></div>`).join('') || '<div class="tiny muted">Noch keine Taktik gespeichert.</div>'}</div>
+  <div class="tiny" style="margin-top:6px">Gespeichert werden Formation, Rollen, Aufträge, Positionen und alle Anweisungen – ohne Spieler. Die Taktiken gelten für alle Spielstände auf diesem Gerät.</div>` : ''}</div>`;
+}
+function bindSaved(tc, c) {
+  const t = $('#tsTog'); if (t) t.onclick = () => { UI.tsOpen = !UI.tsOpen; render(); };
+  const sv = $('#tsSave'); if (sv) sv.onclick = () => { const n = $('#tsName').value.trim() || (tc.f + ' ' + new Date().toLocaleDateString('de-DE')); const L = tSaved(); const e = { n, f: tc.f, ins: tCopy(tc.ins), roles: tCopy(tc.roles), duty: tCopy(tc.duty), posG: tCopy(tc.posG), posB: tCopy(tc.posB) }; const k = L.findIndex(x => x.n === n); if (k >= 0) L[k] = e; else L.push(e); if (tSavedSet(L)) toast('Taktik „' + n + '“ gespeichert'); else toast('Speichern nicht möglich'); render(); };
+  app.querySelectorAll('[data-tsl]').forEach(b => b.onclick = () => { const e = tSaved()[+b.dataset.tsl]; if (!e || !FORMATIONS[e.f]) return; const fch = e.f !== tc.f; tc.f = e.f; tc.ins = insFull(tCopy(e.ins)); tc.roles = tCopy(e.roles); tc.duty = tCopy(e.duty); tc.posG = tCopy(e.posG); tc.posB = tCopy(e.posB); if (fch) { const l2 = buildLineup(c); tc.xi = slotArray(l2.xi); tc.bench = l2.bench.map(p => p.id); c.tac = Math.max(0, c.tac - 5); } save(); render(); toast('Taktik „' + e.n + '“ geladen'); });
+  app.querySelectorAll('[data-tsd]').forEach(b => b.onclick = () => { const L = tSaved(); const e = L[+b.dataset.tsd]; if (!e) return; if (UI.tsDel !== e.n) { UI.tsDel = e.n; toast('Nochmal tippen zum Löschen'); return; } L.splice(+b.dataset.tsd, 1); tSavedSet(L); UI.tsDel = null; render(); toast('Gelöscht'); });
+}
 function insHtml(tc, edit) {
   const I = insFull(tc.ins); const dis = edit ? '' : 'disabled';
   const sl = ([k, n, lo, hi]) => `<div class="sl"><div class="row"><span class="sp small">${n}</span><b class="small" id="v_${k}">${I[k]}</b></div><input type="range" min="0" max="100" step="5" value="${I[k]}" data-i="${k}" ${dis}><div class="row tiny"><span class="sp">${lo}</span><span>${hi}</span></div></div>`;
-  const sg = k => { const [n, o] = INS_SEG[k]; return `<div style="padding:8px 0 4px"><div class="small" style="margin-bottom:6px">${n}</div><div class="seg" style="margin:0">${o.map(([v, t]) => `<button class="${String(I[k]) === v ? 'on' : ''}" data-sg="${k}" data-v="${v}" ${dis}>${t}</button>`).join('')}</div></div>`; };
+  const sg = k => { const [n, o] = INS_SEG[k]; return `<div style="padding:8px 0 4px"><div class="small" style="margin-bottom:6px">${n}</div><div class="seg${o.length > 5 ? ' segw' : ''}" style="margin:0">${o.map(([v, t]) => `<button class="${String(I[k]) === v ? 'on' : ''}" data-sg="${k}" data-v="${v}" ${dis}>${t}</button>`).join('')}</div></div>`; };
   return `<h2>Mannschaftsanweisungen</h2>
   ${edit ? `<div class="chips">${Object.entries(INS_PRESETS).map(([k, p]) => `<button class="chip" data-pre="${k}">${esc(p.n)}</button>`).join('')}</div><div class="tiny" style="margin:-2px 4px 8px">Vorlage antippen übernimmt alle Werte – danach kannst du frei nachjustieren.</div>` : ''}
   <div class="card"><b class="small">⚽ Mit Ball</b>${sg('aufbau')}${sg('bus')}${sg('avStil')}${sg('stil')}<div class="tiny" style="margin:2px 0 6px">Positionsspiel: feste Räume, das Feld breit. Kippen: Überzahl am Ball, auf dem fernen Flügel bleibt nur einer für die Verlagerung – stark im Kombinieren, anfällig für Konter. Zonen + Freigeister: zwei Kreative dürfen überall hin, der Rest hält seine Zone. Vertikal: jeder Pass soll Raum gewinnen, steil – klatschen – steil.</div>${INS_SL.ball.map(sl).join('')}${sg('fokus')}${sg('flanke')}

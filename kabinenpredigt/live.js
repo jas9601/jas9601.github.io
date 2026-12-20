@@ -99,9 +99,10 @@ function liveTick() {
     // Nur Highlights: zwischen den Szenen vorspulen, Szenen im gewählten Tempo zeigen
     const F = L.Ms[L.focus]; stepTo(F, L.half, L.clock + 150);
     const hl = F.ev.find(e => e.h === L.half && e.c > L.clock - 7 && isHL(e));
+    L.ff = false; /* kein Zeitraffer-Rest aus dem normalen Modus */
     if (hl && L.clock >= hl.c - 16) { L.clock += L.hlSpeed * 0.1; L.inScene = true; }
     else { L.inScene = false; const lim = hl ? hl.c - 16 : L.clock + 60; L.clock = Math.min(L.clock + 60, Math.max(L.clock + 0.1, lim)); }
-  } else { const ff = !document.getElementById('kinoF') && L.tab !== 'conf' && [L.Ms[L.focus]].every(M => M && M.phase === 'live' && M.half === L.half && (M.S && M.S.b.st === 'dead' && M.S.dead - L.clock > 1.6 && deadIdle(M) && !M.pso)); L.ff = ff; L.clock += L.speed * 0.1 * (ff ? 3.5 : 1); } /* Zeitraffer, solange der Ball ruht – das Spiel selbst bleibt gleich, nur das Warten wird kürzer */
+  } else { const ff = !document.getElementById('kinoF') && L.tab !== 'conf' && [L.Ms[L.focus]].every(M => M && M.phase === 'live' && M.half === L.half && Math.abs(M.clock - L.clock) < 1.5 && (M.S && M.S.b.st === 'dead' && M.S.dead - L.clock > 1.6 && deadIdle(M) && !M.pso)); L.ff = ff; L.clock += L.speed * 0.1 * (ff ? 3.5 : 1); } /* Zeitraffer, solange der Ball ruht – das Spiel selbst bleibt gleich, nur das Warten wird kürzer */
   for (const M of L.Ms) if (M.etGap && L.half === 2 && L.clock > M.etGap[0] && L.clock < M.etGap[1]) L.clock = M.etGap[1]; // Pause vor der Verlängerung überspringen
   for (const M of L.Ms) stepTo(M, L.half, L.clock + (M === L.Ms[L.focus] && window.KINO_AHEAD ? window.KINO_AHEAD : 1)); /* die Kino-Übertragung braucht ein paar Sekunden Vorlauf, damit Schüsse und Pässe den Ball im richtigen Moment treffen */
   // Halbzeit / Abpfiff, wenn alle Spiele so weit sind
