@@ -159,7 +159,16 @@ function ensureTactic(c) {
   if (!c.coach) c.coach = newCoach(c);
   if (!c.tc) { c.tc = styleTactic(c.coach.style); c.tc.std = {}; }
   if (!c.tc.ins || c.tc.ins.kompakt == null) c.tc.ins = insFull(c.tc.ins);
+  if (!c.tc.gv && !(G.jobs || []).some(j => j.club === c.id)) coachFlavor(c); /* KI-Trainer: eigene Note innerhalb seines Stils (einmalig) */
   return c.tc;
+}
+/* Jeder KI-Trainer verfeinert seinen Grundstil: Regler leicht verschoben, Torwartrolle meist stiltypisch, manchmal aber auch untypisch */
+const GK_BY_STYLE = { chaos: { libero: 55, mit: 35, klassisch: 10 }, ballbesitz: { mit: 60, libero: 20, klassisch: 20 }, gegenpress: { klassisch: 45, mit: 45, libero: 10 } };
+function coachFlavor(c) {
+  const I = c.tc.ins, st = c.coach.style; let h = 0; for (const ch of String(c.id) + (c.coach.ln || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const r = () => { h = (h * 1103515245 + 12345) >>> 0; return (h >>> 8) / 16777216; }; /* fest pro Trainer – kein Zufall bei jedem Laden */
+  for (const k of ['press', 'line', 'tempo', 'width', 'pass', 'rot', 'hart']) if (I[k] != null) I[k] = Math.round(Math.min(95, Math.max(5, I[k] + (r() - 0.5) * 16)) / 5) * 5;
+  const W = GK_BY_STYLE[st] || { klassisch: 80, mit: 17, libero: 3 }; const tot = W.klassisch + W.mit + W.libero; let x = r() * tot; I.twAuf = x < W.klassisch ? 'klassisch' : x < W.klassisch + W.mit ? 'mit' : 'libero';
+  c.tc.gv = 1;
 }
 
 // Aufstellung: beste verfügbare Elf für eine Formation (fixe Wünsche werden berücksichtigt)
