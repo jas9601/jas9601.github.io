@@ -182,7 +182,8 @@ function simKickoff(M, side, goal) {
   S.chain = []; S.counter = 0; S.celeb = null;
   if (goal) { // Torjubel: Torschütze läuft Richtung Eckfahne, die Mitspieler hinterher; danach zurück zum Anstoß
     const sc = goal.sc; const [su] = toT(goal.side, sc.x, sc.y); const [cx, cy] = frT(goal.side, su < 34 ? 4 : 64, 101);
-    S.celeb = { side: goal.side, sc, t0: M.clock, until: M.clock + 17 + rnd() * 10, pt: [(sc.x + cx) / 2, (sc.y + cy) / 2] };
+    const [px, py] = frT(goal.side, su < 34 ? 3.5 : 64.5, 99.5); /* Jubeltraube an der Eckfahne – dort, wo auch die 3D-Choreografie hinläuft */ void cx; void cy;
+    S.celeb = { side: goal.side, sc, t0: M.clock, until: M.clock + 17 + rnd() * 10, pt: [px, py] };
     S.outV = { x: b0.x, y: b0.y, vx: 0, vy: 0, t: M.clock - 5, mode: 'goal', p3: null };
     S.call = '⚽ TOR ' + G.clubs[goal.side === 0 ? M.h : M.a].short + '!';
   }
@@ -924,14 +925,16 @@ function simAgents(M) {
     for (const m of onS(T)) {
       if (m === S.car) continue;
       let tx = m.bx != null ? m.bx : m.x, ty = m.by != null ? m.by : m.y, urg = 0, tag = '';
-      if (dead && S.rs && m === S.rs.taker && !fetchPend(S)) { tx = b.x; ty = b.y; urg = 0.7; const t = deadLife(M, m, att, tx, ty, urg); tx = t[0]; ty = t[1]; urg = t[2]; }
+      const kT = dead && S.rs && m === S.rs.taker ? koTake(M, m) : null; if (kT) { tx = kT[0]; ty = kT[1]; urg = kT[2]; }
+      else if (dead && S.rs && m === S.rs.taker && !fetchPend(S)) { tx = b.x; ty = b.y; urg = 0.7; const t = deadLife(M, m, att, tx, ty, urg); tx = t[0]; ty = t[1]; urg = t[2]; }
       else if (dead) { if (S.rs && S.rs.kind === 'ko') {
           const C = S.celeb; tx = m.koX != null ? m.koX : m.tx; ty = m.koY != null ? m.koY : m.ty; urg = M.clock > S.dead - 60 ? 0.35 : 0;
-          if (C && M.clock < C.until) {
-            if (m._side === C.side && m.pos !== 'TW') { const i = (m.id % 7) / 7 * 6.28; const r = m === C.sc ? 0 : 1.6 + (m.id % 3) * 0.5; tx = C.pt[0] + Math.cos(i) * r; ty = C.pt[1] + Math.sin(i) * r; urg = m === C.sc ? 0.9 : 0.75; }
-            else urg = 0; // die anderen trotten zurück
-          } else if (C) urg = 0.4;
-          { const g = koGkFetch(M, m); if (g) { tx = g[0]; ty = g[1]; urg = g[2]; } }
+          const lv = C ? (m === C.sc ? C.until - 1 : C.until - 9 + (m.id % 8) * 1.1) : 0; /* die Traube löst sich nach und nach auf, der Torschütze geht als einer der Letzten */
+          if (C && M.clock < lv && m._side === C.side && m.pos !== 'TW') { const c = M.clock, i = (m.id % 7) / 7 * 6.28 + 0.4 * Math.sin(c * 0.45 + m.id), r = m === C.sc ? 0.3 + 0.3 * Math.sin(c * 0.7) : 1.4 + (m.id % 3) * 0.45 + 0.35 * Math.sin(c * 0.8 + m.id * 2.1); tx = C.pt[0] + Math.cos(i) * r; ty = C.pt[1] + Math.sin(i) * r; const far = Math.hypot(m.x - tx, m.y - ty) > 3; urg = far ? (m === C.sc ? 0.9 : 0.75) : 0; } /* in der Traube wird geschoben, gedrückt, umarmt */
+          else if (C && m._side === C.side) urg = M.clock < C.until + 4 ? (m.id % 3 === 0 ? 0.42 : 0.28) : 0.4; /* zurück: die meisten gehen, manche traben, abklatschend */
+          else if (C) urg = 0; // die anderen trotten zurück
+          if (!C || m._side !== C.side || M.clock >= lv) { const ph = m.id * 1.37, c = M.clock; tx += Math.sin(c * 0.31 + ph) * 1.1; ty += Math.cos(c * 0.23 + ph * 1.7) * 0.8; } /* an der Position: nicht starr stehen – ein paar Schritte, Hände in die Hüften, Blick zum Mitspieler */
+          { const g = koGkFetch(M, m) || koTake(M, m); if (g) { tx = g[0]; ty = g[1]; urg = g[2]; } }
         } else { let t = deadTarget(M, m, att); t = deadLife(M, m, att, t[0], t[1], t[2] || 0); tx = t[0]; ty = t[1]; urg = t[2]; } }
       else if (m.pos === 'TW') { const t = keeperTarget(M, m, T); tx = t[0]; ty = t[1]; urg = t[2]; tag = urg >= 1 ? 'raus' : m._wk === M.clock ? 'Winkel' : 'Tor'; }
       else if (m.recv && b.st === 'air' && b.to === m) { tx = b.x1; ty = b.y1; urg = 1; tag = 'Ball'; }
@@ -1141,8 +1144,16 @@ function deadLife(M, m, att, tx, ty, urg) {
   const A = 0.5 * fade; return [tx + Math.sin(c * 0.4 + ph) * A, ty + Math.cos(c * 0.35 + ph) * A, Math.min(urg || 0.15, 0.2)]; // locker auf der Stelle, Arme schütteln, Stutzen hochziehen
 }
 function koGkFetch(M, m) { const S = M.S, rs = S.rs;
-  if (rs && rs.kind === 'ko' && S.outV && S.outV.mode === 'goal' && !S.outV.got && !S.outV.late && m.pos === 'TW' && m._side === rs.side) { const o = S.outV, C = S.celeb; const hurry = M.sc[rs.side] < M.sc[1 - rs.side] && minuteOf(M.half, M.clock) >= 60; const tA = hurry ? o.t + 9 : (C ? C.until - 3 : o.t);
-    if (M.clock >= tA) { const gx = clamp(o.x, 31, 37), gy = o.y < 52 ? 0.5 : PLEN - 0.5; if (Math.hypot(m.x - gx, m.y - gy) < 1.3) o.got = M.clock; else if (M.clock > tA + 12) o.late = M.clock; else return [gx, gy, hurry ? 0.8 : 0.45]; } } return null; } /* Torwart holt den Ball aus dem Netz */
+  if (rs && rs.kind === 'ko' && S.outV && S.outV.mode === 'goal' && !S.outV.late && m.pos === 'TW' && m._side === rs.side) { const o = S.outV; const hurry = M.sc[rs.side] < M.sc[1 - rs.side] && minuteOf(M.half, M.clock) >= 60; if (o.tA == null) o.tA = o.t + 5 + (hurry ? 3 : 6 + rnd() * 6); /* nach ein paar Sekunden holt der Torwart den Ball aus dem Netz – in Rückstand und spät sofort */
+    const gx = clamp(o.x, 31, 37), gl = o.y < 52 ? 0 : PLEN, gy = o.y < 52 ? 0.5 : PLEN - 0.5;
+    if (!o.got) { if (M.clock >= o.tA) { if (Math.hypot(m.x - gx, m.y - gy) < 1.3) { o.got = M.clock; o.kd = 1.6 + rnd() * 1.2 - (hurry ? 0.8 : 0); } else if (M.clock > o.tA + 12) o.late = M.clock; else return [gx, gy, hurry ? 0.8 : 0.5]; } return null; }
+    if (!o.kt) { const sx = gl ? -1 : 1; if (M.clock >= o.got + o.kd) { o.kt = M.clock; o.kx = m.x; o.ky = m.y; const lat = (rnd() - 0.5) * 14, sh = 6 + rnd() * 8; o.L = [clamp(34 + lat, 8, 60), 52.5 - sx * sh]; o.FT = 2.3 + rnd() * 0.5; o.H = 9 + rnd() * 5; const dx = 34 - o.L[0], dy = 52.5 - o.L[1], dl = Math.hypot(dx, dy) || 1, rr = 2 + rnd() * 3; o.R = [o.L[0] + dx / dl * rr, o.L[1] + dy / dl * rr]; return [m.x, m.y, 0]; } return [gx, gl + sx * 6, 0.3]; } /* mit dem Ball in den Händen ein paar Schritte raus, dann weit nach vorn zur Mitte */
+  } return null; } /* Torwart holt den Ball aus dem Netz */
+const KO_ROLL = 1.4;
+function koTake(M, m) { const S = M.S, rs = S.rs, o = S.outV; /* nach dem Abschlag: ein Feldspieler holt den Ball und legt ihn auf den Anstoßpunkt */
+  if (!rs || rs.kind !== 'ko' || !o || o.mode !== 'goal' || !o.kt || o.pl || m !== rs.taker) return null; const tl = o.kt + o.FT + KO_ROLL;
+  if (!o.ct) { if (M.clock >= o.kt + o.FT * 0.5) { if (M.clock >= tl && Math.hypot(m.x - o.R[0], m.y - o.R[1]) < 1.0) { o.ct = M.clock; return [m.x, m.y, 0]; } return [o.R[0], o.R[1], 0.55]; } return null; }
+  if (Math.hypot(m.x - S.b.x, m.y - S.b.y) < 0.7) { o.pl = M.clock; return [S.b.x, S.b.y, 0]; } return [S.b.x, S.b.y, 0.3]; }
 
 function deadTarget(M, m, att) { const t = deadTarget0(M, m, att); const rs = M.S.rs;
   if (rs && rs.kind === 'gk' && !att && m.pos !== 'TW' && t) { /* Abstoß des Gegners: es gibt kein Abseits – niemand aus der eigenen Abwehr steht vor dem tiefsten Gegenspieler, sonst ist der lange Ball sofort durch */
@@ -2365,7 +2376,7 @@ function outPlan(M, kind, o) { const S = M.S, b = S.b, [ex, ey] = outRest(o); o.
   if ((kind === 'corner' || kind === 'ti') && d <= 14 && offL <= 3.5) { o.f = 'fetch'; return; }
   o.f = kind === 'corner' ? 'cone' : 'boy';
   if (o.mode === 'bande') k2(); }
-const koBallPend = M => { const o = M.S.outV; return !!(o && o.mode === 'goal' && M.S.b.st === 'dead' && !(o.got && M.clock > o.got + 3.2) && !(o.late && M.clock > o.late + 4)); }; /* Anstoß erst, wenn der Ball am Mittelpunkt liegt */
+const koBallPend = M => { const o = M.S.outV; return !!(o && o.mode === 'goal' && M.S.b.st === 'dead' && !o.pl && !(o.kt && M.clock > o.kt + 25) && !(o.late && M.clock > o.late + 4)); }; /* Anstoß erst, wenn der Ball am Mittelpunkt liegt */
 function deadIdle(M) { const S = M.S, b = S.b; if (b.st !== 'dead' || !S.rs || S.var) return false; if (M.clock - S.rs.t0 < 3 || S.dead - M.clock < 4) return false; if (S.celeb && M.clock < S.celeb.until) return false;
   const o = S.outV; if (o) { if (fetchPend(S) || (o.k2 && !(o.k2t && M.clock > o.k2t + 1.3))) return false; if (o.mode === 'goal' && koBallPend(M)) return false; const p = outBallPos(M); if (Math.abs(p[2]) > 0.05 || Math.hypot(p[0] - b.x, p[1] - b.y) > 0.5) return false; }
   const tk = S.rs.taker; if (S.rs.kind !== 'ko' && tk && Math.hypot(tk.x - b.x, tk.y - b.y) > 3) return false; return true; } /* Unterbrechung ohne Geschehen: Ball liegt, Schütze steht dran, alle warten */
@@ -2381,7 +2392,12 @@ function outBallPos(M) {
   if (o.mode === 'goal') { // Ball liegt im Netz, bis der Jubel vorbei ist – dann wird er zum Anstoßpunkt gebracht
     const gx = clamp(o.x, 31, 37), gy = o.y < 52 ? -0.9 : PLEN + 0.9;
     const gk = S.rs && onS(M.T[S.rs.side]).find(m => m.pos === 'TW');
-    if (o.got && gk) { const h = M.clock - o.got; if (h < 0.9) return [gk.x, gk.y, 0.9]; if (o.kx == null) { o.kx = gk.x; o.ky = gk.y; } const k = clamp((h - 0.9) / 2.2, 0, 1); return [o.kx + (b.x - o.kx) * k, o.ky + (b.y - o.ky) * k, Math.sin(k * Math.PI) * 9 + 0.9 * (1 - k)]; } /* Torwart holt ihn aus dem Netz und schlägt ihn zum Mittelkreis */
+    if (o.pl) return [b.x, b.y, 0];
+    if (o.got && gk && !o.kt) { const h = M.clock - o.got; return h < 0.5 ? [gx + (gk.x - gx) * h / 0.5, gy + (gk.y - gy) * h / 0.5, 0.9 * h / 0.5] : [gk.x, gk.y, 0.95]; } /* aufheben und in den Händen tragen */
+    if (o.kt) { const h = M.clock - o.kt, tk = S.rs && S.rs.taker;
+      if (h < o.FT) { const k = h / o.FT; return [o.kx + (o.L[0] - o.kx) * k, o.ky + (o.L[1] - o.ky) * k, 0.95 * (1 - k) + 4 * o.H * k * (1 - k)]; } /* Abschlag: echter Bogen */
+      if (!o.ct) { const u = clamp((h - o.FT) / KO_ROLL, 0, 1), e = 1 - (1 - u) * (1 - u); const z = u < 0.45 ? Math.abs(Math.sin(u / 0.45 * Math.PI)) * 1.4 * (1 - u / 0.45) : 0; return [o.L[0] + (o.R[0] - o.L[0]) * e, o.L[1] + (o.R[1] - o.L[1]) * e, z]; } /* aufspringen, ausrollen */
+      if (tk) { const dx = b.x - tk.x, dy = b.y - tk.y, dl = Math.hypot(dx, dy); const f = Math.min(0.45, dl); return dl > 0.01 ? [tk.x + dx / dl * f, tk.y + dy / dl * f, 0] : [b.x, b.y, 0]; } return [b.x, b.y, 0]; } /* am Fuß zum Anstoßpunkt geführt */
     const C = S.celeb; if (!o.late || (C && M.clock < C.until)) return [gx, gy, 0];
     const t1 = o.late; const k = clamp((M.clock - t1) / 4, 0, 1); return [gx + (b.x - gx) * k, gy + (b.y - gy) * k, Math.sin(k * Math.PI) * 6];
   }
