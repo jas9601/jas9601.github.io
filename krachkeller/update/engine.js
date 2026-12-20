@@ -499,7 +499,8 @@ function playGuitar(G,tr,code,row,time,vel=100){
   const full=(ch.type==='maj'||ch.type==='min'||ch.type==='7'||ch.type==='m7'||ch.type==='9');
   const spread=(dead?0.003: pm?0.003 : down?0.009:0.008)*(tr.strum??1)*(full?1.4:1)*(1-carpet*0.5)*(isAcGtr(tr)?(isSemi(tr)?1.7:1.3):1);
   const takes=(tr.fx.double>0)?(carpet>=0.5?4:2):1;
-  const base=(down?1:(ac0?0.62:0.85))*(pm?1.2:1)/Math.sqrt(notes.length)*(takes===4?0.75:1)*Math.pow(vel/100,ac0?1.6:1.3)*(ac0?0.85:1);
+  const acN=ac0&&!isSemi(tr)&&tr.gtrSet!=='acoustic';   // Stahlsaiten/Archtop: gleichmäßige Hand – Aufschläge etwas leiser, Akzente nur etwas lauter
+  const base=(down?1:(acN?0.8:ac0?0.62:0.85))*(pm?1.2:1)/Math.sqrt(notes.length)*(takes===4?0.75:1)*Math.pow(vel/100,acN?0.7:ac0?1.6:1.3)*(ac0?0.85:1);
   const attackMix = legato ? Math.max(0.12,1-carpet*1.05) : 1;   // wie viel „Plektrum-Knack“ bleibt
   for(let k=0;k<takes;k++){
     const inp=(k%2===0)?N.in1:N.in2;

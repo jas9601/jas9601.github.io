@@ -1,12 +1,12 @@
 {
- "version": "1.39.0",
+ "version": "1.39.1",
  "shell": "1.9.0",
- "notes": "🎸 neue Stahlsaiten-Akustik (jede Saite echt) · 🤘 Fender-E-Gitarre, Ramones-Wand nach echten Aufnahmen eingestellt · ✕ echte abgedämpfte Saiten für Chucks · Hinweis: einmalig ca. 40 MB Klang-Download",
+ "notes": "🎸 Stahlsaiten-Strum gleichmäßiger in der Lautstärke",
  "files": [
   {
    "name": "index.html",
    "size": 29694,
-   "sha256": "573cd9665229d3e4b1cc1a8a01c9f091e0e1c2e4bc96367864e7a9c36b56215b"
+   "sha256": "75c2ce5fb6126043ee47719097aefd779c9235197e3f4239bed3ed46993a36c3"
   },
   {
    "name": "logo.svg",
@@ -20,8 +20,8 @@
   },
   {
    "name": "engine.js",
-   "size": 76486,
-   "sha256": "2aee3332c2fd9f23a90e97850e590f807b1be1bd2dc1e76add5b5d0085091b90"
+   "size": 76657,
+   "sha256": "0b441069ce7ffe939dc666158c9f5cd1b8337783dbd0ba6dc8031e9e433db7a7"
   },
   {
    "name": "presets.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 111201,
-   "sha256": "b2a0b00fa298420d1f96f246843d479cacf22aa15ad580d22c0374bb153209ab"
+   "size": 111444,
+   "sha256": "dccc357215525f11bcb851f3ce6e1c79ba45277720bcaff46c2c083b088b1645"
   },
   {
    "name": "drummer.js",
@@ -95,8 +95,8 @@
   },
   {
    "name": "keys.bin",
-   "size": 40171408,
-   "sha256": "754a85efcd259f90ca03f5ebe19dc213443da9a6fcd0af6ddf9667ea3b22ae6c"
+   "size": 40511939,
+   "sha256": "8d8d4aa101cb391e5bf5ec20cc7bf012590d45bda6a256a6d36675f68c33b5e1"
   }
  ]
 }
