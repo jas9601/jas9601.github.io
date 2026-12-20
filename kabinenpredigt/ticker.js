@@ -132,6 +132,8 @@ const TB = {
   },
   subWhy: {
     muede: ['{OUT} wirkte zuletzt platt.', 'Für {OUT} ist der Tank leer.'],
+    schonen: ['Das Spiel ist gelaufen – {OUT} wird für die nächsten Aufgaben geschont.', 'Der Trainer nimmt {OUT} raus und schont seinen Leistungsträger.'],
+    zeit: ['Ein Wechsel, der vor allem Zeit von der Uhr nimmt.', '{OUT} lässt sich beim Verlassen des Platzes viel Zeit.'],
     gelb: ['{OUT} war bereits verwarnt, der Trainer geht kein Risiko ein.', 'Vorsichtsmaßnahme: {OUT} hatte schon Gelb gesehen.'],
     offensiv: ['{T} braucht ein Tor und bringt mit {IN} mehr Offensivkraft.', 'Mit {IN} soll mehr Zug zum Tor kommen.'],
     sichern: ['{T} will den Vorsprung über die Zeit bringen.', 'Mit {IN} kommt Stabilität für die Schlussphase.'],

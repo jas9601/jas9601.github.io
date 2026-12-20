@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 1.7, foul: 0.92, cross: 3.0, xg: 2.7, fin: 0.9, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 1.15, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.7, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 7.6, pass: 1.1, shot: 0.87, drib: 0.85, tack: 1.05, int: 1.7, foul: 0.92, cross: 3.0, xg: 2.7, fin: 0.95, run: 0.66, risk: 1, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -1595,7 +1595,7 @@ function simBall(M) {
     // Ballphysik: Flugkurve, Aufsetzer, Rollreibung
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (b.z > 0 || b.vz > 0) { b.z = (b.z || 0) + (b.vz || 0) * dt; b.vz = (b.vz || 0) - 9.81 * dt; if (b.z <= 0) { b.z = 0; b.vz = Math.abs(b.vz) > 1.5 ? -b.vz * 0.42 : 0; b.vx *= 0.82; b.vy *= 0.82; } }
-    const f = Math.max(0, 1 - (b.z > 0.2 ? 0.5 : 1.8) * dt); b.vx *= f; b.vy *= f;
+    if (TUNE('BFR', 1) && !(b.z > 0.2)) { const sp = Math.hypot(b.vx, b.vy); const ns = Math.max(0, sp * Math.exp(-TUNE('BFK', 0.75) * dt) - TUNE('BFL', 1.1) * dt); const k = sp > 0 ? ns / sp : 0; b.vx *= k; b.vy *= k; } else { const f = Math.max(0, 1 - (b.z > 0.2 ? 0.5 : 1.8) * dt); b.vx *= f; b.vy *= f; } /* Rasen: der Ball rollt aus statt abrupt liegen zu bleiben */
     let best = null, bd = 1.1, riv = null, rd = 1.8;
     if (!(b.free > M.clock)) for (const T of M.T) for (const m of onS(T)) { const keep = m.pos === 'TW' && inOwnBox(m); if (b.z > (keep ? 2.6 : 1.9)) continue; const d = Math.hypot(m.x - b.x, m.y - b.y) - (keep ? 0.9 : 0); if (d < bd) { bd = d; best = m; } }
     if (best && best.pos === 'TW' && inOwnBox(best) && b.z < 2.4) { controlBall(M, best); } // Torwart nimmt den Ball auf

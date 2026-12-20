@@ -89,6 +89,7 @@ function createMatch(hId, aId, opt) {
   };
   const natMe = G.nt && G.nt.coach && G.nt.coach.nat ? 'N_' + G.nt.coach.nat : null; const mineM = (myId && (hId === myId || aId === myId)) || (natMe && (hId === natMe || aId === natMe));
   if (opt.brain || (mineM && opt.brain !== false)) M.T.forEach(T => T.brain = true);
+  for (const T of M.T) { const O = M.T[1 - T.side]; if (!T.user && (O.ins.geduld >= 70 || O.ins.stil === 'kippen' || (O.c.coach && ['ballbesitz', 'chaos'].includes(O.c.coach.style)))) T.ins.press = Math.max(5, T.ins.press - 7); } /* Respekt vor dem Ballbesitz-Team: der Gegner presst erst später */
   if (opt.sim || (mineM && opt.sim !== false && opt.brain !== false && typeof simStepTo === 'function')) M.sim = true;
   if (typeof refSetup === 'function') refSetup(M, opt);
   kitSetup(M);
@@ -160,11 +161,14 @@ function aiSubs(M) {
   for (const T of M.T) {
     if (T.user && M.live) continue;
     if (T.subs >= 5) continue;
-    const plan = [57, 65, 73, 82];
-    if (!T.nextSub) T.nextSub = plan[0] + ri(-4, 4);
+    const plan = [61, 73, 85]; /* Profi: drei Wechselfenster (58.–64., 70.–76., 82.–88.) */
+    if (!T.nextSub) T.nextSub = plan[0] + ri(-3, 3);
+    if (M.half === 2 && !T.htSub && minute <= 47) { T.htSub = 1; const d0 = M.sc[T.side] - M.sc[1 - T.side]; if (rnd() < (d0 <= -2 ? 0.38 : 0.08)) { const outs = onP(T).filter(m => m.pos !== 'TW' && !m.subOut && (d0 <= -2 ? ['IV', 'ZDM', 'LV', 'RV', 'ZM'].includes(m.pos) : true)).sort((a, b) => (a.sc || 0) - (b.sc || 0)); const n = d0 <= -2 ? ri(1, 2) : 1; for (let i = 0; i < n && outs[i] && T.subs < 5; i++) autoSub(M, T, outs[i], false, d0 <= -2 ? 'offensiv' : 'taktisch'); } } /* Halbzeit: bei zwei Toren Rückstand oft frische Offensivkräfte */
     if (M.half === 2 && minute >= T.nextSub) {
-      T.win++; const idx = Math.min(T.win, plan.length - 1); T.nextSub = T.win >= 3 ? 999 : plan[idx] + ri(-2, 3);
+      T.win++; const idx = Math.min(T.win, plan.length - 1); T.nextSub = T.win >= 3 ? 999 : plan[idx] + ri(-3, 3);
       const diff = M.sc[T.side] - M.sc[1 - T.side];
+      if (diff <= -2 && minute >= 70 && T.subs < 5) { const yr = (G.season || 2026); const vets = onP(T).filter(m => m.pos !== 'TW' && !m.subOut && yr - (m.p.born || yr) > 29).sort((a, b) => ovr(b.p) - ovr(a.p)); if (vets[0]) { autoSub(M, T, vets[0], false, 'schonen'); if (T.subs >= 5) continue; } } /* klar hinten: Leistungsträger schonen */
+      if (diff === 1 && minute >= 84 && T.subs < 5) { const out = onP(T).filter(m => ['ST', 'LA', 'RA', 'ZOM', 'LM', 'RM'].includes(m.pos) && !m.subOut).sort((a, b) => a.fit - b.fit)[0]; if (out) { autoSub(M, T, out, false, 'zeit'); if (M.st2 != null) M.st2 = Math.min(720, M.st2 + 20); continue; } } /* knapp vorn, Schlussphase: Zeitspiel-Wechsel */
       if ((T.mode === 'all' && diff < 0) || (T.mode === 'park' && diff > 0)) { // taktischer Wechsel: Stürmer für Verteidiger oder umgekehrt
         const off = ['ST', 'LA', 'RA', 'ZOM'], def = ['IV', 'ZDM', 'LV', 'RV'];
         const wantIn = T.mode === 'all' ? off : def, outPos = T.mode === 'all' ? def : off;
@@ -173,8 +177,8 @@ function aiSubs(M) {
         if (out && inn) { subIn(M, T, out, inn.id, T.mode === 'all' ? 'offensiv' : 'sichern'); T.reForm = true; if (!(T.subQ && T.subQ.length)) { liveFormation(M, T, T.form || T.tc.f); T.reForm = false; } continue; }
       }
       const outs = onP(T).filter(m => m.pos !== 'TW' && !m.subOut).sort((a, b) => (a.fit - (a.yel ? 15 : 0)) - (b.fit - (b.yel ? 15 : 0)));
-      const n = Math.min(5 - T.subs, T.win === 1 ? ri(1, 2) : T.win === 2 ? 2 : ri(1, 2));
-      for (let i = 0; i < n && outs[i]; i++) { if (outs[i].fit > 84 && !outs[i].yel && diff >= 0) continue; autoSub(M, T, outs[i], false, outs[i].yel ? 'gelb' : outs[i].fit < 62 ? 'muede' : diff < 0 ? 'offensiv' : diff > 0 ? 'sichern' : 'taktisch'); }
+      const n = Math.min(5 - T.subs, T.win === 1 ? ri(1, 2) : T.win === 2 ? 2 : 1);
+      for (let i = 0; i < n && outs[i]; i++) { if (outs[i].fit > (T.win >= 3 ? 80 : 84) && !outs[i].yel && diff >= 0) continue; autoSub(M, T, outs[i], false, outs[i].yel ? 'gelb' : outs[i].fit < 62 ? 'muede' : diff < 0 ? 'offensiv' : diff > 0 ? 'sichern' : 'taktisch'); }
     }
   }
 }

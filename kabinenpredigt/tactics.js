@@ -186,7 +186,8 @@ function buildLineup(c, opts) {
   for (const i of order) {
     if (slots[i]) continue;
     const pos = F[i][0], role = roleOf(i); let best = null, bv = -1;
-    for (const p of pool) if (!used.has(p.id)) { const v = roleOvr(p, pos, role) * (0.86 + 0.14 * p.fit / 100) - (p.pos === pos ? 0 : (pos === 'TW' || p.pos === 'TW') ? 40 : 2); if (v > bv) { bv = v; best = p; } }
+    const rotF = p => (opts && opts.fixed) ? 1 : p.fit < 80 ? 0.7 : p.fit < 88 ? 0.93 : 1; /* KI-Trainer rotieren: angeschlagene Spieler (Fitness unter 88 / 80) eher auf die Bank */
+    for (const p of pool) if (!used.has(p.id)) { const v = roleOvr(p, pos, role) * (0.86 + 0.14 * p.fit / 100) * rotF(p) - (p.pos === pos ? 0 : (pos === 'TW' || p.pos === 'TW') ? 40 : 2); if (v > bv) { bv = v; best = p; } }
     if (best) { slots[i] = best; used.add(best.id); }
   }
   const xi = [];
