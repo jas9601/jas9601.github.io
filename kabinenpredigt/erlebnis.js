@@ -33,7 +33,7 @@ function matchAtmo(M, opt) {
   if (w.k === 'starkregen' || w.k === 'schnee') fill -= 0.05;
   const att = Math.round(Math.min(cap, cap * clamp(fill, 0.15, 1.05)) / 100) * 100; const sold = att >= cap * 0.995;
   const light = (x ? x.m[5] : 930) >= 1110;
-  M.wx = { k: w.k, tmp: w.tmp, att, sold, light, big, derby, eu };
+  M.wx = { k: w.k, tmp: w.tmp, att, sold, light, big, derby, eu, tod: x ? x.m[5] : 930 };
   // Wirkung auf die Simulation
   M.wxP = { regen: 1.06, starkregen: 1.14, schnee: 1.12, nebel: 1.03, wind: 1.08, hitze: 1.02 }[w.k] || 1;
   const sp = { starkregen: 0.97, schnee: 0.95, hitze: 0.97 }[w.k] || 1;
