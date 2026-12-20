@@ -122,7 +122,7 @@ function deadBall(M, side, X, Y, kind, delay, taker, call) {
   const S = M.S; if (delay < 200 && delay > 7 && SIM_T.dT[kind]) delay = Math.round(delay * (kind === 'fk' ? (toT(side, X, Y)[1] > 66 ? 2.6 : 1.8) : SIM_T.dT[kind])); /* Freistoß in der eigenen Hälfte: Ball hinlegen und weiter – nur vorn wird gestellt und gewartet */ // echte Unterbrechungen dauern: Ball holen, aufstellen, ausführen
   const sn = G.clubs[side === 0 ? M.h : M.a].short;
   S.call = call || ({ fk: '🦶 Freistoß ', fkd: '🎯 Freistoß ', pen: '❗ Elfmeter ', ti: '🙌 Einwurf ', corner: '🚩 Ecke ', gk: '🧤 Abstoß ', ko: '⚪ Anstoß ' }[kind] || '') + sn;
-  const ob = S.b; S.outV = (ob.x < -0.2 || ob.x > PW + 0.2 || ob.y < -0.2 || ob.y > PLEN + 0.2) ? { x: ob.x, y: ob.y, vx: ob.vx || 0, vy: ob.vy || 0, t: M.clock, mode: rnd() < 0.3 ? 'bande' : 'boy', p3: null } : null;
+  const ob = S.b; S.outV = (ob.x < -0.2 || ob.x > PW + 0.2 || ob.y < -0.2 || ob.y > PLEN + 0.2) ? { x: ob.x, y: ob.y, vx: ob.vx || 0, vy: ob.vy || 0, t: M.clock, mode: rnd() < 0.3 ? 'bande' : 'boy', p3: null, fx: ob.fx || null } : null; ob.fx = null;
   if (!S.outV && kind !== 'ko' && kind !== 'pen' && Math.hypot(ob.x - clamp(X, 0, PW), ob.y - clamp(Y, 0, PLEN)) > 3) S.outV = { x: ob.x, y: ob.y, vx: ob.vx || 0, vy: ob.vy || 0, t: M.clock, mode: 'far', p3: null }; /* Ball liegt woanders (z. B. Abseits): er wird zum Tatort zurückgespielt */
   // Zeitspiel: die führende Mannschaft lässt sich in der Schlussphase Zeit (der Schiedsrichter lässt nachspielen)
   { const lead = M.sc[side] - M.sc[1 - side]; const mn = minuteOf(M.half, M.clock); const T0 = M.T[side];
@@ -1927,7 +1927,7 @@ function gkFree(M, car) { /* Torwart am Fuß: freie Anspielstationen (≥4,5 m P
 }
 function blkNear(M, D, sh) { let r = null, rd = 6; for (const q of onS(D)) { if (q.pos === 'TW') continue; const e = dist(q, sh); if (e < rd) { rd = e; r = q; } } return r; }
 function cornerOut(M, side, left) { /* abgefälscht oder pariert zur Ecke: der Ball rollt wirklich über die Torauslinie, nicht im Feld liegen bleiben */
-  const b = M.S.b; const u = left ? 34 - 4 - rnd() * 9 : 34 + 4 + rnd() * 9; const [X, Y] = frT(side, u, 105.6); const [X2, Y2] = frT(side, u + (left ? -3 : 3), 108); b.x = X; b.y = Y; b.vx = (X2 - X) * 1.4; b.vy = (Y2 - Y) * 1.4; b.z = 0; return frT(side, left ? 0.3 : 67.7, 104.7); }
+  const b = M.S.b; b.fx = [b.x, b.y]; const u = left ? 34 - 4 - rnd() * 9 : 34 + 4 + rnd() * 9; const [X, Y] = frT(side, u, 105.6); const [X2, Y2] = frT(side, u + (left ? -3 : 3), 108); b.x = X; b.y = Y; b.vx = (X2 - X) * 1.4; b.vy = (Y2 - Y) * 1.4; b.z = 0; return frT(side, left ? 0.3 : 67.7, 104.7); }
 function nearestOpp(M, side, X, Y) { let r = 99; for (const o of onS(M.T[1 - side])) { const e = Math.hypot(o.x - X, o.y - Y); if (e < r) r = e; } return r; }
 function decide(M) {
   const S = M.S; const car = S.car; const side = car._side; const T = M.T[side];
@@ -2366,7 +2366,8 @@ function outBallPos(M) {
     const C = S.celeb; if (!o.late || (C && M.clock < C.until)) return [gx, gy, 0];
     const t1 = o.late; const k = clamp((M.clock - t1) / 4, 0, 1); return [gx + (b.x - gx) * k, gy + (b.y - gy) * k, Math.sin(k * Math.PI) * 6];
   }
-  const sp = Math.hypot(o.vx, o.vy) || 1; const run = Math.min(dt, 1.1);
+  if (o.fx && dt < 0.4) { const k = dt / 0.4; return [o.fx[0] + (o.x - o.fx[0]) * k, o.fx[1] + (o.y - o.fx[1]) * k, 0]; } /* abgefälscht: erst über die Linie rollen */
+  const sp = Math.hypot(o.vx, o.vy) || 1; const run = Math.min(Math.max(0, dt - (o.fx ? 0.4 : 0)), 1.1);
   const ex = clamp(o.x + o.vx * run * (1 - run / 2.4), -7, PW + 7), ey = clamp(o.y + o.vy * run * (1 - run / 2.4), -7, PLEN + 7);
   if (dt < 1.1) return [ex, ey, 0];
   const tk = S.rs && S.rs.taker; const near = tk && Math.hypot(tk.x - b.x, tk.y - b.y) < 6;
