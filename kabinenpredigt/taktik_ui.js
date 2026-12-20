@@ -107,7 +107,7 @@ const INS_SL = {
 };
 const INS_SEG = {
   aufbau: ['Spielaufbau', [['kurz', 'Kurz über TW/IV'], ['gemischt', 'Gemischt'], ['lang', 'Lang']]],
-  bus: ['Aufbau-Struktur im eigenen Drittel (der Rest besetzt vorne die fünf Korridore)', [['auto', 'Automatisch'], ['2-3', '2-3'], ['3-2', '3-2'], ['3-1', '3-1'], ['2-2', '2-2'], ['4-1', '4-1'], ['2-1-2', '2-1-2'], ['3-2T', '3-2 mit TW'], ['3-1T', '3-1 mit TW'], ['3-3T', '3-3 mit TW']]],
+  bus: ['Aufbau-Struktur im eigenen Drittel (der Rest besetzt vorne die fünf Korridore)', [['auto', 'Automatisch (+1 gegen die Anläufer)'], ['2-3', '2-3'], ['3-2', '3-2'], ['3-1', '3-1'], ['2-2', '2-2'], ['4-1', '4-1'], ['4-2', '4-2 (Box)'], ['2-1-2', '2-1-2'], ['3-2T', '3-2 mit TW'], ['3-1T', '3-1 mit TW'], ['3-3T', '3-3 mit TW']]],
   avStil: ['Außenverteidiger im Ballbesitz', [['auto', 'Auto'], ['breit', 'Breit an der Linie'], ['ein', 'Einrücken']]],
   stil: ['Spielanlage', [['position', 'Positionsspiel'], ['kippen', 'Zur Ballseite kippen'], ['frei', 'Zonen + Freigeister'], ['vertikal', 'Vertikal']]],
   fokus: ['Angriffe über', [['fluegel', 'Flügel'], ['gemischt', 'Gemischt'], ['mitte', 'Mitte']]],
