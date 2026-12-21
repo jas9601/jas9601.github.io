@@ -471,3 +471,4 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Spreizblock 1-gegen-1 (Schuss <7,5 m, flach, <0,55 s): kneel-down + blockLegs (Bein gestreckt seitlich) + Pose 'blk', Ausblenden über holdW (keine Schwebe beim Aufstehen). Test: &blkall=1.
 - 1.94.0: Assistenten-Fahnenzeichen (Abseits hoch, Einwurf 45°, Ecke schräg unten, Abstoß waagerecht; nur der zuständige), Schiri zeigt nach Tor zum Mittelpunkt; sim refMove: Passweg-Kegel 15° → 2,8 m quer. Test-Kamera &fr=0/1/2.
 - 1.95.0: Dämmerung (Anstoß 17:30–19:00, März–Okt.): Sonne 16°, 0xffa45c, Schatten + Flutlicht; M.wx.tod aus erlebnis.js; Test &licht=daemmerung. Winterball orange bei Schnee.
+- 1.95.1: Grundstellung nur bei Schusserwartung (gkExpect: Gegner am Ball <30 m, Schussbahn frei (kein Verteidiger <1,1 m an der Linie) oder Schuss in 0,9 s).
