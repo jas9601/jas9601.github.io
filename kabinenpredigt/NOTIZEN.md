@@ -511,3 +511,7 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - KINO.bp() liefert jetzt auch f.car. Testhelfer /tmp/hi.py, /tmp/hd.py (Bild-für-Bild Höhe/Ballführer/Schritt).
 - OFFEN: s=8 173,3 s Ball springt aus 2,27 m Höhe 4,35 m weit auf den Boden (bestand schon vorher, Sim-Daten; nicht BDEV) – Ursache suchen. Ballphysik 2.0 Teil 2: kleiner Abpraller nach harter flacher Annahme; Pässe mit Aufsetzer.
 - Tests: lht3 ERR [], probe3dx 8 60–260: ball 4 / tele 2 (vorher 3 / 3).
+## 1.96.7 (06:10)
+- Ballsprung 173,3 s behoben: Ursache war der Schuss/Pass-Vorlauf (kickP): 0,7 s vor dem Abspiel wurde der Ball an den Fuß des Passgebers gesetzt – auch wenn er noch 2,3 m hoch in der Luft war (4,2 m Sprung). Jetzt fliegt der Ball weiter (Sim-Bahn) und wird erst, wenn er tief und nah ist, zum Fuß geführt. Rest: ~0,8 m/Bild Nachziehen in 3 Bildern, weil der gerenderte Spieler ~2–3 m neben dem Sim-Landepunkt steht.
+- Annahmehöhe jetzt aus der Sim (f1.b[2] beim Empfänger) statt aus der aktuellen Ballhöhe → keine Brustannahme mehr, wenn der Ball laut Sim schon am Boden ankommt.
+- BDEV-Schwelle per window.BDEVTH einstellbar (Debug). lht3 ERR [], probe3dx 8 60–260: ball 3 / tele 2.
