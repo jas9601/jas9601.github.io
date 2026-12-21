@@ -542,7 +542,7 @@ Reihenfolge (Häkchen setzen, wenn erledigt):
 [x] A Ballannahme ohne Glitch: Ball berührt bei der Annahme genau den Fuß (nicht drüber hinaus, kein Nachziehen/Ploppen). Messen: Abstand Ball–Fußknochen (ball_l/ball_r) im Kontaktmoment über viele Annahmen.
 [x] E Fußannahme-Clip: flache Pässe mit mx:receive-soccerball (Kontaktzeit aus Fußhöhe bestimmen, /tmp/feet.py) statt Brust-Clip mx:receive.
 [x] B Abspiel: Ball klebt in der Ausholbewegung nicht am Fuß – er rollt weiter, wie er rollt; der Fuß trifft ihn im Kontaktmoment, dann fliegt er los (kickP-Zweig: statt Ball→Fuß lieber Spieler/Fuß→Ball).
-[ ] C Passrichtung: kein Umdrehen ~1 s vor dem Rückpass; Seitpass (Körper bleibt in Laufrichtung, Pass bis ~100° seitlich), Hackenpass für technisch starke Spieler bei Rückpass ohne Drehen (Pose/Clip), echte Drehung nur, wenn er danach weiterdribbelt.
+[~] C Passrichtung: kein Umdrehen ~1 s vor dem Rückpass; Seitpass (Körper bleibt in Laufrichtung, Pass bis ~100° seitlich), Hackenpass für technisch starke Spieler bei Rückpass ohne Drehen (Pose/Clip), echte Drehung nur, wenn er danach weiterdribbelt.
 [ ] D Einwurf: Animation früher abbrechen, direkt in Laufbewegung ins Feld (nicht zurückgleiten), sofort wieder anspielbar.
 [ ] F Bewegung vor dem Ball: Dreiecke/Support-Vektor aus dem Deckungsschatten, Entgegenkommen vs. Tiefenläufe (abwechselnd, abhängig vom Druck auf den Ballführenden). Messen: Laufmeter ohne Ball, Anzahl Tiefenläufe, Anspielstationen mit freier Passlinie.
 [ ] G Passwahl (Jaschas Notiz „Utility Score“): Abfangwahrscheinlichkeit (Ballzeit vs. Gegner-Sprintzeit), Körperausrichtung des Empfängers, Ballbesitz-Taktik gewichtet sichere Quer-/Rückpässe, Pre-Scan (1–2 Kontakte), Abschirmen/Wegdribbeln statt Risikopass, Passhärte im Aufbau scharf. Erst prüfen, was davon schon in sim.js steckt (passUtility, Druck, Geduld).
@@ -562,3 +562,8 @@ Browser-Wünsche für später sammeln: (noch keine)
 - Abspiel: Ball rollt in der Ausholbewegung weiter, Zusammenführung zum Treffpunkt erst ab Eintritt/0,42 s vor Kontakt (kein Sprung bei Direktpässen).
 - Feldspieler-Nachstellen zum Annahmepunkt max. +3,2 m/s (vorher Satz bis 0,6 m/Bild). Variablenkonflikt rcvT behoben (meins jetzt rcT).
 - Neu Debug: KINO.ft(id) Fußknochen, KINO.tset(t) Testclip-Zeit. probe3dx 8 60–260: ball 3 / tele 2 (nur bekannte), anim slideSpeed 0,67, lht3 ERR [].
+## 1.97.3 (12:45) Passrichtung (C, ohne Hackenpass)
+- Gemessen (/tmp/yawb.py, s=8, Pässe > 120° hinter dem Spieler): er wandte sich 1,27–1,33 s vor der Abgabe um (Ursache: beim Planen des Abspiels – bis 1,1 s vorher – sofort yawT = Ziel). Jetzt: Drehung erst lead = 0,18–0,5 s (Pass) bzw. 0,3–0,65 s (Strike/langer Ball) vorher, davor bleibt die Blickrichtung. Ergebnis 0,37 / 0,5 / 0,57 s.
+- Seitpass (Pass/Chip bis 100°): Körper nur halb eingedreht (Innenseite), keine volle Drehung. Ballführer vor einem Rückpass dreht bei langsamem Rückwärtstrippeln nicht um (yawT bleibt, rel). Q oldaim=1 = alt.
+- Hackenpass noch offen (kein passender Clip; Idee: Beinschwung nach hinten per Knochen-Rotation wie blockLegs) → in J.
+- probe3dx ball 3 / tele 2, anim slideSpeed 0,646, lht3 ERR [].
