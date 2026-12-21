@@ -550,7 +550,7 @@ Reihenfolge (Häkchen setzen, wenn erledigt):
 [ ] H2 Taktiken unterscheidbar: Pressinghöhe, Linie, Breite, Tempo, Aufbau kurz/lang, Konter … messen (Teamform/Höhe/Breite, PPDA-artig, Passlänge) und schärfen.
 [x] I Aufbaustrukturen scharf (1. Linie = 2/3/4 Spieler je Form, Torwart-Varianten).
 [ ] J Restliste: Kopfballannahme, Ball schwebt 0,2 s (s=8 251,2 s), Ball-Nachziehen beim Passgeber, mx:stall-soccerball nutzen, Aufwärmszene (Idee).
-Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B. 30 s) zum Abgleich der Laufwege vor dem Ball.
+Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B. 30 s) zum Abgleich der Laufwege vor dem Ball. (2) Mixamo nach Hackenpass-/Back-heel-Animation durchsuchen.
 - 11:00 ZWISCHENSTAND (lokal, noch NICHT veröffentlicht – kino.js/kino.src.js uncommitted):
   A: Annahme-Ziel = ballnaher Fußknochen (+0,13 m) statt Punkt vor dem Körper → Abstand Ball–Fuß im Besitzwechsel Median 0,45 → 0,16 m (/tmp/rcvf.py, KINO.ft(id) neu = Fußknochen).
   E: flache Annahme mit mx:receive-soccerball (Kontakt 0,42 s, abgebrochen bei 0,95 s; gemessen mit /tmp/feet2.py + KINO.tset(t)). Bild für Bild s=8 132,1–133,5 ok.
@@ -598,3 +598,4 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Fixes: (1) Torwart am Ball „belegt“ keine Station mehr (vorher fehlte bei 2-3 oft die mittlere Station der 2. Reihe); (2) TUNE BUX: keine zusätzlichen Kurz-/Sicherungs-/Rest-Jobs im Strukturbereich; (3) TUNE BUR: keine Rotationen (setR, z. B. inverse AV) in den Strukturbereich, solange die Struktur gilt. Ohne (2)+(3): Slotfehler Position 6,9/6,9/7,5/6,7 → mit 6,7/7,1/6,9/6,7. Bench N60: 2,88 / 3,03. lht3 ERR [].
 ## 1.98.0 (14:10) Flügel-Rollen (H)
 - roletest POS=FL (LA/RA/LM/RM). Vorher Breite im Ballbesitz bei allen 17,4–19,7 m. Neu TUNE FLR: Korridor- und Breite-Aufgaben nach Rolle (ifl/ist/rd meiden die Seitenlinie, fl/fsp/dfl geben die Breite). Danach: fl 20,8 m · ifl 16,2 · ist 16,9 · rd 17,2 (Raumdeuter Schüsse 3,3, H 61). Bench N60: 3,13 / 3,07 (Mittel 3,10 – oberer Rand, beobachten). lht3 ERR [].
+- 14:45 J geprüft: (1) Werfer hält den Ball ~13 s: Sim-Wartezeit Einwurf = ri(6,12)·1,7 (dT.ti) → 10–20 s; das ist die gewollte Netto-Spielzeit-Kalibrierung (nicht ändern, Vorgabe Jascha). (2) Hackenpass versucht (Pass-Clip unsichtbar + Bein-Schwung per Knochen): ohne aktiven Clip fällt der Körper in die Grundpose (T-Pose-Arme) → verworfen. Braucht einen echten Clip (Mixamo „Soccer Back Heel“? – Browser-Wunsch für später: Mixamo nach Hacken-/Back-heel-Animation durchsuchen).
