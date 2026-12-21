@@ -665,3 +665,11 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 ## Letzter Rundgang (17:10)
 - probe3dx s=7 0–15 und s=3 30–45: Timeout (Live-Szenen rechnen im Prüfskript zu langsam) – übersprungen.
 - Handy-Check q=low (Querformat 915×412, Screenshot): Spielfeld, Werbebanden, Ordner, Spieler und Ball gut erkennbar, ohne Stadion (wie gewünscht). Hinweis: toDataURL liefert bei q=low Schwarz (kein preserveDrawingBuffer) – nur Prüfwerkzeug, im Spiel kein Problem.
+
+## 1.98.9 Mindestabstände bei Standards (GAP), Abstoß durch den Innenverteidiger (GKIV) – Jascha 21.12. 23:35/23:44
+- GAP (gapZone/gapTarget/gapHold/gapBad): Ecke 10,15 m von der Fahne (9,15 vom Viertelkreis), Freistoß/Anstoß 9,15, Einwurf 2, Abstoß und Freistoß im eigenen Strafraum: Gegner raus aus dem Strafraum, Elfmeter: alle raus + 9,15, Angreifer 1 m neben einer Mauer ab 3 Mann. Gegner weichen zurück und laufen um die Zone herum; der Schiri wartet bis zu 5 s mit der Freigabe.
+- Schnelle Freistöße dürfen weiter ohne vollen Abstand laufen (Regel), aber nur, wenn keiner näher als 5 m steht.
+- Messung tk/abst.js: Verstoß bei Ausführung vorher fk 66 %, ko 33 %, ti 11 %, gk 8 %, corner 2 % → jetzt 0 % (ko 2–3 %, Messgrenze Mittellinie).
+- Falle: quickRestart zählte zurückweichende Gegner als „unsortiert“ → mehr schnelle Freistöße, Netto 59 statt 55 min. Behoben über m._gx/_gy. Danach netto.js N=24: 55,5 vs. 56,9 min.
+- GKIV: führt ein IV den Abstoß aus, liegt der Ball seitlich am Fünfer (34 ± 8,3), Torwart zentral, zweiter IV breit gegenüber; meist (85 %) quer auf den Torwart. Vorher stand der zweite IV im Median 1,2 m vom Ball (tk/gkiv.js), jetzt 9 m.
+- bench N=60: 3,33 / 2,78 (Mittel 3,06, oberer Rand), Schüsse 30,3 / 27,3. Beobachten.

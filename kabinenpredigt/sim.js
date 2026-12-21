@@ -137,6 +137,7 @@ function deadBall(M, side, X, Y, kind, delay, taker, call) {
   if (S.dbg) { S.dbg.dead = S.dbg.dead || {}; S.dbg.dead[kind] = (S.dbg.dead[kind] || 0) + 1; S.dbg.deadT = (S.dbg.deadT || 0) + delay; }
   const Iv = M.T[side].ins; const ltw = kind === 'ti' && Iv.einwurf === 'lang' && toT(side, S.b.x, S.b.y)[1] > 70 && !taker; // langer Einwurf in den Strafraum
   const tk = ltw ? takerFor(M, side, 'lt') : taker || takerFor(M, side, kind === 'gk' ? 'gk' : kind === 'corner' || (kind === 'fk' && toT(side, S.b.x, S.b.y)[1] > 60) ? 'corner' : kind === 'fkd' ? 'fkd' : kind === 'pen' ? 'pen' : kind === 'ko' ? 'ko' : 'near', S.b.x, S.b.y);
+  if (kind === 'gk' && tk && tk.pos !== 'TW' && TUNE('GKIV', 1)) { const [u] = toT(side, tk.bx != null ? tk.bx : tk.x, 0), [X2, Y2] = frT(side, 34 + (u < 34 ? -8.3 : 8.3), 5.2); S.b.x = X2; S.b.y = Y2; } /* Innenverteidiger führt aus: Ball an die seitliche Kante des Fünfmeterraums, der Torwart steht zentral als Anspielstation */
   S.rs = { kind, side, taker: tk, t0: M.clock }; S.wall = null; if (ltw) S.rs.lt = true;
   if (S.outV && S.outV.mode !== 'goal') outPlan(M, kind, S.outV);
   for (const T of M.T) for (const m of T.pl) m.cTgt = null;
@@ -150,9 +151,10 @@ function quickRestart(M) {
   if (M.clock - rs.t0 < 2.2 || (S.outV && !S.outV.p3 && !S.outV.got)) return false;
   const tk = rs.taker; if (!tk || Math.hypot(tk.x - b.x, tk.y - b.y) > (rs.kind === 'gk' ? 3.6 : 1.5)) return false;
   if (rs.kind === 'fk') { const [bu, bv] = toT(rs.side, b.x, b.y); if (bv > 65) return false; }
-  const opp = onS(M.T[1 - rs.side]); let unsorted = 0; for (const o of opp) if (o.tx != null && Math.hypot(o.tx - o.x, o.ty - o.y) > 5) unsorted++;
+  const opp = onS(M.T[1 - rs.side]); let unsorted = 0; for (const o of opp) if (o.tx != null && Math.hypot((o._gx != null ? o._gx : o.tx) - o.x, (o._gy != null ? o._gy : o.ty) - o.y) > 5) unsorted++; /* gezählt wird der eigentliche Platz, nicht das Zurückweichen auf den Abstand */
   let free = false; for (const m of onS(M.T[rs.side])) { if (m === tk || m.pos === 'TW') continue; const d = Math.hypot(m.x - b.x, m.y - b.y); if (d > 26 || d < 5) continue; let nd = 99; for (const o of opp) nd = Math.min(nd, Math.hypot(o.x - m.x, o.y - m.y)); if (nd > 7) { free = true; break; } }
-  return free && unsorted >= 3 && rnd() < 0.25;
+  if (gapBad(M, rs.kind === 'fk' ? 5 : 0)) return false; /* schnelle Freistöße sind auch ohne vollen Abstand erlaubt – aber nicht, wenn einer direkt davor steht */
+  if (free && unsorted >= 3 && rnd() < 0.25) { rs.quick = 1; return true; } return false;
 }
 // Elfmeterschießen: fünf Schützen je Team, danach K.-o.-Modus; Nerven, Abschluss und der Torwart entscheiden
 function pso(M) {
@@ -205,10 +207,44 @@ function takerFor(M, side, kind, X, Y) {
   if (kind === 'ko') return L.filter(m => m.pos !== 'TW').sort((a, b) => Math.hypot(a.x - 34, a.y - 52.5) - Math.hypot(b.x - 34, b.y - 52.5))[0];
   let best = null, bd = 1e9; for (const m of L) { if (m.pos === 'TW') continue; const d = Math.hypot(m.x - X, m.y - Y); if (d < bd) { bd = d; best = m; } } return best;
 }
+// ---------- Mindestabstände bei Standards (Regeln 8, 13–17) ----------
+// Ecke 9,15 m vom Viertelkreis (10,15 m von der Fahne), Freistoß und Anstoß 9,15 m, Einwurf 2 m, Abstoß und Freistoß im eigenen Strafraum: Gegner raus aus dem Strafraum,
+// Elfmeter: alle außer Schütze und Torwart raus aus dem Strafraum und 9,15 m weg
+const GAP_R = { corner: 10.15, fk: 9.15, fkd: 9.15, ko: 9.15, pen: 9.15, ti: 2 };
+function gapZone(M) { const S = M.S, rs = S.rs, b = S.b; if (!rs || b.st !== 'dead' || !TUNE('GAP', 1)) return null; if (S.gapZ && S.gapZ.rs === rs) return S.gapZ;
+  const k = rs.kind, cor = k === 'corner'; const [bu, bv] = toT(rs.side, b.x, b.y); const own = k === 'gk' || ((k === 'fk' || k === 'fkd') && bv < 16.5 && Math.abs(bu - 34) < 20.15);
+  return S.gapZ = { rs, x: cor ? (b.x < 34 ? 0 : PW) : b.x, y: cor ? (b.y < 52.5 ? 0 : PLEN) : b.y, R: GAP_R[k] || 0, box: own ? 1 : k === 'pen' ? 2 : 0 }; }
+function gapFree(M, m, Z) { const S = M.S, rs = Z.rs; /* für wen gilt der Abstand nicht? */
+  if (m === rs.taker || (rs.kind !== 'pen' && m._side === rs.side) || (rs.kind === 'pen' && m.pos === 'TW')) return true;
+  if ((S.treat && M.clock < S.treat.until && S.treat.m === m) || (S.drink && M.clock < S.drink.until) || (S.rudel && M.clock < S.rudel.until) || (S.celeb && M.clock < S.celeb.until)) return true;
+  if (S.outV && S.outV.k2 === m.id && !S.outV.k2t) return true;
+  if (rs.kind === 'fk' || rs.kind === 'fkd') { const [u, v] = toT(m._side, m.x, m.y); if (v < 1.6 && Math.abs(u - 34) < 3.7 && toT(m._side, Z.x, Z.y)[1] < 10.5) return true; } /* auf der eigenen Torlinie zwischen den Pfosten erlaubt */
+  return false; }
+function gapIn(Z, x, y, e) { if (Z.R && Math.hypot(x - Z.x, y - Z.y) < Z.R - e) return true; if (!Z.box) return false; const [u, v] = toT(Z.rs.side, x, y); return Math.abs(u - 34) < 20.15 - e && (Z.box === 1 ? v < 16.5 - e : v > 88.5 + e); }
+function gapOut(Z, x, y, pad) { /* nächster erlaubter Punkt im Feld */
+  if (Z.box) { let [u, v] = toT(Z.rs.side, x, y); const s = Z.box === 1 ? 16.5 - v : v - 88.5, l = 20.15 - Math.abs(u - 34); if (s > -pad && l > -pad) { if (s < l || Z.box === 2) v = Z.box === 1 ? 16.5 + pad : 88.5 - pad; else u = 34 + (u < 34 ? -1 : 1) * (20.15 + pad); [x, y] = frT(Z.rs.side, u, v); } }
+  if (Z.R) { const r = Z.R + pad; let dx = x - Z.x, dy = y - Z.y, d = Math.hypot(dx, dy); if (d < r) { if (d < 0.3) { dx = 34 - Z.x; dy = 52.5 - Z.y; d = Math.hypot(dx, dy); if (d < 0.3) { dx = 0; dy = 1; d = 1; } } x = Z.x + dx / d * r; y = Z.y + dy / d * r;
+      if (x < 0.3 || x > PW - 0.3) { x = clamp(x, 0.3, PW - 0.3); const h = Math.sqrt(Math.max(0, r * r - (x - Z.x) * (x - Z.x))); y = Z.y + (dy < 0 && Z.y - h > 0.3 || Z.y + h > PLEN - 0.3 ? -h : h); }
+      if (y < 0.3 || y > PLEN - 0.3) { y = clamp(y, 0.3, PLEN - 0.3); const h = Math.sqrt(Math.max(0, r * r - (y - Z.y) * (y - Z.y))); x = Z.x + (dx < 0 && Z.x - h > 0.3 || Z.x + h > PW - 0.3 ? -h : h); } } }
+  return [x, y]; }
+function gapTarget(M, m, Z) {
+  const S = M.S, rs = Z.rs;
+  if (rs.kind === 'ko' && m !== rs.taker && !(S.celeb && M.clock < S.celeb.until) && m.pos !== 'TW') { const [u, v] = toT(m._side, m.tx, m.ty); if (v > 52) { const t = frT(m._side, u, 52); m.tx = t[0]; m.ty = t[1]; } } /* Anstoß: jeder in der eigenen Hälfte */
+  if (S.wall && S.wall.t0 === rs.t0 && S.wall.ids.length >= 3 && m._side === rs.side && m !== rs.taker) { for (const o of onS(M.T[1 - rs.side])) { if (!S.wall.ids.includes(o.id)) continue; const dx = m.tx - o.x, dy = m.ty - o.y, d = Math.hypot(dx, dy) || 0.1; if (d < 1.2) { m.tx = o.x + dx / d * 1.2; m.ty = o.y + dy / d * 1.2; } } } /* Angreifer mindestens 1 m neben der Mauer */
+  if (gapFree(M, m, Z)) return false;
+  const rem = S.dead - M.clock;
+  if (gapIn(Z, m.x, m.y, 0)) { const [x, y] = gapOut(Z, m.x, m.y, 0.8); const need = Math.hypot(x - m.x, y - m.y) / Math.max(0.8, rem - 1.5); m.tx = x; m.ty = y; m.urg = Math.max(m.urg || 0, need > 3.5 ? 0.9 : need > 2 ? 0.6 : 0.35); return false; } /* steht zu nah: zurück auf den Abstand */
+  const t = gapOut(Z, m.tx, m.ty, 0.2); m.tx = t[0]; m.ty = t[1];
+  if (Z.R > 3) { const dx = m.tx - m.x, dy = m.ty - m.y, L = Math.hypot(dx, dy); if (L > 1) { const k = clamp(((Z.x - m.x) * dx + (Z.y - m.y) * dy) / (L * L), 0, 1); if (Math.hypot(m.x + dx * k - Z.x, m.y + dy * k - Z.y) < Z.R - 0.2) { /* der Weg führt durch die Sperrzone: außen herum */
+        const a = Math.atan2(m.y - Z.y, m.x - Z.x), a1 = Math.atan2(m.ty - Z.y, m.tx - Z.x); let da = a1 - a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; const r = Z.R + 0.8, st = s => { const q = a + s * Math.min(0.7, Math.abs(da)); return [Z.x + Math.cos(q) * r, Z.y + Math.sin(q) * r]; }, ok = p => p[0] > -0.5 && p[0] < PW + 0.5 && p[1] > -0.5 && p[1] < PLEN + 0.5; let p = st(Math.sign(da) || 1); if (!ok(p)) p = st(-(Math.sign(da) || 1)); m.tx = p[0]; m.ty = p[1]; } } }
+  return true; }
+function gapHold(m, Z, ox, oy) { if (!gapIn(Z, m.x, m.y, 0)) return; const [x, y] = gapOut(Z, m.x, m.y, 0); if (Math.hypot(x - m.x, y - m.y) > 1.2) return; m.x = x; m.y = y; m.vx = (x - ox) / SDT; m.vy = (y - oy) / SDT; } /* läuft nicht über die Grenze, sondern an ihr entlang */
+function gapBad(M, min) { const Z = gapZone(M); if (!Z) return false; for (const T of M.T) for (const m of onS(T)) { if (gapFree(M, m, Z)) continue; if (min ? Math.hypot(m.x - Z.x, m.y - Z.y) < min : gapIn(Z, m.x, m.y, 0.05)) return true; } return false; }
 function doRestart(M) {
   const S = M.S; const rs = S.rs;
   if (rs.w0 == null) rs.w0 = M.clock; /* Wartezeit ab dem ersten Versuch – sonst kann ein fehlender Schütze das Spiel einfrieren */
   if (rs.kind === 'ko' && (!koReady(M) || koBallPend(M)) && M.clock < rs.w0 + 20) { S.dead = M.clock + 0.4; return; }
+  if (!rs.quick && M.clock < rs.w0 + 5 && gapBad(M)) { S.dead = M.clock + 0.2; return; } /* der Schiedsrichter gibt erst frei, wenn der Abstand stimmt */
   if (rs.kind === 'ko' && S.celeb) { S.celeb = null; S.outV = null; }
   S.rs = null; const side = rs.side; const T = M.T[side];
   const tk = rs.taker && rs.taker.on ? rs.taker : takerFor(M, side, 'near', S.b.x, S.b.y);
@@ -227,6 +263,7 @@ function doRestart(M) {
       for (const m of box) { const [u, v] = toT(side, m.x, m.y); const [X, Y] = frT(side, clamp(u + (rnd() - 0.5) * 5, 24, 44), Math.min(101.5, v + 9 + rnd() * 4)); m.run = { x: X, y: Y, until: M.clock + 2.6, kind: 'tief', st: M.clock }; }
       const tm = pickW(box.map(m => [m, attr(m, 'kop') + attr(m, 'spr') * 0.4]), x => Math.pow(x[1] / 60, 3))[0];
       simPass(M, tk, tm, tm.run.x, tm.run.y, 'cross', true); return; } }
+  if (rs.kind === 'gk' && tk.pos !== 'TW' && TUNE('GKIV', 1)) { const gk = onS(T).find(m => m.pos === 'TW'); if (gk && dist(gk, tk) < 16 && nearestOpp(M, side, gk.x, gk.y) > 10 && rnd() < 0.85) { simPass(M, tk, gk, gk.x, gk.y, 'short', true); return; } } /* meist quer auf den Torwart */
   if (rs.kind === 'corner') { const vr = cornerVar(M, rs); ev(M, 'corner', side, { p: tk.id, k: vr.k });
     if (vr.k === 'kurz' && vr.m && vr.m.on && dist(vr.m, tk) < 16) { simPass(M, tk, vr.m, vr.m.x, vr.m.y, 'short', true); S.cornerTk = null; return; }
     if (vr.k === 'rueck' && vr.m && vr.m.on) { simPass(M, tk, vr.m, vr.m.x, vr.m.y, 'short', true); S.rebShot = vr.m; S.rebVia = 'corner'; S.cornerTk = tk; return; }
@@ -1272,8 +1309,9 @@ function gkOwnPlan(M, rs) {
   const put = (m, u, v) => { const [X, Y] = frT(rs.side, clamp(u + (rnd() - 0.5) * 2, 2, 66), clamp(v + (rnd() - 0.5) * (v < 8 ? 0.8 : 2), 1.5, 70)); map.set(m, [X, Y]); };
   const byU = arr => arr.sort((a, c) => toT(rs.side, a.bx != null ? a.bx : a.x, 0)[0] - toT(rs.side, c.bx != null ? c.bx : c.x, 0)[0]);
   const g = k => byU(L.filter(m => k.includes(m.pos)));
-  const ivs = g(['IV']); if (rs.taker.pos !== 'TW') { const gk = L.find(m => m.pos === 'TW'); if (gk) put(gk, 34 + (toT(rs.side, rs.taker.x, 0)[0] < 34 ? 5 : -5), 2.5); }
-  if (ivs.length === 2) { put(ivs[0], lang ? 17 : 23.5, lang ? 6.5 : 4.5); put(ivs[1], lang ? 51 : 44.5, lang ? 6.5 : 4.5); } /* auch beim langen Abstoß tief und breit an den Strafraumecken, nicht weit vorne */
+  const ivs = g(['IV']); const ivT = rs.taker.pos !== 'TW', sT = ivT && toT(rs.side, M.S.b.x, 0)[0] < 34 ? -1 : 1; if (ivT) { const gk = L.find(m => m.pos === 'TW'); if (gk) map.set(gk, frT(rs.side, 34 - sT * 0.8, 3.6)); }
+  if (ivT && TUNE('GKIV', 1)) { ivs.forEach((m, i) => { const far = sT < 0 ? i === ivs.length - 1 : i === 0; if (far) put(m, 34 - sT * 14, 6); else put(m, 34 + sT * 3, 19); }); } /* Innenverteidiger führt aus: der andere breit auf der Gegenseite, ein dritter vor dem Strafraum – niemand vor dem Schützen */
+  else if (ivs.length === 2) { put(ivs[0], lang ? 17 : 23.5, lang ? 6.5 : 4.5); put(ivs[1], lang ? 51 : 44.5, lang ? 6.5 : 4.5); } /* auch beim langen Abstoß tief und breit an den Strafraumecken, nicht weit vorne */
   else if (ivs.length === 3) { put(ivs[0], lang ? 15 : 21, lang ? 6.5 : 5); put(ivs[1], 34, lang ? 14 : 13); put(ivs[2], lang ? 53 : 47, lang ? 6.5 : 5); }
   else ivs.forEach((m, i) => put(m, 34 + (i - (ivs.length - 1) / 2) * 20, lang ? 6.5 : 5));
   const fbs = g(['LV', 'RV']); fbs.forEach(m => { const l = toT(rs.side, m.bx != null ? m.bx : m.x, 0)[0] < 34; put(m, l ? 4 : 64, lang ? 34 : (I.width > 60 ? 15 : 19)); });
@@ -2386,7 +2424,8 @@ function simStep(M) {
     else if (S.b.st === 'car' && toT(car._side, car.x, car.y)[1] > 84 && Math.abs(toT(car._side, car.x, car.y)[0] - 34) < 20 && S.nextDec - M.clock > 0.25) S.nextDec = M.clock + 0.2; // vor dem Tor nicht trödeln
     if (S.car === car && S.b.st === 'car') { if (!(S.dribUntil > M.clock)) { car.urg = 0; } }
   }
-  for (const T of M.T) for (const m of T.pl) if (m.on) { m._cb = S.car === m && b.st === 'car' ? (S.counter > M.clock && T.ins.gew === 'konter' ? 2 : 1) : 0; if (m.down > M.clock) { m.vx = m.vy = 0; } else steer(m, SDT); }
+  const gz = gapZone(M);
+  for (const T of M.T) for (const m of T.pl) if (m.on) { m._cb = S.car === m && b.st === 'car' ? (S.counter > M.clock && T.ins.gew === 'konter' ? 2 : 1) : 0; if (m.down > M.clock) { m.vx = m.vy = 0; } else { m._gx = gz ? m.tx : null; m._gy = gz ? m.ty : null; const hold = gz && gapTarget(M, m, gz), ox = m.x, oy = m.y; steer(m, SDT); if (hold) gapHold(m, gz, ox, oy); } }
   refMove(M); varStep(M); tickWin(M);
   if (b.st === 'dead') {
     if (!S.var && S.rs && S.rs.kind !== 'pen') subFlush(M);
