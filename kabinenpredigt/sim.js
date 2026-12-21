@@ -1117,6 +1117,7 @@ function deadLife(M, m, att, tx, ty, urg) {
   const S = M.S, rs = S.rs; if (!rs || rs.kind === 'ko' || (S.treat && M.clock < S.treat.until && S.treat.m === m) || (S.drink && M.clock < S.drink.until)) return [tx, ty, urg];
   const tot = S.dead - rs.t0, rem = S.dead - M.clock; if (tot < 7 || rem < 0) return [tx, ty, urg];
   const b = S.b, fade = clamp((rem - 1) / 3, 0, 1), ph = m.id * 1.37, c = M.clock;
+  if (TUNE('MOB', 0) && S.cardTo && c < S.cardTo.until && m !== rs.taker && S.ref && m.id % 2 === 0) { const d = Math.hypot(m.x - S.cardTo.x, m.y - S.cardTo.y); if (d < 12 && d > 1.5) { const a = m.id * 2.4; return [S.ref.x + Math.cos(a) * 2.7, S.ref.y + Math.sin(a) * 2.7, 0.5]; } } /* Karte: ein paar Spieler aus der Nähe kommen zum Schiri und reden mit */
   const setPiece = rs.kind === 'corner' || rs.kind === 'fkd' || (rs.kind === 'fk' && toT(rs.side, b.x, b.y)[1] > 60);
   if (m === rs.taker) {
     const d = Math.hypot(m.x - b.x, m.y - b.y);

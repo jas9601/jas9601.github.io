@@ -1023,6 +1023,7 @@ function emoClip(P, sp) { /* Emotionen mit ganzem Körper: Jubel der Mitspieler,
     else if ((e.t === 'miss' || e.t === 'save' || e.t === 'post') && e.p === id && (e.xg || 0) > 0.12) { L = ['mx:frustr', 'mx:disapp', 'mx:head-no', 'mx:angry-fists']; a = 0.9; b = 4.5; mx = 3.2; }
     else if (e.t === 'yel' && e.p === id) { L = ['mx:argue1', 'mx:dismiss', 'mx:head-no', 'mx:dismiss2', 'mx:argue2']; a = 0.5; b = 4; mx = 3.4; }
     else if (e.t === 'yel' && e.v === id && !P.lieT) { L = ['mx:angry-point', 'mx:yell-short', 'mx:angry']; a = 2.5; b = 6; mx = 2.6; }
+    else if (e.t === 'yel' && e.p !== id && e.v !== id && REFS[0] && REFS[0].root.visible && P.root.position.distanceTo(REFS[0].root.position) < 5) { L = P.s === e.side ? ['mx:argue1', 'mx:dismiss', 'mx:head-no', 'mx:argue2'] : ['mx:angry-point', 'mx:yell-short', 'mx:point']; a = 1.2; b = 7; mx = 3; } /* Traube um den Schiri: die einen reden auf ihn ein, die anderen zeigen auf den Sünder */
     else if (e.t === 'mis' && e.p === id && h % 3 === 0) { L = ['mx:head-no', 'mx:disapp', 'mx:dismiss2']; a = 0.4; b = 2.6; mx = 2.2; }
     if (!L) continue; const st = e.c + a + (h % 100) / 100 * 1.4; if (tPlay < st) return; P.emoE = e; if (tPlay > e.c + b) return;
     const k = L[(h >> 4) % L.length], k2 = P.act[k + '-m'] && h % 2 ? k + '-m' : k; if (!P.act[k2]) return; oneShot(P, k2, 0.92 + (h % 17) / 100, 0); P.oneMax = mx; P.emoK = k2; return; } }
