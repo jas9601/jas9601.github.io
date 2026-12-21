@@ -490,3 +490,6 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Nahschuss (dS<7,5, fl<0,55), halbhoch (h 0,9–1,6), al<1,8, nicht gefangen: statt Hechter Grundstellung (goalkeeper-idle-1, eingefroren) + ballnahes Bein gestreckt schräg zur Seite, Fuß genau am Boden (blockLegs mit bp), Hüfte 0,3 m zur Ballseite, Pose 'star' (Arme hoch, weit, nach vorn). Test: starall=1 (ohne dS/fl), starall=2 (auch ohne h), nostar.
 - Fix: Block/Stern startete nicht, wenn der Torwart gerade eine Geste spielte (goalkeeper-directing) – Geste bricht jetzt beim Schuss ab.
 - dbgP liefert blk/blkW. Geprüft: s=6 starall=2 Video, probe3dx 0 Teleports, lht3 ERR [].
+- 04:00 Fraisl zJUNCQAL2fI (Trainingsübungen): Ü1 Seitschritte entlang der Linie (haben wir: gk-ready + strafe), Ü2 flacher Fanghechter: landet auf der Seite, Ball mit beiden Händen gegen den Boden gedrückt (obere Hand oben) – passt zu catch-3/scoop. Keine Änderung.
+- 04:00 Spieleröffnung lpW4bwYhJ88: Torwart geht dem Rückpass entgegen, offene Stellung, dann Verlagerung auf die andere Seite; Totale zu weit für Details. Keine Änderung.
+- OFFEN: Stern – Oberkörper dreht beim Einnehmen kurz weg (yaw während blkOn prüfen, ggf. yawT = Richtung Schütze).
