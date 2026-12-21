@@ -640,3 +640,9 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Danach (N=6): f9 60,3 (66 Pässe, 5,0 Schüsse) / hsp 63,0 / kn 65,4 / ms 68,5 (44 Pässe, 7,7 Schüsse).
 - ZOM-Rollen: im Test nur 2 Spiele mit ZOM (kaum 4-2-3-1-Teams) – nicht belastbar, offen.
 - bench N=60: 2,93 / 2,88 (Mittel 2,91), Schüsse 28,8 / 27,4.
+
+## 1.98.7 Zehner-Rollen (OMR)
+- roletestZ.js (sucht Spiele, in denen das Team einen ZOM hat, N=8). Vorher: Höhe BB zeh 56,0 / sst 56,1 / tre 64,1 / eng 60,7; Schüsse sst 1,3 (Schattenstürmer schoss weniger als der Zehner, Enganche stand höher als der Zehner).
+- OMR: Schattenstürmer bevorzugt Tiefe/Strafraum und sucht in Zwischenraum-Aufgaben die Abwehrlinie (+7 m bis zur Abseitsgrenze); Enganche bleibt kurz anspielbar (−4 m).
+- Danach: eng 54,6 (73 Pässe) / zeh 56,0 (59) / sst 56,1 (2,6 Schüsse) / tre 64,1. Die Höhe des Schattenstürmers bewegt sich kaum (Abseitslinie/Aufgaben der Spitze begrenzen) – er kommt aber doppelt so oft zum Abschluss. Offen fürs gemeinsame Anschauen.
+- bench N=60 unverändert 2,93 / 2,88 (Bench-Teams haben keine sst/eng).

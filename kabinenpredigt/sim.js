@@ -704,6 +704,7 @@ function kiAttack(M, A, car) {
       if (m.fit < 40 && (j.k === 'tiefe' || j.k === 'box')) c += 1.5;
       { const R = PROLES[m.role] || {}; const mid = m.pos === 'ZM' || m.pos === 'ZOM' || m.pos === 'ZDM'; const pmk = mid && R.cr >= 0.6, runR = mid && R.sh >= 0.45 && R.cr < 0.6; // Spielmacher kommen kurz, Läufer gehen in die Tiefe
         if (j.k === 'kurz' || j.k === 'sicher') c += pmk ? -1 : runR ? 0.6 : 0; else if (j.k === 'zwischen' || j.k === 'tiefe2' || j.k === 'tiefe') c += runR ? -(TUNE('RRK', 1) ? 1.4 : 0.9) : pmk ? 0.7 : 0; else if (j.k === 'box' && TUNE('RRK', 1) && cv > 60) c += runR ? -0.8 : pmk ? 0.5 : 0; } /* Läufer-Rollen (Mezzala, Box-to-Box, Schattenstürmer) gehen deutlich öfter in die Tiefe und in den Strafraum */
+      if (TUNE('OMR', 1) && m.pos === 'ZOM') { const k = TUNE('OMRK', 3), r = m.role, dp = r === 'sst' ? 1 : r === 'eng' ? -1 : 0; if (dp && (j.k === 'tiefe' || j.k === 'box' || j.k === 'tiefe2')) c -= k * 0.5 * dp; else if (dp && (j.k === 'kurz' || j.k === 'sicher' || j.drop)) c += k * 0.45 * dp; } /* Zehner-Rollen: der Schattenstürmer stößt in die Spitze, der Enganche bleibt als Anspielstation davor */
       if (TUNE('STR', 1) && m.pos === 'ST') { const sk = TUNE('STRK', 3); const dr = m.role === 'f9' || m.role === 'hsp', pk = m.role === 'ms' || m.role === 'kn' || m.role === 'zsp'; if (j.drop) c += sk * (dr ? -1 : pk ? 0.8 : 0); else if (j.k === 'kurz' || j.k === 'zwischen' || j.k === 'sicher') c += sk * (dr ? -1.3 : pk ? 0.8 : 0); else if (j.k === 'tiefe' || j.k === 'box' || j.k === 'tiefe2') c += sk * (dr ? 1.1 : pk ? -0.6 : 0); } /* Stürmer-Rollen: Falsche Neun und Hängende Spitze lassen sich fallen, Mittelstürmer/Knipser/Zielspieler bleiben vorn an der Kette */
       if (c < bc) { bc = c; best = m; }
     }
@@ -725,7 +726,7 @@ function kiAttack(M, A, car) {
     if (M.clock >= (m.kiNext || 0) || !m.job) {
       m.kiNext = M.clock + kiReact(m);
       const err = rnd() < (0.02 + (100 - m.p.a[AI.ent]) * 0.0012 + (100 - (m.fam || 70)) * 0.001) * TUNE('ERRK', 1);
-      if (j && !err) { const sp = kiSpot(M, side, car, m, j, chosen, onLim, freeAt); m.job = { k: j.k, u: sp[0], v: sp[1], au: j.u, av: j.v, mark: j.mark || null, lane: j.lane || 0, t: m.job && m.job.k === j.k ? m.job.t : M.clock }; }
+      if (j && !err) { const sp = kiSpot(M, side, car, m, j, chosen, onLim, freeAt); if (TUNE('OMR', 1) && m.pos === 'ZOM' && cv > 40 && (j.k === 'zwischen' || j.k === 'kurz' || j.k === 'sicher') && (m.role === 'sst' || m.role === 'eng')) sp[1] = m.role === 'sst' ? Math.min(onLim, sp[1] + 7) : Math.max(cv - 4, sp[1] - 4); /* Schattenstürmer sucht die Linie, Enganche bleibt etwas tiefer anspielbar */ m.job = { k: j.k, u: sp[0], v: sp[1], au: j.u, av: j.v, mark: j.mark || null, lane: j.lane || 0, t: m.job && m.job.k === j.k ? m.job.t : M.clock }; }
       else if (j && err) m.job = { k: j.k, u: j.u + (rnd() - 0.5) * 12, v: j.v - rnd() * 8, mark: null, t: M.clock };
       else m.job = { k: 'staff', t: M.clock };
     } else if (j && m.job.k === j.k) { const du = j.u - (m.job.au != null ? m.job.au : j.u), dv = j.v - (m.job.av != null ? m.job.av : j.v); m.job.u += du * 0.5; m.job.v += dv * 0.5; m.job.au = j.u; m.job.av = j.v; } // Aufgabe bleibt, Ziel wandert mit dem Ball
