@@ -548,7 +548,7 @@ Reihenfolge (Häkchen setzen, wenn erledigt):
 [x] G Passwahl (Jaschas Notiz „Utility Score“): Abfangwahrscheinlichkeit (Ballzeit vs. Gegner-Sprintzeit), Körperausrichtung des Empfängers, Ballbesitz-Taktik gewichtet sichere Quer-/Rückpässe, Pre-Scan (1–2 Kontakte), Abschirmen/Wegdribbeln statt Risikopass, Passhärte im Aufbau scharf. Erst prüfen, was davon schon in sim.js steckt (passUtility, Druck, Geduld).
 [x] H Rollen unterscheidbar: roletest.js Halbzeit-2-Fehler beheben (stepTo(M,1,99999) vor secondHalf, H2 mit absoluter Uhr), alle Positionen/Rollen messen, schwache Unterschiede schärfen.
 [ ] H2 Taktiken unterscheidbar: Pressinghöhe, Linie, Breite, Tempo, Aufbau kurz/lang, Konter … messen (Teamform/Höhe/Breite, PPDA-artig, Passlänge) und schärfen.
-[ ] I Aufbaustrukturen scharf (1. Linie = 2/3/4 Spieler je Form, Torwart-Varianten).
+[x] I Aufbaustrukturen scharf (1. Linie = 2/3/4 Spieler je Form, Torwart-Varianten).
 [ ] J Restliste: Kopfballannahme, Ball schwebt 0,2 s (s=8 251,2 s), Ball-Nachziehen beim Passgeber, mx:stall-soccerball nutzen, Aufwärmszene (Idee).
 Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B. 30 s) zum Abgleich der Laufwege vor dem Ball.
 - 11:00 ZWISCHENSTAND (lokal, noch NICHT veröffentlicht – kino.js/kino.src.js uncommitted):
@@ -592,3 +592,7 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
   ZM vorher: Höhe aller ZM-Rollen 51,8–54,4 → kaum Unterschied.
 - Neu (TUNE RRK): Läufer-Rollen (sh ≥ 0,45, cr < 0,6: Mezzala, Box-to-Box, Schattenstürmer …) wählen deutlich öfter Zwischen-/Tiefen-Aufgaben und ab cv > 60 den Strafraum; Spielmacher bleiben kurz. ZM danach: zm H 50,5 · b2b 54,2 · mez 57,4 (Sch 2,4) · asp 54,0 (84 Pässe) · car 50,9. Bench N60: 2,95 / 3,00. lht3 ERR [].
 - Flügel-Rollen (FL) noch nicht gemessen.
+## 1.97.9 (13:20) Aufbaustrukturen (I)
+- WICHTIG Messfehler: bustest.js nutzte die Umgebungsvariable BUS für die Formen – dieselbe Variable liest TUNE('BUS') → die Aufbaustruktur war in allen bisherigen bustest-Läufen ABGESCHALTET (auch die Nacht-Messungen 1.97.0 und die BUTW-Bewertung). Jetzt SHAPES=… . bustestT.js misst an den Zielen (tx/ty) statt an Positionen.
+- Richtig gemessen (N=3, Slotfehler Ziel / Position / Vergleichsform an Position): 2-3 5,2/6,7/8,5 · 3-2 5,6/7,1/7,9 · 4-1 4,6/6,9/7,8 · 3-2T 4,9/6,7/7,9. Erste Linie an den Zielen: 2-3 2,8 · 3-2 3,5 · 4-1 4,1 (inkl. Ballführer) → Formen sind klar verschieden; Positionen hängen 1–2 m hinterher (Laufweg).
+- Fixes: (1) Torwart am Ball „belegt“ keine Station mehr (vorher fehlte bei 2-3 oft die mittlere Station der 2. Reihe); (2) TUNE BUX: keine zusätzlichen Kurz-/Sicherungs-/Rest-Jobs im Strukturbereich; (3) TUNE BUR: keine Rotationen (setR, z. B. inverse AV) in den Strukturbereich, solange die Struktur gilt. Ohne (2)+(3): Slotfehler Position 6,9/6,9/7,5/6,7 → mit 6,7/7,1/6,9/6,7. Bench N60: 2,88 / 3,03. lht3 ERR [].
