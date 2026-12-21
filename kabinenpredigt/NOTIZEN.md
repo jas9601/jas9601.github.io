@@ -551,3 +551,8 @@ Reihenfolge (Häkchen setzen, wenn erledigt):
 [ ] I Aufbaustrukturen scharf (1. Linie = 2/3/4 Spieler je Form, Torwart-Varianten).
 [ ] J Restliste: Kopfballannahme, Ball schwebt 0,2 s (s=8 251,2 s), Ball-Nachziehen beim Passgeber, mx:stall-soccerball nutzen, Aufwärmszene (Idee).
 Browser-Wünsche für später sammeln: (noch keine)
+- 11:00 ZWISCHENSTAND (lokal, noch NICHT veröffentlicht – kino.js/kino.src.js uncommitted):
+  A: Annahme-Ziel = ballnaher Fußknochen (+0,13 m) statt Punkt vor dem Körper → Abstand Ball–Fuß im Besitzwechsel Median 0,45 → 0,16 m (/tmp/rcvf.py, KINO.ft(id) neu = Fußknochen).
+  E: flache Annahme mit mx:receive-soccerball (Kontakt 0,42 s, abgebrochen bei 0,95 s; gemessen mit /tmp/feet2.py + KINO.tset(t)). Bild für Bild s=8 132,1–133,5 ok.
+  B: kickP-Zweig: Ball rollt mit seiner Geschwindigkeit weiter (bremsend), erst in den letzten 0,42 s Zusammenführung zum Treffpunkt (Q oldkick=1 = alt). Neuaufsetzen nach Zeitsprüngen; p0 = vorheriger Ball nur, wenn < 1,6 m von der Sim-Position.
+  BUG gefunden: meine Variable R.rcvT (Zahl) überschrieb seit 1.96.6 den bestehenden geplanten Annahmepunkt P.rcvT {x,z,t} → umbenannt in rcT. Dadurch läuft die alte Annahme-Positionierung wieder; probe3dx 8 60–260 jetzt ball 5 / tele 4: neu tele 117,3 s Sp. 49 (Root springt 0,62 m in einem Bild kurz VOR dem Annahme-Clip, auch mit Kontakt 0,3 – also Annäherung an den Annahmepunkt) und 233,53 s Sp. 49 (soccer-pass → receive-soccerball 0,78). NÄCHSTES: diese beiden Sprünge beheben (Geschwindigkeitsbegrenzung der Annäherung an P.rcvT / Übergang Pass→Annahme), dann lht3, anim.py, Release 1.97.2.
