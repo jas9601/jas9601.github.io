@@ -626,3 +626,9 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Schüsse/Spiel lagen bei ~30 (real 24–26). Schussneigung aus 16–22 m (SH16 0,6→0,45), aus ≥22 m mit Block/Gegnerdruck (SH22K 0,15→0,1) und vor der 75. Min. ab 11 m (SH75K 0,82→0,72) gesenkt.
 - bench N=60: vorher 3,32/2,73 Tore, ~30 Schüsse → jetzt 2,82/3,28 (Mittel 3,05), Schüsse 26,9/29,8 (Mittel 28,4). Rauschen bei N=60 ist groß (±1 Schuss, ±0,2 Tore); Richtung stimmt.
 - tacstat ballbesitz kurz: 87 % Quote, 69 % Besitz – keine Regression.
+
+## 1.98.5 Außenverteidiger-Rollen unterscheidbar (AVR)
+- roletest (N=4) maß vorher kaum Unterschiede: Höhe im Ballbesitz av 52,2 / fv 51,0 / iav 48,9 / kav 54,7 / kfav 49,3 – der Flügelverteidiger stand sogar tiefer als der normale AV. Grund: in der Raumverteilung (Korridore, Breite, Restverteidigung) zählte nur der Trainer-Schalter avStil, nicht die Rolle.
+- AVR: fv/kav bevorzugen die Außenkorridore und die Breite-Aufgabe, meiden die Restverteidigung; iav bevorzugt die inneren Korridore, meidet die Breite; kfav bleibt in der Restverteidigung, geht nicht weit vor.
+- Danach: Höhe BB kfav 44,5 / av 49,1 / iav 49,2 / fv 52,1 / kav 54,0; Breite BB iav 14,0 / kfav 15,6 / av 16,6 / kav 17,4 / fv 19,7.
+- roletest misst jetzt zusätzlich HoeheBB. bench N=60: 3,23 / 2,62 (Mittel 2,93), Schüsse 29,5 / 26,2.
