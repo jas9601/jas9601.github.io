@@ -621,3 +621,8 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - rcvf (Ball–Fuß bei Annahmen): s=3 58 Annahmen Median 0,04 m, keine > 0,5 m; s=8 81 Annahmen Median 0,07 m, eine > 0,5 m (< 1 m). Sauber.
 - probe s=6 0–30: nur 2 Ball-Ereignisse beim Tor (Ball im Netz vs. Sim-Mittelpunkt) – bekannt/unkritisch. s=7 läuft in Timeout.
 - Video s=8 102–108 (Totale): keine Auffälligkeiten sichtbar.
+
+## 1.98.4 Weniger Verlegenheitsschüsse
+- Schüsse/Spiel lagen bei ~30 (real 24–26). Schussneigung aus 16–22 m (SH16 0,6→0,45), aus ≥22 m mit Block/Gegnerdruck (SH22K 0,15→0,1) und vor der 75. Min. ab 11 m (SH75K 0,82→0,72) gesenkt.
+- bench N=60: vorher 3,32/2,73 Tore, ~30 Schüsse → jetzt 2,82/3,28 (Mittel 3,05), Schüsse 26,9/29,8 (Mittel 28,4). Rauschen bei N=60 ist groß (±1 Schuss, ±0,2 Tore); Richtung stimmt.
+- tacstat ballbesitz kurz: 87 % Quote, 69 % Besitz – keine Regression.
