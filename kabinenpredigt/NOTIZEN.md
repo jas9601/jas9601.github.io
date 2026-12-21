@@ -603,3 +603,9 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Ball „schwebte“ s=8 251,2–251,4 s auf 1,27 m: Ursache die monotone Hermite-Interpolation (1.96.5) auch für die Höhe – am Scheitel Plateau. Höhe jetzt wieder Catmull-Rom (runder Bogen, Scheitel 1,37 m), Laufrichtung bleibt monoton (kein Überschießen). Q oldh=1 = alt.
 - Annahme-Korrektur zum Körperteil jetzt höchstens so schnell wie der Ball (+6 m/s): vorher 0,9 m/Bild-Ruck vor einer Oberschenkelannahme (251,57 s), jetzt ≤ 0,35. Q nocap=1 = alt.
 - probe3dx 8: ball 3 / tele 2 (bekannte: 71,33 Einwurf – Ball aus dem Aus in die Hände, Ersatzball-artig; 108,83 Einwurf hold; 208/209 Torwart), rcvf Median 0,13 m, lht3 ERR [].
+## 1.98.2 (16:00) Fluider Aufbau gegen Pressing, Nachschieben (Jascha 12:58)
+- Jascha: Problem ist nicht zu wenig Laufen, sondern zu viele Spieler HINTER dem Ball (kaum Anspielstationen außer quer/hinten/einzige Spitze). Messung kp-test/tk/ahead.js (Mitspieler vor dem Ball / davon frei anspielbar < 40 m): eigenes Drittel 7,0/3,4 · Mitte 4,2/1,9 · vorn 2,5/0,8. Hinter dem Ball im Mittelfeld v. a. Restverteidigung (IV 1,7 + ZDM 0,5 + AV/ZM ~0,7 = ~2,9, entspricht nRest 3) plus Unterstützung kurz/sicher und Nachzügler.
+- TUNE AHU: wer eine Aufgabe vor dem Ball hat, aber > 5 m dahinter hängt, schiebt zügig nach (urg 0,35–0,6). Kleiner Effekt (Mitte 4,3/2,1).
+- TUNE BUF: Aufbaustruktur wird fluide – presst der Gegner mit mehr Spielern als die erste Linie hat (oder doppelt den Ballführenden), kommt einer der vorderen fünf (Achter/Zehner/Flügel, sonst Spitze) zwischen die Linien entgegen (bei sehr hohem Pressing zwei). Messung buildup.js (Team 2-3 gegen Gegenpressing-Vorlage, N=6): herausgespielt 73 % → 77 %, Ballverlust im Aufbau 27 % → 21 %.
+- Bench N60: 3,32 / 2,73 (Mittel 3,03). lht3 ERR [].
+- OFFEN: Mitspieler vor dem Ball im Mitteldrittel weiter erhöhen (Ziel ~5, frei 2,5+) – nächste Runde.
