@@ -535,3 +535,19 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - Bild für Bild s=8 251,2–252,6 (annall=1, fp=33): Knie geht hoch, Ball am Oberschenkel, fällt, springt vor, Spieler holt ihn. lht3 ERR [], probe3dx ball 3 / tele 2.
 - YouTube „The Art of the First Touch“ (l-42vWt06xs) kurz gesichtet – Totale, für Details zu klein; offen: Brustannahmen in Zeitlupe als Vorlage für Abprallhöhe.
 - HINWEIS: mx:receive (Brust-Clip) läuft auch bei vielen flachen Fußannahmen – prüfen, ob receive-soccerball dort besser passt.
+
+# TAGESPLAN 21.12. (Jascha 08:46–08:56, Zeit bis ca. 21:00, Browser nur nach Absprache)
+Ziel: unfassbar schön und fußballrealistisch, keine offenen Punkte. Nach jedem Schritt selbst ausführlich prüfen (Bild für Bild, Messskripte), Auffälliges sofort mit beheben. Torquote 2,7–3,1 (bench N60 Seed 5+6), lht3 ERR [], probe3dx ohne neue tele/ball.
+Reihenfolge (Häkchen setzen, wenn erledigt):
+[ ] A Ballannahme ohne Glitch: Ball berührt bei der Annahme genau den Fuß (nicht drüber hinaus, kein Nachziehen/Ploppen). Messen: Abstand Ball–Fußknochen (ball_l/ball_r) im Kontaktmoment über viele Annahmen.
+[ ] E Fußannahme-Clip: flache Pässe mit mx:receive-soccerball (Kontaktzeit aus Fußhöhe bestimmen, /tmp/feet.py) statt Brust-Clip mx:receive.
+[ ] B Abspiel: Ball klebt in der Ausholbewegung nicht am Fuß – er rollt weiter, wie er rollt; der Fuß trifft ihn im Kontaktmoment, dann fliegt er los (kickP-Zweig: statt Ball→Fuß lieber Spieler/Fuß→Ball).
+[ ] C Passrichtung: kein Umdrehen ~1 s vor dem Rückpass; Seitpass (Körper bleibt in Laufrichtung, Pass bis ~100° seitlich), Hackenpass für technisch starke Spieler bei Rückpass ohne Drehen (Pose/Clip), echte Drehung nur, wenn er danach weiterdribbelt.
+[ ] D Einwurf: Animation früher abbrechen, direkt in Laufbewegung ins Feld (nicht zurückgleiten), sofort wieder anspielbar.
+[ ] F Bewegung vor dem Ball: Dreiecke/Support-Vektor aus dem Deckungsschatten, Entgegenkommen vs. Tiefenläufe (abwechselnd, abhängig vom Druck auf den Ballführenden). Messen: Laufmeter ohne Ball, Anzahl Tiefenläufe, Anspielstationen mit freier Passlinie.
+[ ] G Passwahl (Jaschas Notiz „Utility Score“): Abfangwahrscheinlichkeit (Ballzeit vs. Gegner-Sprintzeit), Körperausrichtung des Empfängers, Ballbesitz-Taktik gewichtet sichere Quer-/Rückpässe, Pre-Scan (1–2 Kontakte), Abschirmen/Wegdribbeln statt Risikopass, Passhärte im Aufbau scharf. Erst prüfen, was davon schon in sim.js steckt (passUtility, Druck, Geduld).
+[ ] H Rollen unterscheidbar: roletest.js Halbzeit-2-Fehler beheben (stepTo(M,1,99999) vor secondHalf, H2 mit absoluter Uhr), alle Positionen/Rollen messen, schwache Unterschiede schärfen.
+[ ] H2 Taktiken unterscheidbar: Pressinghöhe, Linie, Breite, Tempo, Aufbau kurz/lang, Konter … messen (Teamform/Höhe/Breite, PPDA-artig, Passlänge) und schärfen.
+[ ] I Aufbaustrukturen scharf (1. Linie = 2/3/4 Spieler je Form, Torwart-Varianten).
+[ ] J Restliste: Kopfballannahme, Ball schwebt 0,2 s (s=8 251,2 s), Ball-Nachziehen beim Passgeber, mx:stall-soccerball nutzen, Aufwärmszene (Idee).
+Browser-Wünsche für später sammeln: (noch keine)
