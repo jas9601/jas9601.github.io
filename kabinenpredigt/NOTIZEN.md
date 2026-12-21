@@ -494,3 +494,5 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 - 04:00 Spieleröffnung lpW4bwYhJ88: Torwart geht dem Rückpass entgegen, offene Stellung, dann Verlagerung auf die andere Seite; Totale zu weit für Details. Keine Änderung.
 - OFFEN: Stern – Oberkörper dreht beim Einnehmen kurz weg (yaw während blkOn prüfen, ggf. yawT = Richtung Schütze).
 - 1.96.3 (04:10): Stern – Blick/Oberkörper bleibt frontal zum Schützen (yawT während blkOn). probe3dx 0 Teleports.
+- 04:25 Neuer 11 Paraden pa0KU8Jgfzw: Arsenal 77–81,5 s – Kopfball pariert, Abpraller, nach ~1,5 s schon wieder hoch und der nächste flache Hechter. Tegernsee 2SnX-lRiZzc: Serien aus Hechten und sofortigem Aufstehen.
+- 1.96.4: Torwart steht nach einer Parade schneller auf (standing-up ×1,75 statt ×1,15), wenn der Ball frei ist (kein Ballführer, keine Unterbrechung) und < 16 m entfernt. probe3dx s=8 100–260: 2 tele vorher wie nachher (bestehend), lht3 ERR [].
