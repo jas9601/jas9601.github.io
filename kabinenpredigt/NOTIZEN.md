@@ -544,13 +544,13 @@ Reihenfolge (Häkchen setzen, wenn erledigt):
 [x] B Abspiel: Ball klebt in der Ausholbewegung nicht am Fuß – er rollt weiter, wie er rollt; der Fuß trifft ihn im Kontaktmoment, dann fliegt er los (kickP-Zweig: statt Ball→Fuß lieber Spieler/Fuß→Ball).
 [~] C Passrichtung: kein Umdrehen ~1 s vor dem Rückpass; Seitpass (Körper bleibt in Laufrichtung, Pass bis ~100° seitlich), Hackenpass für technisch starke Spieler bei Rückpass ohne Drehen (Pose/Clip), echte Drehung nur, wenn er danach weiterdribbelt.
 [x] D Einwurf: Animation früher abbrechen, direkt in Laufbewegung ins Feld (nicht zurückgleiten), sofort wieder anspielbar.
-[ ] F Bewegung vor dem Ball: Dreiecke/Support-Vektor aus dem Deckungsschatten, Entgegenkommen vs. Tiefenläufe (abwechselnd, abhängig vom Druck auf den Ballführenden). Messen: Laufmeter ohne Ball, Anzahl Tiefenläufe, Anspielstationen mit freier Passlinie.
+[~] F Bewegung vor dem Ball: Dreiecke/Support-Vektor aus dem Deckungsschatten, Entgegenkommen vs. Tiefenläufe (abwechselnd, abhängig vom Druck auf den Ballführenden). Messen: Laufmeter ohne Ball, Anzahl Tiefenläufe, Anspielstationen mit freier Passlinie.
 [ ] G Passwahl (Jaschas Notiz „Utility Score“): Abfangwahrscheinlichkeit (Ballzeit vs. Gegner-Sprintzeit), Körperausrichtung des Empfängers, Ballbesitz-Taktik gewichtet sichere Quer-/Rückpässe, Pre-Scan (1–2 Kontakte), Abschirmen/Wegdribbeln statt Risikopass, Passhärte im Aufbau scharf. Erst prüfen, was davon schon in sim.js steckt (passUtility, Druck, Geduld).
 [ ] H Rollen unterscheidbar: roletest.js Halbzeit-2-Fehler beheben (stepTo(M,1,99999) vor secondHalf, H2 mit absoluter Uhr), alle Positionen/Rollen messen, schwache Unterschiede schärfen.
 [ ] H2 Taktiken unterscheidbar: Pressinghöhe, Linie, Breite, Tempo, Aufbau kurz/lang, Konter … messen (Teamform/Höhe/Breite, PPDA-artig, Passlänge) und schärfen.
 [ ] I Aufbaustrukturen scharf (1. Linie = 2/3/4 Spieler je Form, Torwart-Varianten).
 [ ] J Restliste: Kopfballannahme, Ball schwebt 0,2 s (s=8 251,2 s), Ball-Nachziehen beim Passgeber, mx:stall-soccerball nutzen, Aufwärmszene (Idee).
-Browser-Wünsche für später sammeln: (noch keine)
+Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B. 30 s) zum Abgleich der Laufwege vor dem Ball.
 - 11:00 ZWISCHENSTAND (lokal, noch NICHT veröffentlicht – kino.js/kino.src.js uncommitted):
   A: Annahme-Ziel = ballnaher Fußknochen (+0,13 m) statt Punkt vor dem Körper → Abstand Ball–Fuß im Besitzwechsel Median 0,45 → 0,16 m (/tmp/rcvf.py, KINO.ft(id) neu = Fußknochen).
   E: flache Annahme mit mx:receive-soccerball (Kontakt 0,42 s, abgebrochen bei 0,95 s; gemessen mit /tmp/feet2.py + KINO.tset(t)). Bild für Bild s=8 132,1–133,5 ok.
@@ -571,3 +571,7 @@ Browser-Wünsche für später sammeln: (noch keine)
 - Ursache Zurückgleiten: der Einwurf-Clip läuft mit der Hüfte 1,5 m nach vorn (keepZ), die Wurzel blieb an der Linie → beim Ausblenden glitt der Werfer 1,5 m zurück (gemessen: 0,3 m/Bild). Jetzt Hüfte ohne Vorwärtsweg (Q oldthr=1 = alt) und Clip-Ende bei 1,90 s (0,38 s nach dem Abwurf) statt 2,8 s → er geht direkt in die Laufbewegung über und folgt der Sim ins Feld. Pelvis-Schritt max. 0,10 m/Bild.
 - Auffällig: s=8 hält der Werfer den Ball ~13 s (95–110 s) – Sim-Wartezeit, später prüfen (J).
 - probe3dx ball 3 / tele 2, anim 0,686, lht3 ERR [].
+## 1.97.5 (14:00) Bewegung vor dem Ball (F, Teil 1)
+- Messung kp-test/tk/offball.js (N=4, richtige 2. Halbzeit): Mitspieler vor dem Ball laufen im Ballbesitz im Schnitt 3,25 m/s; Läufe/Spiel u. a. pm 192, tief 143, dritter 51, hinter 40, luecke 39, ul 27, kurz 30, ov 14; freie Anspielstationen (6–35 m, kein Gegner < 1,5 m an der Linie) 61 %, im Deckungsschatten 17 %. Im 3D (s=8, /tmp/rspd.py) gerendert = Sim: Median 3,84 m/s, nur 5 % stehen (< 0,5 m/s). → Es gibt viel Bewegung; Defizit eher Deckungsschatten.
+- Neu (TUNE SHD/SHDK): steht ein Gegner genau auf der Passlinie (≤ 1,3 m, 25–92 % des Wegs), verschiebt sich das Ziel des Mitspielers seitlich, bis die Linie frei ist. Ergebnis: freie Stationen 63 %, Schatten 16 %, Pässe/Spiel 1086 → 1128 (Seed 5). Bench N60: Seed 5 2,83 / Seed 6 3,13 (Mittel 2,98). lht3 ERR [].
+- Für Jascha klären: was genau fehlt optisch bei „Bewegung vor dem Ball“ (Messwerte zeigen viel Laufarbeit) → ggf. mit Videoszene abgleichen (Browser-Wunsch).
