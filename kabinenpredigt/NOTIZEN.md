@@ -657,3 +657,7 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Ballhöhe im freien Flug: zwischen zwei Sim-Bildern jetzt echte Wurfparabel (lineare Höhe + g/2·Δt²·k(1−k)), wenn Ein- und Ausflug-Geschwindigkeit zusammenpassen (kein Kontakt dazwischen); sonst wie bisher (Q oldh2).
 - J „Ball schwebt bei s=8 251,2 s“: Ursache liegt in der Simulation – der Ball fällt dort nach dem Scheitel in 0,2 s statt 0,4 s auf Brusthöhe (Annahme). Darstellung jetzt etwas runder (Scheitel 1,32 statt 1,37 m Plateau), echte Lösung wäre eine Flugphysik-Korrektur in der Sim → Abend/zusammen.
 - probe s=8 60–130 unverändert (nur der bekannte Einwurf), lht3 ohne Fehler.
+
+## Hohe Bälle in der Sim (16:55)
+- sim.js Ballflug (Z. ~1640) ist echte Schwerkraft (9,81) mit Aufsprung – die Sim-Flugkurve ist physikalisch. Der „zu schnelle Fall“ bei s=8 251,4 s ist der Annahmemoment: die Sim nimmt den Ball in Brusthöhe an und setzt z auf 0, der Renderer führt ihn in 0,13 s zum Annahmepunkt und lässt ihn dann abtropfen (rcvH-Block). Kein Sim-Fehler → nicht geändert.
+- J „Ball-Nachziehen beim Passgeber“: durch das freie Rollen ab Kontakt (kickP, 1.97.x) erledigt; in den Videos heute nicht mehr gesehen.
