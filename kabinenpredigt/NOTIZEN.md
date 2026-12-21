@@ -539,9 +539,9 @@ Offen: VAR-Abseitslinie (braucht Positionsdaten zum Passzeitpunkt), Trikot auszi
 # TAGESPLAN 21.12. (Jascha 08:46–08:56, Zeit bis ca. 21:00, Browser nur nach Absprache)
 Ziel: unfassbar schön und fußballrealistisch, keine offenen Punkte. Nach jedem Schritt selbst ausführlich prüfen (Bild für Bild, Messskripte), Auffälliges sofort mit beheben. Torquote 2,7–3,1 (bench N60 Seed 5+6), lht3 ERR [], probe3dx ohne neue tele/ball.
 Reihenfolge (Häkchen setzen, wenn erledigt):
-[ ] A Ballannahme ohne Glitch: Ball berührt bei der Annahme genau den Fuß (nicht drüber hinaus, kein Nachziehen/Ploppen). Messen: Abstand Ball–Fußknochen (ball_l/ball_r) im Kontaktmoment über viele Annahmen.
-[ ] E Fußannahme-Clip: flache Pässe mit mx:receive-soccerball (Kontaktzeit aus Fußhöhe bestimmen, /tmp/feet.py) statt Brust-Clip mx:receive.
-[ ] B Abspiel: Ball klebt in der Ausholbewegung nicht am Fuß – er rollt weiter, wie er rollt; der Fuß trifft ihn im Kontaktmoment, dann fliegt er los (kickP-Zweig: statt Ball→Fuß lieber Spieler/Fuß→Ball).
+[x] A Ballannahme ohne Glitch: Ball berührt bei der Annahme genau den Fuß (nicht drüber hinaus, kein Nachziehen/Ploppen). Messen: Abstand Ball–Fußknochen (ball_l/ball_r) im Kontaktmoment über viele Annahmen.
+[x] E Fußannahme-Clip: flache Pässe mit mx:receive-soccerball (Kontaktzeit aus Fußhöhe bestimmen, /tmp/feet.py) statt Brust-Clip mx:receive.
+[x] B Abspiel: Ball klebt in der Ausholbewegung nicht am Fuß – er rollt weiter, wie er rollt; der Fuß trifft ihn im Kontaktmoment, dann fliegt er los (kickP-Zweig: statt Ball→Fuß lieber Spieler/Fuß→Ball).
 [ ] C Passrichtung: kein Umdrehen ~1 s vor dem Rückpass; Seitpass (Körper bleibt in Laufrichtung, Pass bis ~100° seitlich), Hackenpass für technisch starke Spieler bei Rückpass ohne Drehen (Pose/Clip), echte Drehung nur, wenn er danach weiterdribbelt.
 [ ] D Einwurf: Animation früher abbrechen, direkt in Laufbewegung ins Feld (nicht zurückgleiten), sofort wieder anspielbar.
 [ ] F Bewegung vor dem Ball: Dreiecke/Support-Vektor aus dem Deckungsschatten, Entgegenkommen vs. Tiefenläufe (abwechselnd, abhängig vom Druck auf den Ballführenden). Messen: Laufmeter ohne Ball, Anzahl Tiefenläufe, Anspielstationen mit freier Passlinie.
@@ -556,3 +556,9 @@ Browser-Wünsche für später sammeln: (noch keine)
   E: flache Annahme mit mx:receive-soccerball (Kontakt 0,42 s, abgebrochen bei 0,95 s; gemessen mit /tmp/feet2.py + KINO.tset(t)). Bild für Bild s=8 132,1–133,5 ok.
   B: kickP-Zweig: Ball rollt mit seiner Geschwindigkeit weiter (bremsend), erst in den letzten 0,42 s Zusammenführung zum Treffpunkt (Q oldkick=1 = alt). Neuaufsetzen nach Zeitsprüngen; p0 = vorheriger Ball nur, wenn < 1,6 m von der Sim-Position.
   BUG gefunden: meine Variable R.rcvT (Zahl) überschrieb seit 1.96.6 den bestehenden geplanten Annahmepunkt P.rcvT {x,z,t} → umbenannt in rcT. Dadurch läuft die alte Annahme-Positionierung wieder; probe3dx 8 60–260 jetzt ball 5 / tele 4: neu tele 117,3 s Sp. 49 (Root springt 0,62 m in einem Bild kurz VOR dem Annahme-Clip, auch mit Kontakt 0,3 – also Annäherung an den Annahmepunkt) und 233,53 s Sp. 49 (soccer-pass → receive-soccerball 0,78). NÄCHSTES: diese beiden Sprünge beheben (Geschwindigkeitsbegrenzung der Annäherung an P.rcvT / Übergang Pass→Annahme), dann lht3, anim.py, Release 1.97.2.
+## 1.97.2 (12:00) Annahme & Abspiel ohne Glitches (A, B, E erledigt)
+- Annahme-Ziel = ballnaher Fuß; Sperre gegen Überrollen nimmt die Laufrichtung des Balls von 0,3 s vorher (vorher griff sie nicht, wenn der Ball schon nah am Fuß war → s=8 178 s rollte er 1,9 m vorbei). Abstand Ball–Fuß im Besitzwechsel: Median 0,45 → 0,14 m, p80 0,26 m.
+- Flache Annahme mit mx:receive-soccerball (Kontakt 0,42 s, Schluss 0,95 s).
+- Abspiel: Ball rollt in der Ausholbewegung weiter, Zusammenführung zum Treffpunkt erst ab Eintritt/0,42 s vor Kontakt (kein Sprung bei Direktpässen).
+- Feldspieler-Nachstellen zum Annahmepunkt max. +3,2 m/s (vorher Satz bis 0,6 m/Bild). Variablenkonflikt rcvT behoben (meins jetzt rcT).
+- Neu Debug: KINO.ft(id) Fußknochen, KINO.tset(t) Testclip-Zeit. probe3dx 8 60–260: ball 3 / tele 2 (nur bekannte), anim slideSpeed 0,67, lht3 ERR [].
