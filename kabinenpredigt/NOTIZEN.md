@@ -673,3 +673,6 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Falle: quickRestart zählte zurückweichende Gegner als „unsortiert“ → mehr schnelle Freistöße, Netto 59 statt 55 min. Behoben über m._gx/_gy. Danach netto.js N=24: 55,5 vs. 56,9 min.
 - GKIV: führt ein IV den Abstoß aus, liegt der Ball seitlich am Fünfer (34 ± 8,3), Torwart zentral, zweiter IV breit gegenüber; meist (85 %) quer auf den Torwart. Vorher stand der zweite IV im Median 1,2 m vom Ball (tk/gkiv.js), jetzt 9 m.
 - bench N=60: 3,33 / 2,78 (Mittel 3,06, oberer Rand), Schüsse 30,3 / 27,3. Beobachten.
+
+## 1.98.10 Offline-Speicher
+- sw.js: `const V = '?v=210'` wurde seit 1.98.3 nicht mitgezogen (sed suchte `const V = 211` ohne Anführungszeichen) → vorgeladene Dateien passten nicht zu index.html, offline drohte ein leerer Start. Jetzt 218. Release-Prüfung ab jetzt: `grep -c "v=N'" sw.js` muss 1 sein.
