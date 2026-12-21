@@ -651,3 +651,9 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - tacstat N=3: walter 732/85 %/65 %/Linie 37,9 · ballbesitz 806/87/67/35,3 · gegenpress 652/80/55/34,9 · konter 571/79/49/26,2 · mauern 479/74/51/27,5 · fluegel 643/81/59/33,6. Reihenfolge bei Pässen/Quote/Besitz/Linie wie zuvor.
 - gegenpress mit N=4 zweimal (Seed 5/6) gegen AVR/STR/OMR=0: Linie 35–36 vs 37,5–39, Ballgewinne vorn 22–24 % vs 28–29 %. Einzeln abgeschaltet (AVR=0 bzw. STR=0) kommt die Linie wieder auf ~38 – also kein einzelner Schuldiger, eher Rauschen/Wechselwirkung. Beobachten.
 - Video s=8 130–134 Standardkamera: langer Ball auf den Flügel, Annahme und Mitnahme sauber.
+
+## 1.98.8 Ballflug mit Schwerkraft
+- Gegenpressing-Absicherung: tacstat N=6 Seed 7 – mit Rollen-Schaltern Linie 39,0 / Ballgewinne vorn 31 %, ohne 37,7 / 28 %. Der Unterschied von vorhin war Rauschen → abgehakt.
+- Ballhöhe im freien Flug: zwischen zwei Sim-Bildern jetzt echte Wurfparabel (lineare Höhe + g/2·Δt²·k(1−k)), wenn Ein- und Ausflug-Geschwindigkeit zusammenpassen (kein Kontakt dazwischen); sonst wie bisher (Q oldh2).
+- J „Ball schwebt bei s=8 251,2 s“: Ursache liegt in der Simulation – der Ball fällt dort nach dem Scheitel in 0,2 s statt 0,4 s auf Brusthöhe (Annahme). Darstellung jetzt etwas runder (Scheitel 1,32 statt 1,37 m Plateau), echte Lösung wäre eine Flugphysik-Korrektur in der Sim → Abend/zusammen.
+- probe s=8 60–130 unverändert (nur der bekannte Einwurf), lht3 ohne Fehler.
