@@ -546,7 +546,7 @@ Reihenfolge (Häkchen setzen, wenn erledigt):
 [x] D Einwurf: Animation früher abbrechen, direkt in Laufbewegung ins Feld (nicht zurückgleiten), sofort wieder anspielbar.
 [~] F Bewegung vor dem Ball: Dreiecke/Support-Vektor aus dem Deckungsschatten, Entgegenkommen vs. Tiefenläufe (abwechselnd, abhängig vom Druck auf den Ballführenden). Messen: Laufmeter ohne Ball, Anzahl Tiefenläufe, Anspielstationen mit freier Passlinie.
 [x] G Passwahl (Jaschas Notiz „Utility Score“): Abfangwahrscheinlichkeit (Ballzeit vs. Gegner-Sprintzeit), Körperausrichtung des Empfängers, Ballbesitz-Taktik gewichtet sichere Quer-/Rückpässe, Pre-Scan (1–2 Kontakte), Abschirmen/Wegdribbeln statt Risikopass, Passhärte im Aufbau scharf. Erst prüfen, was davon schon in sim.js steckt (passUtility, Druck, Geduld).
-[ ] H Rollen unterscheidbar: roletest.js Halbzeit-2-Fehler beheben (stepTo(M,1,99999) vor secondHalf, H2 mit absoluter Uhr), alle Positionen/Rollen messen, schwache Unterschiede schärfen.
+[x] H Rollen unterscheidbar: roletest.js Halbzeit-2-Fehler beheben (stepTo(M,1,99999) vor secondHalf, H2 mit absoluter Uhr), alle Positionen/Rollen messen, schwache Unterschiede schärfen.
 [ ] H2 Taktiken unterscheidbar: Pressinghöhe, Linie, Breite, Tempo, Aufbau kurz/lang, Konter … messen (Teamform/Höhe/Breite, PPDA-artig, Passlänge) und schärfen.
 [ ] I Aufbaustrukturen scharf (1. Linie = 2/3/4 Spieler je Form, Torwart-Varianten).
 [ ] J Restliste: Kopfballannahme, Ball schwebt 0,2 s (s=8 251,2 s), Ball-Nachziehen beim Passgeber, mx:stall-soccerball nutzen, Aufwärmszene (Idee).
@@ -582,3 +582,13 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 ## 1.97.7 (11:05) Gegenpressing schärfer (H2 Teil 2)
 - TUNE GPX: nach Ballverlust wird bei hohem Pressing-Regler (press 60→85) länger (3,5→5 s), weiter (14→19 m Radius), enger (Abstand 0,55→0,43) und schneller (urg 0,78→0,90) zugestellt. tacstat PRE=gegenpress N=4: Ballgewinne vorn 22 % → 31 %. Bench N60: Seed 5 3,32 / Seed 6 2,78 (Mittel 3,05). lht3 ERR [].
 - roletest.js: Halbzeit-Fehler behoben (stepTo(M,1,99999) vor secondHalf, H2 mit absoluter Uhr).
+## 1.97.8 (12:15) Rollen gemessen und geschärft (H)
+- roletest.js korrigiert: 2. Halbzeit, Ballbesitz-Grundposition m.b nach Rollenwechsel neu (autoPosB), Duty passend zur Rolle. Messung N=6 je Rolle (Pässe/Schlüsselpässe/Schüsse/Höhe/BreiteBB):
+  ST: ms 52/1,0/6,3/69,6 · zsp 46/1,7/6,2/61,2 · f9 67/1,2/6,2/61,1 · hsp 54/0,8/5,3/64,4 · kn 55/1,2/8,5/68,0 · pst 53 (Zw 4,0)/65,4 · kst 54/7,2/67,8
+  ZDM: abr 44 (abg 13) · ksh 58 · tsp 80 · reg 81 · bgw 50 (H 46,8) · sev 69 · dm 59
+  IV: iv 26 · biv 38 · hiv 34 · lib 40 (H 43,9) · kiv 15 · auf 47
+  AV: av 44/BrBB 17,5 · fv 50/17,4 · iav 60/12,4 · kav 68 (H 50,4) · kfav 41 (H 50,5)
+  ZOM: zeh 63 (H 54) · sst 49 (Sch 2,5, H 60, Br 14) · tre 68 (Sl 2,5) · eng 66 (abg 12,5)
+  ZM vorher: Höhe aller ZM-Rollen 51,8–54,4 → kaum Unterschied.
+- Neu (TUNE RRK): Läufer-Rollen (sh ≥ 0,45, cr < 0,6: Mezzala, Box-to-Box, Schattenstürmer …) wählen deutlich öfter Zwischen-/Tiefen-Aufgaben und ab cv > 60 den Strafraum; Spielmacher bleiben kurz. ZM danach: zm H 50,5 · b2b 54,2 · mez 57,4 (Sch 2,4) · asp 54,0 (84 Pässe) · car 50,9. Bench N60: 2,95 / 3,00. lht3 ERR [].
+- Flügel-Rollen (FL) noch nicht gemessen.
