@@ -616,3 +616,8 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Werfer mit Ball über dem Kopf: Standpunkt hing an der Zielrichtung (±1,45 rad Klemme) – lag das Ziel fast hinter ihm, klappte die Seite um und er sprang bis 3,9 m (s=3 19,2 s; s=8 108,8 s). Jetzt: Standpunkt einfrieren, sobald er steht, nur noch auf der Stelle drehen; Seiten-Hysterese (Q oldts).
 - Ball rollt ins Aus und die Sim setzt ihn >4 m weiter: wenn die Bewegung gleichmäßig weiterläuft, kein Rücksprung-Fix (Q oldjump). s=3 0–30: vorher ball 3 / tele 1 / abw 25 → jetzt ball 1 (15,5 s Ball aus dem Aus zum Werfer, bekannt).
 - s=3 ab 30 s und s=5 laufen im Prüfskript weiter in Timeouts (Live-Szene, Sim rechnet nach) – nicht weiter verfolgt.
+
+## Rundgang 14:20
+- rcvf (Ball–Fuß bei Annahmen): s=3 58 Annahmen Median 0,04 m, keine > 0,5 m; s=8 81 Annahmen Median 0,07 m, eine > 0,5 m (< 1 m). Sauber.
+- probe s=6 0–30: nur 2 Ball-Ereignisse beim Tor (Ball im Netz vs. Sim-Mittelpunkt) – bekannt/unkritisch. s=7 läuft in Timeout.
+- Video s=8 102–108 (Totale): keine Auffälligkeiten sichtbar.
