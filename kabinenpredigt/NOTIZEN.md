@@ -542,14 +542,14 @@ Reihenfolge (Häkchen setzen, wenn erledigt):
 [x] A Ballannahme ohne Glitch: Ball berührt bei der Annahme genau den Fuß (nicht drüber hinaus, kein Nachziehen/Ploppen). Messen: Abstand Ball–Fußknochen (ball_l/ball_r) im Kontaktmoment über viele Annahmen.
 [x] E Fußannahme-Clip: flache Pässe mit mx:receive-soccerball (Kontaktzeit aus Fußhöhe bestimmen, /tmp/feet.py) statt Brust-Clip mx:receive.
 [x] B Abspiel: Ball klebt in der Ausholbewegung nicht am Fuß – er rollt weiter, wie er rollt; der Fuß trifft ihn im Kontaktmoment, dann fliegt er los (kickP-Zweig: statt Ball→Fuß lieber Spieler/Fuß→Ball).
-[~] C Passrichtung: kein Umdrehen ~1 s vor dem Rückpass; Seitpass (Körper bleibt in Laufrichtung, Pass bis ~100° seitlich), Hackenpass für technisch starke Spieler bei Rückpass ohne Drehen (Pose/Clip), echte Drehung nur, wenn er danach weiterdribbelt.
+[~] C Passrichtung: kein Umdrehen ~1 s vor dem Rückpass; Seitpass (Körper bleibt in Laufrichtung, Pass bis ~100° seitlich), Hackenpass für technisch starke Spieler bei Rückpass ohne Drehen (Pose/Clip), echte Drehung nur, wenn er danach weiterdribbelt. → Hackenpass offen (Animation fehlt, Abend)
 [x] D Einwurf: Animation früher abbrechen, direkt in Laufbewegung ins Feld (nicht zurückgleiten), sofort wieder anspielbar.
-[~] F Bewegung vor dem Ball: Dreiecke/Support-Vektor aus dem Deckungsschatten, Entgegenkommen vs. Tiefenläufe (abwechselnd, abhängig vom Druck auf den Ballführenden). Messen: Laufmeter ohne Ball, Anzahl Tiefenläufe, Anspielstationen mit freier Passlinie.
+[~] F Bewegung vor dem Ball: Dreiecke/Support-Vektor aus dem Deckungsschatten, Entgegenkommen vs. Tiefenläufe (abwechselnd, abhängig vom Druck auf den Ballführenden). Messen: Laufmeter ohne Ball, Anzahl Tiefenläufe, Anspielstationen mit freier Passlinie. → Planung ok, Spieler hinken hinterher – gemeinsam an TV-Szene prüfen (Abend)
 [x] G Passwahl (Jaschas Notiz „Utility Score“): Abfangwahrscheinlichkeit (Ballzeit vs. Gegner-Sprintzeit), Körperausrichtung des Empfängers, Ballbesitz-Taktik gewichtet sichere Quer-/Rückpässe, Pre-Scan (1–2 Kontakte), Abschirmen/Wegdribbeln statt Risikopass, Passhärte im Aufbau scharf. Erst prüfen, was davon schon in sim.js steckt (passUtility, Druck, Geduld).
 [x] H Rollen unterscheidbar: roletest.js Halbzeit-2-Fehler beheben (stepTo(M,1,99999) vor secondHalf, H2 mit absoluter Uhr), alle Positionen/Rollen messen, schwache Unterschiede schärfen.
-[ ] H2 Taktiken unterscheidbar: Pressinghöhe, Linie, Breite, Tempo, Aufbau kurz/lang, Konter … messen (Teamform/Höhe/Breite, PPDA-artig, Passlänge) und schärfen.
+[x] H2 Taktiken unterscheidbar: Pressinghöhe, Linie, Breite, Tempo, Aufbau kurz/lang, Konter … messen (Teamform/Höhe/Breite, PPDA-artig, Passlänge) und schärfen.
 [x] I Aufbaustrukturen scharf (1. Linie = 2/3/4 Spieler je Form, Torwart-Varianten).
-[ ] J Restliste: Kopfballannahme, Ball schwebt 0,2 s (s=8 251,2 s), Ball-Nachziehen beim Passgeber, mx:stall-soccerball nutzen, Aufwärmszene (Idee).
+[ ] J Restliste: Kopfballannahme, Ball schwebt 0,2 s (s=8 251,2 s), Ball-Nachziehen beim Passgeber, mx:stall-soccerball nutzen, Aufwärmszene (Idee). → Kopfballannahme + Hackenpass brauchen Animationen (Mixamo, Abend)
 Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B. 30 s) zum Abgleich der Laufwege vor dem Ball. (2) Mixamo nach Hackenpass-/Back-heel-Animation durchsuchen.
 - 11:00 ZWISCHENSTAND (lokal, noch NICHT veröffentlicht – kino.js/kino.src.js uncommitted):
   A: Annahme-Ziel = ballnaher Fußknochen (+0,13 m) statt Punkt vor dem Körper → Abstand Ball–Fuß im Besitzwechsel Median 0,45 → 0,16 m (/tmp/rcvf.py, KINO.ft(id) neu = Fußknochen).
@@ -646,3 +646,8 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - OMR: Schattenstürmer bevorzugt Tiefe/Strafraum und sucht in Zwischenraum-Aufgaben die Abwehrlinie (+7 m bis zur Abseitsgrenze); Enganche bleibt kurz anspielbar (−4 m).
 - Danach: eng 54,6 (73 Pässe) / zeh 56,0 (59) / sst 56,1 (2,6 Schüsse) / tre 64,1. Die Höhe des Schattenstürmers bewegt sich kaum (Abseitslinie/Aufgaben der Spitze begrenzen) – er kommt aber doppelt so oft zum Abschluss. Offen fürs gemeinsame Anschauen.
 - bench N=60 unverändert 2,93 / 2,88 (Bench-Teams haben keine sst/eng).
+
+## Taktik-Check nach den Rollen-Änderungen (16:15)
+- tacstat N=3: walter 732/85 %/65 %/Linie 37,9 · ballbesitz 806/87/67/35,3 · gegenpress 652/80/55/34,9 · konter 571/79/49/26,2 · mauern 479/74/51/27,5 · fluegel 643/81/59/33,6. Reihenfolge bei Pässen/Quote/Besitz/Linie wie zuvor.
+- gegenpress mit N=4 zweimal (Seed 5/6) gegen AVR/STR/OMR=0: Linie 35–36 vs 37,5–39, Ballgewinne vorn 22–24 % vs 28–29 %. Einzeln abgeschaltet (AVR=0 bzw. STR=0) kommt die Linie wieder auf ~38 – also kein einzelner Schuldiger, eher Rauschen/Wechselwirkung. Beobachten.
+- Video s=8 130–134 Standardkamera: langer Ball auf den Flügel, Annahme und Mitnahme sauber.
