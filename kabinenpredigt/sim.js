@@ -704,6 +704,7 @@ function kiAttack(M, A, car) {
       if (m.fit < 40 && (j.k === 'tiefe' || j.k === 'box')) c += 1.5;
       { const R = PROLES[m.role] || {}; const mid = m.pos === 'ZM' || m.pos === 'ZOM' || m.pos === 'ZDM'; const pmk = mid && R.cr >= 0.6, runR = mid && R.sh >= 0.45 && R.cr < 0.6; // Spielmacher kommen kurz, Läufer gehen in die Tiefe
         if (j.k === 'kurz' || j.k === 'sicher') c += pmk ? -1 : runR ? 0.6 : 0; else if (j.k === 'zwischen' || j.k === 'tiefe2' || j.k === 'tiefe') c += runR ? -(TUNE('RRK', 1) ? 1.4 : 0.9) : pmk ? 0.7 : 0; else if (j.k === 'box' && TUNE('RRK', 1) && cv > 60) c += runR ? -0.8 : pmk ? 0.5 : 0; } /* Läufer-Rollen (Mezzala, Box-to-Box, Schattenstürmer) gehen deutlich öfter in die Tiefe und in den Strafraum */
+      if (TUNE('STR', 1) && m.pos === 'ST') { const sk = TUNE('STRK', 3); const dr = m.role === 'f9' || m.role === 'hsp', pk = m.role === 'ms' || m.role === 'kn' || m.role === 'zsp'; if (j.drop) c += sk * (dr ? -1 : pk ? 0.8 : 0); else if (j.k === 'kurz' || j.k === 'zwischen' || j.k === 'sicher') c += sk * (dr ? -1.3 : pk ? 0.8 : 0); else if (j.k === 'tiefe' || j.k === 'box' || j.k === 'tiefe2') c += sk * (dr ? 1.1 : pk ? -0.6 : 0); } /* Stürmer-Rollen: Falsche Neun und Hängende Spitze lassen sich fallen, Mittelstürmer/Knipser/Zielspieler bleiben vorn an der Kette */
       if (c < bc) { bc = c; best = m; }
     }
     if (best) { free.delete(best); asg.set(best, j); }

@@ -632,3 +632,11 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - AVR: fv/kav bevorzugen die Außenkorridore und die Breite-Aufgabe, meiden die Restverteidigung; iav bevorzugt die inneren Korridore, meidet die Breite; kfav bleibt in der Restverteidigung, geht nicht weit vor.
 - Danach: Höhe BB kfav 44,5 / av 49,1 / iav 49,2 / fv 52,1 / kav 54,0; Breite BB iav 14,0 / kfav 15,6 / av 16,6 / kav 17,4 / fv 19,7.
 - roletest misst jetzt zusätzlich HoeheBB. bench N=60: 3,23 / 2,62 (Mittel 2,93), Schüsse 29,5 / 26,2.
+
+## 1.98.6 Stürmer-Rollen unterscheidbar (STR), Sechser geprüft
+- Sechser (roletest N=10, ohne Änderung): Höhe BB abr 47,0 / ksh 47,2 / sev 53,0; Pässe ksh/tsp/reg deutlich mehr. Ausreichend unterscheidbar. Ein DMR-Versuch (ksh in die letzte Linie) schob den ksh eher höher → verworfen.
+- Stürmer vorher: ms 65,3 / f9 65,0 / hsp 69,4 / kn 65,1 – Falsche Neun und Hängende Spitze standen nicht tiefer.
+- STR (Stärke STRK 3): f9/hsp bevorzugen kurze/Zwischenraum-Aufgaben und das Entgegenkommen, ms/kn/zsp die Tiefe und den Strafraum.
+- Danach (N=6): f9 60,3 (66 Pässe, 5,0 Schüsse) / hsp 63,0 / kn 65,4 / ms 68,5 (44 Pässe, 7,7 Schüsse).
+- ZOM-Rollen: im Test nur 2 Spiele mit ZOM (kaum 4-2-3-1-Teams) – nicht belastbar, offen.
+- bench N=60: 2,93 / 2,88 (Mittel 2,91), Schüsse 28,8 / 27,4.
