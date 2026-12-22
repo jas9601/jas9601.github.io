@@ -785,3 +785,9 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - ENGINE.md: Beschreibung aller Bild- und Ereignisdaten für eine Engine.
 - OFFEN: echte Eigentore (Tor-Ereignis p = Schütze steckt in Ticker, Berichten, Statistik – eigenes Feld nötig).
 - bench N=60: 3,07 / 2,92 Tore, 27 Schüsse, xG 3,0, 1042 Pässe, Quote ~81 %, netto ~60 min.
+
+## 1.99.16 (22.12.2026) – Feinschliff nach Durchsicht
+- Torjubel: Kamera vor dem Schützen (er läuft auf sie zu), an der Eckfahne Schnitt auf die Traube.
+- Einwerfer schaut gerade ins Feld, bis das Ziel bekannt ist (kein Hin- und Herdrehen mehr, 287° → 131° inkl. Umdrehen nach dem Aufheben).
+- Nach dem Tor: Ball springt nicht mehr mitten im Abschlag, sobald der Torwart ihn aus dem Netz holt, gilt die Bahn der Simulation.
+- Durchsicht mit scan.py (5 Partien, je eine Halbzeit bzw. 15–20 min): keine schwebenden Bälle, keine springenden Spieler mehr außer Einzelfällen <0,6 m.
