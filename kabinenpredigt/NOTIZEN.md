@@ -815,3 +815,7 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Vielschützen werden ab dem 4. Schuss enger gestellt (SHR, PSR): Anteil der Mittelstürmer an allen Schüssen 43 % → 33–38 %.
 - Kopfbälle gefährlicher (HDX 0,44 → 0,75, Ecken zusätzlich ×1,4): Kopfballtore waren mit 0,2 je Spiel zu selten.
 - Bench Seeds 5/6: 2,65/2,82 Tore, xG 3,0, 27 Schüsse.
+
+## 1.99.21 (22.12.2026)
+- Torwart steht nach dem Blocken am Boden in einer Bewegung auf (Liegephase des Clips endet bei 2,2 s). Vorher stand er schon, klappte wieder zusammen und stand noch einmal auf.
+- Highlight-Modus: nach Toren 15 s statt 7 s, damit der Jubel zu sehen ist. Test lhl.py: nur Tore und Chancen als Szenen, 3D läuft synchron (Versatz 0,1 s).

@@ -98,7 +98,7 @@ function liveTick() {
   if (L.mode === 'hl') {
     // Nur Highlights: zwischen den Szenen vorspulen, Szenen im gewählten Tempo zeigen
     const F = L.Ms[L.focus]; stepTo(F, L.half, L.clock + 150);
-    const hl = F.ev.find(e => e.h === L.half && e.c > L.clock - 7 && isHL(e));
+    const hl = F.ev.find(e => e.h === L.half && e.c > L.clock - (e.t === 'goal' ? 15 : 7) && isHL(e));
     L.ff = false; /* kein Zeitraffer-Rest aus dem normalen Modus */
     if (hl && L.clock >= hl.c - 16) { L.clock += L.hlSpeed * 0.1; L.inScene = true; }
     else { L.inScene = false; const lim = hl ? hl.c - 16 : L.clock + 60; L.clock = Math.min(L.clock + 60, Math.max(L.clock + 0.1, lim)); }
