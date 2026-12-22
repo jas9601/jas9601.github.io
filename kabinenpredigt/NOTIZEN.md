@@ -809,3 +809,9 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Parade: der Ball fliegt mit echtem Tempo bis zu den Händen (Kontaktzeit = kürzester Abstand Bahn–Hände), vorher wurde er auf den letzten 2 m mit 55 m/s angesaugt. Abgewehrte Bälle prallen sofort weg (Rs.par), statt 0,4 s in den Händen zu kleben und dann 10 m zu springen.
 - Bälle, die nach dem Pfiff noch schnell ins Aus fliegen, laufen flüssig (outR). Vorher sprangen sie in 0,2-s-Schritten.
 - Trinkpause: die Totale zeigt die Mannschaften an der Seitenlinie statt den liegenden Ball (DRK).
+
+## 1.99.20 (22.12.2026) – Schussverteilung
+- Distanzschüsse vor allem von Mittelfeld und Flügel (lsR: ST 0,6, Mittelfeld/Flügel 2,4). Außerhalb des Strafraums 5 → 7 Schüsse je Spiel (Bundesliga 9–10).
+- Vielschützen werden ab dem 4. Schuss enger gestellt (SHR, PSR): Anteil der Mittelstürmer an allen Schüssen 43 % → 33–38 %.
+- Kopfbälle gefährlicher (HDX 0,44 → 0,75, Ecken zusätzlich ×1,4): Kopfballtore waren mit 0,2 je Spiel zu selten.
+- Bench Seeds 5/6: 2,65/2,82 Tore, xG 3,0, 27 Schüsse.
