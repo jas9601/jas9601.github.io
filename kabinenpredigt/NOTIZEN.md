@@ -798,3 +798,9 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - `shiftTimes` (match.js): zur zweiten Halbzeit springt die Uhr von 45+x auf 45:00. Alle gemerkten Zeitpunkte springen jetzt mit; vorher lagen sie bis zu 5 Minuten in der Zukunft (Laufpausen, Spieler am Boden, Scannen, Trainerentscheidungen, Kopfball-Anzeige → Ball flog in 3D quer über das Feld).
 - 3D: hoher Ball bei der Annahme per Kopf/Brust springt nicht mehr 1,5 m nach oben (Höhe wird übergeblendet statt addiert).
 - Bench 4×60 Spiele (Seeds 5–8): 2,71 Tore, xG 2,98, 27 Schüsse.
+
+## 1.99.18 (22.12.2026) – Pässe mit Druck, Regie bei langen Pausen
+- ballAt: ein getretener Ball ist ab dem Treffer sofort schnell (Ka/Kb). Vorher beschleunigte er erst über 0,15 s bzw. 2,5 m in der Luft, das wirkte weich.
+- Regie: vor einem Einwurf mit Trinkpause oder Wechsel nicht mehr bis zu 80 s Nahaufnahme des Werfers, sondern wechselnde Bilder; der Werfer kommt erst 13 s vorher groß ins Bild.
+- Schatten von Spielern, die nicht auf dem Platz sind, werden ausgeblendet (dunkler Fleck am Anstoßpunkt).
+- Jubel: wer beim Rückweg noch unterwegs ist, läuft ihn zu Ende (vorher Sprung um bis zu 4,6 m).
