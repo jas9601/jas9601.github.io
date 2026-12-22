@@ -850,3 +850,4 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - Großer Trikot-Editor (Muster, Farben, Wappen, Sponsor, Schrift) wie bei den Online-Designern, dazu Import eigener Trikotbilder aus einem Ordner wie beim Football Manager. Lizenzierte Trikots liefern wir nicht mit.
 - Grundlage: seit Runde 3 hat jeder Spieler ein Trikotbild (links vorne, rechts hinten), `/home/claude/unreal/r3/mk3.py`.
 - Unreal-Test: 80–90 FPS im kleinen Editorfenster (Runde 2, RTX 3060). Nanite bei Spielern abschalten, sonst werden Köpfe zerstört.
+- Langfristig Skin-System: Logos, Trikots, Spielstandsanzeige, Aufstellungstafeln, Bauchbinden als austauschbare Bilder + Einstellungsdatei in einem Ordner, dazu Baukasten im Spiel (Farbe, Form, Schrift, Position). Mitgeliefert werden nur eigene Entwürfe, Original-Designs der Bundesliga bauen wir nicht nach; Nutzer legt eigene Dateien selbst ab.
