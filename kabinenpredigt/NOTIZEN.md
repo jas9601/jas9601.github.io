@@ -836,3 +836,10 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 
 ## 1.99.25 (22.12.2026)
 - Highlight-Modus: Platzverweise (Rot und Gelb-Rot) sind auf Wunsch wieder dabei.
+
+## Plan ab 23.12.2026 (mit Jascha abgestimmt)
+1. Optik-Test in Unreal 5.9 (nur PC): eingefrorene Szene mit Spielern, Stadion, Licht.
+2. Ganzes Spiel live in Unreal. Die Simulation (sim.js) bleibt das gemeinsame Gehirn für PC und Handy, Unreal zeigt nur an (Deko-Physik: Netz, Stoff, Haare).
+3. Eigenes PC-Programm, Spielstand-Austausch PC <-> Handy, Menüs nach und nach neu.
+4. Danach große Ballphysik IM EIGENEN GEHIRN (Jascha: „extrem wichtig“): Luftwiderstand, Drall, Aufsetzer, nasser Rasen, Abpraller von Pfosten und Körper. Danach Tore, Passquote usw. neu eichen.
+Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als klassische Ansicht. Handy: nur 2D und jetzige 3D-Ansicht.
