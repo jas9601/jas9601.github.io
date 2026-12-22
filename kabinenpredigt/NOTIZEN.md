@@ -706,3 +706,9 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Zuschauer in drei Stufen (Reihe <4 fein, <11 mittel, sonst einfach): Dreiecke mid 42 → 20 Mio., ultra 74 → 38 Mio.
 - Tageslicht heller (Feld im Tribünenschatten), TV-Farbstimmung (Rasen kühler/dunkler).
 - Weniger Ecken: FLCO 0,46→0,36, BLCO 0,36→0,27. bench 2,58/3,02, Schüsse 27.
+
+## 1.99.3 Regie-Feinschliff, Anzüge, Achselfalte
+- freeView: Nahaufnahmen wählen den Winkel, bei dem in den nächsten 2,4 s niemand durchs Bild läuft.
+- Wiederholung 'line' bleibt nah am Geschehen (Brennweite nach Abstand); 'rev'/'line' folgen hohen Bällen.
+- Trainer: Anzug mit Revers, Hemd, Krawatte, Knöpfen (uSuit im Stoff-Shader).
+- Achselfalte: kein schwarzes Loch mehr. Stufe low: Feld heller (zwei Strahler, Faktor 3,8).
