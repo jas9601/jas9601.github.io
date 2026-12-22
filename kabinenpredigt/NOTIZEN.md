@@ -676,3 +676,20 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 
 ## 1.98.10 Offline-Speicher
 - sw.js: `const V = '?v=210'` wurde seit 1.98.3 nicht mitgezogen (sed suchte `const V = 211` ohne Anführungszeichen) → vorgeladene Dateien passten nicht zu index.html, offline drohte ein leerer Start. Jetzt 218. Release-Prüfung ab jetzt: `grep -c "v=N'" sw.js` muss 1 sein.
+
+## NACHTPLAN 22.12. (Jascha 01:33, bis 06:30; Browser aus, kein Skip, Version ab 1.98.10)
+[x] N1 Spieler vor dem Ball: PIN (pinFront) ist eingebaut, aber bench 3,18/3,18 → Tore müssen auf 2,7–3,1; Absicherung UND Anspielstation hinter dem Ball ist zu viel (Jascha). Vorbild gemessen (Lens–PSG Taktikkamera): Ball v 29–46 → 6–8 vor dem Ball, 3–6 davon >20 m; bei v 65–70 rund 4. Test: tk/aheads.js.
+[x] N2 Eckenviertelkreise fehlen im 3D-Spielfeld.
+[x] N3 Ecken/Unterbrechungen: dauern ewig, alle stehen herum → Wiederholungen, andere Perspektiven, Leben auf dem Platz, kürzer.
+[~] N4 Animationen zu hektisch/abrupt/unmenschlich → Drehraten, Beschleunigung, Übergänge.
+[x] N5 Trikot/Hose/Stutzen sind nur aufgemalt → eigene Stoffgeometrie, die absteht und sich bewegt.
+[~] N6 Hackenpass (heelOK/heelLeg, eingebaut, &heelall=1, Testfall s=8 34,37 s Spieler 31), Kopfballannahme (Clips header-soccerball in /home/claude/mx_new/mixamo), Fotorealismus allgemein, Kameras.
+
+## 1.99.0 Nacht 22.12. (Stoff, Regie, Laufwege, Ruhe)
+- Stoff (clothBase/clothMat/dress/clothStep, nur PC-Modell MH10): je Körpermodell eigenes Kleidungsnetz (Trikot, Hose, Stutzen, Schuhe; Trainer: Anzug), geglättet + abgesetzt, Saum im Shader abgeschnitten, Feder je Spieler, Falten als Relief, Name + Nummer. &nocloth=1 zum Vergleich. Ladezeit +1–3 s. Achtung: Konstanten, die MH10 brauchen, erst NACH MH10 definieren (esbuild macht var daraus → stilles undefined).
+- PIN (pinFront): Spitze/Flügel im Aufbau an der Abseitslinie. NS2: keine zusätzliche Rückpassstation, wenn hinten schon 3 sichern. Hinter dem Ball (45–60 m) 4,2 → 3,7; >20 m davor im Aufbau 1,4 → ~2,2; Vorbild PSG 3–6.
+- xG-Skala XGK 0,76, fin 1,01 (die neuen Räume hoben die Chancenqualität). bench 2,92/2,77, xG 3,1, Schüsse 29,5.
+- Regie: jede Ecke und viele andere Unterbrechungen zeigen die letzte Aktion nochmal aus anderer Sicht; neue Einstellung 'box' (Gedränge); Füllbilder wechseln. Ecke dauert 38 statt 51 s, Netto ~57,4 (vorher 55–57).
+- Körperträgheit (P.rs Feder für Position, P.yv Drehmasse): Drehrate p99 686 → 321 Grad/s, >360 Grad/s 19,8 → 1,5 je Spieler/min; Beschleunigung p99 38 → 14,5. Q oldrs. Messung /tmp/hekt.py.
+- Hackenpass (heelOK/heelBall/heelLeg), Kopfballannahme (mx:head-ctl), Standhaltungen (standArms), Eckenviertelkreise, Eckfahnen, hellere Ecken, Ecke im Viertelkreis, Gedränge bei Ecken aufgelockert, lange Haare gekürzt.
+- Release ab jetzt über kp-test/release.sh VERSION N KINO "Text" (prüft alle Versionsnummern).
