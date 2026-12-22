@@ -717,3 +717,7 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Nach einem Foul bleibt der Grätscher kurz unten und steht in Ruhe auf (tkF/tkL), statt nach 0,8 s wieder zu laufen.
 - Nahaufnahme: steht jemand länger als 0,45 s im Bild, wird auf einen freien Winkel umgeschnitten.
 - Laufwege nachgemessen (geordneter Aufbau, N=6): v 25–50 5,7 vor dem Ball (PSG 6–8), v 50–75 3,8 (PSG ~4). FARD/FARV (mehr Tempo beim Nachrücken) bringt nichts.
+
+## 1.99.5 Tageslicht, Eckenzahl
+- Sommersonne war viel zu dunkel (mittlere Bildhelligkeit 50 → 72), bewölkt zu hell/blau (118 → 64). HEMI je Sonnenstand/Wetter, Belichtung angeglichen; Regen, Schnee, Nebel, phone und low geprüft.
+- FLCO 0,36 → 0,2: geklärte Flanken gehen seltener ins Toraus. Ecken 12,7 → 10,2 je Spiel. bench 2,90/3,00 (Mittel 2,95), Schüsse 29,7. Netto 60,5 min (N=12).
