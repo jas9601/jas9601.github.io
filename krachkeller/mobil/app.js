@@ -1,6 +1,6 @@
 // Krachkeller Drums – MIDI-Schlagzeug fürs Handy. Läuft komplett offline im Browser (Android/Chrome).
 'use strict';
-const VERSION='1.0.0';
+const VERSION='1.1.0';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const ROWS=[
@@ -101,9 +101,15 @@ function stopMp3(at){ for(const s of mp3Src){ try{ s.stop(at||0); }catch(e){} } 
 
 // ---------- Oberfläche ----------
 function toast(m,ms=3200){ const t=$('#toast'); t.innerHTML=m; t.style.display='block'; clearTimeout(t._t); t._t=setTimeout(()=>t.style.display='none',ms); }
-function sheet(html,bind){ $('#sheetIn').innerHTML=html; $('#sheet').style.display='flex'; bind&&bind($('#sheetIn')); }
-function closeSheet(){ $('#sheet').style.display='none'; }
+// Zurück-Taste (Android und ←-Knopf oben): schließt erst Fenster, dann geht es zum vorigen Bereich, im Raster beendet sie die App
+const sheetOpen=()=>$('#sheet').style.display==='flex';
+function sheet(html,bind){ $('#sheetIn').innerHTML=html; if(!sheetOpen()) history.pushState({kk:1,sheet:1},''); $('#sheet').style.display='flex'; bind&&bind($('#sheetIn')); updBack(); }
+let afterPop=null;
+function closeSheet(fromPop,then){ if(!sheetOpen()){ then&&then(); return; } $('#sheet').style.display='none'; if(!fromPop&&history.state&&history.state.sheet){ afterPop=then||null; history.back(); } else then&&then(); updBack(); }
 $('#sheet').onclick=e=>{ if(e.target.id==='sheet') closeSheet(); };
+function updBack(){ $('#back').style.display=(sheetOpen()||UI.tab!=='vGrid')?'':'none'; }
+addEventListener('popstate',e=>{ if(sheetOpen()) return closeSheet(true); const st=e.state; if(afterPop){ const f=afterPop; afterPop=null; UI.tab=st&&st.tab||'vGrid'; return f(); } showTab(st&&st.tab||'vGrid',true); });
+$('#back').onclick=()=>history.back();
 const patUsed=i=>Object.keys(S.pats[i].cells).length>0;
 function renderPats(){ const w=$('#pats'); w.innerHTML=''; S.pats.forEach((p,i)=>{ const b=document.createElement('button'); b.textContent=LET[i]; b.className=(i===UI.pat?'on ':'')+(patUsed(i)?'has':''); b.onclick=()=>{ UI.pat=i; renderGrid(); renderPats(); }; w.appendChild(b); });
   if(S.pats.length<16){ const b=document.createElement('button'); b.textContent='+'; b.onclick=()=>{ pushUndo(); S.pats.push({cells:{},hopen:{}}); UI.pat=S.pats.length-1; changed(); renderPats(); renderGrid(); }; w.appendChild(b); } }
@@ -150,9 +156,9 @@ function barTap(i){ const s=UI.sel;
 function barSheet(){ const s=UI.sel; const txt=s.a===s.b?'Takt '+(s.a+1):'Takte '+(s.a+1)+'–'+(s.b+1);
   sheet('<div class="lbl">'+txt+': Muster wählen</div><div>'+S.pats.map((p,i)=>'<button class="big" data-p="'+i+'">'+LET[i]+'</button>').join('')+'<button class="big" data-p="-1">leer</button></div><div style="margin-top:8px"><button id="shPlay">▶ Ab hier abspielen</button><button id="shEdit">✏️ Muster bearbeiten</button></div>',
   el=>{ el.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ pushUndo(); const p=+b.dataset.p; for(let k=s.a;k<=s.b;k++) S.arr[k]=p<0?null:p; changed(); closeSheet(); renderBars(); });
-    el.querySelector('#shPlay').onclick=()=>{ closeSheet(); play('song',s.a); };
-    el.querySelector('#shEdit').onclick=()=>{ closeSheet(); const p=S.arr[s.a]; if(p!=null) UI.pat=p; showTab('vGrid'); }; }); }
-function showTab(v){ UI.tab=v; $$('.view').forEach(x=>x.classList.toggle('show',x.id===v)); $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); if(v==='vGrid'){ renderGrid(); renderPats(); } if(v==='vSong') renderBars(); if(v==='vFile') renderSongs(); }
+    el.querySelector('#shPlay').onclick=()=>{ closeSheet(false,()=>play('song',s.a)); };
+    el.querySelector('#shEdit').onclick=()=>{ const p=S.arr[s.a]; if(p!=null) UI.pat=p; closeSheet(false,()=>showTab('vGrid')); }; }); }
+function showTab(v,fromPop){ if(!fromPop&&v!==UI.tab){ if(v==='vGrid'){ if(history.state&&history.state.tab) history.back(); } else if(history.state&&history.state.tab) history.replaceState({kk:1,tab:v},''); else history.pushState({kk:1,tab:v},''); } UI.tab=v; setTimeout(updBack); $$('.view').forEach(x=>x.classList.toggle('show',x.id===v)); $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); if(v==='vGrid'){ renderGrid(); renderPats(); } if(v==='vSong') renderBars(); if(v==='vFile') renderSongs(); }
 $$('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.v));
 function renderTop(){ $('#title').textContent=S.name; $('#bpm').value=S.bpm; $('#loopBtn').classList.toggle('on',!!S.loop); }
 function renderPlay(){ $('#mp3Vol').value=S.mp3Vol; $('#drVol').value=S.drVol; $('#offV').textContent=S.mp3off+' ms'; $('#click').textContent=S.click?'🔔 Klick an':'🔕 Klick aus'; $('#click').classList.toggle('on',S.click); $('#human').textContent='🤏 Menschlich: '+(S.human?'an':'aus'); $('#human').classList.toggle('on',S.human); }
@@ -242,4 +248,4 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden){ store.sa
 $('#credits').innerHTML='Krachkeller Drums '+VERSION+' · Schlagzeug-Klänge: '+esc(MKIT.source)+'. Die MIDI-Spur klingt am PC dann mit deinem Studio-Kit.';
 (function start(){ const cur=localStorage.getItem('kkd_cur'); S=(cur&&store.load(cur))||null;
   if(!S){ S=newSong('Mein erster Beat'); const p=S.pats[0]; for(let c=0;c<16;c+=2) { p.cells['hh:'+c]=c%4?82:104; p.hopen[c]=0; } p.cells['kick:0']=112; p.cells['kick:8']=108; p.cells['snare:4']=112; p.cells['snare:12']=112; S.arr=new Array(16).fill(0); store.save(); }
-  renderAll(); })();
+  history.replaceState({kk:1,home:1},''); renderAll(); updBack(); })();
