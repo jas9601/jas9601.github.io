@@ -819,3 +819,8 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 ## 1.99.21 (22.12.2026)
 - Torwart steht nach dem Blocken am Boden in einer Bewegung auf (Liegephase des Clips endet bei 2,2 s). Vorher stand er schon, klappte wieder zusammen und stand noch einmal auf.
 - Highlight-Modus: nach Toren 15 s statt 7 s, damit der Jubel zu sehen ist. Test lhl.py: nur Tore und Chancen als Szenen, 3D läuft synchron (Versatz 0,1 s).
+
+## 1.99.22 (22.12.2026) – Fehlschüsse
+- Fehlschüsse fliegen weiter: gut die Hälfte über die Latte (Endhöhe b.zE, Schussbahn s[10]) in die Kurve, der Rest am Pfosten vorbei bis zur Bande. Vorher ging jeder Fehlschuss seitlich vorbei und blieb auf der Torauslinie liegen (Schalter OVB, MSV).
+- Tickertext passt dazu: drüber/vorbei (e.ov) und linker/rechter Pfosten (e.ecke) kommen aus der echten Bahn.
+- Bench 1.99.22 (162 Spiele, Seeds 5/6/7/9): 3,26 Tore, Seeds 5+6 allein 3,00 → Abschluss fin 1,05 → 1,02.

@@ -159,6 +159,8 @@ function scoreState(M, e) {
   return 'lead2';
 }
 const p1Of = e => { const pr = (e.prev || []).filter(id => id !== e.as && id !== e.p); return pr.length ? pr[pr.length - 1] : null; };
+/* Fehlschuss: der Text passt zum Bild – drüber oder vorbei */
+function ovArr(arr, e) { if (e.ov == null) return arr; const over = /drüber|über das Tor|über die Latte|Oberrang|zu hoch/, side = /vorbei|neben|Pfosten/; const a = arr.filter(t => e.ov ? !side.test(t) : !over.test(t)); if (a.length) return a; return e.ov ? ['{S} schießt über das Tor.', 'Der Ball von {S} fliegt über die Latte.'] : ['{S} schießt am Tor vorbei.', 'Der Ball von {S} geht am {ECKD} Pfosten vorbei.']; }
 function chanceText(M, e, kind) {
   const via = e.via || 'pass';
   let pre = '';
@@ -167,8 +169,8 @@ function chanceText(M, e, kind) {
   const sk = e.sk && !e.head ? e.sk : '';
   if (kind === 'goal') { const k = via === 'pen' ? 'pen' : via === 'fk' ? 'fk' : via === 'rebound' ? 'rebound' : e.head ? 'head' : TB.finGoal[sk] ? sk : e.oo ? 'oo' : e.d > 18 ? 'far' : 'foot'; fin = tsub(tkUse(M, TB.finGoal[k], e, 13), M, e); }
   else if (kind === 'save') { const k = e.head ? 'head' : TB.finSave[sk] && hsh(e) % 3 ? sk : e.oo ? 'oo' : e.xg > 0.22 ? 'big' : 'std'; fin = tsub(tkUse(M, TB.finSave[k], e, 13), M, e); }
-  else if (kind === 'post') fin = tsub(tkUse(M, TB.finPost, e, 13), M, e);
-  else { const k = e.xg > 0.28 ? 'big' : e.head ? 'head' : TB.finMiss[sk] && hsh(e) % 2 ? sk : e.d > 19 ? 'far' : 'std'; fin = tsub(tkUse(M, TB.finMiss[k], e, 13), M, e); }
+  else if (kind === 'post') fin = tsub(tkUse(M, TB.finPost.filter(t => e.head || !/köpf|Kopfball/.test(t)), e, 13), M, e);
+  else { const k = e.xg > 0.28 ? 'big' : e.head ? 'head' : TB.finMiss[sk] && hsh(e) % 2 ? sk : e.d > 19 ? 'far' : 'std'; fin = tsub(tkUse(M, ovArr(TB.finMiss[k], e), e, 13), M, e); }
   return (pre ? pre + ' ' : '') + fin;
 }
 // ---------- Ticker 2.0: das Spielgeschehen in Worten (sachlich, abwechslungsreich, ohne Wiederholungen) ----------
