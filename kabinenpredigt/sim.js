@@ -155,6 +155,7 @@ function deadBall(M, side, X, Y, kind, delay, taker, call) {
 }
 // Schnell ausgeführte Standards: Ball beim Ausführenden, freie Anspielstation, Gegner unsortiert
 function quickRestart(M) {
+  if (M.S.drink && M.clock < M.S.drink.until || M.S.treat && M.clock < M.S.treat.until || M.S.rudel && M.clock < M.S.rudel.until) return false; /* in der Trinkpause, bei Behandlung oder Rudelbildung keine schnelle Ausführung */
   const S = M.S, rs = S.rs, b = S.b; if (!rs || !['ti', 'gk', 'fk'].includes(rs.kind)) return false;
   if (M.clock - rs.t0 < 2.2 || (S.outV && !S.outV.p3 && !S.outV.got)) return false;
   const tk = rs.taker; if (!tk || Math.hypot(tk.x - b.x, tk.y - b.y) > (rs.kind === 'gk' ? 3.6 : 1.5)) return false;
@@ -254,6 +255,7 @@ function gapHold(m, Z, ox, oy) { if (!gapIn(Z, m.x, m.y, 0)) return; const [x, y
 function gapBad(M, min) { const Z = gapZone(M); if (!Z) return false; for (const T of M.T) for (const m of onS(T)) { if (gapFree(M, m, Z)) continue; if (min ? Math.hypot(m.x - Z.x, m.y - Z.y) < min : gapIn(Z, m.x, m.y, 0.05)) return true; } return false; }
 function doRestart(M) {
   const S = M.S; const rs = S.rs;
+  if (S.drink && M.clock < S.drink.until && rs.kind !== 'ko') { S.dead = Math.max(S.dead, S.drink.until + 8); return; } /* Trinkpause: erst weiter, wenn alle wieder da sind */
   if (rs.w0 == null) rs.w0 = M.clock; /* Wartezeit ab dem ersten Versuch – sonst kann ein fehlender Schütze das Spiel einfrieren */
   if (rs.kind === 'ko' && (!koReady(M) || koBallPend(M)) && M.clock < rs.w0 + 20) { S.dead = M.clock + 0.4; return; }
   if ((rs.kind === 'ti' || rs.kind === 'corner') && TUNE('HLD', 1) && M.clock < rs.w0 + 9 && !(rs.kind === 'ti' ? rs.held != null && M.clock - rs.held > 1.3 : rs.plc != null && M.clock - rs.plc > 3.5)) { S.dead = M.clock + 0.2; return; } /* ohne Ball in der Hand kein Einwurf, ohne hingelegten Ball keine Ecke */
@@ -263,7 +265,7 @@ function doRestart(M) {
   const tk = rs.taker && rs.taker.on ? rs.taker : takerFor(M, side, 'near', S.b.x, S.b.y);
   if (!tk) return;
   rs.taker = tk; /* ausgewechselter Schütze: der Ersatz muss auch wirklich zum Ball laufen */
-  if ((fetchPend(S) || Math.hypot(tk.x - S.b.x, tk.y - S.b.y) > 2) && M.clock < rs.w0 + (rs.kind === 'gk' ? 15 : 12)) { S.rs = rs; S.dead = M.clock + 0.4; return; }
+  if ((fetchPend(S) || Math.hypot(tk.x - S.b.x, tk.y - S.b.y) > 2) && M.clock < rs.w0 + (rs.w1 || 26)) { S.rs = rs; S.dead = M.clock + 0.4; return; }
   tk.x = S.b.x; tk.y = S.b.y; tk.vx = tk.vy = 0;
   setPos(M, side, tk, 'restart'); S.forced = rs.kind; S.nextDec = M.clock + 0.2;
   if (rs.kind === 'pen') { simShot(M, tk, { pen: true, via: 'pen' }); return; }
@@ -904,7 +906,7 @@ function steer(m, dt) {
   let ax = dvx - m.vx, ay = dvy - m.vy; const al = Math.hypot(ax, ay);
   const amax = (3.2 + m.p.a[AI.ant] * 0.02) * dt * (want < Math.hypot(m.vx, m.vy) ? 1.6 : 1);
   if (al > amax) { ax *= amax / al; ay *= amax / al; }
-  m.vx += ax; m.vy += ay; m.x = clamp(m.x + m.vx * dt, -2, PW + 2); m.y = clamp(m.y + m.vy * dt, -2, PLEN + 2);
+  m.vx += ax; m.vy += ay; { const fx = m._fO ? 4.6 : 2; m._fO = 0; m.x = clamp(m.x + m.vx * dt, Math.min(-fx, m.x), Math.max(PW + fx, m.x)); m.y = clamp(m.y + m.vy * dt, Math.min(-fx, m.y), Math.max(PLEN + fx, m.y)); } /* wer den Ball holt, darf bis zur Bande */
   const sp = Math.hypot(m.vx, m.vy); if (sp > spr * 0.78) m.fit = Math.max(5, m.fit - 0.0035 * dt * (1.25 - m.p.a[AI.aus] / 200) * 10 * (m.tk === 'Attacke' || m.tk === 'Stellen' || m.tk === 'Jagen' || m.tk === 'Doppeln' || m.tk === 'Anlaufen' ? 1.5 : 1)); /* Pressing kostet Kraft: wer 90 Minuten jagt, bezahlt am Ende */
 }
 
@@ -1293,7 +1295,7 @@ function deadTarget0(M, m, att) {
     if (!m.cTgt) { const k = (m.id * 7919) % 100 / 100; const uu = 18 + k * 32; const [X, Y] = frT(as, uu, 85.5 - (att ? 0 : 1.5) - ((m.id >> 3) % 3)); m.cTgt = [X, Y]; }
     return [m.cTgt[0], m.cTgt[1], 0.6];
   }
-  if (rs && S.outV && S.outV.f === 'fetch' && m === rs.taker && !(S.outV.got && M.clock - S.outV.got > PICKT + 0.3)) { const fp = [clamp(S.outV.E[0], -3.7, PW + 3.7), clamp(S.outV.E[1], -4.5, PLEN + 4.5)]; if (S.outV.got) return [m.x, m.y, 0]; const d = Math.hypot(m.x - fp[0], m.y - fp[1]); if (M.clock - S.outV.t > 1.1 && d < 0.9) S.outV.got = M.clock; else { m._vc = clamp(d / Math.max(1, S.dead - M.clock - 5), 1.7, 6.5); return [fp[0], fp[1], 0.6]; } } /* Schütze holt den Ball */
+  if (rs && S.outV && S.outV.f === 'fetch' && m === rs.taker && !(S.outV.got && M.clock - S.outV.got > PICKT + 0.3)) { const fp = [clamp(S.outV.E[0], -3.7, PW + 3.7), clamp(S.outV.E[1], -4.5, PLEN + 4.5)]; m._fO = 1; if (S.outV.got) return [m.x, m.y, 0]; const d = Math.hypot(m.x - fp[0], m.y - fp[1]); if (M.clock - S.outV.t > 1.1 && d < 0.9) S.outV.got = M.clock; else { m._vc = clamp(d / Math.max(1, S.dead - M.clock - 5), 1.7, 6.5); return [fp[0], fp[1], 0.6]; } } /* Schütze holt den Ball */
   if (rs && S.outV && S.outV.f === 'cone' && m === rs.taker && TUNE('BOY', 1)) { const o = S.outV, cp = conePos(b); if (!o.got) { if (M.clock - o.t > 0.8 + fxT(o)) { if (Math.hypot(m.x - cp[0], m.y - cp[1]) < 0.9) o.got = M.clock; else { m._vc = clamp(Math.hypot(m.x - cp[0], m.y - cp[1]) / Math.max(1, S.dead - M.clock - 12), 1.8, 6.5); return [cp[0] + (cp[0] < 34 ? 0.45 : -0.45), cp[1] + (cp[1] < 52 ? 0.35 : -0.35), 0.6]; } } } if (o.got && M.clock - o.got < PICKT + 0.35) return [m.x, m.y, 0]; } /* Ecke: er geht zum Hütchen, bückt sich und nimmt den Ball */
   if (rs && rs.kind === 'gk' && m === rs.taker && S.outV && S.outV.got && M.clock - S.outV.got < PICKT + 0.35 && TUNE('BOY', 1)) return [m.x, m.y, 0];
   if (rs && S.outV && S.outV.k2 === m.id && !S.outV.k2t) { const fp = S.outV.E; if (M.clock - S.outV.t > 2 && (Math.hypot(m.x - fp[0], m.y - fp[1]) < 1.2 || M.clock > S.dead - 1.5)) S.outV.k2t = M.clock; else if (M.clock - S.outV.t > 1.2) return [fp[0], fp[1], 0.6]; } /* spielt den zweiten Ball ins Aus */
