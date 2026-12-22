@@ -629,6 +629,7 @@ function finishMatch(M) {
       }
     }
     R.push({ mins, posOf, goalsBy, assBy, goals: M.sc[i], conc: M.sc[1 - i] });
+    if (T.c) T.c.xl = T.pl.slice(0, 11).map(m => m.id); /* Startelf merken: die Aufstellungstafel zeigt beim nächsten Spiel, wer neu ist */
   });
   const old = [];
   for (const e of M.ev) {
@@ -658,6 +659,7 @@ function playQuick(hId, aId, neutral) {
   const ev = [], ratings = {}, fitEnd = {}, R = [];
   const gw = { ST: 4, LA: 3, RA: 3, ZOM: 3, ZM: 1.5, ZDM: 0.7, LV: 0.5, RV: 0.5, IV: 0.6, TW: 0 };
   [[lh, hg, ag, 0], [la, ag, hg, 1]].forEach(([lu, goals, conc, side]) => {
+    (side ? A : H).xl = lu.xi.map(x => x.p.id);
     const mins = {}, posOf = {}, goalsBy = {}, assBy = {}; const xi = lu.xi;
     xi.forEach(x => { mins[x.p.id] = 90; posOf[x.p.id] = x.pos; });
     const subs = ri(3, 5); for (let i = 0; i < subs && lu.bench[i]; i++) { const out = xi[ri(1, xi.length - 1)]; if (!out || mins[out.p.id] < 90) continue; const m = ri(55, 85); mins[out.p.id] = m; const b = lu.bench.find(p => p.pos !== 'TW' && !(p.id in mins)); if (b) { mins[b.id] = 90 - m; posOf[b.id] = out.pos; ev.push({ m, t: 'sub', side, inn: b.id, out: out.p.id }); } }

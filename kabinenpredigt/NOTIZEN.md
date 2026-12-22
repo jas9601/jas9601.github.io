@@ -757,3 +757,14 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Bug: Die PC-Auflösungsautomatik (PFT, Ziel ~50 fps) lief auch auf dem Handy, das auf 25–30 fps begrenzt ist, und drehte immer auf das Minimum (0,6). Jetzt nur noch PC; Handy regelt dynRes (Untergrenze 0,8). Grundauflösung low 1,5, phone 1,4 (ohne Stadion 1,6), Kantenglättung auch auf low.
 - ⚙-Menü: „Stadion & Fans: an/aus" (G.settings.kinoS, URL stadion=0/1). Ohne Stadion 0,64 statt 5,1 Mio. Dreiecke. Keine Publikumsschwenks ohne Stadion.
 - low/phone bei Nacht: mehr Grundlicht, Spieler von hinten nicht mehr schwarz.
+
+## 1.99.13 (22.12.2026) – Pässe abfangen, Kopfball, TV-Grafik
+- sim.js: Abfangen auf der ganzen Flugstrecke (ICP): je Pass und Gegner eine Prüfung am nächsten Punkt; passRisk passend dazu (Gegner im Weg = fast 0), Ausweichpunkt neben dem Mitspieler (ICL), Malus im Deckungsschatten (ICU). `SIM_T.pass` 1,1 → 0,92.
+- Kopfball: `hdr()`, `headTo()`, `hiGo()`; Flanken und umkämpfte lange Bälle kommen auf 2,05 m an (KBH). Bildfeld `kf` = [Sieger, Gegner, Art].
+- Torwart: nie Rückpass in die Hand (auch hohe), `gkT`/`gt` 1 = rollen, 2 = werfen. Elfmeter: auf der Linie, `s[9]` = Elfmeter, Kino lässt ihn vorher eine Ecke wählen.
+- Balljungen `boyPos`/`bb`/`by`, Hütchen `conePos`/`gkCone`/`pk` (Bücken und Aufheben, PICKT).
+- Kino: Einwurf über Kopf (thrArms), Abschlag mit fallendem Ball (DKF, Kontakt bei 2,1 s), eine Annahme-Logik (rcvBall), ruhige Drehung mit Ball in der Hand (hy).
+- src3d/tv.js: gesamte TV-Grafik (HTML), unabhängig von der Engine. `c.xl` = letzte Startelf je Verein.
+- Regie: `hold` vor jeder Nahaufnahme, `liveCut()`/`duel` = zweite Kamera im laufenden Spiel.
+- Werkzeuge: kp-test/tk/shadow.js, icp.js, gkh.js, tacbench.js.
+- bench N=60: 2,73 / 2,98 Tore, 29 Schüsse, xG 3,1, 1100 Pässe.
