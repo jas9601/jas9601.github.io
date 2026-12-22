@@ -727,3 +727,13 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 
 ## 1.99.7 Freistöße
 - FKQ 0,3: Entscheidung „schnell ausgeführt" fällt einmal je Freistoß (vorher jede 0,2 s neu, dadurch 13 von 20 schnell; jetzt rund 3 von 18). Netto 59,8 min (vorher 59,3 bzw. 60,4 nach weniger Ecken), bench 2,92/2,82.
+
+## 1.99.8 Laufökonomie, Einwurf/Ecke neu, Ballannahme, Torwart am eigenen Tor
+- Eigentor-Ecke: Rückpässe zielten auf den Torwart auf der Linie und rollten zwischen den Pfosten ins Aus (3,3x je Spiel, meist lief der Torwart selbst darüber). GKBP: Zielpunkt mindestens 3,2–5,5 m vor dem Tor; Torwart mit Ball bleibt vor der Linie; Kullerball wird festgehalten. Prüfen: tk/mouth.js.
+- GKFM 0,6: mitspielender Torwart (gkMut) auch ohne Druck normaler Anspielpunkt. Rückpässe je Team: Mauern 14, Gegenpressing 17, Ballbesitz 37, positionslos 36–46 (tk/twp.js, PRE=…, MIT=Fußballwerte).
+- Frames: rt (Schütze), hd (Ball in Händen), rb (Ausführungsort), de (voraussichtliches Ende). deadPos: Ball bleibt in der Hand, Ecke wird 6,4 s vor Ausführung hingelegt. Renderer: tiP/tiOn, plc (Hocke), Regie zeigt das Hinlegen, danach den Strafraum.
+- DTA: Dauer von Einwurf/Ecke aus den Laufwegen; TIAV: Außenverteidiger wirft ein; _vc: in Unterbrechungen so schnell gehen, dass man rechtzeitig ankommt; CMM: jeder Verteidiger nimmt einen eigenen Mann.
+- Annahme: Ball stoppt am Fuß (nostop=1 schaltet ab). tk: /tmp/thru.py: 14 von 67 -> 2 von 64 zurückgezogene Bälle.
+- Laufökonomie (tk/spz.js): 195 -> 159 m/min bei laufendem Ball, 13,7 -> 11,9 km je Spieler, Tempowechsel 5,4 -> 3,0 und Richtungswechsel 3,4 -> 2,1 je Minute. VA/VB/V0/KWL/KWM/FARD/FARV.
+- Test wie live: kino.html?ahead=12 (nur 12 s Zukunft bekannt), Szene 9 wird mit /home/claude/mk9.sh erzeugt (nicht im Repo).
+- bench 2,88/2,72; Netto 59,9; Ecken 8,5 (danach FLCO 0,42).
