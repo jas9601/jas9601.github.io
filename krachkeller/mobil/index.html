@@ -45,6 +45,10 @@ select,input[type=number],input[type=text]{background:var(--pan2);border:1px sol
 .tools{display:flex;gap:4px;flex-wrap:wrap}
 .tools button{padding:6px 9px;min-height:36px;font-size:13px}
 #bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#tl{overflow-x:auto;overflow-y:hidden;background:var(--pan);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;-webkit-overflow-scrolling:touch}
+#tlIn{position:relative}
+#tlc{display:block}
+#ph{position:absolute;top:0;bottom:0;width:2px;background:#fff;display:none;pointer-events:none}
 .bar{background:var(--pan2);border:1px solid var(--line);border-radius:10px;min-height:58px;padding:4px 6px;position:relative}
 .bar .n{font-size:10px;color:var(--mut)}
 .bar .p{font-size:22px;font-weight:700;text-align:center}
@@ -73,11 +77,12 @@ a{color:var(--blu)}
   <div id="title">Krachkeller Drums</div>
   <span id="pos">1.1</span>
   <button id="loopBtn" title="Schleife">🔁</button>
-  <input id="bpm" type="number" min="40" max="300" step="1" value="120" inputmode="numeric" aria-label="Tempo">
+  <input id="bpm" type="number" min="40" max="300" step="0.1" value="120" inputmode="decimal" aria-label="Tempo">
 </div>
 <div id="main">
   <div class="view show" id="vGrid">
     <div class="row"><span class="lbl">Muster</span><div class="pats" id="pats"></div></div>
+    <div class="row" id="withRow"><button id="withSong">🎵 Mit Song: aus</button><span class="lbl" id="withInfo">▶ spielt nur dieses Muster</span></div>
     <div id="grid"></div>
     <div class="row" style="margin-top:8px"><span class="lbl">Hi-Hat</span><div class="tools" id="hhTools"></div></div>
     <div class="row"><span class="lbl">Werkzeug</span><div class="tools" id="tools"></div></div>
@@ -86,8 +91,9 @@ a{color:var(--blu)}
   </div>
   <div class="view" id="vSong">
     <div class="row"><button id="add4">+ 4 Takte</button><button id="del4">− 4 Takte</button><button id="mark">🏷 Teil benennen</button><button id="loopSel">🔁 Schleife = Auswahl</button></div>
-    <div class="hint">Takt antippen = auswählen (nochmal = Muster wählen). Zwei Takte nacheinander antippen wählt einen Bereich. „Ab hier abspielen“ findest du im Muster-Menü.</div>
-    <div id="bars"></div>
+    <div class="row"><button id="zOut">🔍−</button><button id="zIn">🔍+</button><span class="lbl" id="tlInfo"></span></div>
+    <div id="tl"><div id="tlIn"><canvas id="tlc"></canvas><div id="ph"></div></div></div>
+    <div class="hint">Oben der Song, darunter das Schlagzeug. Takt antippen = auswählen (nochmal = Muster wählen). Zwei Takte nacheinander antippen wählt einen Bereich – dann „🔁 Schleife = Auswahl“. Die Schleife läuft nahtlos, auch bei einem einzelnen Takt.</div>
   </div>
   <div class="view" id="vPlay">
     <div class="card"><h3>🎵 Zu einem Song üben</h3>
@@ -95,7 +101,9 @@ a{color:var(--blu)}
       <div class="lbl">Lautstärke Song</div><input type="range" id="mp3Vol" min="0" max="1" step="0.01" value="0.8">
       <div class="lbl">Song-Start verschieben (damit Takt 1 passt): <b id="offV">0 ms</b></div>
       <div class="row"><button class="big" data-off="-100">−100</button><button class="big" data-off="-10">−10</button><button class="big" data-off="10">+10</button><button class="big" data-off="100">+100</button><button id="offZero">0</button></div>
-      <div class="row"><button id="tap">👆 Tempo tippen</button><span class="lbl" id="tapV"></span></div>
+      <div class="row"><button id="detect">🔍 Tempo &amp; Takt 1 automatisch</button><span class="lbl" id="detV"></span></div>
+      <div class="row"><button id="half">Tempo ÷2</button><button id="dbl">Tempo ×2</button><button id="tap">👆 Tempo tippen</button><span class="lbl" id="tapV"></span></div>
+      <div class="row"><button id="fitBars">📏 Song-Länge übernehmen</button><button id="delMp3">✕ Song entfernen</button></div>
     </div>
     <div class="card"><h3>🥁 Schlagzeug</h3>
       <div class="lbl">Lautstärke Schlagzeug</div><input type="range" id="drVol" min="0" max="1.2" step="0.01" value="0.9">
