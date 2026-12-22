@@ -833,3 +833,6 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Einwerfer, der den Ball selbst holt, kommt jetzt wirklich bis zum Ball (Grenze 4,6 m statt 2 m neben dem Feld, m._fO). Vorher stand er davor, das Spiel wartete bis zu 26 s und versetzte ihn dann ohne Ball an die Linie.
 - Trinkpause, Behandlung und Rudelbildung: keine schnelle Ausführung. Vorher lief das Spiel mitten in der Trinkpause weiter, und der Einwerfer sprang 60 m übers Feld.
 - Test tele.js: 0 Spielersprünge über 3 m in 16 Spielen (vorher etwa 1 je 2 Spiele).
+
+## 1.99.25 (22.12.2026)
+- Highlight-Modus: Platzverweise (Rot und Gelb-Rot) sind auf Wunsch wieder dabei.

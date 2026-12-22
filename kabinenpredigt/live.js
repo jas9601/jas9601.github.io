@@ -2,8 +2,8 @@
 'use strict';
 
 const SPEEDS = [['Echtzeit', 1], ['3×', 3], ['10×', 10], ['Langsam', 25], ['Normal', 45], ['Schnell', 100], ['Turbo', 300]];
-const HL_T = { goal: 1, pen: 1, pensave: 1, penmiss: 1, post: 1 };
-const isHL = e => HL_T[e.t] || (e.t === 'save' && e.xg > 0.12) || (e.t === 'miss' && e.xg > 0.15); /* nur Tore und echte Chancen – ein Freistoßpfiff allein ist kein Highlight; wird der Freistoß gefährlich, zählt der Abschluss */
+const HL_T = { goal: 1, pen: 1, pensave: 1, penmiss: 1, post: 1, red: 1, gelbrot: 1 };
+const isHL = e => HL_T[e.t] || (e.t === 'save' && e.xg > 0.12) || (e.t === 'miss' && e.xg > 0.15); /* nur Tore, echte Chancen und Platzverweise – ein Freistoßpfiff allein ist kein Highlight; wird der Freistoß gefährlich, zählt der Abschluss */
 const CONF_LEVELS = [[1, 'Nur Tore'], [2, 'Tore, Platzverweise, Elfmeter'], [3, 'Dazu Großchancen und Aluminium'], [4, 'Alles inklusive Halbzeit- und Endstände']];
 function CS() { const s = G.settings; if (s.confLevel == null) s.confLevel = 2; if (!s.confMode) s.confMode = 'einzeln'; if (!s.confL) s.confL = []; if (!s.speed) s.speed = 45; return s; }
 function interestLeagues() { const my = myClub(); const l = new Set(CS().confL); if (G.nt && G.nt.coach) l.add('NAT'); if (my && my.league) l.add(my.league); if (my && typeof cupsOf === 'function') for (const k of cupsOf(my.id)) l.add(k); return l; }
