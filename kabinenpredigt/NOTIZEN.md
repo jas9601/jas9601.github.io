@@ -768,3 +768,11 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Regie: `hold` vor jeder Nahaufnahme, `liveCut()`/`duel` = zweite Kamera im laufenden Spiel.
 - Werkzeuge: kp-test/tk/shadow.js, icp.js, gkh.js, tacbench.js.
 - bench N=60: 2,73 / 2,98 Tore, 29 Schüsse, xG 3,1, 1100 Pässe.
+
+## 1.99.14 (22.12.2026) – Rollen und Regler mit Handschrift, Statistik wie Bundesliga
+- `ROLESIG`/`roleLayer()`: jede Rolle zieht ihren Mann im geordneten Ballbesitz an ihren typischen Ort (ab ~38 m Höhe eingeblendet; darunter gilt allein die Aufbaustruktur). Abschaltbar mit ROLL=0.
+- Regler verstärkt (TAC2): Distanzschüsse, Risiko, Positionsrotation, Positionsfreiheit, Flanken, Gegenpressing. Prüfstand: kp-test/tk/tacbench.js (ONLY=, PART=), Rollen: roletest.js.
+- Werte: dec 9,6 · pass 0,8 · cross 1,5 · out 0,95 · tack 0,92 · risk 1,35 · fin 1,05; Pass wird nicht mehr „am Fuß" weggewürfelt (PBLP), das macht das Abfangen auf der Strecke. buli.js vergleicht alles mit der Bundesliga.
+- Kino: Schuss- und Passbein trifft jetzt den Ball (CONTACT war der Rückschwung: strike 0,37, pass 0,44, chip 0,47). Abgefälschte Bälle: Bein im Passweg (`df`). Sicherheitsnetz gegen springende Spieler (rj). Abstoß wartet, bis der Ball liegt.
+- scan.py (in /tmp, Kopie in kp-test): automatische Bildfehlersuche über eine ganze Halbzeit.
+- bench N=60: 2,82 / 2,80 Tore, 28 Schüsse, xG 2,9, 1077 Pässe, Quote ~80 %.
