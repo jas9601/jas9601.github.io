@@ -804,3 +804,8 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Regie: vor einem Einwurf mit Trinkpause oder Wechsel nicht mehr bis zu 80 s Nahaufnahme des Werfers, sondern wechselnde Bilder; der Werfer kommt erst 13 s vorher groß ins Bild.
 - Schatten von Spielern, die nicht auf dem Platz sind, werden ausgeblendet (dunkler Fleck am Anstoßpunkt).
 - Jubel: wer beim Rückweg noch unterwegs ist, läuft ihn zu Ende (vorher Sprung um bis zu 4,6 m).
+
+## 1.99.19 (22.12.2026) – Paraden, Abpraller, Trinkpause
+- Parade: der Ball fliegt mit echtem Tempo bis zu den Händen (Kontaktzeit = kürzester Abstand Bahn–Hände), vorher wurde er auf den letzten 2 m mit 55 m/s angesaugt. Abgewehrte Bälle prallen sofort weg (Rs.par), statt 0,4 s in den Händen zu kleben und dann 10 m zu springen.
+- Bälle, die nach dem Pfiff noch schnell ins Aus fliegen, laufen flüssig (outR). Vorher sprangen sie in 0,2-s-Schritten.
+- Trinkpause: die Totale zeigt die Mannschaften an der Seitenlinie statt den liegenden Ball (DRK).
