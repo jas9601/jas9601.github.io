@@ -22,12 +22,18 @@ function newProject(){ return {app:'klangkeller',v:1,name:'Mein Song',bpm:120,sw
   master:defMaster(),masterPreset:0,tracks:[],sel:null,nextId:1,marks:[]}; }
 // Soundwand: Gitarre links/rechts doppeln. Die Kopie teilt sich Muster, Akkorde und Ablauf mit dem Original (folgt jeder Änderung).
 function linkTwins(){ for(const t of S.tracks) if(t.link){ const o=S.tracks.find(x=>x.id===t.link); if(!o){ delete t.link; continue; } t.patterns=o.patterns; t.arr=o.arr; t.chords=o.chords; t.pick=o.pick; t.cur=o.cur; t.carpet=o.carpet; } }
-function wallDouble(tr,silent){ if(!silent) pushUndo(); tr.pan=-.85; tr.vol=Math.round((tr.vol??.8)*.8*100)/100;
-  const x=structuredClone(tr); x.id=S.nextId++; x.name=(tr.name||'Gitarre')+' rechts'; x.pan=.85; x.link=tr.id; x.color=tr.color;
-  if(x.fx?.amp){ x.fx.amp.mid=clamp((x.fx.amp.mid??.6)-.08,0,1); x.fx.amp.treble=clamp((x.fx.amp.treble??.6)+.06,0,1); }
-  S.tracks.splice(S.tracks.indexOf(tr)+1,0,x); linkTwins();
-  if(!silent){ freshGraph(); syncGraph(); renderAll(); toast('🎸🎸 Gedoppelt: links und rechts. Die rechte Gitarre folgt automatisch allem, was du an der linken änderst.',7000); } return x; }
-function unDouble(tr,tw){ pushUndo(); S.tracks=S.tracks.filter(t=>t!==tw); tr.pan=0; tr.vol=Math.min(1,Math.round((tr.vol??.64)/.8*100)/100); freshGraph(); syncGraph(); renderAll(); }
+function wallDouble(tr,silent,n=4){ if(!silent) pushUndo();
+  // n=2: links/rechts · n=4: dazu zwei weitere etwas weiter innen und leiser (dichtere Mitte)
+  const v0=tr.vol??.8, lay=n===4?[[-.9,.62,0],[.9,.62,1],[-.45,.5,2],[.45,.5,3]]:[[-.85,.8,0],[.85,.8,1]];
+  const base=structuredClone(tr); let at=S.tracks.indexOf(tr);
+  lay.forEach(([pan,vf,k])=>{ const x=k===0?tr:structuredClone(base); x.pan=pan; x.vol=Math.round(v0*vf*100)/100;
+    if(k>0){ x.id=S.nextId++; x.link=tr.id; x.name=(tr.name||'Gitarre')+[' ',' rechts',' innen links',' innen rechts'][k]; x.color=tr.color;
+      if(x.fx?.amp){ if(k%2===1){ x.fx.amp.mid=clamp((x.fx.amp.mid??.6)-.08,0,1); x.fx.amp.treble=clamp((x.fx.amp.treble??.6)+.06,0,1); }
+        if(k>=2){ x.fx.amp.gain=clamp((x.fx.amp.gain??.8)+.05,0,1); x.fx.mid=(x.fx.mid||0)-1.5; } }
+      S.tracks.splice(++at,0,x); } });
+  linkTwins();
+  if(!silent){ freshGraph(); syncGraph(); renderAll(); toast(n===4?'🎸🎸🎸🎸 Soundwand: vier Gitarren – zwei außen, zwei innen. Alle folgen automatisch der ersten Gitarre.':'🎸🎸 Gedoppelt: links und rechts. Die rechte folgt automatisch der linken.',7000); } }
+function unDouble(tr){ pushUndo(); const tw=S.tracks.filter(t=>t.link===tr.id); const f=tw.length>=3?.62:.8; S.tracks=S.tracks.filter(t=>!tw.includes(t)); tr.pan=0; tr.vol=Math.min(1,Math.round((tr.vol??.5)/f*100)/100); freshGraph(); syncGraph(); renderAll(); }
 function newTrack(type,role){
   const id=S.nextId++;
   const t={id,type,role:role||({drums:'drums',guitar:'guitar',bass:'bass'}[type]||'vocals'),name:'',color:COLORS[(id-1)%COLORS.length],
@@ -791,7 +797,10 @@ function patternBar(body,tr,extra){
   const cl=el('button','','🗑 Leeren'); cl.dataset.help='Löscht alle Noten in diesem Pattern.'; cl.onclick=()=>{mut(()=>{ tr.patterns[tr.cur].cells={}; if(tr.type==='keys') tr.patterns[tr.cur].notes=[]; }); renderPanel(); drawLanes();}; bar.appendChild(cl);
   const fill=el('button','','🖌 Überall'); fill.dataset.help='Setzt dieses Pattern in alle leeren Takte des Songs.'; fill.onclick=()=>{mut(()=>{for(let b=0;b<S.bars;b++) if(tr.arr[b]==null) tr.arr[b]=tr.cur;}); drawLanes(); renderPanel();}; bar.appendChild(fill);
   if(tr.type==='guitar'||tr.type==='bass'){ const nb=el('button','','🎹 Als Einzelnoten bearbeiten'); nb.dataset.help='Wandelt die Spur in Einzelnoten um (wie MIDI im Profi-Studio): Jeder Ton liegt einzeln im Klavier-Editor – verschieben, länger/kürzer, Anschlag, Töne dazu oder weg. Gleicher Klang und Effekte. Das Original bleibt stumm zum Vergleich.'; nb.onclick=()=>convertToNotes(tr); bar.appendChild(nb); }
-  if(tr.type==='guitar'&&!tr.link){ const tw=S.tracks.find(t=>t.link===tr.id); const wb=el('button','',tw?'🎸 Doppelung entfernen':'🎸🎸 Wand: links/rechts doppeln'); wb.dataset.help='Wie im Studio: Die Gitarre wird ein zweites Mal „eingespielt“ – eine ganz links, eine ganz rechts, mit leicht anderem Klang und minimal anderem Timing. Das ergibt die breite Soundwand (Ramones-Trick). Die zweite Spur folgt automatisch allem, was du an der ersten änderst.'; wb.onclick=()=>tw?unDouble(tr,tw):wallDouble(tr); bar.appendChild(wb); }
+  if(tr.type==='guitar'&&!tr.link){ const tw=S.tracks.some(t=>t.link===tr.id);
+    if(tw){ const wb=el('button','','🎸 Soundwand entfernen'); wb.dataset.help='Macht aus der Soundwand wieder eine einzelne Gitarre in der Mitte.'; wb.onclick=()=>unDouble(tr); bar.appendChild(wb); }
+    else { const w4=el('button','','🎸🎸🎸🎸 Soundwand (4 Gitarren)'); w4.dataset.help='Wie im Studio: Die Gitarre wird viermal „eingespielt“ – zwei ganz außen links/rechts, zwei etwas weiter innen und leiser, jede mit leicht anderem Klang und Timing. Ergibt die dichte Ramones-Wand. Alle folgen automatisch allem, was du an der ersten Gitarre änderst.'; w4.onclick=()=>wallDouble(tr,false,4); bar.appendChild(w4);
+      const w2=el('button','','🎸🎸 Doppeln (links/rechts)'); w2.dataset.help='Die Gitarre zweimal – eine ganz links, eine ganz rechts. Breiter, aber luftiger als die Soundwand mit vier.'; w2.onclick=()=>wallDouble(tr,false,2); bar.appendChild(w2); } }
   if(tr.type==='guitar'||tr.type==='bass'){ const tb=el('button','','🎼 Tabs'); tb.dataset.help='Zeigt die Spur als Tabs (Griffschrift mit Bundzahlen) – zum Nachspielen, Drucken oder an die Band schicken.'; tb.onclick=()=>openTabs(tr); bar.appendChild(tb); }
   if(extra) extra(bar);
   body.appendChild(bar);

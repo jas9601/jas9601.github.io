@@ -1,12 +1,12 @@
 {
- "version": "1.40.1",
+ "version": "1.40.2",
  "shell": "1.9.0",
- "notes": "🎸🎸 Soundwand per Knopfdruck: Gitarre links/rechts doppeln (der Ramones-Assistent macht es automatisch)",
+ "notes": "🎸🎸🎸🎸 Soundwand mit vier Gitarren (zwei außen, zwei innen) – auch automatisch im Ramones-Assistenten",
  "files": [
   {
    "name": "index.html",
    "size": 29694,
-   "sha256": "3038a05e9dd7e43548ef4fe71657c5ec366f1610b54041da337375a230b1d3e9"
+   "sha256": "4c4b4b3956149834bd89f39c6f81f3111238cc568459b04f87c697da178a4aab"
   },
   {
    "name": "logo.svg",
@@ -15,8 +15,8 @@
   },
   {
    "name": "app.js",
-   "size": 269965,
-   "sha256": "dcade57f6bdd5fffb7cccc318ef678eafae45cfd46c8dd307a948333ecb4fc0e"
+   "size": 270999,
+   "sha256": "bfbf1c3136228f2960fa23325d5eb4ca325154b029c97879e72a10ede1eac242"
   },
   {
    "name": "engine.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 112445,
-   "sha256": "f3f697b069efeae284fcda2eaaba13e11d4e0b8d484a4b1a6b361268164a9fd2"
+   "size": 112781,
+   "sha256": "c0e07fc1d3001ad28c18ca85dfbe4f868e90e276fd2d057a9e03d0d96168b5c5"
   },
   {
    "name": "drummer.js",
@@ -85,8 +85,8 @@
   },
   {
    "name": "assist.js",
-   "size": 18277,
-   "sha256": "24fd034c90d6f0a0549223a255b24326b70c1d6ae2de2d395d1fa3a875288ff7"
+   "size": 18279,
+   "sha256": "e7e23d548430e84fdb6fce398acef395248bac5d396af60872c251a7d63bc91a"
   },
   {
    "name": "exchange.js",
