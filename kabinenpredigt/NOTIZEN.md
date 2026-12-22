@@ -824,3 +824,7 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Fehlschüsse fliegen weiter: gut die Hälfte über die Latte (Endhöhe b.zE, Schussbahn s[10]) in die Kurve, der Rest am Pfosten vorbei bis zur Bande. Vorher ging jeder Fehlschuss seitlich vorbei und blieb auf der Torauslinie liegen (Schalter OVB, MSV).
 - Tickertext passt dazu: drüber/vorbei (e.ov) und linker/rechter Pfosten (e.ecke) kommen aus der echten Bahn.
 - Bench 1.99.22 (162 Spiele, Seeds 5/6/7/9): 3,26 Tore, Seeds 5+6 allein 3,00 → Abschluss fin 1,05 → 1,02.
+
+## 1.99.23 (22.12.2026)
+- Schussflug endet genau in dem Bild, in dem die Simulation ihn auflöst (sxT). Vorher blieb der Ball am Pfosten oder an der Linie bis zu 0,1 s stehen und sprang ein Stück zurück.
+- Bench 1.99.22 mit fin 1,02: Seeds 5/6 je 60 Spiele 2,75/2,70 Tore.
