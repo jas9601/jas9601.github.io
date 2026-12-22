@@ -155,6 +155,7 @@ function quickRestart(M) {
   const opp = onS(M.T[1 - rs.side]); let unsorted = 0; for (const o of opp) if (o.tx != null && Math.hypot((o._gx != null ? o._gx : o.tx) - o.x, (o._gy != null ? o._gy : o.ty) - o.y) > 5) unsorted++; /* gezählt wird der eigentliche Platz, nicht das Zurückweichen auf den Abstand */
   let free = false; for (const m of onS(M.T[rs.side])) { if (m === tk || m.pos === 'TW') continue; const d = Math.hypot(m.x - b.x, m.y - b.y); if (d > 26 || d < 5) continue; let nd = 99; for (const o of opp) nd = Math.min(nd, Math.hypot(o.x - m.x, o.y - m.y)); if (nd > 7) { free = true; break; } }
   if (gapBad(M, rs.kind === 'fk' ? 5 : 0)) return false; /* schnelle Freistöße sind auch ohne vollen Abstand erlaubt – aber nicht, wenn einer direkt davor steht */
+  if (free && rs.kind === 'fk') { if (rs.qk == null) rs.qk = rnd() < TUNE('FKQ', 0.3) ? 1 : 0; if (!rs.qk) return false; } /* meist wird der Ball zurechtgelegt und sortiert – nur etwa jeder dritte Freistoß geht schnell */
   if (free && unsorted >= 3 && rnd() < 0.25) { rs.quick = 1; return true; } return false;
 }
 // Elfmeterschießen: fünf Schützen je Team, danach K.-o.-Modus; Nerven, Abschluss und der Torwart entscheiden

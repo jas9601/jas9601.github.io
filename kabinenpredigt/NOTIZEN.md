@@ -724,3 +724,6 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 
 ## 1.99.6 Frisuren
 - Pony, der über die Augen hing (sah aus der Ferne wie eine Augenbinde aus), wird beim Laden auf Brauenhöhe gekämmt (Prüfung: &dbghair=1).
+
+## 1.99.7 Freistöße
+- FKQ 0,3: Entscheidung „schnell ausgeführt" fällt einmal je Freistoß (vorher jede 0,2 s neu, dadurch 13 von 20 schnell; jetzt rund 3 von 18). Netto 59,8 min (vorher 59,3 bzw. 60,4 nach weniger Ecken), bench 2,92/2,82.
