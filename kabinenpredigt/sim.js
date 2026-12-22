@@ -1777,7 +1777,7 @@ function crossArrive(M) {
   if (wasSP && rnd() < 0.28) { /* zweiter Ball nach der Ecke: die Klärung fällt dem Mann im Rückraum vor die Füße – Abschluss aus der zweiten Reihe */
     let sb = null, sd = 99; for (const q of onS(A)) { if (q.pos === 'TW') continue; const [qu, qv] = toT(side, q.x, q.y); if (qv < 76 || qv > 90 || Math.abs(qu - 34) > 18) continue; const e = nearestOpp(M, side, q.x, q.y); if (e > 2.5 && Math.abs(qu - 34) < sd) { sd = Math.abs(qu - 34); sb = q; } }
     if (sb) { b.x = sb.x; b.y = sb.y; S.lastTouch = win; S.car = sb; S.b.st = 'car'; S.pos = side; return simShot(M, sb, { via: 'corner', reb: 1 }); } }
-  if (rnd() < 0.46) { M.st.ec[side]++; const [X, Y] = TUNE('COU', 1) ? cornerOut(M, side, toT(side, b.x1, b.y1)[0] < 34) : frT(side, b.x1 < 34 ? 0.3 : 67.7, 104.7); deadBall(M, side, X, Y, 'corner', ri(12, 22)); return; }
+  if (rnd() < TUNE('FLCO', 0.36)) { M.st.ec[side]++; const [X, Y] = TUNE('COU', 1) ? cornerOut(M, side, toT(side, b.x1, b.y1)[0] < 34) : frT(side, b.x1 < 34 ? 0.3 : 67.7, 104.7); deadBall(M, side, X, Y, 'corner', ri(12, 22)); return; }
   const [ux, uy] = (() => { const [gx, gy] = frT(side, 34, 0); const d = Math.hypot(gx - win.x, gy - win.y) || 1; return [(gx - win.x) / d, (gy - win.y) / d]; })();
   looseBall(M, ux * (11 + rnd() * 6) + (rnd() - 0.5) * 8, uy * (11 + rnd() * 6), 'crossclear'); S.lastTouch = win;
 }
@@ -1899,7 +1899,7 @@ function shotResolve(M) {
     const bl = b.blk; if (bl) { bl.s.bl++; bl.sc += 0.14; }
     ev(M, 'block', side, { p: sh.id, b: bl ? bl.id : 0, xg });
     if (bl && TUNE('HBP', 0.01) && !o.header) { const [hu, hv] = toT(side, bl.x, bl.y); if (hv > 88.5 && Math.abs(hu - 34) < 20.2 && rnd() < TUNE('HBP', 0.01) * (0.6 + (M.refQ || 80) / 200)) { /* Handspiel beim Blocken: Arm vom Körper weg – Elfmeter */ bl.s.fo++; M.st.fo[bl._side]++; if (rnd() < 0.3) card(M, M.T[bl._side], bl, 'yel', { v: sh.id, y: 5, zone: 'im Strafraum', hand: 1 }); if (M.half === 1) M.st1 = Math.min(M.st1 + 60, 600); else M.st2 = Math.min(M.st2 + 60, 600); ev(M, 'pen', side, { p: takerFor(M, side, 'pen').id, v: sh.id, hand: 1 }); const [X, Y] = frT(side, 34, 94); deadBall(M, side, X, Y, 'pen', ri(60, 110)); return; } }
-    if (rnd() < TUNE('BLCO', 0.36)) { M.st.ec[side]++; const [X, Y] = TUNE('COU', 1) ? cornerOut(M, side, rnd() < 0.5) : frT(side, rnd() < 0.5 ? 0.3 : 67.7, 104.7); deadBall(M, side, X, Y, 'corner', ri(14, 24)); return; }
+    if (rnd() < TUNE('BLCO', 0.27)) { M.st.ec[side]++; const [X, Y] = TUNE('COU', 1) ? cornerOut(M, side, rnd() < 0.5) : frT(side, rnd() < 0.5 ? 0.3 : 67.7, 104.7); deadBall(M, side, X, Y, 'corner', ri(14, 24)); return; }
     const ang = rnd() * 6.28; b.st = 'loose'; looseBall(M, Math.cos(ang) * 8, Math.sin(ang) * 8 - (side === 0 ? 4 : -4), 'block'); S.lastTouch = bl || sh; return;
   }
   if (res === 'goal') {

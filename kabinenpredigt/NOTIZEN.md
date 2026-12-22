@@ -699,3 +699,10 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - mkFan(near): vordere 7 Reihen, Ordner, Balljungen und Fotografen als ausgeformte Figuren (Schultern, Hände, Gesicht, Schal). Ab QT>=3.
 - Bob- und Langhaarmodell bekommen Kurzhaarfrisuren der anderen Modelle (&oldhair=1). runArms: Hände beim Laufen neben der Hüfte. Falten in der Achsel nicht mehr schwarz.
 - Brustring nur vorn, Füllbilder auch vor dem Anstoß nach Toren.
+
+## 1.99.2 Schrittfrequenz, Kamera nach Zeitsprung, Licht, Zuschauer-LOD
+- cycLen(v): Doppelschrittlänge wächst mit dem Tempo (vorher fest 1,3/2,1/3,4 → 4 Schritte/s beim Traben). Jetzt 2,7–2,9 Schritte/s bei 3–4,5 m/s. Gelenkrucke (pops) 987 → 709. Q oldcy.
+- doSeek setzt Ballgeschwindigkeit zurück: Kamera schaute nach Wiederholungen/Einstieg bis 2,5 s ins Dunkle (B + v·0,3 mit v = Sprung/dt). Das war ein echter Fehler im Spiel, nicht nur im Prüfskript.
+- Zuschauer in drei Stufen (Reihe <4 fein, <11 mittel, sonst einfach): Dreiecke mid 42 → 20 Mio., ultra 74 → 38 Mio.
+- Tageslicht heller (Feld im Tribünenschatten), TV-Farbstimmung (Rasen kühler/dunkler).
+- Weniger Ecken: FLCO 0,46→0,36, BLCO 0,36→0,27. bench 2,58/3,02, Schüsse 27.
