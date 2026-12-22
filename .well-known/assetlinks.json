@@ -106,5 +106,17 @@
         "7F:13:C2:40:54:FE:24:32:B7:CE:48:CF:63:8F:E9:B8:7B:0A:37:12:6C:18:D8:5A:57:1C:18:E1:37:36:74:E6"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.jas9601.krachkellerdrums",
+      "sha256_cert_fingerprints": [
+        "8E:F5:04:8E:15:06:A2:09:E9:25:D6:41:0C:EC:C8:97:B7:D2:A9:24:C8:D9:C7:9C:20:10:C9:49:AF:03:2C:10"
+      ]
+    }
   }
 ]
