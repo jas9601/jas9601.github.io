@@ -791,3 +791,10 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Einwerfer schaut gerade ins Feld, bis das Ziel bekannt ist (kein Hin- und Herdrehen mehr, 287° → 131° inkl. Umdrehen nach dem Aufheben).
 - Nach dem Tor: Ball springt nicht mehr mitten im Abschlag, sobald der Torwart ihn aus dem Netz holt, gilt die Bahn der Simulation.
 - Durchsicht mit scan.py (5 Partien, je eine Halbzeit bzw. 15–20 min): keine schwebenden Bälle, keine springenden Spieler mehr außer Einzelfällen <0,6 m.
+
+## 1.99.17 (22.12.2026) – Torwart läuft sich frei, Highlights, Uhrsprung nach der Pause
+- `gkSup` (sim.js): Torwart als sichere Station nach hinten. Schiebt zur Ballseite (vorher absichtlich zur ballfernen Seite, GKTR), bleibt hinter dem Ball, sucht aus 36 Punkten den freien Passweg und läuft schon los, während der Ball zum Innenverteidiger unterwegs ist. Messung gks.js: ballseitig 42 % → 96 %, zugestellt 15 % → 7 %. Klassischer Torwart und Aufbaulinie mit Torwart schieben ebenfalls mit. Schalter GKSUP.
+- Highlight-Modus: nur Tore, Elfmeter, Aluminium, Paraden ab xG 0,12 und Fehlschüsse ab xG 0,15 (gut 10 Szenen je Spiel). Freistoßpfiffe und Platzverweise sind keine Highlights mehr.
+- `shiftTimes` (match.js): zur zweiten Halbzeit springt die Uhr von 45+x auf 45:00. Alle gemerkten Zeitpunkte springen jetzt mit; vorher lagen sie bis zu 5 Minuten in der Zukunft (Laufpausen, Spieler am Boden, Scannen, Trainerentscheidungen, Kopfball-Anzeige → Ball flog in 3D quer über das Feld).
+- 3D: hoher Ball bei der Annahme per Kopf/Brust springt nicht mehr 1,5 m nach oben (Höhe wird übergeblendet statt addiert).
+- Bench 4×60 Spiele (Seeds 5–8): 2,71 Tore, xG 2,98, 27 Schüsse.
