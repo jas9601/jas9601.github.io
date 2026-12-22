@@ -851,3 +851,5 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - Grundlage: seit Runde 3 hat jeder Spieler ein Trikotbild (links vorne, rechts hinten), `/home/claude/unreal/r3/mk3.py`.
 - Unreal-Test: 80–90 FPS im kleinen Editorfenster (Runde 2, RTX 3060). Nanite bei Spielern abschalten, sonst werden Köpfe zerstört.
 - Langfristig Skin-System: Logos, Trikots, Spielstandsanzeige, Aufstellungstafeln, Bauchbinden als austauschbare Bilder + Einstellungsdatei in einem Ordner, dazu Baukasten im Spiel (Farbe, Form, Schrift, Position). Mitgeliefert werden nur eigene Entwürfe, Original-Designs der Bundesliga bauen wir nicht nach; Nutzer legt eigene Dateien selbst ab.
+- Farberkennung: Das Spiel liest die Hauptfarben jedes Trikots (auch importierter) aus dem Bild und verhindert ähnliche Paarungen: Heim gegen Auswärts, beide Torhüter gegen alle Feldspieler, Schiedsrichter. Bei Konflikt automatisch Auswärts-, Ausweich- oder Hosen/Stutzen-Wechsel (Farbabstand wie das Auge, auch bei Rot-Grün-Schwäche).
+- Torwarttrikots eigenständig editierbar und importierbar.
