@@ -776,3 +776,12 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Kino: Schuss- und Passbein trifft jetzt den Ball (CONTACT war der Rückschwung: strike 0,37, pass 0,44, chip 0,47). Abgefälschte Bälle: Bein im Passweg (`df`). Sicherheitsnetz gegen springende Spieler (rj). Abstoß wartet, bis der Ball liegt.
 - scan.py (in /tmp, Kopie in kp-test): automatische Bildfehlersuche über eine ganze Halbzeit.
 - bench N=60: 2,82 / 2,80 Tore, 28 Schüsse, xG 2,9, 1077 Pässe, Quote ~80 %.
+
+## 1.99.15 (22.12.2026) – Annahme in der Simulation, Engine-Schnittstelle
+- RCP: Der Zielspieler nimmt flache Bälle am nächsten Punkt seiner Bahn an (nicht erst dahinter); zu kurz/lang: Ball rollt bis 0,6 s weiter, der Spieler geht hin (Empfänger mit voller Regelung, kW 2,4). Annahme nur noch bis ~1,7 m (hoch 2,7 m) statt 4,4 m.
+- Passquote nach Opta: ungenauer Pass, den ein Mitspieler zuerst erreicht, zählt als angekommen (b.pf); misslungene Annahme ebenso.
+- Aufbau: Stationen der Struktur werden zügig besetzt (BSP). bustest: 1. Linie 2-3: 3,0 / 3-2T: 2,9 / 4-1: 3,9, Abstand zur Vergleichsform 2,1/1,2/0,7 m.
+- Kino: Assistent macht dem Eckenschützen Platz; Bedienleiste blendet auf dem Handy wieder aus.
+- ENGINE.md: Beschreibung aller Bild- und Ereignisdaten für eine Engine.
+- OFFEN: echte Eigentore (Tor-Ereignis p = Schütze steckt in Ticker, Berichten, Statistik – eigenes Feld nötig).
+- bench N=60: 3,07 / 2,92 Tore, 27 Schüsse, xG 3,0, 1042 Pässe, Quote ~81 %, netto ~60 min.
