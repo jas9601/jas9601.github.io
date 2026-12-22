@@ -693,3 +693,9 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Körperträgheit (P.rs Feder für Position, P.yv Drehmasse): Drehrate p99 686 → 321 Grad/s, >360 Grad/s 19,8 → 1,5 je Spieler/min; Beschleunigung p99 38 → 14,5. Q oldrs. Messung /tmp/hekt.py.
 - Hackenpass (heelOK/heelBall/heelLeg), Kopfballannahme (mx:head-ctl), Standhaltungen (standArms), Eckenviertelkreise, Eckfahnen, hellere Ecken, Ecke im Viertelkreis, Gedränge bei Ecken aufgelockert, lange Haare gekürzt.
 - Release ab jetzt über kp-test/release.sh VERSION N KINO "Text" (prüft alle Versionsnummern).
+
+## 1.99.1 Schuhe, Zuschauer, Frisuren, Armhaltung
+- Fußballschuhe als eigene Form (Querschnitte + Sohle, Stollen, Schnürung; an foot/ball-Knochen), nackter Fuß wird nicht gezeichnet. Stutzen ohne Lücke.
+- mkFan(near): vordere 7 Reihen, Ordner, Balljungen und Fotografen als ausgeformte Figuren (Schultern, Hände, Gesicht, Schal). Ab QT>=3.
+- Bob- und Langhaarmodell bekommen Kurzhaarfrisuren der anderen Modelle (&oldhair=1). runArms: Hände beim Laufen neben der Hüfte. Falten in der Achsel nicht mehr schwarz.
+- Brustring nur vorn, Füllbilder auch vor dem Anstoß nach Toren.
