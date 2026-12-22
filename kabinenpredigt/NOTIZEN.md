@@ -843,3 +843,10 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 3. Eigenes PC-Programm, Spielstand-Austausch PC <-> Handy, Menüs nach und nach neu.
 4. Danach große Ballphysik IM EIGENEN GEHIRN (Jascha: „extrem wichtig“): Luftwiderstand, Drall, Aufsetzer, nasser Rasen, Abpraller von Pfosten und Körper. Danach Tore, Passquote usw. neu eichen.
 Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als klassische Ansicht. Handy: nur 2D und jetzige 3D-Ansicht.
+
+### Wünsche zur PC-Fassung (23.12., Jascha)
+- Ziel bleibt Fotorealismus. Rasen-Vorbild: dicht, sattes Gelbgrün, kräftige Mähstreifen, leichte Flecken, ausgefranste Linien (zwei Fotos geschickt).
+- Viele verschiedene Spiel-Looks (Tageszeit, Wetter, Stadion, Stimmung).
+- Großer Trikot-Editor (Muster, Farben, Wappen, Sponsor, Schrift) wie bei den Online-Designern, dazu Import eigener Trikotbilder aus einem Ordner wie beim Football Manager. Lizenzierte Trikots liefern wir nicht mit.
+- Grundlage: seit Runde 3 hat jeder Spieler ein Trikotbild (links vorne, rechts hinten), `/home/claude/unreal/r3/mk3.py`.
+- Unreal-Test: 80–90 FPS im kleinen Editorfenster (Runde 2, RTX 3060). Nanite bei Spielern abschalten, sonst werden Köpfe zerstört.
