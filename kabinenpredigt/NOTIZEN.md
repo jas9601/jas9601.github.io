@@ -752,3 +752,8 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 ## 1.99.11 Torwart beim Gegentor, Ball-Sicherheitsnetz
 - Gegentor durch die Mitte: Torwart taucht ab, wenn der Ball an ihm vorbeikommt (tG), statt mit Fanghaltung stehen zu bleiben.
 - Ball: sichtbare Sprünge (0,5–9 m) werden in 0,4 s ausgeglichen (nonet=1 schaltet ab).
+
+## 1.99.12 Handy scharf, Stadion-Schalter
+- Bug: Die PC-Auflösungsautomatik (PFT, Ziel ~50 fps) lief auch auf dem Handy, das auf 25–30 fps begrenzt ist, und drehte immer auf das Minimum (0,6). Jetzt nur noch PC; Handy regelt dynRes (Untergrenze 0,8). Grundauflösung low 1,5, phone 1,4 (ohne Stadion 1,6), Kantenglättung auch auf low.
+- ⚙-Menü: „Stadion & Fans: an/aus" (G.settings.kinoS, URL stadion=0/1). Ohne Stadion 0,64 statt 5,1 Mio. Dreiecke. Keine Publikumsschwenks ohne Stadion.
+- low/phone bei Nacht: mehr Grundlicht, Spieler von hinten nicht mehr schwarz.
