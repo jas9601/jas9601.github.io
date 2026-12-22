@@ -98,10 +98,11 @@ async function importMidiFile(file,replaceTempo){
     if(marks.length) S.marks=marks.map(m=>({bar:Math.round(toTick(m.t)/barTicks),name:m.text.slice(0,20)})); }
   // Noten je Spur & Kanal sammeln
   const groups=[];
-  M.tracks.forEach((tk,ti)=>{ const byCh={}; const open={}; let prog={};
-    for(const e of tk.ev){ if(e.type==='prog') prog[e.ch]=e.prog;
-      if(e.type==='on'){ (open[e.ch+':'+e.n]=open[e.ch+':'+e.n]||[]).push(e); }
-      if(e.type==='off'){ const q=open[e.ch+':'+e.n]; if(q&&q.length){ const s=q.shift(); (byCh[e.ch]=byCh[e.ch]||[]).push({t:s.t,len:Math.max(1,e.t-s.t),n:s.n,v:s.v}); } } }
+  M.tracks.forEach((tk,ti)=>{ const byCh={}; const open={}; let prog={}; const hhcc={};
+    for(const e of tk.ev){ if(e.type==='prog') prog[e.ch]=e.prog; if(e.type==='hh') hhcc[e.ch]={t:e.t,v:e.v};
+      if(e.type==='on'){ const c=hhcc[e.ch]; if((e.n===42||e.n===46)&&c&&e.t-c.t<=PPQ/8) e.hop=Math.max(0,Math.min(100,Math.round((127-c.v)/1.27)));   // Hi-Hat-Öffnung (CC4) mitnehmen
+        (open[e.ch+':'+e.n]=open[e.ch+':'+e.n]||[]).push(e); }
+      if(e.type==='off'){ const q=open[e.ch+':'+e.n]; if(q&&q.length){ const s=q.shift(); (byCh[e.ch]=byCh[e.ch]||[]).push({t:s.t,len:Math.max(1,e.t-s.t),n:s.n,v:s.v,hop:s.hop}); } } }
     for(const [k,q] of Object.entries(open)) for(const s of q){ const ch=+k.split(':')[0]; (byCh[ch]=byCh[ch]||[]).push({t:s.t,len:PPQ,n:s.n,v:s.v}); }
     for(const [ch,notes] of Object.entries(byCh)) if(notes.length) groups.push({name:tk.name||('Spur '+(ti+1)),ch:+ch,prog:prog[ch]??0,notes}); });
   if(!groups.length) return toast('In der MIDI-Datei sind keine Noten.');
@@ -111,10 +112,10 @@ async function importMidiFile(file,replaceTempo){
   mut(()=>{ for(const g of groups){
     if(g.ch===9){ // Schlagzeug → Drum-Raster (16tel, genaue Lage als Feinverschiebung)
       const tr=newTrack('drums'); applyPreset(tr,0); tr.name=(g.name||'Schlagzeug').slice(0,24); tr.arr=new Array(S.bars).fill(null); tr.patterns=[];
-      const st=TPS, perBar=SPB(), cellsBy=[...Array(bars)].map(()=>({cells:{},off:{}}));
-      for(const n of g.notes){ const row=GM_DRUM[n.n]; if(!row) continue; const tk=toTick(n.t)*1, x=tk/st, p=Math.round(x), b=Math.floor(p/perBar); if(b>=bars) continue; const col=p-b*perBar, key=row+':'+col;
-        const C=cellsBy[b]; if((C.cells[key]||0)<n.v){ C.cells[key]=n.v; const o=x-p; if(Math.abs(o)>0.04) C.off[key]=+o.toFixed(2); } }
-      const seen={}; for(let b=0;b<bars;b++){ const C=cellsBy[b]; if(!Object.keys(C.cells).length) continue; const k=JSON.stringify(C); if(seen[k]==null){ seen[k]=tr.patterns.length; tr.patterns.push({name:'',cells:C.cells,off:Object.keys(C.off).length?C.off:undefined}); } tr.arr[b]=seen[k]; }
+      const st=TPS, perBar=SPB(), cellsBy=[...Array(bars)].map(()=>({cells:{},off:{},hopen:{}}));
+      for(const n of g.notes){ let row=GM_DRUM[n.n]; if(!row) continue; if(n.hop!=null) row='hhc'; const tk=toTick(n.t)*1, x=tk/st, p=Math.round(x), b=Math.floor(p/perBar); if(b>=bars) continue; const col=p-b*perBar, key=row+':'+col;
+        const C=cellsBy[b]; if((C.cells[key]||0)<n.v){ C.cells[key]=n.v; const o=x-p; if(Math.abs(o)>0.04) C.off[key]=+o.toFixed(2); if(n.hop!=null&&n.hop>0) C.hopen[col]=n.hop; } }
+      const seen={}; for(let b=0;b<bars;b++){ const C=cellsBy[b]; if(!Object.keys(C.cells).length) continue; const k=JSON.stringify(C); if(seen[k]==null){ seen[k]=tr.patterns.length; tr.patterns.push({name:'',cells:C.cells,off:Object.keys(C.off).length?C.off:undefined,hopen:Object.keys(C.hopen).length?C.hopen:undefined}); } tr.arr[b]=seen[k]; }
       while(tr.patterns.length<NPAT) tr.patterns.push({name:'',cells:{}});
       S.tracks.push(tr); made.push('🥁 '+tr.name); continue; }
     // alles andere → Einzelnoten in 4-Takt-Blöcken (gleiche Blöcke werden zusammengefasst)

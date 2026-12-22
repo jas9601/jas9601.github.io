@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16171c">
+<title>Krachkeller Drums</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<style>
+:root{--bg:#101116;--pan:#181a21;--pan2:#20232c;--line:#2c303b;--txt:#e8e9ee;--mut:#8a8fa0;--acc:#ff3d5a;--yel:#ffcf3d;--blu:#4fc3ff;--grn:#4ade80}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font:14px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,select,input{font:inherit;color:var(--txt)}
+button{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button:active{filter:brightness(1.3)}
+select,input[type=number],input[type=text]{background:var(--pan2);border:1px solid var(--line);border-radius:10px;padding:8px;min-height:40px}
+#top{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--pan);border-bottom:1px solid var(--line)}
+#title{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#play{width:52px;font-size:20px}
+#bpm{width:72px;text-align:center}
+#pos{font-variant-numeric:tabular-nums;color:var(--mut);min-width:46px;text-align:right}
+#main{flex:1;overflow:auto;position:relative}
+.view{display:none;padding:8px}
+.view.show{display:block}
+#tabs{display:flex;background:var(--pan);border-top:1px solid var(--line)}
+#tabs button{flex:1;border:0;border-radius:0;background:none;padding:10px 2px;min-height:54px;font-size:12px;color:var(--mut)}
+#tabs button b{display:block;font-size:20px;font-weight:400}
+#tabs button.on{color:var(--acc)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.lbl{color:var(--mut);font-size:12px}
+.pats{display:flex;gap:4px;overflow-x:auto}
+.pats button{min-width:42px;padding:6px}
+.pats button.has{border-color:var(--yel)}
+#grid{display:grid;grid-template-columns:62px repeat(16,1fr);gap:2px;touch-action:none;user-select:none;-webkit-user-select:none}
+.rl{font-size:11px;color:var(--mut);display:flex;align-items:center;padding-left:2px;line-height:1.1}
+.c{position:relative;background:#1a1c23;border-radius:4px;aspect-ratio:1/1.35;overflow:hidden}
+.c.b4{background:#22252e}
+.c .v{position:absolute;left:0;right:0;bottom:0;border-radius:3px}
+.c .o{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#000a}
+.c.now{outline:2px solid #fff6}
+.hint{color:var(--mut);font-size:12px;line-height:1.4;margin:8px 2px}
+.tools{display:flex;gap:4px;flex-wrap:wrap}
+.tools button{padding:6px 9px;min-height:36px;font-size:13px}
+#bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.bar{background:var(--pan2);border:1px solid var(--line);border-radius:10px;min-height:58px;padding:4px 6px;position:relative}
+.bar .n{font-size:10px;color:var(--mut)}
+.bar .p{font-size:22px;font-weight:700;text-align:center}
+.bar .m{position:absolute;left:4px;right:4px;bottom:2px;font-size:10px;color:var(--yel);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar.loop{border-color:var(--blu)}
+.bar.cur{box-shadow:0 0 0 2px #fff8 inset}
+.bar.sel{border-color:var(--acc);border-width:2px}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:15px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.songs button{width:100%;text-align:left;margin-bottom:6px}
+.songs button.cur{border-color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;padding:10px 14px;border-radius:12px;max-width:90%;display:none;z-index:9;font-size:13px}
+#sheet{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;z-index:8}
+#sheet .in{background:var(--pan);width:100%;border-radius:16px 16px 0 0;padding:12px;max-height:80%;overflow:auto}
+#sheet .in button{margin:3px}
+.big{font-size:18px;min-width:52px}
+a{color:var(--blu)}
+@media (orientation:landscape) and (max-height:500px){ .c{aspect-ratio:1/0.75} #tabs button{min-height:44px} #tabs button b{display:inline;font-size:16px;margin-right:4px} }
+</style>
+</head>
+<body>
+<div id="top">
+  <button id="play" aria-label="Abspielen">▶</button>
+  <div id="title">Krachkeller Drums</div>
+  <span id="pos">1.1</span>
+  <button id="loopBtn" title="Schleife">🔁</button>
+  <input id="bpm" type="number" min="40" max="300" step="1" value="120" inputmode="numeric" aria-label="Tempo">
+</div>
+<div id="main">
+  <div class="view show" id="vGrid">
+    <div class="row"><span class="lbl">Muster</span><div class="pats" id="pats"></div></div>
+    <div id="grid"></div>
+    <div class="row" style="margin-top:8px"><span class="lbl">Hi-Hat</span><div class="tools" id="hhTools"></div></div>
+    <div class="row"><span class="lbl">Werkzeug</span><div class="tools" id="tools"></div></div>
+    <div class="row"><button id="copyPat">⧉ Muster kopieren…</button><button id="clearPat">🗑 Muster leeren</button><button id="undoBtn">↶ Zurück</button></div>
+    <div class="hint" id="gridHint">Tippen = Schlag setzen (oben im Kästchen = laut, unten = leise). Auf einen Schlag tippen = Lautstärke neu, hoch/runter wischen = lauter/leiser. <b>Lange drücken = löschen.</b></div>
+  </div>
+  <div class="view" id="vSong">
+    <div class="row"><button id="add4">+ 4 Takte</button><button id="del4">− 4 Takte</button><button id="mark">🏷 Teil benennen</button><button id="loopSel">🔁 Schleife = Auswahl</button></div>
+    <div class="hint">Takt antippen = auswählen (nochmal = Muster wählen). Zwei Takte nacheinander antippen wählt einen Bereich. „Ab hier abspielen“ findest du im Muster-Menü.</div>
+    <div id="bars"></div>
+  </div>
+  <div class="view" id="vPlay">
+    <div class="card"><h3>🎵 Zu einem Song üben</h3>
+      <div class="row"><button id="loadMp3">MP3/WAV laden</button><span class="lbl" id="mp3Name">kein Song geladen</span></div>
+      <div class="lbl">Lautstärke Song</div><input type="range" id="mp3Vol" min="0" max="1" step="0.01" value="0.8">
+      <div class="lbl">Song-Start verschieben (damit Takt 1 passt): <b id="offV">0 ms</b></div>
+      <div class="row"><button class="big" data-off="-100">−100</button><button class="big" data-off="-10">−10</button><button class="big" data-off="10">+10</button><button class="big" data-off="100">+100</button><button id="offZero">0</button></div>
+      <div class="row"><button id="tap">👆 Tempo tippen</button><span class="lbl" id="tapV"></span></div>
+    </div>
+    <div class="card"><h3>🥁 Schlagzeug</h3>
+      <div class="lbl">Lautstärke Schlagzeug</div><input type="range" id="drVol" min="0" max="1.2" step="0.01" value="0.9">
+      <div class="row"><button id="click">🔔 Klick aus</button><button id="human">🤏 Menschlich: aus</button></div>
+    </div>
+  </div>
+  <div class="view" id="vFile">
+    <div class="card"><h3>📤 Zum PC schicken</h3>
+      <div class="hint">Erzeugt eine MIDI-Datei mit Schlagzeug, Tempo und Teil-Namen. Am PC einfach ins Krachkeller-Fenster ziehen (oder „Datei → Spuren/MIDI von der Band“). Klappt auch in Logic.</div>
+      <div class="row"><button id="share">📤 Teilen (WhatsApp, Mail, Drive…)</button><button id="dl">💾 Speichern</button></div>
+    </div>
+    <div class="card"><h3>📥 Vom PC holen</h3>
+      <div class="hint">Eine MIDI-Datei mit Schlagzeug laden, z. B. aus Krachkeller am PC exportiert. Wird als neuer Song geöffnet.</div>
+      <button id="imp">📥 MIDI-Datei öffnen</button>
+    </div>
+    <div class="card"><h3>🎼 Meine Songs</h3>
+      <div class="row"><button id="newSong">＋ Neuer Song</button><button id="renSong">✏️ Umbenennen</button><button id="dupSong">⧉ Kopie</button><button id="delSong">🗑 Löschen</button></div>
+      <div class="songs" id="songs"></div>
+    </div>
+    <div class="card"><h3>📲 Als App installieren</h3>
+      <div class="hint" id="instHint">In Chrome: Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“. Danach läuft Krachkeller Drums auch ganz ohne Internet.</div>
+      <button id="install" style="display:none">📲 Jetzt installieren</button>
+    </div>
+    <div class="hint" id="credits"></div>
+  </div>
+</div>
+<div id="tabs">
+  <button data-v="vGrid" class="on"><b>▦</b>Raster</button>
+  <button data-v="vSong"><b>☰</b>Ablauf</button>
+  <button data-v="vPlay"><b>🎵</b>Üben</button>
+  <button data-v="vFile"><b>📁</b>Datei</button>
+</div>
+<div id="sheet"><div class="in" id="sheetIn"></div></div>
+<div id="toast"></div>
+<input type="file" id="fMp3" accept="audio/*" hidden>
+<input type="file" id="fMid" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
+<script src="kit.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

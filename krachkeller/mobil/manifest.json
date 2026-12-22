@@ -1,0 +1,2 @@
+{"name":"Krachkeller Drums","short_name":"KK Drums","description":"MIDI-Schlagzeug programmieren – unterwegs, offline. Für Krachkeller am PC.","start_url":"./","scope":"./","display":"standalone","orientation":"any","background_color":"#101116","theme_color":"#16171c","lang":"de",
+"icons":[{"src":"icon-192.png","sizes":"192x192","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

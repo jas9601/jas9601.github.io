@@ -1,12 +1,12 @@
 {
- "version": "1.40.2",
+ "version": "1.40.3",
  "shell": "1.9.0",
- "notes": "🎸🎸🎸🎸 Soundwand mit vier Gitarren (zwei außen, zwei innen) – auch automatisch im Ramones-Assistenten",
+ "notes": "📱 Krachkeller Drums fürs Handy (jas9601.github.io/krachkeller/mobil) · MIDI-Import mit Hi-Hat-Öffnung",
  "files": [
   {
    "name": "index.html",
    "size": 29694,
-   "sha256": "4c4b4b3956149834bd89f39c6f81f3111238cc568459b04f87c697da178a4aab"
+   "sha256": "9291905eb79c32dce7208755b1f9d4f51a6e0cee4f60183393199d5ce69c612d"
   },
   {
    "name": "logo.svg",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 112781,
-   "sha256": "c0e07fc1d3001ad28c18ca85dfbe4f868e90e276fd2d057a9e03d0d96168b5c5"
+   "size": 113992,
+   "sha256": "ebf16cae681bb60b06d5a99fc5c4925dcd89637fef0086039e07ead264cd458b"
   },
   {
    "name": "drummer.js",
@@ -90,8 +90,8 @@
   },
   {
    "name": "exchange.js",
-   "size": 11916,
-   "sha256": "9ddf1457ce341749427248a58c403f1d55cb9c5d8f04a7caff736c593b375c98"
+   "size": 12285,
+   "sha256": "74ce584a5d5bfe83b02f1f6806eacb6bcb15fa6cb82d9015cecc9eefc04fb6be"
   },
   {
    "name": "keys.bin",
