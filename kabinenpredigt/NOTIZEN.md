@@ -744,3 +744,7 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - HLD: Einwurf erst mit Ball in der Hand, Ecke erst mit hingelegtem Ball; auch in der Hintergrundsimulation.
 - Ein-Bild-Aussetzer beim Wurf behoben (Annahmelogik griff im Wurfmoment).
 - Fouls 15 -> 18 plus Karten (SIM_T.foul 1,12; Strafraumfaktor 0,14). bench 2,75/2,93; Netto rund 61–62 min.
+
+## 1.99.10 Echte Spieler auf dem Handy, ruhigere Kamera
+- kino/mhl/s01–s10.glb (zusammen 6,8 MB): MakeHuman-Modelle mit ~70 % der Körperdreiecke, Texturen 512 px webp (gltf-transform: weld, simplify, textureCompress, quantize ohne POSITION). phone/low nutzen sie samt Stoff statt der Puppe (MINQ und m=mx: weiter Puppe). Dreiecke phone 4,91 -> 5,12 Mio. Gröber geht nicht: bei 24 % fransen die Säume aus.
+- Kamera: gleitendes Mittel der Ballbahn (-0,8 bis +2,2 s, Schwerpunkt 0,62 s voraus). Schwenktempo p95 13,1 -> 9,4 m/s, Ruck p95 30 -> 8, Ball nie außerhalb (oldcam=1 zum Vergleich, /tmp/camv.py).
