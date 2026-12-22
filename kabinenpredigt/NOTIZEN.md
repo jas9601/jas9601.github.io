@@ -712,3 +712,8 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Wiederholung 'line' bleibt nah am Geschehen (Brennweite nach Abstand); 'rev'/'line' folgen hohen Bällen.
 - Trainer: Anzug mit Revers, Hemd, Krawatte, Knöpfen (uSuit im Stoff-Shader).
 - Achselfalte: kein schwarzes Loch mehr. Stufe low: Feld heller (zwei Strahler, Faktor 3,8).
+
+## 1.99.4 Foul und Kamera
+- Nach einem Foul bleibt der Grätscher kurz unten und steht in Ruhe auf (tkF/tkL), statt nach 0,8 s wieder zu laufen.
+- Nahaufnahme: steht jemand länger als 0,45 s im Bild, wird auf einen freien Winkel umgeschnitten.
+- Laufwege nachgemessen (geordneter Aufbau, N=6): v 25–50 5,7 vor dem Ball (PSG 6–8), v 50–75 3,8 (PSG ~4). FARD/FARV (mehr Tempo beim Nachrücken) bringt nichts.
