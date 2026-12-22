@@ -737,3 +737,10 @@ Browser-Wünsche für später sammeln: (1) Eine echte TV-Szene Ballbesitz (z. B.
 - Laufökonomie (tk/spz.js): 195 -> 159 m/min bei laufendem Ball, 13,7 -> 11,9 km je Spieler, Tempowechsel 5,4 -> 3,0 und Richtungswechsel 3,4 -> 2,1 je Minute. VA/VB/V0/KWL/KWM/FARD/FARV.
 - Test wie live: kino.html?ahead=12 (nur 12 s Zukunft bekannt), Szene 9 wird mit /home/claude/mk9.sh erzeugt (nicht im Repo).
 - bench 2,88/2,72; Netto 59,9; Ecken 8,5 (danach FLCO 0,42).
+
+## 1.99.9 Unterbrechungen mit Inhalt, Fouls
+- DTB: Dauer von Abstoß/Freistoß ebenfalls aus den Wegen (Abstoß 36 -> 27 s, Freistoß 30 -> 24 s, Einwurf 14–17 s, Ecke 30 s). „Schnell ausgeführt" fällt einmal je Unterbrechung (Einwurf 22 %, sonst 30 %).
+- Abstoß: Torwart trägt den Ball sichtbar, Hocke, Hinlegen (rs.gpl), Nahaufnahme.
+- HLD: Einwurf erst mit Ball in der Hand, Ecke erst mit hingelegtem Ball; auch in der Hintergrundsimulation.
+- Ein-Bild-Aussetzer beim Wurf behoben (Annahmelogik griff im Wurfmoment).
+- Fouls 15 -> 18 plus Karten (SIM_T.foul 1,12; Strafraumfaktor 0,14). bench 2,75/2,93; Netto rund 61–62 min.
