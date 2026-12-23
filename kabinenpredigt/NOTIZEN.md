@@ -860,3 +860,17 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - Läuft fehlerfrei. FPS im Editorfenster (RTX 3060): Nah 87, Totale 71, ohne Halme 95, ohne Schatten 106, feine Schatten 81. Die 8 FPS der ersten Messung waren ein Messfehler (Editor beschäftigt/Hintergrund).
 - Halme: Specular 0, Roughness .95, dunkle Subsurface-Farbe, sonst weißer Raureif im Gegenlicht (`kabinenpredigt_3b.py`).
 - Offen für Runde 4: Spielerschatten auf dem Rasen fast weg (vier fast gleich helle Fluter), zackige Schattenkanten auf Trikots (feinere Schattenauflösung half NICHT), Rasen einen Tick zu giftig, Trikotschnitt/Kragen/Stickerei/Trageweise, Haare wie Helm, Fans grob, Köpfe (MetaHuman prüfen).
+
+### Unreal-Nachtschicht (23.12., 01:00–03:15), Stand und Rezepte
+**Ergebnis:** Eine echte Szene aus sim.js (Seed 73, 2. HZ, t 1965–1979,5: Konter, Sauer schießt drüber) läuft in Unreal mit 22 Spielern, Schiri-Gespann, 46.872 Zuschauern, als Film (Nacht und Nachmittag) und live im Editor mit 47–66 FPS (kleines Fenster, RTX 3060).
+**Arbeitsweise:** `kabinenpredigt_helfer.py` läuft in Unreal und führt Skripte aus `Downloads/Kabinenpredigt_Runde3/Auftraege` aus; gemeinsame Funktionen in `lib/kpl.py`. Große Pakete in 24-MB-Teile zerlegen (`paket()`). Quelltexte: `Sicherung/quelltexte.tgz` auf dem PC.
+**Level:** `/Game/Kabinenpredigt/Konter` (Flutlicht), `/Konter_Tag` (Sonne), Sequenzen in `/R5`.
+- Bewegung: `r5/dumpanim.py` zieht Knochenmatrizen aus kino.html (KINO.pl + Schiris per Umschreiben), `r5/beweg.py` baut je Spieler eine GLB mit Skelett, `freidrehen()` hält Unterarme aus dem Rumpf (Fehler der Handy-Clips: Arme stecken im Bauch!).
+- Kleidung: `r4/stoff.c` (XPBD-Stoff) + `r4/kleid.py`/`anzug.py`: Trikot, Hose, Stutzen, Kragen, Bündchen, in/über der Hose, Unterziehshirt. Trikotbild 4096x2048, links vorne, rechts hinten, Maße WX .54, Y .80–1.58.
+- Haare: `r4/haar.py` (Strähnen). Stadion: `r4/stadion.py`. Zuschauer: `r4/fans.py`, Farbe je Person über PerInstanceRandom + Palette, Bewegung über World Position Offset.
+- Licht: Schattenraster bei breiten Spots zu grob -> gerichtete Lichter; ein Fluter muss dominieren, sonst löschen sich Schatten aus. Tribünen auf Lichtkanal 1. Belichtung manuell (Nacht -5.7, Tag -6.55, Himmel 5).
+- Zweiseitige Halme/Haare: Normale mit TwoSidedSign multiplizieren, sonst werden sie von unten beleuchtet. Texturen `never_stream`.
+- Nanite bei Spielern aus (Raytracing nutzt das grobe Ersatznetz -> Schattenflecken), bei Zuschauern an.
+- Endrender: r.ScreenPercentage 100, AA aus, 10–12 Zeitproben (ca. 0,6 s/Bild); schnell: TSR + 4 Proben (0,3 s/Bild).
+**Trikot-Editor** Prototyp: `/home/claude/unreal/editor` (`seite.html`, `modell.py`, `baue.py`), 5 Sätze, 15 Muster, Wappen/Sponsor/Rücken, Bildimport, Farbprüfung (Lab + Rot-Grün-Schwäche), Export des Trikotbilds.
+**Offen:** Editor-Bild automatisch in Unreal übernehmen; Spiel live an Unreal koppeln (sim.js -> Knochen in Echtzeit, dafür Clips als AnimSequences statt fertiger Matrizen); Köpfe (MetaHuman); dynamische Falten; Tornetz-Physik; Bänke/Trainer; Rasenhalme überall; WQHD-Vollbild messen.
