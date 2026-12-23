@@ -1951,7 +1951,7 @@ function simShot(M, sh, o) {
     else if (d >= 18) kind = 'voll';
   }
   // Torwart verkürzt den Winkel: im Eins-gegen-eins kommt er heraus und macht das Tor klein
-  if (oneOnOne && gkNear && kind !== 'lupfer') xg *= 0.86 + (100 - attr(gk, 'her')) / 500;
+  if (oneOnOne && gkNear && kind !== 'lupfer') { xg *= 0.86 + (100 - attr(gk, 'her')) / 500; if (gk._blk > M.clock && Math.hypot(gk.x - sh.x, gk.y - sh.y) < 4.5) { xg *= TUNE('BLKX', 0.8); S.gkBlk = M.clock; } } /* am letzten Vorlegen herausgekommen: großer Block direkt am Ball */
   if (!o.pen) xg *= TUNE('XGK', 0.76); xg = clamp(xg, 0.01, 0.95);
   const q = o.header ? attr(sh, 'kop') * 0.7 + attr(sh, 'spr') * 0.3 : (o.fk || d > 19) ? attr(sh, 'dis') * 0.7 + attr(sh, 'ner') * 0.3 : attr(sh, 'abs') * 0.75 + attr(sh, 'ner') * 0.25;
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
@@ -2066,6 +2066,13 @@ function vorlageJagd(M) {
   for (const o of onS(M.T[1 - m._side])) { if (o.beat > M.clock || o.down > M.clock) continue; const e = Math.hypot(b.x - o.x, b.y - o.y), tw = o.pos === 'TW'; if (e > (tw ? 9 : 7) || (tw && !inOwnBox(o))) continue;
     for (let t = 0.2; t < 1.5; t += 0.2) { const k = Math.max(0, 1 - VLA * t / 2 / Math.max(0.1, Math.hypot(g.vx, g.vy))), X = b.x + g.vx * t * k, Y = b.y + g.vy * t * k, v0 = (sprintOf(o) + Math.hypot(o.vx, o.vy)) / 2;
       if (Math.hypot(X - o.x, Y - o.y) - (tw ? 1.1 : 0.7) < v0 * t && Math.hypot(X - m.x, Y - m.y) - 0.5 > Math.hypot(m.vx, m.vy) * t - 0.4) { if (tw && !inOwnBox({ ...o, x: X, y: Y })) break; o.tx = X; o.ty = Y; o.urg = 1; o._stl = 0; o.recv = 0; o._vj = M.clock; break; } } }
+  /* Eins gegen eins (Jascha): Der Torwart nutzt jedes Vorlegen zum Herauskommen. Solange der Ball weg vom Fuß ist, schiebt er mit vollem Tempo auf den Ball und verkürzt den Winkel; ist der Stürmer wieder dran, steht er. Beim letzten Vorlegen (nächster Kontakt in Schussweite) geht er durch bis kurz vor den Ball und setzt den Block. */
+  if (!TUNE('GKV', 1)) return; const tw = onS(M.T[1 - m._side]).find(q => q.pos === 'TW'); if (!tw || tw._vj === M.clock || tw.down > M.clock) return;
+  const s = tw._side, v0 = Math.hypot(g.vx, g.vy), sp = Math.max(4, Math.hypot(m.vx, m.vy)); let t = 0.2; for (; t < 2.4; t += 0.2) { const k = Math.max(0, 1 - VLA * t / 2 / Math.max(0.1, v0)); if (Math.hypot(b.x + g.vx * t * k - m.x, b.y + g.vy * t * k - m.y) < sp * t + 0.7) break; }
+  const k = Math.max(0, 1 - VLA * t / 2 / Math.max(0.1, v0)), NX = b.x + g.vx * t * k, NY = b.y + g.vy * t * k, [nu, nv] = toT(s, NX, NY), [, bv] = toT(s, b.x, b.y), dg = Math.hypot(nu - 34, nv); if (bv > 34 || dg > 26 || Math.abs(nu - 34) > nv + 6) return;
+  for (const q of onS(M.T[s])) { if (q === tw || q.beat > M.clock) continue; const [qu, qv] = toT(s, q.x, q.y); if (qv < nv && Math.hypot(qu - nu, qv - nv) < 6 || Math.hypot(q.x - m.x, q.y - m.y) < 1.6 && qv < bv) return; } /* Verteidiger greift noch ein: hinten bleiben */
+  const letzt = dg < 17, ab = letzt ? 2.4 : 6.5, dT = clamp(dg - ab, 0.5, letzt ? 14 : 9), tu = 34 + (nu - 34) * dT / dg, tv = nv * dT / dg, [X, Y] = frT(s, tu, tv), [, wv] = toT(s, tw.x, tw.y); if (wv > tv + 0.5) return;
+  tw.tx = X; tw.ty = Y; tw.urg = 1; tw._gkb = true; tw._wk = M.clock; if (letzt) tw._blk = M.clock + t + 1.4;
 }
 
 // ---------- Zweikampf / Foul ----------
