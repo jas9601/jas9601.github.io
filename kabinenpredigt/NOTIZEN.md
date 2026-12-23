@@ -886,3 +886,9 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - **Fund fürs Handyspiel:** `kino/mxh*.bin` hat falsche Armdrehungen (Hände im Bauch). Die Originale sind richtig -> Clips aus `mixa/` neu umrechnen.
 - Kleidung: Gewichte jetzt über das Stoffnetz geglättet (`glaetten` in beweg.py), kein Zackensaum mehr. Torwarthandschuhe vorhanden.
 **Unreal-Absturz geklärt:** Grafikspeicher (12 GB) nach MRQ-Render voll, danach stirbt jeder Import. Lösung: `waechter.py` startet Unreal nach jedem Render neu (NEUSTART.txt), bei Absturz oder Hänger ebenso; startet mit `-ExecCmds=py …helfer3.py` (NICHT -ExecutePythonScript, das beendet den Editor). Erledigte Aufträge in `erledigt.txt`.
+
+### 23.12. vormittags: Konterabwehr, Fußabwehr, Karte, Temperaturwache
+- **sim.js KST (Steller):** Kommt der Presser nur von hinten, läuft der Verteidiger mit dem frühesten Kreuzungspunkt dem Ballführenden den Weg ab, ein zweiter sichert. Ausgenommen von „höchstens zwei auf den Ballführenden". `_stl` = voller Sprint (vorher 77 %). Schalter `KST=0` = altes Verhalten. Prüfstand: kp-test/tk/kst.js (Anteil ungestörter Abschlüsse nach langen Läufen 83 % → rund 53 %), kstd.js (Einzelläufe), kfind.js (Szenen suchen).
+- Ausgleich: SIM_T.fin 1,02 → 1,17, foul 1,12 → 1,08 (bench läuft, vor Veröffentlichung 2,7–3,1 Tore bestätigen). Noch NICHT veröffentlicht.
+- **Unreal:** mocap/nachbau.py = selbst gebaute Paraden (spagat, block, hampel, reflex; spiegelbar), mocap/griff.py = Karte zwischen Daumen und Zeigefinger, Konter 2 aus Seed 7, 2. HZ ab 1758 s (anim_k2.npz, ANIM= setzen!), Sequenzen K2_*. Figuren E*, Q*, T* in /R5.
+- **PC:** temperatur.py misst alle 15 s (Abbruch ab 86 °C/60 s). Rendern: max. 72 °C, 155 W. Leerlauf dank t.MaxFPS 6: 42 °C, 14 W.
