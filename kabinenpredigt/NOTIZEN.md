@@ -855,3 +855,8 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - Torwarttrikots eigenständig editierbar und importierbar.
 - Trikot-Runde 4 nach Jaschas Fotos (nur Machart, keine Vereinszeichen): breiter gerippter Kragen mit Kontraststreifen, breite Ärmelbündchen, sichtbare Nähte an Schulter und Seite, gesticktes Wappen mit erhabenem Rand, glattes glänzendes Sponsor-Flock, feines Mesh; Schnitt gerade und lockerer, bis über den Hosenbund, Ärmel bis kurz über den Ellbogen, Sponsor etwa 60 % der Brustbreite, keine Beule auf der Brust.
 - Trageweise je Spieler als feste Eigenheit: Trikot in der Hose (ganz oder nur vorne) oder darüber; dazu (fest zugesagt) Stutzen hoch/tief, lange Ärmel und Unterziehshirts, bei Kälte häufiger. In der Hose = Stoff bauscht leicht über dem Bund, Hosenbund sichtbar.
+
+### Unreal Runde 3/3b, Ergebnis (23.12., 01:00)
+- Läuft fehlerfrei. FPS im Editorfenster (RTX 3060): Nah 87, Totale 71, ohne Halme 95, ohne Schatten 106, feine Schatten 81. Die 8 FPS der ersten Messung waren ein Messfehler (Editor beschäftigt/Hintergrund).
+- Halme: Specular 0, Roughness .95, dunkle Subsurface-Farbe, sonst weißer Raureif im Gegenlicht (`kabinenpredigt_3b.py`).
+- Offen für Runde 4: Spielerschatten auf dem Rasen fast weg (vier fast gleich helle Fluter), zackige Schattenkanten auf Trikots (feinere Schattenauflösung half NICHT), Rasen einen Tick zu giftig, Trikotschnitt/Kragen/Stickerei/Trageweise, Haare wie Helm, Fans grob, Köpfe (MetaHuman prüfen).
