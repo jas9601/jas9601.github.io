@@ -1040,6 +1040,9 @@ function simAgents(M) {
     if (rv > 87 && Math.abs(toT(As, b.x1, b.y1)[0] - 34) < 21) { /* Pass in die Gefahrenzone: zwei Verteidiger sprinten sofort torseitig zum Zielpunkt – der Empfänger soll den Ball nie frei vor dem Torwart annehmen */ airBox = true; const c = onS(D).filter(q => q.pos !== 'TW').map(q => [q, Math.hypot(q.x - b.x1, q.y - b.y1)]).filter(x => x[1] < 15).sort((x, y) => x[1] - y[1]); if (c[0]) pAir = c[0][0]; if (c[1]) pAir2 = c[1][0]; } }
   for (const T of M.T) {
     const att = T.side === As;
+    let lz = null; /* letzter Mann: keiner steht allein weit hinter seinen Mitspielern, solange der Ball vor ihm ist und ihn kein Gegner dort bindet */
+    if (!dead && TUNE('LZM', 1)) { let a = null, av = 999, b2 = 999; for (const q of onS(T)) { if (q.pos === 'TW' || q === S.car) continue; const v = toT(T.side, q.x, q.y)[1]; if (v < av) { b2 = av; av = v; a = q; } else if (v < b2) b2 = v; }
+      const bv = toT(T.side, b.x, b.y)[1]; if (a && b2 < 900 && b2 - av > TUNE('LZG', 4) && bv > av + 6 && !(S.counter > M.clock && !att)) { let ov = 999; for (const o of onS(M.T[1 - T.side])) if (o.pos !== 'TW') ov = Math.min(ov, toT(T.side, o.x, o.y)[1]); lz = { m: a, v: Math.min(b2 - TUNE('LZG', 4), ov - 2, bv - 6), g: b2 - av }; } }
     for (const m of onS(T)) {
       if (m === S.car) continue;
       let tx = m.bx != null ? m.bx : m.x, ty = m.by != null ? m.by : m.y, urg = 0, tag = '';
@@ -1123,6 +1126,7 @@ function simAgents(M) {
       if (TUNE('GKSEP', 1) && S.car && S.car.pos === 'TW' && !S.inHand && m._side === S.car._side && m !== S.car && Math.hypot(S.car.vx || 0, S.car.vy || 0) > 1.4) { const g = S.car, e = Math.hypot(tx - g.x, ty - g.y); if (e < 8) { const ax = tx - g.x, ay = ty - g.y, l = Math.hypot(ax, ay) || 1; tx = g.x + ax / l * 8; ty = g.y + ay / l * 8; } } /* Torwart dribbelt an: Mitspieler machen Platz statt entgegenzulaufen */
       if (S.inHand && S.car && S.car.pos === 'TW' && m._side !== S.car._side) { const g = S.car, e = Math.hypot(tx - g.x, ty - g.y), en = Math.hypot(m.x - g.x, m.y - g.y); if (e < 6 || en < 4) { const ax = (en > 0.3 ? m.x - g.x : tx - g.x), ay = (en > 0.3 ? m.y - g.y : ty - g.y), l = Math.hypot(ax, ay) || 1; tx = g.x + ax / l * 6.5; ty = g.y + ay / l * 6.5; urg = Math.max(urg, 0.35); tag = 'Abstand'; } } /* Torwart mit dem Ball in den Händen: niemand bleibt bei ihm stehen */
       if (TUNE('SHD', 1) && !dead && m._side === As && S.car && S.car._side === As && m !== S.car && m.pos !== 'TW' && !(m.run && m.run.until > M.clock) && urg < 0.85) { const c = S.car, lx = tx - c.x, ly = ty - c.y, L2 = lx * lx + ly * ly, Ld = Math.sqrt(L2); if (Ld > 6 && Ld < 32) { for (const o of onS(M.T[1 - As])) { let t = ((o.x - c.x) * lx + (o.y - c.y) * ly) / L2; if (t < 0.25 || t > 0.92) continue; const px = c.x + lx * t, py = c.y + ly * t, dd = Math.hypot(o.x - px, o.y - py); if (dd > 1.3) continue; const nx = -ly / Ld, ny = lx / Ld, sg = ((o.x - px) * nx + (o.y - py) * ny) > 0 ? -1 : 1, sh = (TUNE('SHDK', 2.8) - dd) * (0.6 + 0.4 * t); tx += nx * sg * sh; ty += ny * sg * sh; m.shd = M.clock; break; } } } /* aus dem Deckungsschatten: steht ein Gegner genau auf der Passlinie zum Ballführenden, verschiebt sich der Mitspieler seitlich, bis die Linie frei ist (Dreieck statt Versteckspiel) */
+      if (lz && lz.m === m && urg < 0.95 && !(m.recv && b.to === m)) { const [u, v] = toT(T.side, tx, ty); if (v < lz.v) { const [X, Y] = frT(T.side, u, lz.v); tx = X; ty = Y; } const w = toT(T.side, m.x, m.y)[1]; if (lz.v > w + 3) urg = Math.max(urg, clamp(0.4 + (lz.g - 6) * 0.05, 0.4, 0.75)); }
       m.tx = tx; m.ty = ty; m.urg = (!dead && m._side !== As && Math.hypot(m.x - b.x, m.y - b.y) < 13) ? Math.max(urg, 0.15) : urg;
       if (TUNE('AHU', 1) && !dead && m._side === As && S.car && S.car._side === As && m !== S.car && m.pos !== 'TW' && m.urg < 0.6) { const cvA = toT(As, S.car.x, S.car.y)[1], mv0 = toT(As, m.x, m.y)[1], tv0 = toT(As, tx, ty)[1]; if (tv0 > cvA + 3 && mv0 < tv0 - 5) m.urg = Math.max(m.urg, clamp(0.35 + (tv0 - mv0 - 5) * 0.03, 0.35, 0.6)); } /* wer vorn eine Aufgabe hat, aber noch hinter dem Ball hängt, schiebt zügig nach – nicht hinterhertraben */ // nur in Ballnähe immer auf Spannung
     }
@@ -1226,7 +1230,8 @@ function keeperTarget0(M, m, T) {
   let urg = 0;
   if (S.car && S.car._side !== T.side && bv < 22 && Math.abs(bu - 34) < 16) { // echtes Eins-gegen-eins: rauskommen und den Winkel verkürzen
     const c = S.car; const free = !onS(T).some(q => { if (q === m || q.beat > M.clock) return false; const [qu, qv] = toT(T.side, q.x, q.y); const dc = dist(q, c); if (dc < 1.8 && qv < bv + 0.6) return true; /* der Verteidiger ist gleich am Ball: drinbleiben */ return qv < bv - 1 && Math.abs(qu - (gu + (bu - gu) * qv / Math.max(bv, 1))) < 3.5 && dc < 9; }); /* nur wer zwischen Ball und Tor steht, greift noch ein – wer nebenher läuft, nicht: dann kommt der Torwart raus und verkürzt den Winkel */
-    if (free) { out = Math.max(out, Math.min(d - 6, clamp(d * 0.3 * (0.7 + attr(m, 'her') / 200), 2, 5.5))); urg = 0.8; m._wk = M.clock; } }
+    if (free) { out = Math.max(out, Math.min(d - 6, clamp(d * 0.3 * (0.7 + attr(m, 'her') / 200), 2, 5.5))); urg = 0.8; m._wk = M.clock;
+      if (TUNE('GKS', 1) && !b.vg) { /* Ball eng am Fuß: stehen bleiben, Grundstellung. Nur seitlich in der Schusslinie mitschieben, nicht wieder zurück und nicht weiter heraus */ const [mu, mv] = toT(T.side, m.x, m.y), da = Math.hypot(mu - gu, mv - gv); if (da > out - 1.5 && da < d - 1.2) { out = Math.min(da, d - 1.8); urg = 0.35; m._set = M.clock; } } } }
   let u = gu + (bu - gu) * out / Math.max(d, 1), v = gv + (bv - gv) * out / Math.max(d, 1);
   // Herauslaufen bei freiem Ball im Strafraum
   if ((b.st === 'loose' || (b.st === 'air' && b.kind !== 'cross')) && bv < 18 && Math.abs(bu - 34) < 22) {
@@ -1941,17 +1946,19 @@ function simShot(M, sh, o) {
   if (!o.pen && !o.fk && gk) { const [ku, kv] = toT(side, gk.x, gk.y); if (blockers.length === 0 && n < 0.5 && d < 20) { let gs = 0; for (const q of onS(D)) { if (q === gk || q.pos === 'TW') continue; const [qu, qv] = toT(side, q.x, q.y); if (qv > v + 0.5 && Math.abs(qu - u) < 14) gs++; } /* echtes Eins-gegen-eins: kein Verteidiger mehr torseitig – sonst ist es nur ein freier Schuss */ if (gs === 0 && d < 20) { oneOnOne = true; xg = Math.max(xg, 0.17 + (18 - d) * 0.01); } else if (d < 16) xg = Math.max(xg, 0.055 + (16 - d) * 0.011); } if (kv > 6 && Math.hypot(ku - u, kv - v) > 5 && kv < v) xg = Math.max(xg, 0.4); }
   // Schussart wählen (wie ein echter Spieler: Situation + Können)
   let kind = o.header ? 'kopf' : o.pen ? 'elf' : o.fk ? 'fk' : 'flach'; let gkNear = false;
-  if (gk && !o.pen && !o.fk) { const [ku, kv] = toT(side, gk.x, gk.y); gkNear = kv > 3 && Math.hypot(ku - u, kv - v) < 9 && kv < v; }
+  if (gk && !o.pen && !o.fk) { const [ku, kv] = toT(side, gk.x, gk.y); gkNear = kv < 102 && kv > v && Math.hypot(ku - u, kv - v) < 9; } /* Torwart steht zwischen Schütze und Tor und ist herausgekommen */
   if (!o.header && !o.pen && !o.fk) {
     const tec = attr(sh, 'bal') * 0.5 + attr(sh, 'abs') * 0.5; const air = S.lastPassKind && ['cross', 'long', 'through'].includes(S.lastPassKind) && M.clock - (S.lastPassT || -9) < 1.0 && S.recvAir;
-    if (gkNear && d < 18 && n < 1 && rnd() < 0.2 + (tec - 60) / 100) kind = 'lupfer';
+    if (gkNear && d < 18 && n < 1 && rnd() < TUNE('LUP', 0.05) + Math.max(0, tec - 60) / 260) kind = 'lupfer';
     else if (air || (o.reb && rnd() < 0.4)) kind = 'volley';
     else if (n >= 0.8 && d < 14 && rnd() < 0.45) kind = 'spitz';
     else if (d >= 15 && Math.abs(u - 34) > 5 && rnd() < 0.25 + (attr(sh, 'dis') - 60) / 150) kind = 'schlenzer';
     else if (d >= 18) kind = 'voll';
   }
   // Torwart verkürzt den Winkel: im Eins-gegen-eins kommt er heraus und macht das Tor klein
-  if (oneOnOne && gkNear && kind !== 'lupfer') { xg *= 0.86 + (100 - attr(gk, 'her')) / 500; if (gk._blk > M.clock && Math.hypot(gk.x - sh.x, gk.y - sh.y) < 4.5) { xg *= TUNE('BLKX', 0.8); S.gkBlk = M.clock; } } /* am letzten Vorlegen herausgekommen: großer Block direkt am Ball */
+  /* Technik wie im echten Torwarttraining: schräg = K-Block (Knie zu, Brust zum Ball), zentral = Spagat im Moment des Schusses, zu weit weg = stehen und reagieren. Wer beim Schuss noch läuft, reagiert schlechter. */
+  if (oneOnOne && gkNear) { const gd = Math.hypot(gk.x - sh.x, gk.y - sh.y), schr = Math.abs(u - 34) > (105 - v) * 0.7, nah = gd < 4.5, lauf = Math.hypot(gk.vx || 0, gk.vy || 0) > 2.6; S.gkT = nah ? (schr ? 'k' : 'spagat') : 'stand';
+    if (kind !== 'lupfer') { xg *= 0.92 + (100 - attr(gk, 'her')) / 500; if (nah) { xg *= schr ? TUNE('BLKK', 0.78) : TUNE('BLKX', 0.86); S.gkBlk = M.clock; } else if (lauf) xg *= 1.1; } else xg *= nah ? 0.8 : 1.05; }
   if (!o.pen) xg *= TUNE('XGK', 0.76); xg = clamp(xg, 0.01, 0.95);
   const q = o.header ? attr(sh, 'kop') * 0.7 + attr(sh, 'spr') * 0.3 : (o.fk || d > 19) ? attr(sh, 'dis') * 0.7 + attr(sh, 'ner') * 0.3 : attr(sh, 'abs') * 0.75 + attr(sh, 'ner') * 0.25;
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
