@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 0.95, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.0, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 9.6, pass: 0.8, shot: 0.78, drib: 0.85, tack: 0.92, int: 1.7, foul: 1.05, cross: 1.5, xg: 2.7, fin: 1.2, run: 0.66, risk: 1.35, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 0.95, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.0, fkd: 1.4 }, lng: 0.016, hd: 1.2, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 5, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 9.6, pass: 0.8, shot: 0.83, drib: 0.85, tack: 0.92, int: 1.7, foul: 0.97, cross: 1.5, xg: 2.7, fin: 1.3, run: 0.66, risk: 1.35, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -2036,6 +2036,14 @@ function shotResolve(M) {
 }
 
 // ---------- Zweikampf / Foul ----------
+/* Womit kommt er vorbei? Einfache Leute über Tempo und Körper, gute Dribbler mit Übersteiger, echte Künstler auch mit der Roulette. Der Ausgespielte fällt auf die falsche Seite herein. */
+function trick(M, car, o) {
+  const S = M.S, k = attr(car, 'dri') * 0.6 + attr(car, 'bal') * 0.4, sp = Math.hypot(car.vx, car.vy), L = [['tempo', 1 + Math.max(0, attr(car, 'ant') - attr(o, 'ant')) / 12], ['koerper', 1.6 + Math.max(0, k - 50) / 25], ['haken', 0.8 + Math.max(0, k - 55) / 18], ['ueber', Math.max(0, k - 64) / 9], ['roulette', sp < 6 ? Math.max(0, k - 80) / 14 : 0]];
+  let r = rnd() * L.reduce((a, x) => a + x[1], 0), t = 'koerper'; for (const x of L) { r -= x[1]; if (r <= 0) { t = x[0]; break; } }
+  const dx = car.tx - car.x, dy = car.ty - car.y, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, side = (o.x - car.x) * nx + (o.y - car.y) * ny > 0 ? -1 : 1, w = t === 'tempo' ? 0.7 : t === 'koerper' ? 1.5 : 2.1;
+  car.vx += nx * side * w; car.vy += ny * side * w; if (t !== 'tempo') { o.vx = o.vx * 0.45 - nx * side * 1.5; o.vy = o.vy * 0.45 - ny * side * 1.5; }
+  S.trk = { t: M.clock, c: car.id, o: o.id, k: t, d: side };
+}
 const cvH = c => toT(c._side, c.x, c.y)[1];
 function simTackles(M) {
   const S = M.S; const car = S.car; if (!car || S.b.st !== 'car' || (S.inHand && car.pos === 'TW')) return;
@@ -2053,7 +2061,7 @@ function simTackles(M) {
       trg = hvy ? 2 : (back || pin || cov || last || (o === S.stS && cv0 > 60)) ? 1 : 0; rate *= trg ? TUNE('TRGH', 1.5) : (S.prC === car && M.clock - S.prT0 > 3.2 ? 0.6 : TUNE('TRGJ', 0.28)); } /* Stellen nach Lage: ohne Auslöser (schlechte Annahme, Rücken zum Tor, an der Linie festgenagelt, Nebenmann deckt, letzter Mann) wird gestellt, nicht reingegangen */
     if (inOwnBox(o) && TUNE('BXT', 1)) rate *= 0.85; /* im eigenen Strafraum noch konsequenter stellen */
     if (TUNE('ROLD', 1)) { const R = PROLES[o.role] || {}; rate *= clamp(R.dw != null ? R.dw : 1, 0.6, 1.3); } /* Defensivarbeit der Rolle: der Abräumer geht dazwischen, der Regista stellt nur */
-    if (TUNE('KST', 1) && d < 1.7 && cvH(car) > 46 && rnd() < TUNE('HAK', 0.6) * SDT * clamp(1 + (attr(car, 'dri') * 0.6 + attr(car, 'ant') * 0.4 - attr(o, 'zwk') * 0.6 - attr(o, 'ant') * 0.4) * 0.035, 0.25, 2.6)) { o.beat = M.clock + 0.9; car.s.dr++; car.s.drw++; car.sc += 0.05; continue; } /* Haken oder Finte: der Dribbler nimmt die Initiative und lässt ihn stehen */
+    if (TUNE('KST', 1) && d < 1.7 && cvH(car) > 46 && rnd() < TUNE('HAK', 0.6) * SDT * clamp(1 + (attr(car, 'dri') * 0.6 + attr(car, 'ant') * 0.4 - attr(o, 'zwk') * 0.6 - attr(o, 'ant') * 0.4) * 0.035, 0.25, 2.6)) { o.beat = M.clock + 0.9; car.s.dr++; car.s.drw++; car.sc += 0.05; trick(M, car, o); continue; } /* Haken oder Finte: der Dribbler nimmt die Initiative und lässt ihn stehen */
     if (rnd() > rate * SDT) continue;
     const att = attr(car, 'dri') * 0.45 + attr(car, 'bal') * 0.3 + attr(car, 'kra') * 0.1 + attr(car, 'ant') * 0.15;
     const def = attr(o, 'zwk') * 0.6 + attr(o, 'ant') * 0.15 + attr(o, 'kra') * 0.15 + attr(o, 'aty') * 0.1;
@@ -2643,6 +2651,6 @@ function outBallPos(M) {
 function simFrame(M) {
   const S = M.S; const b = S.b; const pl = [];
   for (const T of M.T) for (const m of T.pl) pl.push(m.on ? m.x : NaN, m.on ? m.y : NaN);
-  M.sf.push({ h: M.half, c: M.clock, call: b.st === 'dead' ? S.call : null, b: b.st === 'dead' && (S.outV || S.rs) ? deadPos(M) : [b.x, b.y, b.z || 0], rt: b.st === 'dead' && S.rs && S.rs.taker ? S.rs.taker.id : 0, hd: b.st === 'dead' && S.rs && S.rs.hd ? 1 : 0, de: b.st === 'dead' && S.rs ? S.dead : 0, rb: b.st === 'dead' && S.rs ? [b.x, b.y] : null, b2: b.st === 'dead' && S.outV ? outBall2(M) : null, t: b.st === 'air' ? [b.x1, b.y1] : null, s: b.st === 'shot' ? [b.x0, b.y0, b.x1, b.y1, b.hz, b.t0, b.T, b.sh ? b.sh.id : 0, b.o && b.o.header ? 1 : 0, b.o && b.o.pen ? 1 : 0, b.zE || 0] : null, /* Schussbahn für die 3D-Ansicht: Start, Ziel, Bogenhöhe, Zeit – dort muss nichts mehr erraten werden */ car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null, wf: S.wfId || 0, gt: b.st === 'air' && b.gt || 0, df: S.dfL && M.clock >= S.dfL.t && M.clock - S.dfL.t < 0.2 - 1e-6 ? S.dfL.p : 0, bb: b.st === 'dead' && S.bb && S.rs && S.bb[2] >= S.rs.t0 ? S.bb : 0, by: b.st === 'dead' && S.outV && S.outV.f === 'boy' ? boyPos(b) : 0, pk: b.st === 'dead' && S.pk && S.rs && S.pk[2] >= S.rs.t0 ? S.pk : 0, kf: S.hdL && M.clock - S.hdL.t < 0.2 - 1e-6 && M.clock >= S.hdL.t ? [S.hdL.p, S.hdL.o, S.hdL.k] : 0, ih: S.inHand && b.st === 'car' && S.car && S.car.pos === 'TW' ? 1 : 0, tk: S.tkL && M.clock - S.tkL.t < 0.2 + 1e-6 ? [S.tkL.o, S.tkL.v, S.tkL.f] : 0 }); S.wfId = 0;
+  M.sf.push({ h: M.half, c: M.clock, tr: S.trk && M.clock - S.trk.t < 0.21 ? S.trk : 0, call: b.st === 'dead' ? S.call : null, b: b.st === 'dead' && (S.outV || S.rs) ? deadPos(M) : [b.x, b.y, b.z || 0], rt: b.st === 'dead' && S.rs && S.rs.taker ? S.rs.taker.id : 0, hd: b.st === 'dead' && S.rs && S.rs.hd ? 1 : 0, de: b.st === 'dead' && S.rs ? S.dead : 0, rb: b.st === 'dead' && S.rs ? [b.x, b.y] : null, b2: b.st === 'dead' && S.outV ? outBall2(M) : null, t: b.st === 'air' ? [b.x1, b.y1] : null, s: b.st === 'shot' ? [b.x0, b.y0, b.x1, b.y1, b.hz, b.t0, b.T, b.sh ? b.sh.id : 0, b.o && b.o.header ? 1 : 0, b.o && b.o.pen ? 1 : 0, b.zE || 0] : null, /* Schussbahn für die 3D-Ansicht: Start, Ziel, Bogenhöhe, Zeit – dort muss nichts mehr erraten werden */ car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null, wf: S.wfId || 0, gt: b.st === 'air' && b.gt || 0, df: S.dfL && M.clock >= S.dfL.t && M.clock - S.dfL.t < 0.2 - 1e-6 ? S.dfL.p : 0, bb: b.st === 'dead' && S.bb && S.rs && S.bb[2] >= S.rs.t0 ? S.bb : 0, by: b.st === 'dead' && S.outV && S.outV.f === 'boy' ? boyPos(b) : 0, pk: b.st === 'dead' && S.pk && S.rs && S.pk[2] >= S.rs.t0 ? S.pk : 0, kf: S.hdL && M.clock - S.hdL.t < 0.2 - 1e-6 && M.clock >= S.hdL.t ? [S.hdL.p, S.hdL.o, S.hdL.k] : 0, ih: S.inHand && b.st === 'car' && S.car && S.car.pos === 'TW' ? 1 : 0, tk: S.tkL && M.clock - S.tkL.t < 0.2 + 1e-6 ? [S.tkL.o, S.tkL.v, S.tkL.f] : 0 }); S.wfId = 0;
   if (M.sf.length > 1600) M.sf.splice(0, 400);
 }
