@@ -444,13 +444,23 @@ function openAdventEdit(a) {
 }
 
 /* ---- Bilanz ---- */
+// Ausgaben A→Z. Die Reihenfolge wird beim Öffnen festgelegt und bleibt, solange man in der Bilanz ist –
+// so springt beim Umbenennen nichts. Neue Kategorien stehen bis zum nächsten Öffnen unten.
+const exSortKey = s => String(s || '').toLocaleLowerCase('de');
+function expSorted(list) { return [...list].sort((x, y) => exSortKey(x.name).localeCompare(exSortKey(y.name), 'de', { sensitivity: 'base' })); }
+let EXO = { key: null, ids: [] };
+function expOrdered(a) {
+  if (EXO.key !== a.id) EXO = { key: a.id, ids: expSorted(a.expenses).map(e => e.id) };
+  const pos = id => { const i = EXO.ids.indexOf(id); return i < 0 ? 1e9 : i; };
+  return [...a.expenses].sort((x, y) => pos(x.id) - pos(y.id));
+}
 function bilanzView(a) {
   const ctx = 'a:' + a.id; const all = salesOf(ctx); const st = stats(all);
   const ex = a.expenses.reduce((t, e) => t + (e.amount || 0), 0); const profit = st.gross - ex;
   const soll = cashNow(ctx); const diff = a.counted == null ? null : a.counted - soll;
   let h = `<div class="card"><h2>Einnahmen</h2><table class="t">${a.weeks.filter(w => w.closed || all.some(s => s.week === w.n)).map(w => `<tr><td>Woche ${w.n} <span class="mute small">${weekRange(a, w)}</span></td><td class="r">${eur(stats(all.filter(s => s.week === w.n)).gross)}</td></tr>`).join('')}
     <tr class="sum"><td>Einnahmen gesamt</td><td class="r">${eur(st.gross)}</td></tr></table>${st.tip ? `<p class="mute small" style="margin:6px 0 0">inkl. ${eur(st.tip)} Trinkgeld</p>` : ''}</div>`;
-  h += `<div class="card"><h2>Ausgaben</h2>${a.expenses.map(e => `<div class="exrow"><textarea class="autogrow" rows="1" data-inp="exname" data-id="${e.id}" aria-label="Kategorie">${esc(e.name)}</textarea><div class="row" style="gap:6px;margin-top:6px"><input data-inp="examt" data-id="${e.id}" ${NUM} placeholder="0,00 €" value="${eurIn(e.amount)}" aria-label="Betrag für ${esc(e.name)}" style="flex:1;text-align:right"><button class="x" data-act="exdel" data-id="${e.id}" aria-label="Kategorie löschen">×</button></div></div>`).join('')}
+  h += `<div class="card"><h2>Ausgaben</h2>${expOrdered(a).map(e => `<div class="exrow"><textarea class="autogrow" rows="1" data-inp="exname" data-id="${e.id}" aria-label="Kategorie">${esc(e.name)}</textarea><div class="row" style="gap:6px;margin-top:6px"><input data-inp="examt" data-id="${e.id}" ${NUM} placeholder="0,00 €" value="${eurIn(e.amount)}" aria-label="Betrag für ${esc(e.name)}" style="flex:1;text-align:right"><button class="x" data-act="exdel" data-id="${e.id}" aria-label="Kategorie löschen">×</button></div></div>`).join('')}
     <button class="btn sm" data-act="exadd">＋ Kategorie</button><table class="t" style="margin-top:8px"><tr class="sum"><td>Ausgaben gesamt</td><td class="r">${eur(ex)}</td></tr></table></div>`;
   h += `<div class="card"><h2>Ergebnis</h2><table class="t"><tr><td>Einnahmen</td><td class="r">${eur(st.gross)}</td></tr><tr><td>Ausgaben</td><td class="r">${eur(-ex)}</td></tr><tr class="sum"><td>Gewinn</td><td class="r ${profit >= 0 ? 'pos' : 'neg'}">${eur(profit)}</td></tr></table></div>`;
   h += `<div class="card"><h2>Kasse zum Schluss</h2><table class="t">${floatRow('a:' + a.id)}<tr><td>Bar eingenommen</td><td class="r">${eur(st.pay.bar)}</td></tr><tr class="sum"><td>Kassenstand laut App</td><td class="r">${eur(soll)}</td></tr></table>

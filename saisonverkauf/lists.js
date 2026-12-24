@@ -87,7 +87,7 @@ function pdfBilanz(a) {
   for (const w of a.weeks.filter(w => w.closed || all.some(s => s.week === w.n))) t.row([`Woche ${w.n} (${weekRange(a, w)})`, eur(stats(all.filter(s => s.week === w.n)).gross)]);
   t.rule(); t.row([{ t: 'Einnahmen gesamt' + (st.tip ? ` (inkl. ${eur(st.tip)} Trinkgeld)` : ''), bold: true }, { t: eur(st.gross), bold: true }], { shade: true }); t.end();
   t = new PdfTable(doc, { y: t.y + 24, cols: [{ w: 375, head: 'AUSGABEN' }, { w: 120, head: 'BETRAG', align: 'right' }] });
-  for (const e of a.expenses) t.row([e.name, eur(e.amount || 0)]);
+  for (const e of expSorted(a.expenses)) t.row([e.name, eur(e.amount || 0)]);
   t.rule(); t.row([{ t: 'Ausgaben gesamt', bold: true }, { t: eur(ex), bold: true }], { shade: true }); t.end();
   t = new PdfTable(doc, { y: t.y + 24, cols: [{ w: 375, head: 'ERGEBNIS' }, { w: 120, head: 'BETRAG', align: 'right' }] });
   t.row(['Einnahmen', eur(st.gross)]); t.row(['Ausgaben', eur(-ex)]); t.rule();

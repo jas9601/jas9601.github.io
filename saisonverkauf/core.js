@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Markt- & Saisonverkauf · Kern: Daten, Rechnen, Hilfsfunktionen ===== */
-const VERSION = '1.7.3';
+const VERSION = '1.7.4';
 let PRACTICE = false; try { PRACTICE = !window.MARKTHILFE && localStorage.getItem('msv-modus') === 'uebung'; } catch (e) { }
 const KEY = window.APP_KEY || (PRACTICE ? 'msv-uebung-v1' : 'msv-daten-v1'); // Übungsmodus hat einen eigenen Speicher
 const HELPER = !!window.MARKTHILFE; // true in der App „Markthilfe“
@@ -259,8 +259,8 @@ function saveFile(bytes, name, mime) {
 const fileSafe = s => String(s).replace(/[^\wäöüÄÖÜß .-]/g, '').replace(/\s+/g, ' ').trim();
 
 /* ---------- Ereignisse (für beide Apps) ---------- */
-ACT.tab = el => go(() => { S.ui.tab = el.dataset.tab; });
-ACT.sub = el => go(() => { S.ui.sub[S.ui.tab] = el.dataset.k; });
+ACT.tab = el => go(() => { S.ui.tab = el.dataset.tab; if (typeof EXO !== 'undefined') EXO.key = null; });
+ACT.sub = el => go(() => { S.ui.sub[S.ui.tab] = el.dataset.k; if (typeof EXO !== 'undefined') EXO.key = null; });
 ACT.back = () => history.back();
 ACT.close = () => closeSheet();
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (!el) return; const f = ACT[el.dataset.act]; if (f) f(el, e); });

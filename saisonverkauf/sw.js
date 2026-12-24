@@ -1,6 +1,6 @@
 // Markt- & Saisonverkauf – Offline-Zwischenspeicher
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
-const V = 18;
+const V = 19;
 const CACHE = 'saisonverkauf-v' + V;
 const FILES = ['./', './index.html', './manifest.json', './app.css?v=' + V, './widths.js?v=' + V, './data.js?v=' + V, './pdf.js?v=' + V, './core.js?v=' + V, './numpad.js?v=' + V, './kasse.js?v=' + V, './qr.js?v=' + V, './views.js?v=' + V, './lists.js?v=' + V, './help.js?v=' + V, './kampagne.js?v=' + V, './missionen.js?v=' + V, './lib/qrcode.js?v=' + V, './lib/jsQR.js?v=' + V, './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
