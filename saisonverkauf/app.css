@@ -130,7 +130,8 @@ body.noscroll .toast,body.np-open .toast{top:calc(var(--camph,0px) + 12px + env(
 body.np-open #sheet .sticky{bottom:calc(var(--nph,290px) - 18px)}
 .li.prodhead{cursor:default;background:var(--prib);border-top:2px solid var(--line);padding:9px 12px}.li.prodhead .t b{font-size:16px;font-weight:800;color:var(--pri2)}
 .ptot{font-size:14px;font-weight:700;color:var(--pri2);white-space:nowrap}
-.li.prodsingle{border-top:2px solid var(--line)}.li.prodsingle .t b{font-weight:800}
+.li.prodsingle{border-top:2px solid var(--line);background:var(--prib)}.li.prodsingle .t b{font-weight:800;color:var(--pri2)}.li.prodsingle:active{background:#D6DEC4}
+.li.sub{background:var(--card)}.li.prodsingle .plus,.li.prodhead .plus{background:var(--card)}.li.prodsingle .step button{background:var(--card)}
 .li.sub{padding-left:30px;position:relative}.li.sub::before{content:'';position:absolute;left:14px;top:0;bottom:50%;width:9px;border-left:2px solid var(--line);border-bottom:2px solid var(--line);border-bottom-left-radius:6px}
 .li.sub .t b{font-weight:500;font-size:15px}
 .list>.li:first-child{border-top:0}
