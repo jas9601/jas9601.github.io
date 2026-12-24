@@ -72,5 +72,10 @@ document.addEventListener('pointerdown', e => {
   if (t.matches && t.matches('input.num')) return; // Wechsel zum nächsten Betragsfeld
   NP.pending = true;
 }, true);
-document.addEventListener('pointerup', () => { if (NP.pending) { NP.pending = false; setTimeout(() => { if (NP.active) npDone(false); }, 0); } }, true);
+// Auf dem Handy kommt der „click“ erst einen Moment NACH dem Loslassen. Deshalb schließen wir erst, wenn der Klick
+// ausgewertet ist (oder spätestens nach 450 ms, falls kein Klick kommt, z. B. beim Wischen).
+let npCloseT = null;
+const npCloseNow = () => { clearTimeout(npCloseT); npCloseT = null; if (NP.active) npDone(false); };
+document.addEventListener('pointerup', () => { if (NP.pending) { NP.pending = false; clearTimeout(npCloseT); npCloseT = setTimeout(npCloseNow, 450); } }, true);
+document.addEventListener('click', () => { if (npCloseT) setTimeout(npCloseNow, 0); }); // nach allen Klick-Handlern
 setInterval(() => { if (NP.active && !NP.active.isConnected) npHide(); }, 500);
