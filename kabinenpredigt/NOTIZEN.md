@@ -937,3 +937,9 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - **Levels:** Konter_Tag, Paraden, Alltag, Tor, Jubel (Heimkurve springt, Material J_*), Feld, Feld_Nacht (4 Flutlichter, Belichtung −6,05).
 - **Fallen:** (1) Texturen/Meshes nach `import_asset_tasks` IMMER `EAS.save_directory(...)`, sonst nach dem Neustart weg (Geisterspiel!). (2) Nach `NEUSTART.txt` in Importaufträgen 25 s schlafen, sonst startet der nächste Auftrag und wird mit abgeschossen. (3) Erst alle Zip-Teile schreiben, dann den Auftrag. (4) `M_SchuhKragen` enthielt „Kragen“ → bekam Trikot-Gewichte. (5) Temperaturwache läuft nur, wenn sie per Auftrag gestartet wird (`065t.py`).
 - **Look:** `tvlook.py` Rasenmaske bis Farbton 76 (sonst schwarze Flecken im Schatten), Haut nicht entsättigen.
+
+### 24.12. nachts, Abbruch um 4:04 auf Jaschas Wunsch, PC heruntergefahren
+- Fertig: Feldspieler-Show, Paradenschau 8, Torwart-Alltag (letzter Clip: Kopf angeschnitten), Tor-Video mit neuem Jubel.
+- Neu, noch NICHT in Unreal gesehen: `r5/tuch.py`+`stoffsim.c` (Stoffsimulation, als Morphs im GLB, STOFF=1 NAHE=ids), `r5/frisur.py` (Haare einzeln aus der Kopfhaut, 9 Schnitte), `haut.py` malt den Haaransatz.
+- Konter aus der Engine: Auftrag 087 importiert (Level Angriff), 088 beim Rendern abgebrochen (gilt als erledigt, unter neuem Namen schicken). Im Auftragsordner warten noch 088_aus (NICHT ausfuehren lassen, vorher ueberschreiben!), 088a/b Flutlicht, 088c/d Stofftest. Danach 089/089b (r37 mit A_G32_*, GLBs neu bauen).
+- Waechter macht nach 8 Neustarts pro Stunde 30 min Pause.
