@@ -2,7 +2,7 @@
 /* ===== Markthilfe · Helfer-App fürs zweite Handy =====
    Bekommt Preisliste, Bestand und FAQ per QR-Code vom Haupthandy, verkauft offline
    und schickt Verkäufe und Notizen per QR-Code zurück. Ändern kann sie nichts. */
-const MH_VERSION = '1.5.1';
+const MH_VERSION = '1.5.2';
 const TABS = ['liste', 'verkauf', 'faq', 'notizen'];
 function mhInit() {
   if (!S.mh) S.mh = { dev: uid(), seq: 0, ack: 0, pkgAt: null, faq: [], notes: [], marketId: null };
@@ -187,7 +187,7 @@ ACT.mhPracticeEnd = () => confirmSheet('Übung beenden?', 'Alles aus der Übung 
   location.replace(location.pathname);
 });
 ACT.mhCampaign = () => { closeAll(); if (!window.MH_PRACTICE) confirmSheet('Spielerisch üben?', 'Die Kampagne läuft im <b>Übungsmodus</b> mit einem simulierten Markt. Echte Daten auf diesem Handy bleiben unberührt.', 'Los geht’s', () => mhStartPractice('menu')); else Camp.menu(); };
-if (window.MH_PRACTICE) loadScript('../saisonverkauf/data.js?v=16').catch(() => { });
+if (window.MH_PRACTICE) loadScript('../saisonverkauf/data.js?v=17').catch(() => { });
 function mhUebungPkg(closed) {
   const prods = typeof SEED !== 'undefined' ? SEED_PRODUCTS() : [{ id: 'e', name: 'Engel', price: 1150, variants: [], addons: [], tiers: [] }, { id: 's', name: 'Sterne', price: null, variants: [{ id: 'v0', name: 'klein', price: 1950 }, { id: 'v1', name: 'groß', price: 2450 }], addons: [], tiers: [] }, { id: 'm', name: 'Sterne Mini', price: 450, variants: [], addons: [], tiers: [{ qty: 5, price: 2000 }] }, { id: 'k', name: 'Knödeltüte', price: 1650, variants: [], addons: [], tiers: [] }];
   const l = {}; const put = (n, vn, q) => { const p = prods.find(x => x.name === n); if (!p) return; const v = vn ? p.variants.find(x => x.name === vn) : null; l[p.id + ':' + (v ? v.id : '')] = q; };
