@@ -10,11 +10,16 @@ function kasseView(ctx) {
   const o = ctxObj(ctx); const c = getCart(ctx); const lv = levels(ctx); const inc = inCartByKey(c); const showAll = !!S.ui.all['k' + ctx];
   const today = dayStr(); const st = stats(salesOf(ctx).filter(s => s.ts.startsWith(today)));
   let h = '';
-  if (ctx[0] === 'a') { const w = curWeek(o); h += `<div class="card row" style="padding:10px 12px"><div class="grow"><b>Woche ${w.n}</b> <span class="mute small">seit ${dShort(w.from)}</span></div><button class="btn sm" data-act="weekLists">Listen</button><button class="btn sm a" data-act="weekClose">Woche ${w.n} abschließen</button></div>`; }
+  if (ctx[0] === 'a') {
+    const w = curWeek(o); S.ui.vw = S.ui.vw || {}; const vw = S.ui.vw[o.id]; const weeks = o.weeks.filter(x => x.closed || x === w);
+    if (weeks.length > 1) h += `<div class="chips" id="wchips">${weeks.map(x => `<button class="chip ${(vw ? vw === x.n : x === w) ? 'on' : ''}" data-act="viewWeek" data-n="${x === w ? '' : x.n}">Woche ${x.n}${x === w ? ' (läuft)' : ''}</button>`).join('')}</div>`;
+    if (vw && vw !== w.n && o.weeks.some(x => x.n === vw)) return h + weekReadView(o, vw);
+    h += `<div class="card" style="padding:10px 12px"><div class="row"><div class="grow"><b>Woche ${w.n}</b> <span class="mute small">läuft seit ${dShort(w.from)}</span></div><button class="btn sm" data-act="weekLists">Listen</button></div><button class="btn a wide" data-act="weekClose" style="margin-top:8px;min-height:48px;font-size:16px">Woche ${w.n} abschließen</button></div>`;
+  }
   if (HELPER && typeof mhNotes === 'function') h += mhNotes();
   if (HELPER) { const n = S.sales.length; h += `<div class="card row" style="padding:10px 12px"><div class="grow"><b>${n ? n + (n === 1 ? ' Verkauf' : ' Verkäufe') + ' noch nicht übertragen' : 'Alles übertragen ✓'}</b><div class="mute small">Stand vom Haupthandy: ${S.mh.pkgAt ? dShort(S.mh.pkgAt) + ' ' + tTime(S.mh.pkgAt) : '–'}</div></div><button class="btn sm a" data-act="mhSend">An Haupthandy senden</button></div>`; }
   else h += `<div class="kpi"><div data-act="floatEdit" data-ctx="${ctx}" style="cursor:pointer"><span>Kassenstand (bar) ›</span><b>${eur(cashNow(ctx))}</b></div><div data-act="bons" data-ctx="${ctx}" style="cursor:pointer"><span>Heute · ${st.count} Verkäufe ›</span><b>${eur(st.gross)}</b></div></div>`;
-  h += `<div class="chips"><button class="chip ${!showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="0">Nur vorrätige</button><button class="chip ${showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="1">Alle Produkte</button>${HELPER ? '' : `<button class="chip" data-act="bons" data-ctx="${ctx}">Bons</button>`}</div>`;
+  h += `<div class="chips"><button class="chip ${!showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="0">Nur vorrätige</button><button class="chip ${showAll ? 'on' : ''}" data-act="kAll" data-ctx="${ctx}" data-v="1">Alle Produkte</button>${HELPER ? '' : `<button class="chip" data-act="bons" data-ctx="${ctx}">Bons</button>`}<button class="chip" data-act="custQr" id="custqr">📱 QR für Kunden</button></div>`;
   let tiles = '';
   for (const p of activeProducts()) {
     const ks = keysOf(p); const have = ks.reduce((t, k) => t + (lv.get(k) || 0), 0); const inC = ks.reduce((t, k) => t + (inc.get(k) || 0), 0);
@@ -184,19 +189,53 @@ function bookSale(ctx) {
   toast('Gebucht · ' + eur(s.total + s.tip), 'Rückgängig', () => { S.sales = S.sales.filter(x => x !== s); S.ui.cart[ctx] = JSON.parse(old); save(); render(); }, 5000);
 }
 
+/* ---- Ältere Woche ansehen (nur lesen, die Kasse bucht immer in die laufende Woche) ---- */
+function weekReadView(a, n) {
+  const w = a.weeks.find(x => x.n === n); const ss = salesOf('a:' + a.id).filter(s => s.week === n); const st = stats(ss);
+  return `<div class="note" style="background:#E3ECF5;border-color:#2D5279"><b>Woche ${n} · ${weekRange(a, w)}</b><br><span class="small">Nur zum Nachschauen. Neue Verkäufe zählen immer zur laufenden Woche.</span></div>
+    <div class="kpi"><div><span>Einnahmen Woche ${n}</span><b>${eur(st.gross)}</b></div><div><span>Verkäufe</span><b>${st.count}</b></div></div>
+    <div class="card"><h2>Tage</h2>${st.days.size ? `<table class="t">${[...st.days].map(([d, D]) => `<tr><td>${dLong(d)}</td><td class="r">${eur(D.gross)}</td></tr>`).join('')}<tr class="sum"><td>Gesamt</td><td class="r">${eur(st.gross)}</td></tr></table>` : '<p class="mute">Keine Verkäufe in dieser Woche.</p>'}</div>
+    <div class="btns"><button class="btn sm" data-act="bons" data-ctx="a:${a.id}" data-week="${n}">Bons dieser Woche</button><button class="btn sm" data-act="pdfWeekDetail" data-id="${a.id}" data-n="${n}">PDF mit Produkten</button><button class="btn sm" data-act="pdfWeekSum" data-id="${a.id}" data-n="${n}">PDF Tagessummen</button></div>
+    <button class="btn p wide" data-act="viewWeek" data-n="" style="margin-top:10px">Zurück zur laufenden Woche ${curWeek(a).n}</button>`;
+}
+ACT.viewWeek = el => { const a = openAdvent(); if (!a) return; S.ui.vw = S.ui.vw || {}; if (el.dataset.n) S.ui.vw[a.id] = +el.dataset.n; else delete S.ui.vw[a.id]; save(); render(); window.scrollTo(0, 0); };
+
+/* ---- Links für Kunden als QR-Code ---- */
+const linksOf = () => ((HELPER ? S.mh.links : S.settings.links) || []).filter(l => l && l.url && l.url.trim());
+const normUrl = u => { u = String(u).trim(); return /^https?:\/\//i.test(u) ? u : 'https://' + u.replace(/^\/+/, ''); };
+ACT.custQr = () => {
+  const ls = linksOf();
+  if (!ls.length) { toast(HELPER ? 'Das Haupthandy hat noch keine Links eingetragen.' : 'Leg zuerst im Zahnrad unter „Links für Kunden“ einen Link an.'); return; }
+  if (ls.length === 1) { showLinkQr(ls[0]); return; }
+  openSheet(() => ({
+    html: `<h2>QR für Kunden</h2><p class="mute">Welchen Link möchtest du zeigen?</p>${ls.map((l, i) => `<button class="vbtn" data-li="${i}">${esc(l.name || 'Link')} <small>${esc(l.url.replace(/^https?:\/\//i, ''))} ›</small></button>`).join('')}<button class="btn g wide" data-act="close">Abbrechen</button>`,
+    mount: p => p.querySelectorAll('[data-li]').forEach(b => b.onclick = () => { closeSheet(); showLinkQr(ls[+b.dataset.li]); }),
+  }));
+};
+async function showLinkQr(l) {
+  try { await qrLibs('gen'); } catch (e) { toast('QR-Code konnte nicht erstellt werden.'); return; }
+  const url = normUrl(l.url);
+  openSheet(() => ({
+    html: `<h2 style="text-align:center">${esc(l.name || 'Link')}</h2><div style="background:#fff;border-radius:14px;padding:10px;display:flex;justify-content:center"><canvas id="lqr" aria-label="QR-Code für ${esc(url)}"></canvas></div>
+      <p style="text-align:center;font-size:19px;font-weight:700;word-break:break-all;margin:12px 0 4px">${esc(url.replace(/^https?:\/\//i, '').replace(/\/$/, ''))}</p><p class="mute small" style="text-align:center;margin:0 0 12px">Einfach mit der Handykamera scannen.</p>
+      <button class="btn g wide" data-act="close">Fertig</button>`,
+    mount: p => qrDraw(p.querySelector('#lqr'), unescape(encodeURIComponent(url)), Math.min(window.innerWidth - 60, 340)),
+  }));
+}
+
 /* 📱-Markierung für Verkäufe der Markthilfe */
 function helperBadge(s) { return s.helper ? `<span class="badge" style="background:#E3ECF5;color:#2D5279;margin-right:4px">📱 ${esc(s.helperName || 'Markthilfe')}</span>` : ''; }
 
 /* ---- Bons ---- */
-ACT.bons = el => openBons(el.dataset.ctx);
-function openBons(ctx) {
+ACT.bons = el => openBons(el.dataset.ctx, el.dataset.week ? +el.dataset.week : null);
+function openBons(ctx, week) {
   openSheet(() => {
-    const ss = salesOf(ctx).sort((a, b) => a.ts < b.ts ? 1 : -1); let h = '', last = '';
+    const ss = salesOf(ctx).filter(s => !week || s.week === week).sort((a, b) => a.ts < b.ts ? 1 : -1); let h = '', last = '';
     for (const s of ss) {
       const d = s.ts.slice(0, 10); if (d !== last) { last = d; const st = stats(ss.filter(x => x.ts.startsWith(d))); h += `<div class="li head"><span style="flex:1">${dLong(d)}</span><span>${eur(st.gross)}</span></div>`; }
       h += `<div class="li" data-act="openSale" data-id="${s.id}"><div class="t"><b>${tTime(s.ts)} · ${esc(s.lines.map(l => (l.qty > 1 ? l.qty + '× ' : '') + l.name).join(', '))}</b><small>${helperBadge(s)}${s.week ? 'Woche ' + s.week + ' · ' : ''}${PAYNAME[s.pay || 'bar']}${s.tip ? ' · Trinkgeld ' + eur(s.tip) : ''}${s.list !== s.total ? ' · Rabatt ' + eur(s.list - s.total) : ''}</small></div><span class="amt">${eur(s.total + s.tip)}</span></div>`;
     }
-    return { html: `<h2>Bons · ${esc(ctxName(ctx))}</h2>${h ? `<div class="list">${h}</div>` : '<p class="empty">Noch keine Verkäufe.</p>'}<p class="mute small">Bon antippen, um ihn zu ändern oder zu löschen. Der Bestand rechnet sich automatisch mit.</p><button class="btn g wide" data-act="close">Schließen</button>` };
+    return { html: `<h2>Bons · ${esc(ctxName(ctx))}${week ? ' · Woche ' + week : ''}</h2>${h ? `<div class="list">${h}</div>` : '<p class="empty">Noch keine Verkäufe.</p>'}<p class="mute small">Bon antippen, um ihn zu ändern oder zu löschen. Der Bestand rechnet sich automatisch mit.</p><button class="btn g wide" data-act="close">Schließen</button>` };
   }, { full: true });
 }
 ACT.openSale = el => {

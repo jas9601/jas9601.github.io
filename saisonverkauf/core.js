@@ -1,6 +1,6 @@
 'use strict';
 /* ===== Markt- & Saisonverkauf · Kern: Daten, Rechnen, Hilfsfunktionen ===== */
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 let PRACTICE = false; try { PRACTICE = !window.MARKTHILFE && localStorage.getItem('msv-modus') === 'uebung'; } catch (e) { }
 const KEY = window.APP_KEY || (PRACTICE ? 'msv-uebung-v1' : 'msv-daten-v1'); // Übungsmodus hat einen eigenen Speicher
 const HELPER = !!window.MARKTHILFE; // true in der App „Markthilfe“
@@ -50,7 +50,7 @@ const tTime = ts => ts.slice(11, 16);
 function blank() {
   return {
     v: 1, products: SEED_PRODUCTS(),
-    settings: { karte: false, paypal: false, marketNames: [], lastBackup: null, faq: DEFAULT_FAQ.map(([q, a]) => ({ id: uid(), q, a })) },
+    settings: { karte: false, paypal: false, marketNames: [], lastBackup: null, faq: DEFAULT_FAQ.map(([q, a]) => ({ id: uid(), q, a })), links: [{ id: uid(), name: 'Kursprogramm und Webseite', url: 'flechtschlag.de' }] },
     notes: [],
     advents: [], markets: [], moves: [], sales: [],
     ui: { tab: 'markt', sub: { markt: 'kasse', advent: 'kasse' }, cart: {}, all: {}, closing: null },

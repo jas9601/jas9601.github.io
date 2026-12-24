@@ -130,12 +130,14 @@ const MISSIONS = [
       ensureAdvent(); const a = openAdvent(); const A = 'a:' + a.id; const w = curWeek(a);
       if (!salesOf(A).some(s => s.week === w.n)) { const s = PX.simple(); ensureStock(A, s, '', 2); fakeSale(A, minsAgo(60), [[s, '', 1]]); }
       if (!a.expenses.some(e => e.name === 'Dekoration')) a.expenses.push({ id: uid(), name: 'Dekoration', amount: null });
-      a.expenses.find(e => e.name === 'Dekoration').amount = null; mem.n = w.n; mem.lastFile = ''; campGo('advent', 'kasse');
+      a.expenses.find(e => e.name === 'Dekoration').amount = null; mem.n = w.n; mem.lastFile = ''; S.ui.vw = {}; campGo('advent', 'kasse');
     },
     steps: [
       { t: m => `Samstag: Zeit für den Wochenabschluss. Tipp auf <b>„Woche ${m.n} abschließen“</b> und dann auf „Abschließen“.`, check: (c, m) => (openAdvent().weeks.find(w => w.n === m.n) || {}).closed, hint: ['#sheet #go', '#main [data-act=weekClose]'] },
       { t: m => `Erstelle die Liste <b>„Adventsverkauf Woche ${m.n}“</b> (mit Produkten). Danach siehst du Herunterladen, Teilen und Öffnen.`, check: (c, m) => (m.lastFile || '').includes(`Woche ${m.n} Produkte`), hint: m => [`#sheet [data-act=pdfWeekDetail][data-n="${m.n}"]`, '#main [data-act=weekLists]'] },
       { t: m => `Jetzt noch die Übersicht <b>„Woche ${m.n}“</b> nur mit Tagessummen. Falls das Fenster zu ist: „Listen“ antippen.`, check: (c, m) => (m.lastFile || '').endsWith(`Woche ${m.n}.pdf`), hint: m => [`#sheet [data-act=pdfWeekSum][data-n="${m.n}"]`, '#main [data-act=weekLists]'] },
+      { t: m => `Jetzt läuft Woche ${m.n + 1}. Oben im Verkauf stehen die Wochen als Knöpfe. Tipp auf <b>„Woche ${m.n}“</b>, um die abgeschlossene Woche anzusehen.`, check: (c, m) => ((S.ui.vw || {})[openAdvent().id]) === m.n, hint: m => [sheetIsOpen() && '#sheet [data-act=close]', `#wchips [data-n="${m.n}"]`] },
+      { t: 'Hier siehst du Tagessummen, Bons und PDFs der alten Woche, nur zum Nachschauen. Tipp unten auf <b>„Zurück zur laufenden Woche“</b>.', check: () => !((S.ui.vw || {})[openAdvent().id]), hint: '#main [data-act=viewWeek][data-n=""]' },
       { t: 'Ab in die <b>Bilanz</b>: Trag bei <b>„Dekoration“</b> 30 € ein.', check: () => (openAdvent().expenses.find(e => e.name === 'Dekoration') || {}).amount === 3000, hint: () => { const e = openAdvent().expenses.find(x => x.name === 'Dekoration'); return [S.ui.sub.advent === 'bilanz' && e && `[data-inp=examt][data-id="${e.id}"]`, '#subnav [data-k=bilanz]']; } },
       { type: 'quiz', t: 'Schau auf „Ergebnis“: Wie hoch ist der Gewinn gerade?', options: () => { const a = openAdvent(); const g = stats(salesOf('a:' + a.id)).gross; const ex = a.expenses.reduce((t, e) => t + (e.amount || 0), 0); return shuffled([{ label: eur(g - ex), ok: true }, { label: eur(g) }, { label: eur(g + ex) }]); } },
     ] },
@@ -197,12 +199,14 @@ const MISSIONS = [
     ] },
   /* 10 ----------------------------------------------------------- */
   { id: 'einstellungen', no: 10, title: 'Einstellungen', desc: 'Kartenzahlung, FAQ, Datensicherung',
-    setup: mem => { ensureAdvent(); S.settings.karte = false; S.settings.syncEvery = 5; const A = A_CTX(); const s = PX.simple(); ensureStock(A, s, '', 2); clearCart(A); mem.s = s.id; mem.faq = S.settings.faq.length; campGo('advent', 'kasse'); },
+    setup: mem => { ensureAdvent(); S.settings.karte = false; S.settings.syncEvery = 5; S.settings.links = (S.settings.links || []).filter(l => !/instagram/i.test(l.name + l.url)); const A = A_CTX(); const s = PX.simple(); ensureStock(A, s, '', 2); clearCart(A); mem.s = s.id; mem.faq = S.settings.faq.length; campGo('advent', 'kasse'); },
     steps: [
       { t: 'Ihr nehmt jetzt auch Karte? Öffne das <b>Zahnrad</b> und schalte bei „Zahlungsarten“ <b>„Karte“</b> ein.', check: () => S.settings.karte, hint: ['#sheet #sk', '[data-act=settings]'] },
       { t: m => `Schließ das Zahnrad und verkaufe einen ${nm(P(m.s))}. Beim Kassieren wählst du jetzt <b>„Karte“</b>.`, start: () => ({ before: salesIds() }), check: c => newSales(A_CTX(), c).some(s => s.pay === 'karte'), hint: m => [checkoutOpen() && getCart(A_CTX()).pay !== 'karte' && '#sheet [data-pay=karte]', '#sheet #done', '#cartbar', tileSel(P(m.s))] },
       { t: 'Neue Frage für die Markthilfe: Zahnrad → <b>„FAQ für die Markthilfe“</b> → „＋ Frage hinzufügen“, z. B. „Kann man auch bestellen?“ mit einer Antwort. Speichern.', check: (c, m) => S.settings.faq.length > m.faq, hint: ['#sheet #add', '#sheet [data-act=faqEdit]', '[data-act=settings]'] },
       { t: 'Arbeitet eine Markthilfe mit, erinnern beide Handys regelmäßig an den Abgleich. Stell im Zahnrad bei <b>„Markthilfe: Erinnerung zum Abgleich“</b> auf <b>„alle 10 Stück“</b>.', check: () => S.settings.syncEvery === 10, hint: ['#sheet [data-se="10"]', '[data-act=settings]'] },
+      { t: 'Kundinnen fragen oft nach Kursen. Leg einen Link an: Zahnrad → <b>„Links für Kunden (QR-Code)“</b> → „＋ Link hinzufügen“, Name <b>Instagram</b>, Adresse <b>instagram.com</b> → „Speichern“.', check: () => (S.settings.links || []).some(l => /instagram/i.test(l.name + l.url)), hint: ['#sheet #add', '#sheet [data-act=linksEdit]', '[data-act=settings]'] },
+      { t: 'Und so zeigst du ihn: Schließ das Zahnrad und tipp im Verkauf auf <b>„📱 QR für Kunden“</b>, dann auf „Instagram“. Die Kundin scannt den Code mit ihrer Kamera.', check: () => !!camp$('#sheet #lqr'), hint: ['#sheet [data-li]', '#custqr', '#sheet [data-act=close]'] },
       { type: 'info', t: '<b>Datensicherung:</b> Im echten Betrieb tippst du im Zahnrad auf „Sicherung speichern“, am besten nach jedem Markt. Die Datei kannst du teilen oder speichern und mit „Sicherung laden“ zurückholen, z. B. auf einem neuen Handy. (Im Übungsmodus gibt es keine Sicherung.)', button: 'Verstanden' },
       { t: 'Nehmt ihr doch nur bar? Dann schalte <b>„Karte“</b> im Zahnrad wieder aus.', check: () => !S.settings.karte, hint: ['#sheet #sk', '[data-act=settings]'] },
     ] },

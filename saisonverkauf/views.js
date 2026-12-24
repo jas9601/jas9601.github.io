@@ -201,7 +201,7 @@ function mhPackage(m) {
   const prods = S.products.filter(p => !p.archived || keysOf(p).some(k => l[k])).sort(byName);
   return {
     t: 'p', v: 1, at: nowTs(), c: m.status === 'closed' ? 1 : 0, m: { id: m.id, name: m.name, from: m.from }, h: m.helpers || {},
-    k: S.settings.karte ? 1 : 0, pp: S.settings.paypal ? 1 : 0, se: syncEvery(), f: S.settings.faq.map(x => [x.q, x.a]),
+    k: S.settings.karte ? 1 : 0, pp: S.settings.paypal ? 1 : 0, se: syncEvery(), lk: (S.settings.links || []).filter(l => l.url).map(l => ({ name: l.name, url: l.url })), f: S.settings.faq.map(x => [x.q, x.a]),
     p: prods.map(p => [p.id, p.name, p.price, p.variants.map(x => [x.id, x.name, x.price]), p.addons.map(x => [x.id, x.name, x.price]), p.tiers.map(x => [x.qty, x.price])]), l,
   };
 }
@@ -238,6 +238,28 @@ ACT.notes = () => openSheet(() => ({
     <p class="mute small">Notizen bleiben hier stehen, bis du sie löschst.</p><button class="btn g wide" data-act="close">Schließen</button>`,
   mount: p => p.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const n = S.notes.find(x => x.id === b.dataset.del); const i = S.notes.indexOf(n); S.notes.splice(i, 1); save(); render(); if (!S.notes.length) closeSheet(); else refreshSheet(); toast('Notiz gelöscht', 'Rückgängig', () => { S.notes.splice(i, 0, n); save(); render(); }); }),
 }));
+ACT.linksEdit = () => {
+  const d = (S.settings.links || []).map(x => ({ ...x }));
+  openSheet(() => ({
+    html: `<h2>Links für Kunden</h2><p class="mute small">Im Verkauf zeigt „📱 QR für Kunden“ diese Links als großen QR-Code, z. B. Webseite, Kursprogramm oder Instagram. Die Markthilfe bekommt sie beim nächsten QR-Abgleich.</p>
+      ${d.map((x, i) => `<div class="card"><div class="fld"><span>Name</span><input data-i="${i}" data-f="name" value="${esc(x.name)}" placeholder="z. B. Kursprogramm"></div><div class="fld"><span>Adresse</span><input data-i="${i}" data-f="url" value="${esc(x.url)}" placeholder="z. B. flechtschlag.de" inputmode="url" autocapitalize="off"></div>
+        <div class="btns">${i ? `<button class="btn sm" data-up="${i}">↑ nach oben</button>` : ''}<button class="btn sm r" data-del="${i}">Löschen</button></div></div>`).join('')}
+      <button class="btn sm" id="add">＋ Link hinzufügen</button><p class="small neg" id="lerr"></p>
+      <div class="btns sticky"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" style="flex:1" id="ok">Speichern</button></div>`,
+    mount: p => {
+      const rd = () => p.querySelectorAll('[data-f]').forEach(i => d[+i.dataset.i][i.dataset.f] = i.value);
+      p.querySelector('#add').onclick = () => { rd(); d.push({ id: uid(), name: '', url: '' }); refreshSheet(); const ns = p.ownerDocument.querySelectorAll('#sheet [data-f=name]'); ns[ns.length - 1]?.focus(); };
+      p.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { rd(); d.splice(+b.dataset.del, 1); refreshSheet(); });
+      p.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { rd(); const i = +b.dataset.up; [d[i - 1], d[i]] = [d[i], d[i - 1]]; refreshSheet(); });
+      p.querySelector('#ok').onclick = () => {
+        rd(); const out = d.map(x => ({ ...x, name: x.name.trim(), url: x.url.trim().replace(/\s+/g, '') })).filter(x => x.name || x.url);
+        if (out.some(x => !x.url)) { p.querySelector('#lerr').textContent = 'Bitte bei jedem Link eine Adresse eintragen.'; return; }
+        out.forEach(x => { if (!x.name) x.name = x.url.replace(/^https?:\/\//i, ''); });
+        S.settings.links = out; save(); closeSheet(); toast('Links gespeichert');
+      };
+    },
+  }), { full: true });
+};
 ACT.faqEdit = () => {
   const d = S.settings.faq.map(x => ({ ...x }));
   openSheet(() => ({
@@ -278,7 +300,7 @@ ACT.adventStart = () => {
       <div class="g2"><div class="fld"><span>Erster Verkaufstag</span><input type="date" id="as" value="${dayStr()}"></div>
       <div class="fld"><span>Wechselgeld</span><input id="aw" ${NUM} placeholder="0,00"></div></div>
       <p class="mute small">Das Wechselgeld wird erst ganz am Ende des Adventsverkaufs wieder gegengerechnet.</p>
-      ${lastLeft ? `<label class="row" style="margin:4px 0 12px"><input type="checkbox" id="ac"><span>Restbestand von „${esc(last.title)}“ (${lastLeft} Stück) als Anfangsbestand übernehmen</span></label>` : ''}
+      ${lastLeft ? `<label class="row" style="margin:4px 0 12px"><input type="checkbox" id="ac" checked><span>Restbestand von „${esc(last.title)}“ (${lastLeft} Stück) als Anfangsbestand übernehmen</span></label>` : ''}
       <p class="small neg" id="aerr"></p>
       <div class="btns" style="justify-content:flex-end"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" id="go">Starten</button></div>`,
     mount: p => p.querySelector('#go').onclick = () => {
@@ -446,10 +468,23 @@ ACT.exdel = el => { const a = openAdvent(); const e = a.expenses.find(x => x.id 
 ACT.adventFinish = () => {
   const a = openAdvent(); const m = openMarket();
   if (m && m.source === 'advent' && m.adventId === a.id) { toast('Bitte zuerst den laufenden Markt abschließen.'); return; }
-  confirmSheet('Adventsverkauf abschließen?', `„${esc(a.title)}“ wird abgeschlossen. Bilanz und Wochenlisten findest du danach unter „Frühere Adventsverkäufe“.`, 'Abschließen', () => {
-    const w = curWeek(a); if (!salesOf('a:' + a.id).some(s => s.week === w.n)) a.weeks = a.weeks.filter(x => x !== w); else { w.closed = true; w.to = w.to || lastDay('a:' + a.id) || dayStr(); }
-    a.status = 'closed'; a.end = lastDay('a:' + a.id) || dayStr(); delete S.ui.cart['a:' + a.id]; save(); closeAll(); render(); toast('Adventsverkauf abgeschlossen. Frohe Weihnachten! 🎄');
-  });
+  const w = curWeek(a);
+  openSheet(() => ({
+    html: `<h2>Was möchtest du abschließen?</h2>
+      <p class="mute">Der Adventsverkauf läuft über <b>alle Wochen</b>. Am Ende einer Woche schließt du nur die Woche ab, dann geht es automatisch mit Woche ${w.n + 1} weiter, und der Bestand läuft einfach weiter.</p>
+      <button class="btn p wide" id="onlyweek" style="min-height:48px">Nur Woche ${w.n} abschließen</button>
+      <p class="mute small" style="margin:14px 0 6px">Erst wenn der Adventsverkauf ganz vorbei ist:</p>
+      <button class="btn r wide" id="okb">Ganzen Adventsverkauf abschließen</button>
+      <button class="btn g wide" data-act="close" style="margin-top:6px">Abbrechen</button>`,
+    mount: p => {
+      p.querySelector('#onlyweek').onclick = () => { closeAll(); ACT.weekClose(); };
+      p.querySelector('#okb').onclick = () => {
+        closeSheet();
+        const w2 = curWeek(a); if (!salesOf('a:' + a.id).some(s => s.week === w2.n)) a.weeks = a.weeks.filter(x => x !== w2); else { w2.closed = true; w2.to = w2.to || lastDay('a:' + a.id) || dayStr(); }
+        a.status = 'closed'; a.end = lastDay('a:' + a.id) || dayStr(); delete S.ui.cart['a:' + a.id]; save(); closeAll(); render(); toast('Adventsverkauf abgeschlossen. Frohe Weihnachten! 🎄');
+      };
+    },
+  }));
 };
 
 /* ================= BESTAND ================= */
@@ -463,13 +498,13 @@ function stockView(sid) {
     let keys = keysOf(p); for (const k of touched) if (k.startsWith(p.id + ':') && !keys.includes(k)) keys.push(k);
     keys = keys.filter(k => isA ? (showAll || lv.get(k)) : touched.has(k));
     if (!keys.length) continue;
-    const multi = p.variants.length > 0;
-    if (multi) rows += `<div class="li head">${esc(p.name)}</div>`;
+    const multi = p.variants.length > 0 || keys.length > 1;
+    if (multi) { const tot = keys.reduce((t, k) => t + (lv.get(k) || 0), 0); rows += `<div class="li prodhead"><div class="t"><b>${esc(p.name)}</b></div><span class="ptot">${tot} Stück</span></div>`; }
     for (const k of keys) {
       const q = lv.get(k) || 0; pieces += Math.max(q, 0); const u = unitOf(p, splitKey(k)[1]); if (u && q > 0) value += q * u;
       const label = multi ? keyLabel(k).slice(p.name.length + 1) : p.name;
       const extra = dayAdds ? dayAdds.get(k) : '';
-      rows += `<div class="li ${multi ? 'sub' : ''}" data-act="stockRow" data-sid="${sid}" data-k="${k}"><div class="t"><b>${esc(label)}</b>${extra ? `<small>${extra}</small>` : ''}</div><span class="n ${q < 0 ? 'neg' : q === 0 ? 'z' : ''}">${q}</span><button class="plus" data-act="plus1" data-sid="${sid}" data-k="${k}" aria-label="Eins mehr">+</button></div>`;
+      rows += `<div class="li ${multi ? 'sub' : 'prodsingle'}" data-act="stockRow" data-sid="${sid}" data-k="${k}"><div class="t"><b>${esc(label)}</b>${extra ? `<small>${extra}</small>` : ''}</div><span class="n ${q < 0 ? 'neg' : q === 0 ? 'z' : ''}">${q}</span><button class="plus" data-act="plus1" data-sid="${sid}" data-k="${k}" aria-label="Eins mehr">+</button></div>`;
     }
   }
   let h = backupNote() + `<div class="kpi"><div><span>Stück im Bestand</span><b>${pieces}</b></div><div><span>Warenwert</span><b>${eur(value)}</b></div></div>`;
@@ -561,7 +596,8 @@ function openBulk(sid, purpose) {
         ${sid[0] === 'a' ? `<div class="chips"><button class="chip ${st.purpose === 'start' ? 'on' : ''}" data-p="start">Anfangsbestand</button><button class="chip ${st.purpose === 'made' ? 'on' : ''}" data-p="made">Hergestellt</button></div>` : ''}
         ${m ? `<p class="mute small">${purpose === 'pack' ? 'Wird aus dem Adventsbestand genommen. „da“ zeigt, was dort noch liegt.' : 'Was nimmst du mit?'}${daysBetween(m.from, dayStr()) > 0 ? ` Heute ist Tag ${daysBetween(m.from, dayStr()) + 1}, das wird vermerkt.` : ''}</p>` : ''}
         <div class="g2"><input id="bq" placeholder="Suchen …" value="${esc(st.q)}"><input type="datetime-local" id="bt" value="${st.ts}"></div>
-        <div class="list" style="margin-top:10px">${keys.map(k => { const q = st.qty[k] || 0; const l = keyLabel(k); return `<div class="li" data-row="${esc(l.toLowerCase())}" style="cursor:default"><div class="t"><b>${esc(l)}</b><small>da: ${lvS.get(k) || 0}</small></div><div class="step"><button data-k="${k}" data-q="-1">−</button><b id="q_${k.replace(':', '_')}">${q || ''}</b><button data-k="${k}" data-q="1">+</button></div></div>`; }).join('')}</div>
+        <div class="list" style="margin-top:10px">${activeProducts().map(p => { const multi = p.variants.length > 0; const row = (k, label) => { const q = st.qty[k] || 0; return `<div class="li ${multi ? 'sub' : 'prodsingle'}" data-row="${esc(p.name.toLowerCase())}" style="cursor:default"><div class="t"><b>${esc(label)}</b><small>da: ${lvS.get(k) || 0}</small></div><div class="step"><button data-k="${k}" data-q="-1">−</button><b id="q_${k.replace(':', '_')}">${q || ''}</b><button data-k="${k}" data-q="1">+</button></div></div>`; };
+          return multi ? `<div class="li prodhead" data-row="${esc(p.name.toLowerCase())}"><div class="t"><b>${esc(p.name)}</b></div></div>` + p.variants.map(x => row(p.id + ':' + x.id, x.name)).join('') : row(p.id + ':', p.name); }).join('')}</div>
         <div class="sticky btns"><button class="btn" data-act="close">Abbrechen</button><button class="btn p" style="flex:1" id="ok">${total ? total + ' Stück buchen' : 'Buchen'}</button></div>`,
       mount: p => {
         const filt = () => { const q = p.querySelector('#bq').value.toLowerCase(); st.q = q; p.querySelectorAll('[data-row]').forEach(r => r.style.display = r.dataset.row.includes(q) ? '' : 'none'); };
@@ -596,7 +632,8 @@ function openHistory(sid) {
     if (st.f === 'in') ent = ent.filter(e => e.mv && moveSign(e.mv, sid) > 0);
     if (st.f === 'out') ent = ent.filter(e => e.mv && moveSign(e.mv, sid) < 0);
     if (st.f === 'sale') ent = ent.filter(e => e.s);
-    ent.sort((a, b) => a.ts < b.ts ? 1 : -1);
+    const lab = e => e.mv ? keyLabel(e.mv.pid + ':' + (e.mv.vid || '')) : (e.s.lines[0] || {}).name || '';
+    ent.sort((a, b) => a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : sortDe(lab(a), lab(b))); // neueste zuerst, bei gleicher Uhrzeit A bis Z
     let h = '', lastD = '';
     for (const e of ent) {
       const d = e.ts.slice(0, 10);
@@ -687,6 +724,7 @@ ACT.settings = () => openSheet(() => ({
       <p class="mute small" style="margin:6px 0 0">Ist nur Bar aktiv, fragt die Kasse nicht nach.</p></div>
     <div class="card"><h2>Markthilfe: Erinnerung zum Abgleich</h2><p class="mute small" style="margin-top:-4px">Erinnert beide Handys nach so vielen verkauften Stück an den QR-Abgleich, solange eine Markthilfe verbunden ist. Die Markthilfe übernimmt die Einstellung beim nächsten Abgleich.</p>
       <div class="chips" style="margin:0">${[3, 5, 10, 20, 0].map(x => `<button class="chip ${syncEvery() === x ? 'on' : ''}" data-se="${x}">${x ? 'alle ' + x + ' Stück' : 'aus'}</button>`).join('')}</div></div>
+    <button class="vbtn" data-act="linksEdit">Links für Kunden (QR-Code) <small>${(S.settings.links || []).length} ${(S.settings.links || []).length === 1 ? 'Link' : 'Links'} ›</small></button>
     <button class="vbtn" data-act="faqEdit">FAQ für die Markthilfe <small>${S.settings.faq.length} Fragen ›</small></button>
     <div class="card"><h2>Gespeicherte Marktnamen</h2>${S.settings.marketNames.length ? [...S.settings.marketNames].sort(sortDe).map(n => `<div class="row"><span class="grow">${esc(n)}</span><button class="x" data-mn="${esc(n)}" aria-label="Entfernen">×</button></div>`).join('') : '<p class="mute small">Noch keine. Sie entstehen beim Starten eines Markts.</p>'}</div>
     <div class="card"><h2>Datensicherung</h2><p class="mute small">Alles liegt nur auf diesem Handy. Sichere regelmäßig, z. B. nach jedem Markt.${S.settings.lastBackup ? ' Letzte Sicherung: ' + dFull(S.settings.lastBackup) + '.' : ''}</p>

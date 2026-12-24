@@ -2,7 +2,7 @@
 /* ===== Markthilfe · Helfer-App fürs zweite Handy =====
    Bekommt Preisliste, Bestand und FAQ per QR-Code vom Haupthandy, verkauft offline
    und schickt Verkäufe und Notizen per QR-Code zurück. Ändern kann sie nichts. */
-const MH_VERSION = '1.4.0';
+const MH_VERSION = '1.5.0';
 const TABS = ['liste', 'verkauf', 'faq', 'notizen'];
 function mhInit() {
   if (!S.mh) S.mh = { dev: uid(), seq: 0, ack: 0, pkgAt: null, faq: [], notes: [], marketId: null };
@@ -42,11 +42,12 @@ function listeView(ctx) {
   for (const p of activeProducts()) {
     const multi = p.variants.length > 0; const extra = [p.addons.map(a => a.name + ' +' + eur(a.price)).join(', '), p.tiers.map(t => t.qty + ' Stück ' + eur(t.price)).join(', ')].filter(Boolean).join(' · ');
     if (multi) {
-      rows += `<div class="li head" data-row="${esc(p.name.toLowerCase())}">${esc(p.name)}${extra ? ' · ' + esc(extra) : ''}</div>`;
+      const tot = p.variants.reduce((t, v) => t + (lv.get(p.id + ':' + v.id) || 0), 0);
+      rows += `<div class="li prodhead" data-row="${esc(p.name.toLowerCase())}"><div class="t"><b>${esc(p.name)}</b>${extra ? `<small>${esc(extra)}</small>` : ''}</div><span class="ptot">${tot} Stück</span></div>`;
       for (const v of p.variants) { const q = lv.get(p.id + ':' + v.id) || 0; rows += `<div class="li sub" style="cursor:default" data-row="${esc(p.name.toLowerCase())}"><div class="t"><b>${esc(v.name)}</b><small>${v.price === null ? 'Preis beim Haupthandy erfragen' : eur(v.price)}</small></div><span class="n ${q < 0 ? 'neg' : q === 0 ? 'z' : ''}">${q}</span></div>`; }
     } else {
       const q = lv.get(p.id + ':') || 0;
-      rows += `<div class="li" style="cursor:default" data-row="${esc(p.name.toLowerCase())}"><div class="t"><b>${esc(p.name)}</b><small>${p.price === null ? 'Preis wird beim Verkauf eingegeben' : eur(p.price)}${extra ? ' · ' + esc(extra) : ''}</small></div><span class="n ${q < 0 ? 'neg' : q === 0 ? 'z' : ''}">${q}</span></div>`;
+      rows += `<div class="li prodsingle" style="cursor:default" data-row="${esc(p.name.toLowerCase())}"><div class="t"><b>${esc(p.name)}</b><small>${p.price === null ? 'Preis wird beim Verkauf eingegeben' : eur(p.price)}${extra ? ' · ' + esc(extra) : ''}</small></div><span class="n ${q < 0 ? 'neg' : q === 0 ? 'z' : ''}">${q}</span></div>`;
     }
   }
   setTimeout(filterList, 0);
@@ -58,7 +59,8 @@ function filterList() { const q = (S.ui.mq || '').toLowerCase(); document.queryS
 INP.mq = el => { S.ui.mq = el.value; filterList(); };
 function faqView() {
   if (!S.mh.faq.length) return '<p class="empty">Keine Fragen hinterlegt.</p>';
-  return S.mh.faq.map(([q, a]) => `<div class="faq"><b>${esc(q)}</b><p>${esc(a)}</p></div>`).join('');
+  const hasLinks = linksOf().length; const web = /(https?:\/\/|www\.|\.de\b|\.com\b|Kursprogramm|Webseite)/i;
+  return S.mh.faq.map(([q, a]) => `<div class="faq"><b>${esc(q)}</b><p>${esc(a)}</p>${hasLinks && web.test(q + ' ' + a) ? '<button class="btn sm a" data-act="custQr" style="margin-top:8px">📱 QR-Code zeigen</button>' : ''}</div>`).join('') + (hasLinks ? '<button class="btn wide" data-act="custQr">📱 QR für Kunden (Webseite, Kursprogramm …)</button>' : '');
 }
 function notesView() {
   const ns = [...S.mh.notes].sort((a, b) => a.ts < b.ts ? 1 : -1);
@@ -120,7 +122,7 @@ function mhLoad(o) {
     S.markets = [{ id: o.m.id, name: o.m.name, from: o.m.from, to: null, float: 0, source: 'separat', status: 'open', checked: {} }];
     S.moves = Object.entries(o.l).map(([k, q]) => { const [pid, vid] = splitKey(k); return { id: 'pk' + k, ts: o.at, stock: ctx, from: null, pid, vid, qty: q, reason: 'add', note: '' }; });
     S.sales = S.sales.filter(s => s.seq > ack); S.mh.ack = ack; S.mh.faq = o.f || []; S.mh.pkgAt = o.at; S.mh.marketId = o.m.id;
-    S.mh.syncEvery = o.se === undefined ? 5 : o.se; S.mh.zero = []; S.mh.remindAt = null;
+    S.mh.syncEvery = o.se === undefined ? 5 : o.se; S.mh.zero = []; S.mh.remindAt = null; S.mh.links = o.lk || [];
     save(); closeAll(); render(); if (!S.mh.name) setTimeout(askName, 300);
     toast(same ? 'Stand aktualisiert ✓' : 'Verbunden mit „' + o.m.name + '“ ✓');
   };
@@ -165,6 +167,7 @@ const MH_GUIDE = [
   ['Verkaufen und kassieren', `<ul><li><b>Verkauf</b>: Kachel antippen legt das Produkt in den Warenkorb. Bei Größen oder Ausführungen öffnet sich eine Auswahl. Mengenpreise (z. B. 5 für 20 €) rechnet die App selbst.</li><li>Unten auf den grünen Balken <b>„Kassieren“</b> tippen.</li><li><b>Zahlentasten</b>: eigene Tasten statt Handytastatur. Sie tippen ins grün umrandete Feld, „55“ heißt 55 €, Cent mit Komma, ⌫ lange gedrückt löscht alles.</li><li><b>Gegeben</b> ist zuerst markiert: Schnellknopf oder Betrag eintippen, das Rückgeld steht groß da.</li><li><b>Summe antippen</b>: anderer Betrag, z. B. Rabatt.</li><li><b>„Aufrunden / Trinkgeld“</b>: Sagt jemand „Machen Sie 55“, gibst du 55 ein, das Trinkgeld rechnet die App aus.</li><li><b>„Stimmt so“</b> unter dem Rückgeld macht das Rückgeld zum Trinkgeld. Die Reihenfolge ist egal.</li><li><b>„Fertig · … buchen“</b>: gebucht.</li></ul><p><b>Vertippt?</b> Ändern oder stornieren geht hier nicht. Schreib es in die <b>Notizen</b> (z. B. „14:20 Engel doppelt gebucht“), dann korrigiert es das Haupthandy.</p>`],
   ['Ans Haupthandy senden', `<ol><li>Oben rechts auf das <b>QR-Symbol</b> tippen → <b>„An Haupthandy senden“</b>.</li><li>Das Haupthandy tippt im Markt auf <b>„Scannen“</b> und hält die Kamera auf deinen Code.</li><li>Danach zeigt dir das Haupthandy seinen <b>neuen Code</b>. Den scannst du über „Stand vom Haupthandy scannen“. Dann stimmt dein Bestand wieder, und die übertragenen Verkäufe verschwinden hier.</li></ol><p>Das geht jederzeit und so oft ihr wollt. Doppelt senden schadet nicht. Jeder Verkauf behält die Uhrzeit, zu der er verkauft wurde.</p>`],
   ['Dein Name und Erinnerungen', `<ul><li>Beim ersten Verbinden fragt die Markthilfe nach deinem <b>Namen</b>. Auf dem Haupthandy stehen deine Verkäufe dann mit „📱 Name“. Ändern kannst du ihn über das QR-Symbol → „Dein Name“.</li><li><b>Erinnerung zum Abgleich:</b> Nach einer bestimmten Zahl verkaufter Stück (das stellt das Haupthandy ein, meist 5) erscheint oben im Verkauf „Zeit für einen Abgleich“. Dann einfach „An Haupthandy senden“. „Später“ blendet den Hinweis bis zur nächsten Runde aus.</li><li><b>Ausverkauft:</b> Fällt ein Produkt laut Bestand auf 0, erscheint sofort ein roter Hinweis. Vielleicht hat das Haupthandy Nachschub, also gleicht ab.</li></ul>`],
+  ['QR-Code für Kunden', `<p>Fragt jemand nach der Webseite oder dem Kursprogramm: Tipp im Verkauf auf <b>„📱 QR für Kunden“</b> (oder in der FAQ auf „QR-Code zeigen“), wähle den Link und dreh das Handy zur Kundin. Sie scannt den Code einfach mit ihrer Handykamera. Die Links trägt das Haupthandy ein, sie kommen beim QR-Abgleich automatisch mit.</p>`],
   ['Notizen', `<ul><li>Für alles, was das Haupthandy wissen soll: E-Mail-Adressen für das Kursprogramm, Fehlbuchungen, Wünsche von Kunden, Bestellungen.</li><li>Notizen gehen beim nächsten „An Haupthandy senden“ mit. Danach steht dort „beim Haupthandy angekommen ✓“.</li><li>Noch nicht übertragene Notizen kannst du löschen.</li></ul>`],
   ['FAQ', `<p>Antworten auf häufige Fragen von Kunden, z. B. ob die Weiden gefärbt sind oder wann Kurse stattfinden. Die Antworten kannst du so vorlesen oder sinngemäß weitergeben.</p>`],
   ['Üben und Tutorial-Kampagne', `<p>Über das QR-Symbol oben rechts (oder auf dem Startbildschirm „Spielerisch üben“) startest du die <b>Tutorial-Kampagne</b>. Sie läuft im <b>Übungsmodus</b> mit einem simulierten Markt, du brauchst dafür kein zweites Handy.</p><ul><li>Oben steht die <b>Missionskarte</b> mit der Aufgabe. Die App merkt selbst, wann du sie erledigt hast.</li><li><b>„💡 Tipp“</b> markiert die richtige Stelle. Tipps kommen nur, wenn du den Knopf drückst. Die App scrollt nur einmal dorthin, danach kannst du frei scrollen. Liegt die Stelle außerhalb des Bildschirms, zeigt ein goldener Wegweiser „💡 Tipp ist weiter unten ↓“. Antippen springt hin.</li><li>Pro Mission gibt es bis zu <b>3 Sterne</b>, am Ende eine Urkunde. 🏆</li><li>„Beenden“ im blauen Hinweis beendet die Übung. Danach ist alles wieder leer.</li></ul>`],
@@ -184,12 +187,12 @@ ACT.mhPracticeEnd = () => confirmSheet('Übung beenden?', 'Alles aus der Übung 
   location.replace(location.pathname);
 });
 ACT.mhCampaign = () => { closeAll(); if (!window.MH_PRACTICE) confirmSheet('Spielerisch üben?', 'Die Kampagne läuft im <b>Übungsmodus</b> mit einem simulierten Markt. Echte Daten auf diesem Handy bleiben unberührt.', 'Los geht’s', () => mhStartPractice('menu')); else Camp.menu(); };
-if (window.MH_PRACTICE) loadScript('../saisonverkauf/data.js?v=14').catch(() => { });
+if (window.MH_PRACTICE) loadScript('../saisonverkauf/data.js?v=15').catch(() => { });
 function mhUebungPkg(closed) {
   const prods = typeof SEED !== 'undefined' ? SEED_PRODUCTS() : [{ id: 'e', name: 'Engel', price: 1150, variants: [], addons: [], tiers: [] }, { id: 's', name: 'Sterne', price: null, variants: [{ id: 'v0', name: 'klein', price: 1950 }, { id: 'v1', name: 'groß', price: 2450 }], addons: [], tiers: [] }, { id: 'm', name: 'Sterne Mini', price: 450, variants: [], addons: [], tiers: [{ qty: 5, price: 2000 }] }, { id: 'k', name: 'Knödeltüte', price: 1650, variants: [], addons: [], tiers: [] }];
   const l = {}; const put = (n, vn, q) => { const p = prods.find(x => x.name === n); if (!p) return; const v = vn ? p.variants.find(x => x.name === vn) : null; l[p.id + ':' + (v ? v.id : '')] = q; };
   put('Engel', null, 5); put('Stecklinge', null, 12); put('Sterne', 'klein', 3); put('Sterne', 'groß', 2); put('Sterne Mini', null, 10); put('Knödeltüte', null, 4); put('Herzstecker', null, 3); put('Knödelhäuschen', null, 4);
-  return { t: 'p', v: 1, at: nowTs(), c: closed ? 1 : 0, m: { id: 'uebungsmarkt', name: 'Übungsmarkt', from: dayStr() }, h: closed ? { [S.mh.dev]: S.mh.seq } : {}, k: 0, pp: 0, f: DEFAULT_FAQ, p: prods.map(p => [p.id, p.name, p.price, p.variants.map(x => [x.id, x.name, x.price]), p.addons.map(x => [x.id, x.name, x.price]), p.tiers.map(x => [x.qty, x.price])]), l };
+  return { t: 'p', v: 1, at: nowTs(), c: closed ? 1 : 0, m: { id: 'uebungsmarkt', name: 'Übungsmarkt', from: dayStr() }, h: closed ? { [S.mh.dev]: S.mh.seq } : {}, k: 0, pp: 0, lk: [{ name: 'Kursprogramm und Webseite', url: 'flechtschlag.de' }, { name: 'Instagram', url: 'instagram.com' }], f: DEFAULT_FAQ, p: prods.map(p => [p.id, p.name, p.price, p.variants.map(x => [x.id, x.name, x.price]), p.addons.map(x => [x.id, x.name, x.price]), p.tiers.map(x => [x.qty, x.price])]), l };
 }
 const mhEnsure = () => { if (!S.markets.length) mhLoad(mhUebungPkg(false)); };
 const mhGo = tab => { closeAll(); S.ui.tab = tab; save(); render(); window.scrollTo(0, 0); };
@@ -213,6 +216,7 @@ const MH_MISSIONS = [
       { t: 'Tipp ins Suchfeld und schreib <b>„Stern“</b>.', check: () => (S.ui.mq || '').toLowerCase().includes('stern'), hint: '[data-inp=mq]' },
       { type: 'quiz', t: 'Was kostet ein <b>Stern in groß</b>?', options: () => { const p = mhVar(); const g = p.variants.find(v => v.name === 'groß') || p.variants[p.variants.length - 1]; const o = p.variants.find(v => v !== g) || p.variants[0]; return shuffled([{ label: eur(g.price), ok: true }, { label: eur(o.price) }, { label: eur(g.price + 500) }]); } },
       { t: 'Richtig! Die Zahl rechts zeigt, wie viele am Stand sind. Leere jetzt das Suchfeld wieder.', check: () => !(S.ui.mq || '').trim(), hint: '[data-inp=mq]' },
+      { t: 'Jemand fragt nach dem Kursprogramm. Öffne die <b>FAQ</b> und tipp bei der Frage dazu auf <b>„📱 QR-Code zeigen“</b> (bei mehreren Links einen auswählen). Die Kundin scannt ihn mit ihrer Kamera.', check: () => !!camp$('#sheet #lqr'), hint: () => [sheetIsOpen() && '#sheet [data-li]', S.ui.tab === 'faq' ? '#main [data-act=custQr]' : 'nav.bottom [data-tab=faq]'] },
     ] },
   { id: 'verkaufen', no: 3, title: 'Verkaufen und kassieren', desc: 'Verkauf, Gegeben, „Machen Sie …“, Rückgeld',
     setup: m => { mhEnsure(); const c = mhCtx2(); S.ui.cart[c] = null; m.s = mhSimple().id; m.v = mhVar().id; mhGo('verkauf'); },
