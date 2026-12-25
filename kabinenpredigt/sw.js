@@ -5,7 +5,7 @@
 const CACHE = 'kabinenpredigt-v250';
 const V = '?v=250';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-  ...['data', 'engine', 'economy', 'youth', 'umfeld', 'medien', 'vorstand', 'cups', 'erlebnis', 'tiefe', 'fern_daten', 'fern', 'geld', 'persona', 'vita', 'tactics', 'movement', 'brain', 'match', 'sim', 'ticker', 'tkplus', 'konf', 'vorsaison', 'bericht', 'kader', 'verhandlung', 'verhandlung_ui', 'transferwelt', 'transferwelt_ui', 'statistik', 'home', 'livesave', 'taktik_ui', 'live', 'l3d', 'lab', 'transfer_ui', 'youth_ui', 'umfeld_ui', 'medien_ui', 'vorstand_ui', 'cups_ui', 'erlebnis_ui', 'nav', 'tiefe_ui', 'natcoach', 'natcoach_ui', 'app'].map(f => `./${f}.js${V}`)];
+  ...['data', 'engine', 'economy', 'youth', 'umfeld', 'medien', 'vorstand', 'cups', 'erlebnis', 'tiefe', 'fern_daten', 'fern', 'geld', 'persona', 'vita', 'jugendwelt', 'fern_ui', 'tactics', 'movement', 'brain', 'match', 'sim', 'ticker', 'tkplus', 'konf', 'vorsaison', 'bericht', 'kader', 'verhandlung', 'verhandlung_ui', 'transferwelt', 'transferwelt_ui', 'statistik', 'home', 'livesave', 'taktik_ui', 'live', 'l3d', 'lab', 'transfer_ui', 'youth_ui', 'umfeld_ui', 'medien_ui', 'vorstand_ui', 'cups_ui', 'erlebnis_ui', 'nav', 'tiefe_ui', 'natcoach', 'natcoach_ui', 'app'].map(f => `./${f}.js${V}`)];
 
 async function appShell() {
   const own = await caches.open(CACHE);

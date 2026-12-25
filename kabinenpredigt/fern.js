@@ -6,8 +6,9 @@ const FE_FARB = { r: '#d71920', w: '#ffffff', b: '#005ca9', n: '#14284b', k: '#1
 const FEC = [], FEL = {}, FEN = {}, FREG = {}; const FE_UP = { EN2: 'PL', ES2: 'LL', IT2: 'SA', FR2: 'L1' }, FE_POOL = { PL: 'EN2', LL: 'ES2', SA: 'IT2', L1: 'FR2' };
 function feShort(n) { const w = n.replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter(x => x && !/^(FC|SC|SV|TSV|TuS|VfB|VfL|VfR|FK|NK|AS|AC|CD|CF|CS|IF|IFK|BK|SK|MFK|SpVgg|SpVg|DJK|ASV|FSV|TSG|SG|1|der|de|of|La|Al|II|III|04|05|06|07|08|09|\d{2,4})$/.test(x)); const b = (w[0] || n).slice(0, w.length > 1 ? 2 : 3) + (w[1] ? w[1][0] : ''); return (b + (/ II$/.test(n) ? '2' : '')).toUpperCase().slice(0, 4); }
 (function () {
+  const farb = {}; for (const k in FERN_FARB) for (const n of FERN_FARB[k].split(';')) farb[n] = k;
   const hf = (n, k) => { let x = 7 * k + 3; for (const ch of n) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x; };
-  const add = (n, c, land, base, lid) => { const i = FEC.length; const K = 'rbgkynvlo'; const a = c ? c[0] : K[hf(n, 1) % 9]; let b = c ? c[1] : 'wwwkyb'[hf(n, 2) % 6]; if (a === b) b = 'w'; FEC.push({ n, c1: FE_FARB[a] || '#005ca9', c2: FE_FARB[b] || '#ffffff', land, b: Math.round(base * 10) / 10, l: lid }); FEN[n] = i; return i; };
+  const add = (n, c, land, base, lid) => { const i = FEC.length; c = c || farb[n]; const K = 'rbgkynvlo'; const a = c ? c[0] : K[hf(n, 1) % 9]; let b = c ? c[1] : 'wwwkyb'[hf(n, 2) % 6]; if (a === b) b = 'w'; FEC.push({ n, c1: FE_FARB[a] || '#005ca9', c2: FE_FARB[b] || '#ffffff', land, b: Math.round(base * 10) / 10, l: lid }); FEN[n] = i; return i; };
   for (const z of FERN_L) {
     const [id, n, land, tier, hi, lo, cal, dn, cl] = z.split('|'); const L = cl.split(';'); const H = +hi, Lo = +lo;
     FEL[id] = { id, n, land, tier: +tier, hi: H, lo: Lo, cal, dn: +dn, t0: L.map((x, i) => { const [nm, c] = x.split('~'); return add(nm, c, land, Lo + (H - Lo) * Math.pow(1 - i / (L.length - 1), 1.25), id); }) };
@@ -20,6 +21,8 @@ function feShort(n) { const w = n.replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').fi
     LEAGUES.push({ id, name: n, short: n.replace('Oberliga ', 'OL ').replace('NOFV-', ''), land: 'DE', tier: 5, region: reg, ol: true, start: [8, 1], end: [5, 23], winter: [[12, 7], [2, 27]] });
   }
 })();
+for (const [a, b] of Object.entries({ 'Optik Rathenow': 'FSV Optik Rathenow', 'Germania Halberstadt': 'VfB Germania Halberstadt', 'Dynamo Dresden II': 'SG Dynamo Dresden II', 'Preußen Münster II': 'SC Preußen Münster II', 'Arminia Bielefeld II': 'DSC Arminia Bielefeld II', 'Jahn Regensburg II': 'SSV Jahn Regensburg II', 'TSV Rain/Lech': 'TSV Rain am Lech' })) if (FEN[b] != null) FEN[a] = FEN[b]; // Schreibweisen alter Spielstände
+const FE_WEG = new Set(['VfB Germania Halberstadt II', 'FSV Optik Brandenburg', 'FSV Mainz 05 III', 'TSG Hoffenheim III']);
 const FE_N0 = FEC.length; // dahinter: Vereine, die erst im Laufe des Spiels dazukommen (G.fe.X)
 const feC = i => i < FE_N0 ? FEC[i] : G.fe.X[i - FE_N0];
 const feIdx = n => FEN[n] != null ? FEN[n] : (G.fe && G.fe.XN && G.fe.XN[n] != null ? G.fe.XN[n] : -1);
@@ -36,11 +39,11 @@ function feNahe(xy, reg) { let b = null, bd = 1e9; for (const id in FEL) { const
 function feNeu(n, c1, c2, land, str) { const F = G.fe; F.X.push({ n, c1, c2, land, b: str }); F.XN[n] = FE_N0 + F.X.length - 1; return F.XN[n]; }
 function feInit() {
   if (G.fe) return; const F = G.fe = { v: 1, sd: feH(G.nextId, G.day, G.manager && G.manager.name), L: {}, S: {}, R: {}, N: {}, H: {}, W: {}, X: [], XN: {}, A: [] };
-  const inLiga = new Set(Object.values(G.clubs).filter(c => c.league).map(c => c.name)); const da = new Set();
-  for (const id in FEL) { F.L[id] = FEL[id].t0.filter(i => !inLiga.has(FEC[i].n)); F.L[id].forEach(i => da.add(i)); }
-  for (const id in FREG) F.R[id] = FREG[id].filter(i => !inLiga.has(FEC[i].n) && !da.has(i));
+  const inLiga = new Set(Object.values(G.clubs).filter(c => c.league).map(c => c.name)); const da = new Set(); const IL = new Set([...inLiga].map(n => feIdx(n)));
+  for (const id in FEL) { F.L[id] = FEL[id].t0.filter(i => !IL.has(i)); F.L[id].forEach(i => da.add(i)); }
+  for (const id in FREG) F.R[id] = FREG[id].filter(i => !IL.has(i) && !da.has(i));
   // Nachrücker und Absteiger bestehender Spielstände einsortieren
-  for (const k in G.pools || {}) for (const d of G.pools[k]) { let i = feIdx(d[0]); const lid = FE_POOL[k] || feNahe(typeof COORD !== 'undefined' && COORD[d[0]] || REGION_CENTER[k] || [51, 10], k); if (i >= 0 && (da.has(i) || inLiga.has(d[0]))) continue; if (i >= 0) { for (const r in F.R) F.R[r] = F.R[r].filter(x => x !== i); } else if (G.season > 2026) i = feNeu(d[0], d[2], d[3], FE_POOL[k] ? FEL[lid].land : 'DE', d[4]); else continue; F.S[i] = Math.round(d[4] * 10); F.L[lid].push(i); da.add(i); }
+  for (const k in G.pools || {}) for (const d of G.pools[k]) { if (FE_WEG.has(d[0])) continue; let i = feIdx(d[0]); const lid = FE_POOL[k] || feNahe(typeof COORD !== 'undefined' && COORD[d[0]] || REGION_CENTER[k] || [51, 10], k); if (i >= 0 && (da.has(i) || IL.has(i))) continue; if (i >= 0) { for (const r in F.R) F.R[r] = F.R[r].filter(x => x !== i); } else if (G.season > 2026) i = feNeu(d[0], d[2], d[3], FE_POOL[k] ? FEL[lid].land : 'DE', d[4]); else continue; F.S[i] = Math.round(d[4] * 10); F.L[lid].push(i); da.add(i); }
   for (const id in F.L) { const n0 = FEL[id].t0.length; if (FEL[id].ol) feOlVoll(id, 0); while (F.L[id].length > n0) { const w = F.L[id].slice().sort((a, b) => feStr(a) - feStr(b))[0]; F.L[id] = F.L[id].filter(x => x !== w); const un = FEL[id].un; if (FEL[id].ol) F.R[id].push(w); else if (un) F.L[un].push(w); } }
   for (const l in FERN_N) F.N[l] = FERN_N[l][0];
   for (const id in FEL) if (FEL[id].ol) { G.base[id] = 46; }
@@ -86,7 +89,8 @@ const FE_LEG = ['BR', 'AR', 'AF', 'FR', 'SL', 'ES', 'PT', 'NL', 'SC'];
 function feSpieler(i, k, s) {
   const [pos, rk] = FE_SLOT[k]; const h = feH(G.fe.sd, 'k', i, k); const len = 7 + h % 8; const t = s + (h >>> 5) % len; let g = Math.floor(t / len); if (G.fe.W[i + ':' + k + ':' + g]) g += 1000; const r = feR(feH(h, g)); const c = feC(i); const land = c.land; const N = FERN_N[land] || FERN_N.DE;
   const ag = g >= 1000 ? 18 + Math.floor(r() * 4) : 17 + Math.floor(r() * 5) + t % len; const st = G.fe.S[i] != null ? G.fe.S[i] / 10 : c.b; const v = feVoll(i); const S = v ? v.str : st;
-  const spitze = (r() < 0.035 ? 5 + r() * 9 : 0); const pk = S - (rk === 0 ? -1 : rk === 1 ? 2 : 6) + feG(r) * 2.6 + spitze; const o = clamp(pk + FE_AK(ag), 24, 91);
+  const D = FEL[c.l] || { hi: 60 }; const roh = r() < 0.035 ? 5 + r() * 9 : 0; const spitze = ag <= 22 ? roh : roh * 0.35; // wer mit 25 noch zu gut für die Liga ist, wurde längst weggekauft
+  const pk = S - (rk === 0 ? -1 : rk === 1 ? 2 : 6) + feG(r) * 2.4 + spitze; const o = clamp(Math.min(pk + FE_AK(ag), Math.max(D.hi, S) + 5), 24, 88);
   const fremd = r() < clamp((N[0] - 28) / 110, 0.03, 0.5); const pool = fremd ? FE_LEG[Math.floor(r() * FE_LEG.length)] : N[3]; const [fn, ln] = feName(pool, r);
   let nat = land; if (fremd) nat = pool === 'AF' ? ['SN', 'CI', 'GH', 'NG', 'ML', 'CM'][Math.floor(r() * 6)] : pool === 'SL' ? ['HR', 'RS', 'CZ', 'PL', 'SI', 'BA'][Math.floor(r() * 6)] : pool === 'SC' ? ['DK', 'SE', 'NO'][Math.floor(r() * 3)] : pool === 'AR' ? ['AR', 'UY', 'CO', 'CL'][Math.floor(r() * 4)] : pool; else if (land === 'WA' || land === 'NI') nat = 'EN'; else if (land === 'SC') nat = 'SCO';
   return { k, g, fn, ln, nat, pos, ag, born: s - ag, o: Math.round(o), pot: Math.round(clamp(Math.max(o, ag <= 24 ? pk : o), 25, 95)) };
@@ -176,7 +180,7 @@ function feSaison(cal) {
     else while (F.L[id].length > D.t0.length) F.L[id].pop(); }
   // Entwicklung: Ansehen der Länder, Stärke der Vereine
   for (const l in F.N) { if ((FEL[l + 1] && FEL[l + 1].cal !== cal) || (!FEL[l + 1] && cal !== 'h')) continue; const N0 = FERN_N[l][0]; const B = F.B && F.B[l]; F.N[l] = Math.round(clamp(F.N[l] + (N0 - F.N[l]) * 0.06 + gauss(0, 0.8) + (B ? B[0] : 0), 2, 97) * 10) / 10; if (B && --B[1] <= 0) { delete F.B[l]; news('liga', `Der große Geldregen in ${FERN_N[l][2]} ist vorbei.`); }
-    if (!B && N0 >= 20 && N0 < 75 && !['RU'].includes(l) && rnd() < 0.005) { F.B = F.B || {}; F.B[l] = [r1(1.5 + rnd() * 2), ri(4, 7)]; news('wichtig', `Milliarden für den Fußball: ${FERN_N[l][2]} will seine Liga in die Weltspitze führen und lockt mit riesigen Gehältern.`); } }
+    if (!B && N0 >= 20 && N0 < 75 && !['SC', 'AT', 'CH', 'DK', 'SE', 'NO', 'IL', 'UA'].includes(l) && !['RU'].includes(l) && rnd() < 0.005) { F.B = F.B || {}; F.B[l] = [r1(1.5 + rnd() * 2), ri(4, 7)]; news('wichtig', `Milliarden für den Fußball: ${FERN_N[l][2]} will seine Liga in die Weltspitze führen und lockt mit riesigen Gehältern.`); } }
   for (const id in T) { const D = FEL[id]; const mi = (D.hi + D.lo) / 2 + ((F.N[D.land] || 0) - (FERN_N[D.land] || [F.N[D.land]])[0]) * 0.16 * (D.ol ? 0 : 1); const n = F.L[id].length; T[id].forEach((i, q) => { const v = feVoll(i); if ((v && v.league) || !F.L[id].includes(i)) return; const c = feC(i); const z = mi + (c.l === id ? c.b - (D.hi + D.lo) / 2 : 0) * 0.75 + (0.5 - q / n) * 2.2; const a = feStr(i); const x = clamp(a + (z - a) * 0.16 + gauss(0, 0.85), D.lo - 4, D.hi + 5); if (v) v.str = r1(x); else F.S[i] = Math.round(x * 10); }); }
   if (cal === 'h') { F.nx = null; F.ev = (F.ev || 0) + 1; F.A = (F.A || []).filter(a => G.season - a.born < 38 && a.bis > G.season); const keep = {}; for (const k in F.W) { const [i, kk, g] = k.split(':'); const q = feSpieler(+i, +kk, G.season); if (q.g >= 1000) keep[k] = 1; } F.W = keep; feEuropa(T); feOlStart(); }
   feFrost(cal); _ft = {}; _fp = {}; _fv = null;

@@ -480,6 +480,7 @@ function advanceDay() {
   if (m2 === 6 && d2 === 1) endSeason(out);
   if (m2 === 7 && d2 === 1) newSeason(out);
   if (d2 === 1) econMonthHook(m2);
+  if (d2 === 12 && G.v4 && typeof jwMonat === 'function') { try { jwMonat(); } catch (e) { console.error(e); } }
   if (typeof feTag === 'function') { try { feTag(); } catch (e) { console.error(e); } }
   G.rs = RS;
   return out;
@@ -666,6 +667,7 @@ function endSeason(out) {
     kompassAssign(all);
   } else if (reformNow) {
     const all = Object.keys(RL_OF).flatMap(reg => G.leagues[RL_OF[reg]].teams);
+    for (let k = 0; G.fe && all.length < 80 && k < 20; k++) { const reg = FE_QUOTE[k % FE_QUOTE.length]; const d = takeFromPool(reg); if (d) all.push(feEin(d, RL_OF[reg], { region: reg }).id); }
     for (const reg in RL_OF) delete G.leagues[RL_OF[reg]];
     kompassAssign(all); G.kompass = true;
     news('wichtig', `Die Regionalliga-Reform ist da! Ab sofort spielen 80 Teams in vier Staffeln (Nord, Ost, West, Süd), eingeteilt nach den kürzesten Wegen. Alle vier Meister steigen direkt auf.`);
@@ -812,7 +814,7 @@ function newSeason(out) {
   if (G.v3) econSeason();
   if (typeof persSeason === 'function') { try { persSeason(); } catch (e) { console.error(e); } }
   if (G.v3 && typeof vbSeason === 'function') { try { vbSeason(); } catch (e) { console.error(e); } }
-  if (G.v4) { linkII(); youthSeason(); for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii2 && c !== my) iiShuffle(c); } }
+  if (G.v4) { linkII(); youthSeason(); if (typeof jwSaison === 'function') { try { jwSaison(); } catch (e) { console.error(e); } } for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii2 && c !== my) iiShuffle(c); } }
   if (G.free.length > 400) { G.free.sort((a, b) => ovr(G.players[a]) - ovr(G.players[b])); const drop = G.free.splice(0, G.free.length - 400); drop.forEach(id => delete G.players[id]); }
   G.manager.years++;
   scheduleSeason();
@@ -856,8 +858,14 @@ function anchorWorld() {
 function money(v) { const a = Math.abs(v); const s = v < 0 ? '−' : ''; if (a >= 1e6) return s + (a / 1e6).toLocaleString('de-DE', { maximumFractionDigits: a >= 1e8 ? 0 : 1 }) + ' Mio. €'; if (a >= 1e3) return s + Math.round(a / 1e3).toLocaleString('de-DE') + ' Tsd. €'; return s + a + ' €'; }
 function potRange(p) { const o = ovr(p); const spread = 4 + Math.round((100 - (p.cha || 50)) / 25); const lo = Math.max(o, p.pot - spread - ri(0, 2)), hi = Math.min(99, p.pot + spread); return [lo, hi]; }
 
+// Kaderlisten prüfen: verlorene Spieler wieder ihrem Verein zuordnen (Fehler bis Version 1.99.31)
+function heileKader() {
+  const da = {}; let kaputt = false; for (const id in G.clubs) { const c = G.clubs[id]; for (const k of ['players', 'u19', 'u17']) if (c[k]) { const n = c[k].filter(i => G.players[i]); if (n.length !== c[k].length) { kaputt = true; c[k] = n; } n.forEach(i => { da[i] = 1; }); } }
+  if (!kaputt) return; for (const id in G.players) { const p = G.players[id]; const c = p.club && G.clubs[p.club]; if (!c || da[id]) continue; if (p.yt) { if (c[p.yt]) c[p.yt].push(p.id); } else c.players.push(p.id); }
+}
 function setWorld(g) {
   G = g; RS = g.rs || 1;
+  heileKader();
   if (!G.r10) { // alte Noten (1 = beste, 6 = schlechteste) auf 1–10 umrechnen
     const conv = (rt, rn) => Math.round((11.6 * rn - 1.6 * rt) * 10) / 10;
     for (const id in G.players) { const p = G.players[id]; p.st.rt = conv(p.st.rt, p.st.rn); p.hist.forEach(h => h.rt = conv(h.rt, h.rn)); }

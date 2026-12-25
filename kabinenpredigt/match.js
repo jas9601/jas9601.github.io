@@ -584,7 +584,7 @@ function stepTo(M, half, clock) {
 function shiftTimes(M, d) {
   if (!M.S || !(d > 0)) return; const top = M.clock + 400, low = HALF - 600, ids = new Set(M.T.flatMap(T => T.pl.map(m => m.id))), seen = new Set(M.T.flatMap(T => T.pl));
   const walk = (o, dep) => { if (!o || typeof o !== 'object' || dep > 3 || seen.has(o) || o instanceof Set || o instanceof Map) return; seen.add(o);
-    for (const k in o) { const v = o[k]; if (typeof v === 'number') { if (v > low && v < top && !ids.has(v) && k !== 'id' && k !== 'from' && k !== 'to') o[k] = v - d; } else if (v && typeof v === 'object' && k !== 'p' && k !== 's' && k !== 'st' && k !== 'dbg' && k !== 'pl') walk(v, dep + 1); } };
+    for (const k in o) { const v = o[k]; if (typeof v === 'number') { if (v > low && v < top && !ids.has(v) && k !== 'id' && k !== 'from' && k !== 'to') o[k] = v - d; } else if (v && typeof v === 'object' && k !== 'p' && k !== 's' && k !== 'st' && k !== 'dbg' && k !== 'pl' && k !== 'c' && k !== 'bench' && k !== 'club' && k !== 'xi') walk(v, dep + 1); } };
   for (const T of M.T) { walk(T, 1); for (const m of T.pl) { seen.delete(m); walk(m, 1); } }
   walk(M.S, 0);
 }

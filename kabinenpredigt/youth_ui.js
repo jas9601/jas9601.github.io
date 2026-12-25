@@ -17,8 +17,8 @@ function renderKaderX() {
       <div class="tiny" style="margin-top:8px">Einsatzregeln: Wer innerhalb von zwei Tagen bei den Profis gespielt hat, darf nicht ran. ${ii.league === 'BL3' ? 'In der 3. Liga höchstens drei Feldspieler über 23, in den letzten vier Spieltagen keine Stammspieler der Profis.' : 'Spielt der Profiverein in der 3. Liga, muss die Zweite in die Oberliga.'}</div>
       ${canManage() && ii.tier === 4 ? `<button class="btn" id="iioff" style="margin-top:10px">${my.iiOff === ii.id ? '✅ Abmeldung zum Saisonende beantragt – rückgängig' : 'Zum Saisonende abmelden'}</button>` : ''}</div>`;
       body = squadList(ii, true);
-    } else if (my.iiPool) body = `<div class="card"><b>Zweite Mannschaft gemeldet</b><div class="small muted" style="margin-top:6px">Sie spielt in der Oberliga – die wird nicht simuliert. Sobald in der Regionalliga ein Platz frei wird, kann sie aufsteigen.</div></div>`;
-    else body = `<div class="card"><b>Keine zweite Mannschaft gemeldet</b><div class="small muted" style="margin:6px 0 10px">Eine neue Zweite startet in der Oberliga (wird nicht simuliert) und kann von dort in die Regionalliga aufsteigen.${my.tier === 3 ? ' Als Drittligist darf deine Zweite allerdings nicht in der Regionalliga spielen.' : ''}</div>${canManage() ? '<button class="btn acc" id="iireg">Zweite Mannschaft anmelden</button>' : ''}</div>`;
+    } else if (my.iiPool) body = `<div class="card"><b>Zweite Mannschaft gemeldet</b><div class="small muted" style="margin-top:6px">Sie spielt in der Oberliga. Tabelle und Kader findest du in der Fußballwelt, aufsteigen kann sie wie jeder andere.</div></div>`;
+    else body = `<div class="card"><b>Keine zweite Mannschaft gemeldet</b><div class="small muted" style="margin:6px 0 10px">Eine neue Zweite startet in der Oberliga und kann von dort in die Regionalliga aufsteigen.${my.tier === 3 ? ' Als Drittligist darf deine Zweite allerdings nicht in der Regionalliga spielen.' : ''}</div>${canManage() ? '<button class="btn acc" id="iireg">Zweite Mannschaft anmelden</button>' : ''}</div>`;
   } else if (k === 'u19' || k === 'u17') {
     const ps = my[k].map(i => G.players[i]).filter(Boolean).sort((a, b) => POS.indexOf(a.pos) - POS.indexOf(b.pos) || ovr(b) - ovr(a));
     head = nlzCard(my) + yLeagueCard(my, k);
@@ -43,11 +43,12 @@ const NLZ_N = { fac: ['Ausstattung', 'Plätze, Internat, Analyse – beschleunig
 function nlzCard(c) {
   const n = c.nlz; if (!n) return '';
   const ext = nlzCost(n) - nlzCost(c.nlz0);
-  return `<div class="card"><div class="row"><b class="sp">Nachwuchsleistungszentrum</b><span class="tiny">${money(nlzCost(n))} / Jahr</span></div>
+  return `${typeof viewJugendWelt === 'function' && c === myClub() ? '<button class="btn acc" id="jwopen" style="width:100%;margin-bottom:10px">🧭 Nachwuchs weltweit: Camps & Abwerben' + (G.jw && G.jw.a.length ? ` <span class="pill amb">${G.jw.a.length}</span>` : '') + '</button>' : ''}<div class="card"><div class="row"><b class="sp">Nachwuchsleistungszentrum</b><span class="tiny">${money(nlzCost(n))} / Jahr</span></div>
   ${['fac', 'coach', 'recr'].map(k => `<div class="day"><div class="sp col"><span>${NLZ_N[k][0]} <b>${n[k]}</b>/10${k === 'fac' && n.facT ? ` <span class="pill amb">Ausbau auf ${n.facTo} bis ${fmtDate(n.facT)}</span>` : ''}</span><span class="tiny">${NLZ_N[k][1]}</span></div>${canManage() ? `<div class="row" style="gap:4px"><button class="btn sm" data-nl="${k}" data-d="-1" ${n[k] <= 1 ? 'disabled' : ''}>−</button><button class="btn sm" data-nl="${k}" data-d="1" ${n[k] >= 10 || (k === 'fac' && n.facT) ? 'disabled' : ''}>+</button></div>` : ''}</div>`).join('')}
   <div class="tiny" style="margin-top:6px">${ext ? `Gegenüber dem Ausgangsniveau ${ext > 0 ? 'Mehrkosten' : 'Ersparnis'}: ${money(Math.abs(ext))} pro Jahr. ` : ''}Ausbau der Ausstattung: einmalig 1,5 Mio. € je Stufe, Bauzeit sechs Monate.</div></div>`;
 }
 function bindNlz(c) {
+  if ($('#jwopen')) $('#jwopen').onclick = () => go(() => { UI.view = viewJugendWelt; });
   app.querySelectorAll('[data-nl]').forEach(b => b.onclick = () => {
     const k = b.dataset.nl, d = +b.dataset.d; const n = c.nlz;
     if (k === 'fac' && d > 0) {

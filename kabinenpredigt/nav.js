@@ -65,15 +65,15 @@ function menuItems() {
   ]]);
   S.push(['Transfers', [
     ['🔎', 'Spielersuche', () => { UI.mkt = 'suche'; tab('markt')(); }], ['🤝', 'Verhandlungen', () => { UI.mkt = 'verh'; tab('markt')(); }], ['📨', 'Angebote', () => { UI.mkt = 'angeb'; tab('markt')(); }],
-    ['🔭', 'Scouting', () => { UI.mkt = 'scout'; tab('markt')(); }], ['👀', 'Beobachtet', () => { UI.mkt = 'beob'; tab('markt')(); }],
+    G.fe ? ['🌐', 'Spieler weltweit', view(viewWeltSuche)] : null, ['🔭', 'Scouting', () => { UI.mkt = 'scout'; tab('markt')(); }], ['👀', 'Beobachtet', () => { UI.mkt = 'beob'; tab('markt')(); }],
     my ? ['💸', 'Transfers meines Vereins', view(viewTrans, () => { UI.trT = 'verein'; UI.trC = my.id; })] : null, ['🏆', 'Transfers nach Liga', view(viewTrans, () => { UI.trT = 'liga'; })], ['🌍', 'Transfers weltweit & Rekorde', view(viewTrans, () => { UI.trT = 'welt'; })],
   ]]);
   S.push(['Wettbewerbe', [
-    ['📊', 'Ligen & Tabellen', tab('liga')], typeof viewStats === 'function' ? ['📈', 'Statistikportal', view(viewStats)] : null, G.cups ? ['🏆', 'DFB-Pokal', view(viewCups, () => { UI.cupSel = 'DFB'; })] : null, G.cups ? ['⭐', 'Champions League', view(viewCups, () => { UI.cupSel = 'UCL'; })] : null,
+    ['📊', 'Ligen & Tabellen', tab('liga')], G.fe ? ['🌐', 'Fußballwelt (alle Länder)', view(viewWelt)] : null, typeof viewStats === 'function' ? ['📈', 'Statistikportal', view(viewStats)] : null, G.cups ? ['🏆', 'DFB-Pokal', view(viewCups, () => { UI.cupSel = 'DFB'; })] : null, G.cups ? ['⭐', 'Champions League', view(viewCups, () => { UI.cupSel = 'UCL'; })] : null,
     G.cups ? ['🟠', 'Europa League', view(viewCups, () => { UI.cupSel = 'UEL'; })] : null, G.cups ? ['🟢', 'Conference League', view(viewCups, () => { UI.cupSel = 'UECL'; })] : null,
     G.cups ? ['🌍', 'Pokale im Ausland', view(viewCups, () => { UI.cupSel = 'FAC'; })] : null, G.cups ? ['📈', 'Koeffizienten (Länder & Vereine)', view(viewCups, () => { UI.cupSel = 'coef'; })] : null,
     typeof viewNat === 'function' ? ['🌍', G.nt && G.nt.coach ? 'Nationalmannschaft ' + natN(G.nt.coach.nat) : 'Nationalmannschaften', view(viewNat, () => { UI.ntTab = null; })] : null,
-    my && my.nlz && G.yl ? ['🌱', 'Nachwuchsligen', view(viewYouthLeague)] : null,
+    my && my.nlz && G.yl ? ['🌱', 'Nachwuchsligen', view(viewYouthLeague)] : null, my && my.nlz ? ['🧭', 'Nachwuchs weltweit', view(viewJugendWelt)] : null,
   ]]);
   S.push(['Medien & Nachrichten', [
     ['📰', 'Alle Nachrichten', view(viewNews)], G.md ? ['🗞️', 'Zeitung', view(viewMedien, () => { UI.mdTab = 'zeitung'; })] : null, G.md ? ['📱', 'Social-Media-Feed', view(viewMedien, () => { UI.mdTab = 'feed'; })] : null,

@@ -339,7 +339,7 @@ function aiBuy(c, idx, mineOk) {
     const p = G.players[list[(start + k) % list.length]]; if (!p || p.club === c.id || p.yt || p.loan) continue;
     if (iiOnlyFree && (p.club || age(p, G.season) > 23)) continue;
     if (my && p.club === my.id && !mineOk) continue;
-    if (p.tw && G.day - p.tw < 120) continue;
+    if (p.tw && p.club) { const seit = G.day - p.tw; if (seit < 200 || (seit < 560 && (p.id * 7 + G.season * 13) % 100 > (playShare(p) < 0.3 ? 35 : 5)) || (seit < 900 && (p.id * 11 + G.season * 17) % 100 > (playShare(p) < 0.3 ? 80 : 45))) continue; } // wer gerade erst gekommen ist, zieht selten gleich weiter
     if ((G.pend || []).some(x => x.pid === p.id)) continue;
     const o = ovr(p), ag = age(p, G.season);
     if (ag > (c.idn && c.idn.s >= 0.3 ? 34 : 33)) continue;

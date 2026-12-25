@@ -7,7 +7,18 @@
 const VT_PRIO = { M: 9, P: 8, T: 8, A: 9, J: 8, N: 7, R: 10, H: 6, E: 6, U: 6, D: 6, W: 5, F: 4, O: 5, X: 5, V: 4, G: 4, L: 2, Z: 2 };
 const vtC = c => c ? String(c.id).slice(1) : '';
 function vtMerk(c) { if (!c) return; G.vn = G.vn || {}; G.vn[vtC(c)] = c.name; } // Name eines Vereins, der die Spielwelt verlässt
-const vtN = n => { const c = G.clubs['c' + n]; return c ? c.name : (G.vn && G.vn[n]) || 'einem unterklassigen Verein'; };
+const vtN0 = n => { n = String(n); if (n[0] === 'f') { const c = typeof feC === 'function' && G.fe ? feC(+n.slice(1)) : null; return c ? c.n : 'einem Verein im Ausland'; } const c = G.clubs['c' + n]; return c ? c.name : (G.vn && G.vn[n]) || 'einem unterklassigen Verein'; };
+// Artikel der Vereinsnamen: der FC Bayern, die TSG Hoffenheim, aber Borussia Dortmund ohne
+const vtArt = n => /^(1\. |F\.C\. )?(FC|FSV|CfR|FK|SC|SV|VfB|VfL|VfR|VfV|TSV|TuS|TV|TBS|BSV|SSV|SSVg|SVE?|MSV|KFC|BFC|ZFC|VFC|CFC|FV|ASV|ASC|ETSV|USC|KSV|SK|NK|HNK|MFK|HSC|BSC|LOSC|OSC|RC|RSC|KRC|OGC|WSG|LASK|CSKA|GAIS|IFK|IK|ESTAC|SCR|SSC)\b/.test(n) || /^(Hamburger|Karlsruher|Hallescher|Chemnitzer|Greifswalder|Wuppertaler|Bonner|Bremer|Berliner|Grazer|Wolfsberger|Heider|Oldenburger|Lüneburger|Bahlinger|Heeslinger|Blumenthaler|Niendorfer|Würzburger FV|Hünfelder)\b/.test(n) || / (FC|SV|SC|HSC|United FC)$/.test(n) && /^(AC Oulu|FC )/.test(n) ? 'm' : /^(TSG|SpVgg|SpVg|SG|SGV|SSG|DJK|BSG|VSG|AS|AC|AJ|KAA|KAS|UD|SD|WSG|RSV|SGD)\b/.test(n) && !/^(SGV|RSV|WSG)/.test(n) ? 'f' : /^(SGV|RSV)\b/.test(n) ? 'm' : /^(Würzburger|Stuttgarter) Kickers|^(Sportfreunde|Glasgow Rangers|Rangers)/.test(n) ? 'p' : '';
+const vtN = n => { const x = vtN0(n), a = /^einem /.test(x) ? '' : vtArt(x); return a ? `‹${a}|${x}›` : x; };
+function vtBeug(t) { // ‹m|FC …› in den richtigen Fall setzen
+  const D = { m: ['beim', 'zum', 'vom', 'mit dem', 'an den', 'für den', 'der', 'dem'], f: ['bei der', 'zur', 'von der', 'mit der', 'an die', 'für die', 'die', 'der'], p: ['bei den', 'zu den', 'von den', 'mit den', 'an die', 'für die', 'die', 'den'] };
+  const up = (w, x) => /^[A-ZÄÖÜ]/.test(w) ? x[0].toUpperCase() + x.slice(1) : x;
+  t = t.replace(/\b([Bb]ei|[Zz]u|[Vv]on|[Mm]it|[Aa]n|[Ff]ür) ‹(\w)\|/g, (q, w, g) => up(w, D[g][['bei', 'zu', 'von', 'mit', 'an', 'für'].indexOf(w.toLowerCase())]) + ' ');
+  t = t.replace(/lieh ihn ‹(\w)\|/g, (q, g) => 'lieh ihn ' + D[g][6] + ' ').replace(/neuer Verein ‹\w\|/g, 'neuer Verein ').replace(/(schloss er sich \S+) ‹(\w)\|/g, (q, w, g) => w + ' ' + D[g][7] + ' ');
+  t = t.replace(/(^|[.!?“] )‹(\w)\|/g, (q, w, g) => { const x = D[g][6]; return w + x[0].toUpperCase() + x.slice(1) + ' '; }).replace(/(Die |Würzburger |Rangers )([^›]*)› (überwies|machte)/g, (q, a, b, c) => a + b + '› ' + c);
+  return t.replace(/‹\w\|/g, '').replace(/›/g, '');
+}
 function vtAdd(o, code, arg, s) {
   if (!o) return; s = s == null ? G.season : s; const e = String(s - 2000).padStart(2, '0') + code + (arg || ''); const L = o.v ? o.v.split('|') : [];
   if (L[L.length - 1] === e) return; L.push(e);
@@ -65,8 +76,9 @@ const VT_FUNT = ['An der Seitenlinie trägt er seit Jahren denselben Schal.', 'E
 const vtSn = s => `${s}/${String(s + 1).slice(2)}`;
 const vtFee = a => { const m = +a / 10; return m >= 1 ? `${m.toLocaleString('de-DE', { maximumFractionDigits: m >= 20 ? 0 : 1 })} Mio. €` : `${Math.round(m * 1000)}.000 €`; };
 const vtCup = k => typeof CUPS !== 'undefined' && CUPS[k] ? CUPS[k].n : 'Pokal';
-const vtLg = l => { const L = LEAGUES.find(x => x.id === l); return L ? L.name : 'Liga'; };
-const vtLand = l => { const L = LEAGUES.find(x => x.id === l); return L ? L.tier : 1; };
+const vtPok = k => { const n = vtCup(k); return n === 'Pokal' ? 'den Pokal' : (/Copa|Coppa|Coupe|League|Trophy|Shield/.test(n) ? 'die ' : 'den ') + n; };
+const vtLg = l => { if (typeof FEL !== 'undefined' && FEL[l]) return FEL[l].n; const L = LEAGUES.find(x => x.id === l); return L ? L.name : 'Liga'; };
+const vtLand = l => { if (typeof FEL !== 'undefined' && FEL[l]) return FEL[l].tier; const L = LEAGUES.find(x => x.id === l); return L ? L.tier : 1; };
 const vtUnd = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1];
 const vtMal = n => ['', 'einmal', 'zweimal', 'dreimal', 'viermal', 'fünfmal', 'sechsmal', 'siebenmal', 'achtmal'][n] || n + '-mal';
 function vitaText(o, staff) {
@@ -82,13 +94,17 @@ function vitaText(o, staff) {
     const S = []; let i = 0; const used = {}; const v = (k, arr) => { used[k] = (used[k] || 0) + 1; return arr[(used[k] - 1 + Math.floor(pxH(id, 40 + k.charCodeAt(0)) * arr.length)) % arr.length]; };
     while (i < list.length) {
       const e = list[i], a = e.a, y = vtSn(e.s); const m = a.match(/^([f\d]*)>([f\d]*)(?::(\d+))?$/);
+      if (e.k === 'M') { // Meisterserie mit demselben Verein
+        let k = i, n = 1, pk = 0, last = e.s; while (k + 1 < list.length) { const f = list[k + 1]; if (f.k === 'P' && f.s === last && f.a.split('/')[1] === a.split('/')[1]) { pk++; k++; } else if (f.k === 'M' && f.a === a && f.s === last + 1) { n++; last = f.s; k++; } else break; }
+        if (n >= 3) { const cl = vtN(a.split('/')[1]), was = vtLand(a.split('/')[0]) === 1 ? 'Meister' : `Erster der ${vtLg(a.split('/')[0])}`; S.push(v('S', [`Dann begann eine Ära: Von ${y} bis ${vtSn(last)} wurde er mit ${cl} ${vtMal(n)} in Folge ${was}${pk ? `, ${pk > 1 ? pk + ' Pokalsiege' : 'ein Pokalsieg'} inklusive` : ''}.`, `Mit ${cl} hörte er gar nicht mehr auf zu feiern: ${vtMal(n)} in Folge ${was}, von ${y} bis ${vtSn(last)}${pk ? `, dazu ${pk > 1 ? pk + ' Pokalsiege' : 'ein Pokalsieg'}` : ''}.`])); i = k + 1; continue; }
+      }
       if (e.k === 'M' || e.k === 'P' || e.k === 'U' || e.k === 'D') { // Titel hintereinander zusammenfassen
         const g = [e]; while (i + 1 < list.length && ['M', 'P', 'U', 'D'].includes(list[i + 1].k) && list[i + 1].s === e.s) g.push(list[++i]);
         const ti = g.filter(x => x.k === 'M' || x.k === 'P'); const cl = vtN(ti.length ? ti[0].a.split('/')[1] : e.a);
-        if (ti.length) { const T = ti.map(x => x.k === 'M' ? (vtLand(x.a.split('/')[0]) === 1 ? 'die Meisterschaft' : `Platz eins in der ${vtLg(x.a.split('/')[0])}`) : `den Titel im Wettbewerb ${vtCup(x.a.split('/')[0])}`); S.push(T.length > 1 ? `${y} wurde zum Märchen: Mit ${cl} holte er ${vtUnd(T)}.` : v('M', [`${y} feierte er mit ${cl} ${T[0]}.`, `Der große Tag kam ${y}: ${T[0]} mit ${cl}.`, `Mit ${cl} sicherte er sich ${y} ${T[0]}.`])); }
+        if (ti.length) { const T = ti.map(x => x.k === 'M' ? (vtLand(x.a.split('/')[0]) === 1 ? 'die Meisterschaft' : `Platz eins in der ${vtLg(x.a.split('/')[0])}`) : vtPok(x.a.split('/')[0])); S.push(T.length > 1 ? v('Q', [`${y} wurde zum Märchen: Mit ${cl} holte er ${vtUnd(T)}.`, `Mit ${cl} räumte er ${y} richtig ab: ${vtUnd(T)}.`, `${y} gab es gleich doppelt zu feiern: ${vtUnd(T)} mit ${cl}.`]) : v('M', [`${y} feierte er mit ${cl} ${T[0]}.`, `Der große Tag kam ${y}: ${T[0]} mit ${cl}.`, `Mit ${cl} sicherte er sich ${y} ${T[0]}.`])); }
         else if (e.k === 'U') S.push(v('U', [`${y} stieg er mit ${cl} auf.`, `Mit ${cl} gelang ihm ${y} der Aufstieg.`, `${y} durfte er mit ${cl} auf den Rathausbalkon: Aufstieg.`]));
         else S.push(v('D', [`${y} ging es mit ${cl} eine Liga runter.`, `Bitter wurde ${y}: Abstieg mit ${cl}.`, `Den Abstieg mit ${cl} ${y} nannte er später den „schlimmsten Nachmittag meines Lebens“.`]));
-      } else if (e.k === 'A') S.push(v('A', [`Mit ${alter(e.s)} gab er ${y} bei ${vtN(a)} sein Debüt bei den Profis.`, `Seine ersten Profispiele machte er ${y} für ${vtN(a)}, gerade ${alter(e.s)} Jahre alt.`]));
+      } else if (e.k === 'A') S.push(v('A', [`Mit ${alter(e.s)} gab er ${y} bei ${vtN(a)} sein Debüt bei den ${/ I+$/.test(vtN0(a)) ? 'Männern' : 'Profis'}.`, `Seine ersten ${/ I+$/.test(vtN0(a)) ? 'Spiele bei den Männern' : 'Profispiele'} machte er ${y} für ${vtN(a)}, gerade ${alter(e.s)} Jahre alt.`]));
       else if (e.k === 'J') S.push(`${y} schaffte er bei ${vtN(a)} den Sprung aus der eigenen Jugend zu den Profis, mit gerade einmal ${alter(e.s)} Jahren.`);
       else if (e.k === 'W' && m) S.push(v('W', [`${y} wechselte er für ${vtFee(m[3])} von ${vtN(m[1])} zu ${vtN(m[2])}.`, `${vtN(m[2])} überwies ${y} ${vtFee(m[3])} an ${vtN(m[1])} und bekam ihn dafür.`, `Für ${vtFee(m[3])} zog es ihn ${y} zu ${vtN(m[2])}.`, `${y} folgte der nächste Schritt: ${vtFee(m[3])} Ablöse, neuer Verein ${vtN(m[2])}.`]));
       else if (e.k === 'F' && m) S.push(m[1] ? v('F', [`${y} ging er ablösefrei von ${vtN(m[1])} zu ${vtN(m[2])}.`, `Ablösefrei schloss er sich ${y} ${vtN(m[2])} an.`]) : `${y} fand er bei ${vtN(m[2])} einen neuen Verein.`);
@@ -112,13 +128,13 @@ function vitaText(o, staff) {
   if (staff) absatz(erz(tr, amt));
   // Bilanz
   const t = staff ? o.ct2 : o.ct; const st = staff ? null : o.st; const T = [(t ? t[0] : 0) + (st ? st.ap : 0), (t ? t[1] : 0) + (st ? st.g : 0), (t ? t[2] : 0) + (st ? st.as : 0), (t ? t[3] : 0) + (st ? st.r : 0)];
-  const mt = L.filter(e => e.k === 'M').length, pt = L.filter(e => e.k === 'P').length, up = L.filter(e => e.k === 'U').length, dn = L.filter(e => e.k === 'D').length;
+  const mt = L.filter(e => e.k === 'M' && vtLand(e.a.split('/')[0]) === 1).length, m2 = L.filter(e => e.k === 'M').length - mt, pt = L.filter(e => e.k === 'P').length, up = L.filter(e => e.k === 'U').length, dn = L.filter(e => e.k === 'D').length;
   const B = []; if (T[0]) B.push(`${T[0]} Pflichtspiele${T[1] ? `, ${T[1]} Tor${T[1] > 1 ? 'e' : ''}` : ''}${T[2] ? ` und ${T[2]} Vorlage${T[2] > 1 ? 'n' : ''}` : ''}${o.caps ? `, dazu ${o.caps} Länderspiele` : ''}`);
-  const E = []; if (mt) E.push(`${mt} Meistertitel`); if (pt) E.push(`${pt} Pokalsieg${pt > 1 ? 'e' : ''}`); if (up) E.push(`${up} Aufstieg${up > 1 ? 'e' : ''}`); if (dn) E.push(`${dn} Abstieg${dn > 1 ? 'e' : ''}`);
+  const E = []; if (mt) E.push(`${mt} Meistertitel`); if (m2) E.push(m2 > 1 ? `${m2} Meisterschaften in unteren Ligen` : 'eine Meisterschaft in einer unteren Liga'); if (pt) E.push(`${pt} Pokalsieg${pt > 1 ? 'e' : ''}`); if (up) E.push(`${up} Aufstieg${up > 1 ? 'e' : ''}`); if (dn) E.push(`${dn} Abstieg${dn > 1 ? 'e' : ''}`);
   if (B.length || E.length) P.push(`Die Bilanz${staff && T[0] ? ' samt Spielerzeit' : ''}: ${[B.join(''), vtUnd(E)].filter(Boolean).join('. Außerdem: ')}.`);
   // Fakten aus den Daten
   const F = [H(staff && !warP ? VT_FUNT : VT_FUN, 25)]; if (staff && warP) F.push(H(VT_FUNT, 26));
-  const vs = new Set(); L.forEach(e => { const m = e.a.match(/^(\d*)>(\d*)/); if (m) { if (m[1]) vs.add(m[1]); vs.add(m[2]); } if (e.k === 'H') vs.add(e.a); });
+  const vs = new Set(); L.forEach(e => { const m = e.a.match(/^([f\d]*)>([f\d]*)/); if (m) { if (m[1]) vs.add(m[1]); vs.add(m[2]); } if (e.k === 'H') vs.add(e.a); });
   if (vs.size >= 6) F.push(`Er hat bei ${vs.size} Vereinen Schränke bezogen und angeblich in jeder Stadt noch einen Schirm stehen.`);
   if (T[3] >= 5) F.push(`${T[3]} Rote Karten sind auch eine Art Lebenswerk.`);
   if (T[0] >= 250 && T[1] === 0 && pos !== 'TW') F.push(`${T[0]} Spiele, kein einziges Tor: Beim Aufwärmen darf er trotzdem weiter aufs Tor schießen.`);
@@ -127,7 +143,7 @@ function vitaText(o, staff) {
   const ge = L.filter(e => e.k === 'W').map(e => +e.a.split(':')[1] || 0); const su = ge.reduce((a, b) => a + b, 0); if (su >= 800) F.push(`Insgesamt haben Vereine ${vtFee(su)} für ihn bezahlt.`);
   if (!staff && typeof persTyp === 'function') P.push(`In der Kabine gilt er als ${PT[persTyp(o)][0]}. ${PT[persTyp(o)][2]}`);
   P.push(`Übrigens: ${F.join(' ')}`);
-  return P;
+  return P.map(vtBeug);
 }
 function vitaSheet(o, staff) {
   const box = document.createElement('div'); box.className = 'sheet'; const T = vitaText(o, staff);
