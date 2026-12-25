@@ -133,7 +133,7 @@ function feAuf(k) { // ersetzt den alten Nachrücker-Pool
 }
 // Aufsteiger in eine volle Liga setzen (der eigene Verein ist schon vollwertig)
 function feEin(d, lid, extra) {
-  if (d.cid && G.clubs[d.cid]) { const c = G.clubs[d.cid]; const O = G.leagues[c.league]; if (O) O.teams = O.teams.filter(x => x !== c.id); c.league = lid; c.tier = LEAGUES.find(l => l.id === lid).tier; if (extra && extra.region) c.region = extra.region; if (c.str < d[4]) c.str = d[4]; return c; }
+  if (d.cid && G.clubs[d.cid]) { const c = G.clubs[d.cid]; const O = G.leagues[c.league]; if (O) O.teams = O.teams.filter(x => x !== c.id); c.league = lid; c.tier = LEAGUES.find(l => l.id === lid).tier; if (extra && extra.region) c.region = extra.region; if (c.str < d[4]) c.str = d[4]; if (c === myClub()) { news('wichtig', `AUFSTIEG! ${c.name} verlässt die Oberliga und spielt nächste Saison in der Regionalliga. Bierdusche inklusive.`); if (typeof chronMoment === 'function') chronMoment('Aufstieg in die Regionalliga! 🍺'); } return c; }
   const c = addClub(d, lid, extra); return c;
 }
 function feAb(c, pool) { // Verein verlässt die volle Welt nach unten
@@ -179,7 +179,7 @@ function feSaison(cal) {
     if (D.un && D.dn) { const u = D.un; const n0 = D.t0.length; let runter = Math.max(D.dn, F.L[id].length - (n0 - D.dn)); const ab = F.L[id].splice(F.L[id].length - runter, runter); const hoch = F.L[u].filter(i => !/ (II|III|B)$|^Jong /.test(feC(i).n)).slice(0, n0 - F.L[id].length); F.L[u] = F.L[u].filter(i => !hoch.includes(i)); F.L[u].splice(Math.floor(F.L[u].length / 3), 0, ...ab); F.L[id].push(...hoch); for (const i of hoch) F.S[i] = Math.round(Math.max(feStr(i), D.lo - 1) * 10); }
     else while (F.L[id].length > D.t0.length) F.L[id].pop(); }
   // Entwicklung: Ansehen der Länder, Stärke der Vereine
-  for (const l in F.N) { if ((FEL[l + 1] && FEL[l + 1].cal !== cal) || (!FEL[l + 1] && cal !== 'h')) continue; const N0 = FERN_N[l][0]; const B = F.B && F.B[l]; F.N[l] = Math.round(clamp(F.N[l] + (N0 - F.N[l]) * 0.06 + gauss(0, 0.8) + (B ? B[0] : 0), 2, 97) * 10) / 10; if (B && --B[1] <= 0) { delete F.B[l]; news('liga', `Der große Geldregen in ${FERN_N[l][2]} ist vorbei.`); }
+  for (const l in F.N) { if (G.lp && G.lp0 && G.lp0[l]) { if (cal === 'h') F.N[l] = r1(clamp(FERN_N[l][0] * lpF(l), 2, 99)); continue; } if ((FEL[l + 1] && FEL[l + 1].cal !== cal) || (!FEL[l + 1] && cal !== 'h')) continue; const N0 = FERN_N[l][0]; const B = F.B && F.B[l]; F.N[l] = Math.round(clamp(F.N[l] + (N0 - F.N[l]) * 0.06 + gauss(0, 0.8) + (B ? B[0] : 0), 2, 97) * 10) / 10; if (B && --B[1] <= 0) { delete F.B[l]; news('liga', `Der große Geldregen in ${FERN_N[l][2]} ist vorbei.`); }
     if (!B && N0 >= 20 && N0 < 75 && !['SC', 'AT', 'CH', 'DK', 'SE', 'NO', 'IL', 'UA'].includes(l) && !['RU'].includes(l) && rnd() < 0.005) { F.B = F.B || {}; F.B[l] = [r1(1.5 + rnd() * 2), ri(4, 7)]; news('wichtig', `Milliarden für den Fußball: ${FERN_N[l][2]} will seine Liga in die Weltspitze führen und lockt mit riesigen Gehältern.`); } }
   for (const id in T) { const D = FEL[id]; const mi = (D.hi + D.lo) / 2 + ((F.N[D.land] || 0) - (FERN_N[D.land] || [F.N[D.land]])[0]) * 0.16 * (D.ol ? 0 : 1); const n = F.L[id].length; T[id].forEach((i, q) => { const v = feVoll(i); if ((v && v.league) || !F.L[id].includes(i)) return; const c = feC(i); const z = mi + (c.l === id ? c.b - (D.hi + D.lo) / 2 : 0) * 0.75 + (0.5 - q / n) * 2.2; const a = feStr(i); const x = clamp(a + (z - a) * 0.16 + gauss(0, 0.85), D.lo - 4, D.hi + 5); if (v) v.str = r1(x); else F.S[i] = Math.round(x * 10); }); }
   if (cal === 'h') { F.nx = null; F.ev = (F.ev || 0) + 1; F.A = (F.A || []).filter(a => G.season - a.born < 38 && a.bis > G.season); const keep = {}; for (const k in F.W) { const [i, kk, g] = k.split(':'); const q = feSpieler(+i, +kk, G.season); if (q.g >= 1000) keep[k] = 1; } F.W = keep; feEuropa(T); feOlStart(); }
@@ -214,5 +214,5 @@ function feKauf(i, x, c) { // Spieler aus der Formel wird echt
   if (p.trh && p.trh[0]) { p.trh[0][3] = feC(i).n; p.trh[0][6] = fee; } const e = G.tlog[0]; if (e && e.pid === p.id) { e.fn = feC(i).n; e.fee = fee; } return p;
 }
 function feTag() {
-  if (!G.fe) return; const [, m, d] = ymd(G.day); if (m === 1 && d === 1) feSaison('j'); if (d % 7 === 3 && inWindow()) feMarkt(); if (d === 15) feGaeste();
+  if (!G.fe) return; const [, m, d] = ymd(G.day); if (m === 1 && d === 1) feSaison('j'); if (d % 7 === 3 && inWindow()) feMarkt(); if (d === 15) feGaeste(); if (typeof wpTag === 'function') wpTag();
 }

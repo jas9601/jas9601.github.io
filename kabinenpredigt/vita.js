@@ -36,6 +36,7 @@ function vitaSeason() {
   const byN = {}; for (const id in G.clubs) byN[G.clubs[id].name] = G.clubs[id];
   const mei = {}; for (const lid in h.leagues) { const r = h.leagues[lid].t[0]; const c = r && byN[r[0]]; if (c) mei[c.id] = lid; }
   const cup = {}; if (G.cupWin) for (const k in G.cupWin) (cup[G.cupWin[k]] = cup[G.cupWin[k]] || []).push(k);
+  for (const k in G.cups || {}) if (CUPS[k] && (CUPS[k].eu || CUPS[k].wm) && G.cups[k].win) (cup[G.cups[k].win] = cup[G.cups[k].win] || []).push(k);
   const top = {}; for (const id in G.players) { const p = G.players[id]; const c = p.club && G.clubs[p.club]; if (!c || !c._vl || p.yt) continue; if (p.st.g >= 8 && (!top[c._vl] || p.st.g > top[c._vl].st.g)) top[c._vl] = p; }
   const tk = new Set(Object.values(top).map(p => p.id));
   for (const id in G.players) {
@@ -76,7 +77,7 @@ const VT_FUNT = ['An der Seitenlinie trägt er seit Jahren denselben Schal.', 'E
 const vtSn = s => `${s}/${String(s + 1).slice(2)}`;
 const vtFee = a => { const m = +a / 10; return m >= 1 ? `${m.toLocaleString('de-DE', { maximumFractionDigits: m >= 20 ? 0 : 1 })} Mio. €` : `${Math.round(m * 1000)}.000 €`; };
 const vtCup = k => typeof CUPS !== 'undefined' && CUPS[k] ? CUPS[k].n : 'Pokal';
-const vtPok = k => { const n = vtCup(k); return n === 'Pokal' ? 'den Pokal' : (/Copa|Coppa|Coupe|League|Trophy|Shield/.test(n) ? 'die ' : 'den ') + n; };
+const vtPok = k => { const n = vtCup(k); return n === 'Pokal' ? 'den Pokal' : (/Copa|Coppa|Coupe|League|Klub|Trophy|Shield/.test(n) ? 'die ' : 'den ') + n; };
 const vtLg = l => { if (typeof FEL !== 'undefined' && FEL[l]) return FEL[l].n; const L = LEAGUES.find(x => x.id === l); return L ? L.name : 'Liga'; };
 const vtLand = l => { if (typeof FEL !== 'undefined' && FEL[l]) return FEL[l].tier; const L = LEAGUES.find(x => x.id === l); return L ? L.tier : 1; };
 const vtUnd = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1];

@@ -474,6 +474,7 @@ function shot(M, A, D, sh, x, y, o) {
   let pGoal = xg * (0.78 + q / 280) * (1.3 - gq / 190);
   if (o.pen) pGoal = 0.62 + (q - 60) / 250 - (gq - 60) / 400;
   if (A.brain && !o.pen) pGoal *= BR_T.fin;
+  if (!M.sim && !o.pen) { const lv = Math.max(0, (M.T[0].c.str + M.T[1].c.str) / 2 - 67); pGoal /= 1 + 0.0018 * lv * lv; } // Spitzenteams spielen mehr Chancen heraus, ohne dass die Liga zum Torfestival wird
   pGoal = clamp(pGoal, 0.005, 0.96);
   M.st.sh[A.side]++; M.st.xg[A.side] += xg; sh.s.sh++; sh.s.xg += xg;
   const pBlock = o.pen || o.fk || o.oneOnOne ? 0 : Math.min(0.35, pr.n * 0.1);
@@ -687,5 +688,12 @@ function playQuick(hId, aId, neutral) {
 // Volle Simulation nur dort, wo es zählt: deutsche Profiligen und die eigene Liga
 function playAuto(hId, aId, lid, neutral, ri) {
   const my = myClub(); const full = lid === 'BL1' || lid === 'BL2' || lid === 'BL3' || (my && my.league === lid) || hId === (my && my.id) || aId === (my && my.id);
-  return full ? playMatch(hId, aId, neutral, lid, ri) : playQuick(hId, aId, neutral);
+  const w = hId === (my && my.id) || aId === (my && my.id) ? null : tiefeVon(lid);
+  if (w === 'v') { const M = createMatch(hId, aId, { neutral, lid, ri, sim: true, brain: true }); runToEnd(M); return finishMatch(M); }
+  return (w ? w === 'm' : full) ? playMatch(hId, aId, neutral, lid, ri) : playQuick(hId, aId, neutral);
 }
+// Rechentiefe je Wettbewerb: s = Ergebnisformel, m = Spielzüge in der Ereignis-Engine, v = volle 2D-Simulation. Gilt je Gerät, nicht je Spielstand.
+let _tf = null;
+function tiefeAlle() { if (!_tf) { try { _tf = JSON.parse(localStorage.getItem('kp-tiefe') || '{}') || {}; } catch (e) { _tf = {}; } } return _tf; }
+const tiefeVon = lid => tiefeAlle()[lid] || null;
+function tiefeSetz(lid, w) { const T = tiefeAlle(); if (w) T[lid] = w; else delete T[lid]; try { localStorage.setItem('kp-tiefe', JSON.stringify(T)); } catch (e) { /* dann eben nur bis zum Neuladen */ } }

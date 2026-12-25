@@ -4,7 +4,7 @@
 function viewCups() {
   const my = myClub(); if (!G.cups) { UI.view = null; return render(); }
   const mine = my ? cupsOf(my.id) : [];
-  const keys = ['DFB', 'UCL', 'UEL', 'UECL', 'FAC', 'CDR', 'CIT', 'CDF'].filter(k => G.cups[k]);
+  const keys = ['DFB', 'UCL', 'UEL', 'UECL', 'IKP', 'KWM', 'FAC', 'CDR', 'CIT', 'CDF'].filter(k => G.cups[k]);
   let sel = UI.cupSel; if (!sel || (sel !== 'coef' && !G.cups[sel])) sel = mine.find(k => k !== 'DFB' && CUPS[k].eu) || (my && NAT_CUP[my.land] && G.cups[NAT_CUP[my.land]] ? NAT_CUP[my.land] : 'DFB');
   let body = '';
   if (sel === 'coef') body = coefHtml();
@@ -29,6 +29,7 @@ function cupHtml(k) {
   const C = G.cups[k]; const my = myClub(); const cf = CUPS[k];
   let h = '';
   if (C.win && club(C.win)) h += `<div class="card" style="text-align:center;border-color:var(--acc)"><div class="tiny">Sieger</div><div class="row" style="justify-content:center;gap:8px;margin-top:4px">${badge(club(C.win))}<b>${esc(club(C.win).name)}</b></div></div>`;
+  if (cf.wm) return h + wpHtml(k);
   if (cf.eu) {
     const mode = UI.cupMode || (C.st === 'lp' ? 'tab' : 'ko');
     h += `<div class="seg"><button class="${mode === 'tab' ? 'on' : ''}" data-cm="tab">Ligaphase</button><button class="${mode === 'ko' ? 'on' : ''}" data-cm="ko">K.-o.-Runde</button><button class="${mode === 'sp' ? 'on' : ''}" data-cm="sp">Spiele</button></div>`;

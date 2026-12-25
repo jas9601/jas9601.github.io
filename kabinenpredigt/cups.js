@@ -242,6 +242,7 @@ function koDecide(m) {
 function cupResult(lid, rIdx, m) {
   const C = G.cups[lid]; const R = C.rounds[rIdx]; const k = lid;
   const H = G.clubs[m[0]], A = G.clubs[m[1]];
+  if (CUPS[k].wm) return wpResult(C, R, m);
   if (R.lp) { // Ligaphase
     const t = C.tab; const h = t[m[0]], a = t[m[1]];
     if (h && a) { h[1] += m[2]; h[2] += m[3]; a[1] += m[3]; a[2] += m[2]; h[4]++; a[4]++;
@@ -272,6 +273,7 @@ function cupsDay() {
 }
 function cupProgress(k) {
   const C = G.cups[k]; if (C.win || !CUPS[k] || CUPS[k].test) return;
+  if (CUPS[k].wm) return wpWeiter(k, C);
   const last = C.rounds[C.rounds.length - 1];
   if (last && !roundDone(last)) return;
   const my = myClub();
@@ -327,7 +329,7 @@ function cupProgress(k) {
   const winners = legs[legs.length - 1].m.map(koWinner).filter(Boolean);
   if (C.st === 'f') {
     const w = winners[0]; const fm = legs[0].m[0]; const lo = fm[0] === w ? fm[1] : fm[0];
-    C.win = w; cupPay(G.clubs[w], PRIZE[k].win, 'intl'); coefAdd(G.clubs[w], 2);
+    C.win = w; if (k === 'UCL') { G.clw = [[G.season, w]].concat(G.clw || []).slice(0, 4); } cupPay(G.clubs[w], PRIZE[k].win, 'intl'); coefAdd(G.clubs[w], 2);
     news('liga', `${G.clubs[w].name} gewinnt die ${CUPS[k].n}!`);
     if (my && w === my.id) cupWinMedia(k);
     return;
@@ -352,10 +354,10 @@ const setTimeout0 = fn => { (G._later = G._later || []).push(fn); };
 function cupLow(c) { if (!c) return 0; if (c.amat) return 6; return c.tier || 5; }
 function cupWinMedia(k) {
   const my = myClub();
-  news('wichtig', `🏆 ${my.name} gewinnt ${CUPS[k].eu ? 'die' : 'den'} ${CUPS[k].n}! Was für ein Triumph!`);
+  news('wichtig', `🏆 ${my.name} gewinnt ${CUPS[k].eu || CUPS[k].f ? 'die' : 'den'} ${CUPS[k].n}! Was für ein Triumph!`);
   if (typeof chronMoment === 'function') chronMoment(`${CUPS[k].n} gewonnen! 🏆`);
   my.fan = clamp((my.fan || 60) + 8, 3, 99); if (G.um) G.um.boardC = clamp(G.um.boardC + 12, 0, 100); if (G.vb) G.vb.mem = clamp(G.vb.mem + 10, 0, 100);
-  if (typeof mdArticle === 'function') { mdArticle('Abseits-Blatt', 'boul', `POKAL-HELDEN!`, `${my.name} holt ${CUPS[k].eu ? 'die' : 'den'} ${CUPS[k].n}`, [`Was für eine Nacht! ${my.name} krönt sich zum Sieger ${CUPS[k].eu ? 'der' : 'des'} ${CUPS[k].n}.`, `In ${typeof mdCity === 'function' ? mdCity(my) : my.name} wird bis in die Morgenstunden gefeiert.`]); mdPost('c:' + my.id, `🏆🏆🏆 POKALSIEGER! Danke an alle! ${mdTag(my)}`, { f: 4 }); }
+  if (typeof mdArticle === 'function') { mdArticle('Abseits-Blatt', 'boul', `POKAL-HELDEN!`, `${my.name} holt ${CUPS[k].eu || CUPS[k].f ? 'die' : 'den'} ${CUPS[k].n}`, [`Was für eine Nacht! ${my.name} krönt sich zum Sieger ${CUPS[k].eu || CUPS[k].f ? 'der' : 'des'} ${CUPS[k].n}.`, `In ${typeof mdCity === 'function' ? mdCity(my) : my.name} wird bis in die Morgenstunden gefeiert.`]); mdPost('c:' + my.id, `🏆🏆🏆 POKALSIEGER! Danke an alle! ${mdTag(my)}`, { f: 4 }); }
 }
 
 // ---------- Koeffizient ----------
