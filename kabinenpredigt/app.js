@@ -75,13 +75,14 @@ function renderMenu() {
   app.innerHTML = `<div class="hero"><img src="icon-192.png" alt=""><h1>Kabinenpredigt</h1><div class="muted small">Fußballmanager · ${VERSION}</div></div>
   <h2>Deine Karrieren</h2>
   ${Object.entries(ROLES).map(([k, r]) => { const m = meta[k]; return `<div class="card"><div class="slot"><div class="ic">${r.icon}</div><div class="sp col"><b>${r.name}</b>${m ? `<span class="small muted">${esc(m.name)} · ${esc(m.club)}</span><span class="tiny">${fmtDate(m.date, true)}</span>` : '<span class="small muted">Noch kein Spielstand</span>'}</div></div>
-    <div class="row" style="margin-top:12px">${m ? `<button class="btn acc" data-load="${k}">Weiterspielen</button><button class="btn sm ghost" data-del="${k}" style="padding:14px">🗑</button>` : `<button class="btn" data-new="${k}">Neue Karriere</button>`}</div></div>`; }).join('')}
+    <div class="row" style="margin-top:12px">${m ? `<button class="btn acc" data-load="${k}">Weiterspielen</button><button class="btn sm ghost" data-del="${k}" style="padding:14px">🗑</button>` : `<button class="btn" data-new="${k}">Neue Karriere</button>`}</div>${m && localStorage.getItem('kp-bak-' + k) ? `<button class="btn sm ghost" data-bak="${k}" style="margin-top:8px;width:100%">↩️ Sicherheitskopie vor dem großen Update (${fmtDate(+localStorage.getItem('kp-bak-' + k), true)})</button>` : ''}</div>`; }).join('')}
   <h2>Sicherung</h2>
   <div class="card"><div class="small muted" style="margin-bottom:10px">Sichert alle Spielstände in eine Datei, die du aufbewahren und später wieder einspielen kannst.</div>
   <div class="grid2"><button class="btn" id="exp">💾 Sichern</button><button class="btn" id="imp">📂 Einspielen</button></div><div class="grid2" style="margin-top:8px"><button class="btn" id="shr">📤 Teilen (z. B. WhatsApp)</button><button class="btn" id="inst" ${UI.installEv ? '' : 'style="display:none"'}>💻 Als App installieren</button></div><div class="tiny muted" style="margin-top:6px">Zum Weiterspielen auf dem PC: hier teilen, auf dem PC die Datei mit „📂 Einspielen“ laden. Umgekehrt genauso – eine geteilte .kp-Datei lässt sich auch direkt mit Kabinenpredigt öffnen.</div><input type="file" id="impf" accept=".kp,.json,application/octet-stream" hidden></div>`;
   app.querySelectorAll('[data-load]').forEach(b => b.onclick = () => loadSlot(b.dataset.load));
   app.querySelectorAll('[data-new]').forEach(b => b.onclick = () => { UI.newGame = { slot: b.dataset.new, step: 1, name: localStorage.getItem('kp-name') || '' }; renderNew(); });
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { if (b.dataset.sure) { DB.del(b.dataset.del); setMeta(b.dataset.del, null); toast('Spielstand gelöscht'); renderMenu(); } else { b.dataset.sure = 1; b.textContent = 'Sicher?'; b.style.color = 'var(--red)'; } });
+  app.querySelectorAll('[data-bak]').forEach(b => b.onclick = async () => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Aktuellen Stand wirklich durch die Kopie ersetzen?'; return; } const k = b.dataset.bak; const g = await DB.get('bak_' + k); if (!g) return toast('Keine Kopie gefunden'); await DB.put(k, g); const c = g.clubs[g.jobs[0].club]; const m = getMeta()[k] || {}; setMeta(k, Object.assign(m, { date: g.day, season: g.season, club: c ? c.name : 'vereinslos' })); toast('Kopie wiederhergestellt'); renderMenu(); });
   $('#exp').onclick = () => exportAll(); $('#shr').onclick = () => exportAll(true); if ($('#inst')) $('#inst').onclick = async () => { const ev = UI.installEv; if (!ev) return; ev.prompt(); try { await ev.userChoice; } catch (e) { } UI.installEv = null; renderMenu(); };
   $('#imp').onclick = () => $('#impf').click(); $('#impf').onchange = e => importFile(e.target.files[0]);
 }
@@ -115,8 +116,11 @@ async function importFile(f) {
 }
 async function loadSlot(k) {
   loading('Lade Spielstand …');
-  try { const g = await DB.get(k); if (!g) throw 0; setWorld(g); SLOT = k; UI.tab = 'buero'; UI.view = null; UI.liga = null; UI.hist = []; done(); render(); if (G.liveSave && typeof lsResume === 'function') lsResume(); }
-  catch (e) { done(); toast('Spielstand nicht gefunden'); setMeta(k, null); renderMenu(); }
+  let g = null; try { g = await DB.get(k); } catch (e) { }
+  if (!g) { done(); toast('Spielstand nicht gefunden'); setMeta(k, null); renderMenu(); return; }
+  if (!g.fe) { try { await DB.put('bak_' + k, g); localStorage.setItem('kp-bak-' + k, String(g.day)); } catch (e) { } } // Kopie vor dem großen Umbau der Spielwelt
+  try { setWorld(g); SLOT = k; UI.tab = 'buero'; UI.view = null; UI.liga = null; UI.hist = []; done(); render(); if (G.liveSave && typeof lsResume === 'function') lsResume(); }
+  catch (e) { console.error(e); done(); G = null; SLOT = null; toast('Der Spielstand ließ sich nicht öffnen. Er ist noch da – bitte melde den Fehler.'); renderMenu(); }
 }
 function loading(t) { done(); const d = document.createElement('div'); d.className = 'load'; d.id = 'load'; d.innerHTML = `<div><div class="spin"></div><div id="loadt" class="muted">${esc(t)}</div></div>`; document.body.appendChild(d); }
 function done() { const l = $('#load'); if (l) l.remove(); }

@@ -959,3 +959,16 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 **Gemeinsamer Plan (Doc, für Jascha und Claude):** https://claude.ai/artifact/EapE2s8HNNXVDiEhPEQxqH – zu Beginn jeder Sitzung lesen (Jascha kann darin ändern), nach jeder Runde abhaken und ergänzen.
 **Experiment 800 Mio (25.12., /tmp/geld.js, Kickers Offenbach, Testkopie):** Ursachen, warum Geld nicht wirkt: `econSeason` kürzt KI-Vermögen über 25 % des Umsatzes jährlich um 80 %; `aiBuy` begrenzt auf `c.str+7`, und `c.str` driftet per Zufall um den Ligaschnitt (engine.js ~683), unabhängig vom Geld. Mit str-Ziel Liga+9 und Investor: BL3 2031/32, BL2 32/33, BL1 33/34. Baseline 13 Saisons: kaum alberne Transfers, aber Ablösen 80–83/21–27 J. Median ~20 Mio. Paderborn/Lübeck bewegen sich plausibel. **Aalen-Fehler** in Wiederholung (120 Tage, HSV) NICHT aufgetreten; im Auge behalten.
 **Kompass** ist beschlossen (18.12.2026, ab 2028/29), Quoten 14/14/15/16/17 im Spiel stimmen. 16 Aufsteiger aus der 5. Liga: West 4, Südwest 4, Nord 3, Bayern 2,5, Nordost 2,5.
+
+## Große Spielwelt (25.12., Version 1.99.32)
+- **geld.js:** Vereinsgeld wirkt (KI behält echtes Vermögen, reicher Verein wächst über Gehälter, Reiz und Zielstärke `gdZiel`), Investoren (`c.inv`, Typen stars/plan/jugend, in Deutschland 50+1), Phasen `c.ph` (goldene Jahre/Misswirtschaft, je ~1,2 % der Vereine pro Saison, 3–7 Jahre, nie beim eigenen).
+- **persona.js / vita.js:** Persönlichkeit aus ID-Hash + Abweichungen `p.px`, Mentoren, Vereins-DNA; Lebenslauf als Ereigniskette `p.v` (max. 26 Einträge), Text wird erst beim Öffnen gebaut, Artikel der Vereinsnamen über `vtArt/vtBeug`. Karriereende ohne Folgejob = alles weg.
+- **fern_daten.js / fern.js:** 106 Auslandsligen (94 Länder) + 14 Oberligen + Register (319 Vereine). Ergebnisse, Kader, Torjäger aus Hash(seed, Saison, Liga, Runde, Vereine), gespeichert nur `G.fe` (~40–55 KB): L Ligen, S Stärken×10, F eingefrorene Stärken der laufenden Saison, R Register, N Ansehen, H Meister, W verbrauchte Spieler, X neue Vereine, A Altstars. Ein Verein „erwacht“ mit `feWecken(i)` (echter Kader aus der Formel, `c.fe`), schläft mit `feSchlafen(c)`. PL/LL/SA/L1 tauschen mit EN2/ES2/IT2/FR2, Regionalligen mit den Oberligen der Region (Kompass-Quote 4/4/3/2,5/2,5). Eigener Verein in der Oberliga: ganze Staffel wach (`F.wach`).
+- **jugendwelt.js:** Camps (`c.camps`), Vereinbarungen bis 16/18 (`G.jw.v`), Abwerben (`jwWerben`), Anfragen an eigene Talente (`G.jw.a`), Heimweh `p.heim`.
+- **weltpokal.js:** Interkontinentalpokal (Dezember), Klub-WM 2029, 2033 … (32 Vereine, Juni).
+- **Rechentiefe** je Wettbewerb (localStorage `kp-tiefe`): s/m/v.
+- **Altfehler behoben:** `shiftTimes` (Halbzeit-Uhrsprung) lief bis in `T.c` und verschob Spieler-IDs im Bereich ~2100–3200 → Gegner verlor Spieler, Absturz „reading 'sus'“. `heileKader()` repariert beim Laden.
+- **Ereignis-Engine (Mittel):** Bundesliga hatte 3,4–4,0 Tore/Spiel → Dämpfung ab Stärke 67 (Faktor 1/(1+0,0018·(s−67)²)), nur ohne 2D-Simulation.
+- **KI-Transfers:** wer unter ~18 Monaten da ist, wechselt fast nie wieder (vorher zog fast die Hälfte nach einem Jahr weiter).
+- Vor dem Umbau eines alten Stands legt `loadSlot` eine Kopie `bak_<slot>` an, im Hauptmenü wiederherstellbar.
+- Tests: `/tmp/fe1.js JAHRE SEED [Verein]` (QUICK=1), `mig.js alt|neu`, `kwm.js`, `ui1/ui3/ui4.py`.
