@@ -54,7 +54,7 @@ function capOf(c) {
 function popAdj(c) { return c.land === 'DE' ? clamp((capOf(c) - 30) / 12, -3, 4) : 0; }
 function repBase(c, s) { const L = LG_ECO[ecoKey(c)]; return clamp(50 + ((s == null ? c.str : s) - 65) * 1.9 + L.adj + popAdj(c) + (GIANT[c.name] || 0) - (c.ii ? 8 : 0), 1, 99); }
 const repOf = c => c.rep != null ? c.rep : repBase(c);
-const lrepOf = k => (G.lrep && G.lrep[k]) || ({ BL1: 74, BL2: 54, BL3: 40, RL: 18, PL: 82, LL: 76, SA: 76, L1: 72, EU: 70 })[k];
+const lrepOf = k => (G.lrep && G.lrep[k]) || ({ BL1: 74, BL2: 54, BL3: 40, RL: 18, OL: 10, PL: 82, LL: 76, SA: 76, L1: 72, EU: 70 })[k];
 function wealthOf(c) { if (!c) return 0.8; const k = ecoKey(c); return clamp(1 + (repOf(c) - lrepOf(k)) / 45, 0.72, 1.5) * (c.ii ? 0.6 : 1); }
 function calcLrep() { const s = {}, n = {}; for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii) continue; const k = ecoKey(c); s[k] = (s[k] || 0) + repOf(c); n[k] = (n[k] || 0) + 1; } G.lrep = {}; for (const k in s) G.lrep[k] = s[k] / n[k]; }
 const roundMoney = v => { const a = Math.abs(v); const m = a >= 1e7 ? 1e5 : a >= 1e6 ? 5e4 : a >= 1e5 ? 5e3 : 1e3; return Math.round(v / m) * m; };
@@ -301,6 +301,7 @@ function doTransfer(p, to, fee, wage, yrs, role, opts) {
   return e;
 }
 function releasePlayer(p, cost) {
+  if (p.loan) { endLoan(p, true); return; } // geliehene Spieler gehen zurück, statt vereinslos zu werden
   const c = G.clubs[p.club]; if (!c) return;
   c.players = c.players.filter(x => x !== p.id); if (cost) { c.money -= cost; book(c, 'abf', cost); }
   if (c.tc && c.tc.xi) c.tc.xi = c.tc.xi.map(x => x === p.id ? null : x);
@@ -363,7 +364,7 @@ function aiBuy(c, idx, mineOk) {
   if (my && typeof boardPropose === 'function' && (c === my || best.p.club === my.id) && boardPropose(c === my ? 'buy' : 'sell', best.p, c === my ? best.p.club : c.id, fee, best.w)) return null;
   const e = doTransfer(best.p, c, fee, best.w, contractYearsAI(best.p), expRole(best.p, c));
   if (c.players.length > 28) {
-    const worst = c.players.map(id => G.players[id]).sort((a, b) => (ovr(a) - Math.max(0, age(a, G.season) - 29) * 2 + Math.max(0, a.pot - ovr(a)) * 0.4) - (ovr(b) - Math.max(0, age(b, G.season) - 29) * 2 + Math.max(0, b.pot - ovr(b)) * 0.4))[0];
+    const worst = c.players.map(id => G.players[id]).filter(p => p && !p.loan).sort((a, b) => (ovr(a) - Math.max(0, age(a, G.season) - 29) * 2 + Math.max(0, a.pot - ovr(a)) * 0.4) - (ovr(b) - Math.max(0, age(b, G.season) - 29) * 2 + Math.max(0, b.pot - ovr(b)) * 0.4))[0];
     if (worst && worst !== best.p && !(my && c === my)) releasePlayer(worst, 0);
   }
   return e;

@@ -21,7 +21,7 @@ function gdMed() {
 }
 const gdPot = c => Math.max(0, c.money || 0) + (c.inv ? c.inv.pot * 0.6 : 0);
 // Rücklagen heben das Niveau: 0 = normaler Verein, bis 13 = kann sich in dieser Liga alles leisten
-function gdKasse(c) { if (!c || c.ii || c.par) return 0; const m = gdMed()[ecoKey(c)] || 1e7; const x = gdPot(c) / (m * 4); return x <= 0.12 ? 0 : clamp(4.2 * Math.log(1 + x) - 0.45, 0, 13); }
+function gdKasse(c) { if (!c || c.ii || c.par) return 0; const m = gdMed()[ecoKey(c)] || (c.tier === 5 ? 5e5 : 1e7); const x = gdPot(c) / (m * 4); return x <= 0.12 ? 0 : clamp(4.2 * Math.log(1 + x) - 0.45, 0, 13); }
 // Niveau, das sich ein Verein dauerhaft leisten kann (Abstand zum Ligaschnitt)
 function gdZiel(c) {
   if (!c || c.ii || c.par) return 0;
@@ -39,7 +39,7 @@ function phSeason(c, my) {
     if (y >= P.j) { phNews(c, true); delete c.ph; }
     return;
   }
-  const reich = clamp(Math.log(Math.max(0.4, expRev(c).tot / (gdMed()[ecoKey(c)] || 1e7))), -1, 2); // große Vereine stürzen tiefer, kleine überraschen häufiger
+  const reich = clamp(Math.log(Math.max(0.4, expRev(c).tot / (gdMed()[ecoKey(c)] || (c.tier === 5 ? 5e5 : 1e7)))), -1, 2); // große Vereine stürzen tiefer, kleine überraschen häufiger
   const pc = 0.013 * (1 + 0.5 * Math.max(0, reich)) * (c.tier <= 2 ? 1.2 : 0.8), pg = 0.012 * (1 - 0.35 * clamp(reich, -1, 1.5));
   const r = rnd(); if (r < pc) c.ph = { v: -Math.round((4 + rnd() * 4 + Math.max(0, reich) * 2) * 10) / 10, s: G.season, j: ri(3, 7) }; else if (r < pc + pg) c.ph = { v: Math.round((4 + rnd() * 4.5) * 10) / 10, s: G.season, j: ri(3, 6) };
 }

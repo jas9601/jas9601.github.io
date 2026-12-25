@@ -449,7 +449,7 @@ function advanceDay() {
     const unit = c === my ? G.plan[wd] : 'auto';
     const rec = { Regeneration: 16, Frei: 13, Taktik: 8, Standards: 8, Spielform: 6, Fitness: 4, Spiel: 10, auto: 11 }[unit] || 10;
     for (const pid of c.players) {
-      const p = G.players[pid];
+      const p = G.players[pid]; if (!p) continue;
       p.fit = clamp(p.fit + rec * (0.7 + p.a[AI.aus] / 200), 0, 100);
       if (p.injD > 0) { p.injD--; if (p.injD === 0 && c === my) news('verletzung', `${p.fn} ${p.ln} ist wieder fit und steht zur Verfügung.`); }
       p.form += (50 - p.form) * 0.01;
@@ -476,6 +476,7 @@ function advanceDay() {
   // Monatswechsel: Entwicklung
   G.day++;
   const [y2, m2, d2] = ymd(G.day);
+  if (d2 === 1) heileKader();
   if (d2 === 1) { develop(); if (m2 === 4) youthIntake(); }
   if (m2 === 6 && d2 === 1) endSeason(out);
   if (m2 === 7 && d2 === 1) newSeason(out);
@@ -860,7 +861,7 @@ function potRange(p) { const o = ovr(p); const spread = 4 + Math.round((100 - (p
 
 // Kaderlisten prüfen: verlorene Spieler wieder ihrem Verein zuordnen (Fehler bis Version 1.99.31)
 function heileKader() {
-  const da = {}; let kaputt = false; for (const id in G.clubs) { const c = G.clubs[id]; for (const k of ['players', 'u19', 'u17']) if (c[k]) { const n = c[k].filter(i => G.players[i]); if (n.length !== c[k].length) { kaputt = true; c[k] = n; } n.forEach(i => { da[i] = 1; }); } }
+  const da = {}; let kaputt = false; for (const id in G.clubs) { const c = G.clubs[id]; for (const k of ['players', 'u19', 'u17']) if (c[k]) { const n = c.nt ? c[k] : c[k].filter((i, q, A) => { const p = G.players[i]; return p && (p.club === id || p.club == null || !G.clubs[p.club]) && A.indexOf(i) === q; }); if (n.length !== c[k].length) { kaputt = true; c[k] = n; } n.forEach(i => { da[i] = 1; }); } }
   if (!kaputt) return; for (const id in G.players) { const p = G.players[id]; const c = p.club && G.clubs[p.club]; if (!c || da[id]) continue; if (p.yt) { if (c[p.yt]) c[p.yt].push(p.id); } else c.players.push(p.id); }
 }
 function setWorld(g) {
