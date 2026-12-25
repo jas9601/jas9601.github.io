@@ -34,6 +34,7 @@ function youthPlayer(c, ag) {
   const p = newPlayer(c, pos, t, ag);
   p.pot = Math.max(Math.round(t) + 4, youthPot(c));
   p.yt = ag >= 17 ? 'u19' : 'u17'; p.wage = 0; p.ctr = G.season + Math.max(1, 19 - ag); p.ys = { ap: 0, g: 0 };
+  p.eig = 1; if (typeof dnaJugend === 'function') { dnaJugend(c, p); dnaStil(c, p); }
   c[p.yt].push(p.id);
   return p;
 }
@@ -241,6 +242,7 @@ function iiSeasonRules(leaving) {
 function registerII(par) {
   const reg = par.region || REGION_OF[par.name] || 'W';
   const d = [par.name + ' II', (par.short + '2').slice(0, 4), par.c1, par.c2, clamp(par.str - 20, 44, 53), 'II', G.season];
+  if (G.fe) { let i = feIdx(d[0]); if (i < 0) i = feNeu(d[0], d[2], d[3], 'DE', d[4]); const lid = feNahe(coordOf(par), reg) || feNahe(coordOf(par)); G.fe.nx = G.fe.nx || { auf: {}, ab: {} }; (G.fe.nx.ab[lid] = G.fe.nx.ab[lid] || []).push(i); par.iiPool = true; return; }
   if (!G.pools[reg]) G.pools[reg] = [];
   G.pools[reg].push(d); par.iiPool = true;
 }

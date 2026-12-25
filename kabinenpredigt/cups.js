@@ -179,6 +179,7 @@ function lpTable(C) { return Object.keys(C.tab).map(id => ({ id, p: C.tab[id][0]
 
 // DFB-Pokal: 64 Teams, Amateure mit Heimrecht
 function amatClub() {
+  if (G.fe) { const wach = new Set(Object.values(G.clubs).map(c => c.name)); const ids = Object.keys(FEL).filter(id => FEL[id].ol && !(G.fe.wach && G.fe.wach.id === id)); for (let q = 0; q < 12; q++) { const T = G.fe.L[pick(ids)]; const i = T[ri(0, Math.min(5, T.length - 1))]; const n = feC(i).n; if (/ I+$/.test(n) || wach.has(n)) continue; const c = addClub(feDef(i), null, { land: 'DE', fe: i }); c.amat = true; _fv = null; return c.id; } }
   const nm = `${pick(AMAT_PRE)} ${pick(AMAT_ORT)}`;
   const cols = [['#003da5', '#ffffff'], ['#e30613', '#ffffff'], ['#007a33', '#ffffff'], ['#000000', '#ffd200'], ['#ffffff', '#003da5'], ['#5b2c86', '#ffffff']];
   const [c1, c2] = pick(cols);
@@ -415,7 +416,7 @@ function cupsEndSeason(T) {
 function cupsNewSeason() {
   // Amateurvereine entfernen
   for (const id in G.clubs) { const c = G.clubs[id]; if (c.amat) removeClub(c, null); }
-  if (G.europe.length < 70) for (const d of EUROPE_EXTRA) { if (Object.values(G.clubs).some(c => c.name === d[0])) continue; G.europe.push(addClub(d.slice(0, 5), null, { land: d[5], nation: d[5] }).id); }
+  if (G.europe.length < 70 && !G.fe) for (const d of EUROPE_EXTRA) { if (Object.values(G.clubs).some(c => c.name === d[0])) continue; G.europe.push(addClub(d.slice(0, 5), null, { land: d[5], nation: d[5] }).id); }
   cupsSeason(G.cupQ || null); G.cupQ = null;
 }
 function cupsLater() { if (G._later && G._later.length) { const L = G._later; G._later = []; for (const f of L) try { f(); } catch (e) { console.error(e); } } }

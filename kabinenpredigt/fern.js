@@ -1,0 +1,214 @@
+// Kabinenpredigt – ferne Ligen: Über hundert Ligen laufen mit, fast ohne Speicher. Ergebnisse, Tabellen, Kader und Torjäger
+// entstehen aus festen Zufallsformeln immer wieder genau gleich. Gespeichert werden nur Zugehörigkeit, Stärke und Meister (G.fe).
+// Wird ein Verein gebraucht (Transfer, Europapokal, Aufstieg), „erwacht“ er als vollwertiger Verein mit genau diesem Kader.
+'use strict';
+const FE_FARB = { r: '#d71920', w: '#ffffff', b: '#005ca9', n: '#14284b', k: '#111111', g: '#008d3c', y: '#fdd000', o: '#f47b20', l: '#6cb8e8', v: '#5a2d82', m: '#8b1a3a', c: '#8b0f2a', s: '#b8bec6', p: '#f4a6c0' };
+const FEC = [], FEL = {}, FEN = {}, FREG = {}; const FE_UP = { EN2: 'PL', ES2: 'LL', IT2: 'SA', FR2: 'L1' }, FE_POOL = { PL: 'EN2', LL: 'ES2', SA: 'IT2', L1: 'FR2' };
+function feShort(n) { const w = n.replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter(x => x && !/^(FC|SC|SV|TSV|TuS|VfB|VfL|VfR|FK|NK|AS|AC|CD|CF|CS|IF|IFK|BK|SK|MFK|SpVgg|SpVg|DJK|ASV|FSV|TSG|SG|1|der|de|of|La|Al|II|III|04|05|06|07|08|09|\d{2,4})$/.test(x)); const b = (w[0] || n).slice(0, w.length > 1 ? 2 : 3) + (w[1] ? w[1][0] : ''); return (b + (/ II$/.test(n) ? '2' : '')).toUpperCase().slice(0, 4); }
+(function () {
+  const hf = (n, k) => { let x = 7 * k + 3; for (const ch of n) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return x; };
+  const add = (n, c, land, base, lid) => { const i = FEC.length; const K = 'rbgkynvlo'; const a = c ? c[0] : K[hf(n, 1) % 9]; let b = c ? c[1] : 'wwwkyb'[hf(n, 2) % 6]; if (a === b) b = 'w'; FEC.push({ n, c1: FE_FARB[a] || '#005ca9', c2: FE_FARB[b] || '#ffffff', land, b: Math.round(base * 10) / 10, l: lid }); FEN[n] = i; return i; };
+  for (const z of FERN_L) {
+    const [id, n, land, tier, hi, lo, cal, dn, cl] = z.split('|'); const L = cl.split(';'); const H = +hi, Lo = +lo;
+    FEL[id] = { id, n, land, tier: +tier, hi: H, lo: Lo, cal, dn: +dn, t0: L.map((x, i) => { const [nm, c] = x.split('~'); return add(nm, c, land, Lo + (H - Lo) * Math.pow(1 - i / (L.length - 1), 1.25), id); }) };
+  }
+  for (const id in FEL) { const l = FEL[id].land + (FEL[id].tier + 1); if (FEL[l]) FEL[id].un = l; }
+  for (const z of FERN_OL) {
+    const [id, n, reg, xy, cl] = z.split('|'); const L = cl.split(';');
+    FEL[id] = { id, n, land: 'DE', tier: 5, hi: 50, lo: 41, cal: 'h', dn: 2, ol: true, reg, xy: xy.split(',').map(Number), t0: L.map((x, i) => add(x, null, 'DE', 41 + 9 * (1 - i / (L.length - 1)), id)) };
+    FREG[id] = FERN_REG[id].split(';').map((x, i, A) => add(x, null, 'DE', 41 - 6 * i / A.length, id));
+    LEAGUES.push({ id, name: n, short: n.replace('Oberliga ', 'OL ').replace('NOFV-', ''), land: 'DE', tier: 5, region: reg, ol: true, start: [8, 1], end: [5, 23], winter: [[12, 7], [2, 27]] });
+  }
+})();
+const FE_N0 = FEC.length; // dahinter: Vereine, die erst im Laufe des Spiels dazukommen (G.fe.X)
+const feC = i => i < FE_N0 ? FEC[i] : G.fe.X[i - FE_N0];
+const feIdx = n => FEN[n] != null ? FEN[n] : (G.fe && G.fe.XN && G.fe.XN[n] != null ? G.fe.XN[n] : -1);
+function feH(...a) { let x = 2166136261; for (const v of a) { const s = String(v); for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); x ^= 0x9e37; } x ^= x >>> 15; x = Math.imul(x, 2246822519); x ^= x >>> 13; x = Math.imul(x, 3266489917); return (x ^ x >>> 16) >>> 0; }
+function feR(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const feG = r => (r() + r() + r() + r() - 2) * 1.73;
+let _fv = null; // Vollvereine je Nummer
+function feVollMap() { const k = G.nextClub + ':' + Object.keys(G.clubs).length + ':' + G.season; if (_fv && _fv.k === k && _fv.g === G) return _fv.m; const m = {}; for (const id in G.clubs) { const c = G.clubs[id]; if (c.nt || c.amat) continue; const i = c.fe != null ? c.fe : feIdx(c.name); if (i >= 0) m[i] = c; } _fv = { k, g: G, m }; return m; }
+const feVoll = i => feVollMap()[i] || null;
+const feStr = i => { const c = feVoll(i); return c ? c.str : G.fe.S[i] != null ? G.fe.S[i] / 10 : feC(i).b; };
+
+// ---------- Anlegen und alte Spielstände ergänzen ----------
+function feNahe(xy, reg) { let b = null, bd = 1e9; for (const id in FEL) { const L = FEL[id]; if (!L.ol || (reg && L.reg !== reg)) continue; const d = kmDist(xy, L.xy); if (d < bd) { bd = d; b = id; } } return b; }
+function feNeu(n, c1, c2, land, str) { const F = G.fe; F.X.push({ n, c1, c2, land, b: str }); F.XN[n] = FE_N0 + F.X.length - 1; return F.XN[n]; }
+function feInit() {
+  if (G.fe) return; const F = G.fe = { v: 1, sd: feH(G.nextId, G.day, G.manager && G.manager.name), L: {}, S: {}, R: {}, N: {}, H: {}, W: {}, X: [], XN: {}, A: [] };
+  const inLiga = new Set(Object.values(G.clubs).filter(c => c.league).map(c => c.name)); const da = new Set();
+  for (const id in FEL) { F.L[id] = FEL[id].t0.filter(i => !inLiga.has(FEC[i].n)); F.L[id].forEach(i => da.add(i)); }
+  for (const id in FREG) F.R[id] = FREG[id].filter(i => !inLiga.has(FEC[i].n) && !da.has(i));
+  // Nachrücker und Absteiger bestehender Spielstände einsortieren
+  for (const k in G.pools || {}) for (const d of G.pools[k]) { let i = feIdx(d[0]); const lid = FE_POOL[k] || feNahe(typeof COORD !== 'undefined' && COORD[d[0]] || REGION_CENTER[k] || [51, 10], k); if (i >= 0 && (da.has(i) || inLiga.has(d[0]))) continue; if (i >= 0) { for (const r in F.R) F.R[r] = F.R[r].filter(x => x !== i); } else if (G.season > 2026) i = feNeu(d[0], d[2], d[3], FE_POOL[k] ? FEL[lid].land : 'DE', d[4]); else continue; F.S[i] = Math.round(d[4] * 10); F.L[lid].push(i); da.add(i); }
+  for (const id in F.L) { const n0 = FEL[id].t0.length; if (FEL[id].ol) feOlVoll(id, 0); while (F.L[id].length > n0) { const w = F.L[id].slice().sort((a, b) => feStr(a) - feStr(b))[0]; F.L[id] = F.L[id].filter(x => x !== w); const un = FEL[id].un; if (FEL[id].ol) F.R[id].push(w); else if (un) F.L[un].push(w); } }
+  for (const l in FERN_N) F.N[l] = FERN_N[l][0];
+  for (const id in FEL) if (FEL[id].ol) { G.base[id] = 46; }
+}
+function feOlVoll(id, runter, soll) { // Oberliga auf Sollgröße bringen: Absteiger ins Register, Aufsteiger aus der eigenen Region
+  const F = G.fe, n0 = soll || FEL[id].t0.length; const auf = [];
+  while (F.L[id].length > n0 - runter) { const w = F.L[id].pop(); F.R[id].push(w); F.S[w] = Math.round(Math.min(F.S[w] || feC(w).b * 10, 418)); }
+  while (F.L[id].length < n0 && F.R[id].length) { const P = F.R[id].slice().sort((a, b) => feStr(b) + rnd() * 5 - feStr(a) - rnd() * 5); const i = P[0]; F.R[id] = F.R[id].filter(x => x !== i); F.L[id].push(i); F.S[i] = Math.round(Math.max(420, F.S[i] || feC(i).b * 10)); auf.push(i); }
+  return auf;
+}
+
+// ---------- Spielplan, Ergebnisse, Tabelle ----------
+const feJahr = (lid, day) => FEL[lid].cal === 'j' ? ymd(day == null ? G.day : day)[0] : G.season;
+let _fp = {};
+function fePlan(lid, s) {
+  const T = G.fe.L[lid]; const key = lid + s + ':' + G.fe.sd + ':' + T.length + ':' + T[0] + ':' + T[T.length - 1]; if (_fp[key]) return _fp[key]; if (Object.keys(_fp).length > 40) _fp = {};
+  const r = feR(feH(G.fe.sd, lid, s)); const t = T.slice().sort((a, b) => a - b); for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } if (t.length % 2) t.push(-1);
+  const n = t.length, H = []; for (let q = 0; q < n - 1; q++) { const m = []; for (let i = 0; i < n / 2; i++) { const a = t[i], b = t[n - 1 - i]; if (a >= 0 && b >= 0) m.push((q + i) % 2 ? [b, a] : [a, b]); } H.push(m); t.splice(1, 0, t.pop()); }
+  const rep = T.length > 24 ? 1 : T.length > 12 ? 2 : T.length > 10 ? 3 : 4; let R = []; for (let k = 0; k < rep; k++) R = R.concat(k % 2 ? H.map(m => m.map(([a, b]) => [b, a])) : H);
+  const j = FEL[lid].cal === 'j'; const a = j ? dayOf(s, 2, 21) : dayOf(s, 8, 8), e = j ? dayOf(s, 11, 28) : dayOf(s + 1, 5, 23); let last = 0; const D = R.map((_, i) => { let d = a + Math.round((e - a) * i / Math.max(1, R.length - 1)); d += [-2, -3, 3, 2, 1, 0, -1][wday(d)]; if (d - last < 3) d = last + 3; last = d; return Math.min(d, e + 1); });
+  return _fp[key] = { R, D };
+}
+const _fpk = l => { const L = Math.exp(-l); return r => { let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return Math.min(9, k - 1); }; };
+function feErg(lid, s, q, h, a) { const ov = G.fe.E && G.fe.E[lid + s + '.' + q + '.' + h]; if (ov) return ov; const r = feR(feH(G.fe.sd, lid, s, q, h, a)); const d = clamp((feStrS(h, s) - feStrS(a, s)) * 0.062, -1.5, 1.5); return [_fpk(1.46 * Math.exp(d))(r), _fpk(1.16 * Math.exp(-d))(r)]; }
+// Stärke bleibt für die laufende Saison eingefroren, sonst würden sich alte Ergebnisse nachträglich ändern
+function feStrS(i, s) { const f = G.fe.F && G.fe.F[i]; return f != null ? f / 10 : G.fe.S[i] != null ? G.fe.S[i] / 10 : feC(i).b; }
+function feFrost(cal) { const F = G.fe; F.F = F.F || {}; const m = feVollMap(); for (const id in FEL) if (FEL[id].cal === cal) for (const i of F.L[id]) { if (m[i]) F.F[i] = Math.round(m[i].str * 10); else delete F.F[i]; } }
+let _ft = {};
+function feTab(lid, bis) {
+  const s = feJahr(lid), P = fePlan(lid, s); const day = bis == null ? G.day : bis; let n = 0; while (n < P.D.length && P.D[n] < day) n++;
+  const k = lid + ':' + s + ':' + n + ':' + G.fe.sd + ':' + (G.fe.ev || 0) + ':' + G.fe.L[lid].length; if (_ft[k]) return _ft[k]; if (Object.keys(_ft).length > 160) _ft = {};
+  const T = {}; for (const i of G.fe.L[lid]) T[i] = { i, sp: 0, s: 0, u: 0, n: 0, tf: 0, tg: 0, pk: 0, f: '' };
+  for (let q = 0; q < n; q++) for (const [h, a] of P.R[q]) { const [x, y] = feErg(lid, s, q, h, a); const A = T[h], B = T[a]; A.sp++; B.sp++; A.tf += x; A.tg += y; B.tf += y; B.tg += x; if (x > y) { A.s++; A.pk += 3; B.n++; A.f += 'S'; B.f += 'N'; } else if (x < y) { B.s++; B.pk += 3; A.n++; B.f += 'S'; A.f += 'N'; } else { A.u++; B.u++; A.pk++; B.pk++; A.f += 'U'; B.f += 'U'; } }
+  const L = Object.values(T).sort((a, b) => b.pk - a.pk || (b.tf - b.tg) - (a.tf - a.tg) || b.tf - a.tf || (n ? 0 : feStrS(b.i, s) - feStrS(a.i, s)) || a.i - b.i); L.n = n; L.R = P.R.length; return _ft[k] = L;
+}
+const feRang = lid => feTab(lid, 1e9).map(t => t.i);
+
+// ---------- Kader aus der Formel ----------
+const FE_SLOT = (() => { const o = []; for (const p in NEED) for (let k = 0; k < NEED[p]; k++) o.push([p, k]); return o; })();
+const FE_AK = a => a <= 17 ? -15 : a === 18 ? -12 : a === 19 ? -9 : a === 20 ? -6.5 : a === 21 ? -4.5 : a === 22 ? -2.8 : a === 23 ? -1.3 : a <= 30 ? 0 : a === 31 ? -0.8 : a === 32 ? -2 : a === 33 ? -3.4 : a === 34 ? -5 : -7;
+function feName(pool, r) { const N = FERN_NM[pool] || NAMES[pool] || NAMES.EN; const f = typeof N.f === 'string' ? N.f.split(' ') : N.f, l = typeof N.l === 'string' ? N.l.split(' ') : N.l; return [f[Math.floor(r() * f.length)], l[Math.floor(r() * l.length)].replace(/_/g, ' ')]; }
+const FE_LEG = ['BR', 'AR', 'AF', 'FR', 'SL', 'ES', 'PT', 'NL', 'SC'];
+function feSpieler(i, k, s) {
+  const [pos, rk] = FE_SLOT[k]; const h = feH(G.fe.sd, 'k', i, k); const len = 7 + h % 8; const t = s + (h >>> 5) % len; let g = Math.floor(t / len); if (G.fe.W[i + ':' + k + ':' + g]) g += 1000; const r = feR(feH(h, g)); const c = feC(i); const land = c.land; const N = FERN_N[land] || FERN_N.DE;
+  const ag = g >= 1000 ? 18 + Math.floor(r() * 4) : 17 + Math.floor(r() * 5) + t % len; const st = G.fe.S[i] != null ? G.fe.S[i] / 10 : c.b; const v = feVoll(i); const S = v ? v.str : st;
+  const spitze = (r() < 0.035 ? 5 + r() * 9 : 0); const pk = S - (rk === 0 ? -1 : rk === 1 ? 2 : 6) + feG(r) * 2.6 + spitze; const o = clamp(pk + FE_AK(ag), 24, 91);
+  const fremd = r() < clamp((N[0] - 28) / 110, 0.03, 0.5); const pool = fremd ? FE_LEG[Math.floor(r() * FE_LEG.length)] : N[3]; const [fn, ln] = feName(pool, r);
+  let nat = land; if (fremd) nat = pool === 'AF' ? ['SN', 'CI', 'GH', 'NG', 'ML', 'CM'][Math.floor(r() * 6)] : pool === 'SL' ? ['HR', 'RS', 'CZ', 'PL', 'SI', 'BA'][Math.floor(r() * 6)] : pool === 'SC' ? ['DK', 'SE', 'NO'][Math.floor(r() * 3)] : pool === 'AR' ? ['AR', 'UY', 'CO', 'CL'][Math.floor(r() * 4)] : pool; else if (land === 'WA' || land === 'NI') nat = 'EN'; else if (land === 'SC') nat = 'SCO';
+  return { k, g, fn, ln, nat, pos, ag, born: s - ag, o: Math.round(o), pot: Math.round(clamp(Math.max(o, ag <= 24 ? pk : o), 25, 95)) };
+}
+function feKader(i, s) { s = s == null ? G.season : s; const L = FE_SLOT.map((_, k) => feSpieler(i, k, s)); for (const a of G.fe.A || []) if (a.c === i) L.push(Object.assign({ alt: true, ag: s - a.born }, a)); return L; }
+function feTore(lid, n) { // Torjäger: Tore jedes Vereins fest auf den Kader verteilen
+  const s = feJahr(lid), T = feTab(lid); const out = []; for (const t of T) { if (!t.tf) continue; const K = feKader(t.i); const w = K.map(p => (p.pos === 'ST' ? 10 : p.pos === 'LA' || p.pos === 'RA' ? 5.5 : p.pos === 'ZOM' ? 5 : p.pos === 'ZM' ? 2.4 : p.pos === 'TW' ? 0 : 1.1) * Math.exp((p.o - K[0].o) * 0.11)); const W = w.reduce((a, b) => a + b, 0); const r = feR(feH(G.fe.sd, 'g', t.i, s)); const g = K.map(() => 0); for (let q = 0; q < t.tf; q++) { let x = r() * W; for (let j = 0; j < w.length; j++) { x -= w[j]; if (x <= 0) { g[j]++; break; } } } K.forEach((p, j) => { if (g[j] >= 2) out.push({ p, i: t.i, g: g[j] }); }); }
+  return out.sort((a, b) => b.g - a.g || b.p.o - a.p.o).slice(0, n || 20);
+}
+
+// ---------- Erwachen und Einschlafen ----------
+function feDef(i, plus) { const c = feC(i); return [c.n, feShort(c.n), c.c1, c.c2, Math.round(clamp(feStr(i) + (plus || 0), 30, 90)), / II+$/.test(c.n) ? 'II' : '']; }
+function feFuellen(c) { // Kader genau aus der Formel übernehmen
+  const i = c.fe; for (const q of feKader(i)) { if (q.alt) continue; const fake = { id: null, land: c.land, tier: Math.min(4, c.tier || 2), league: null, str: c.str }; const p = newPlayer(fake, q.pos, q.o, q.ag); Object.assign(p, { fn: q.fn, ln: q.ln, nat: q.nat, pot: Math.max(q.pot, Math.round(ovr(p))), club: c.id, fk: q.k + ':' + q.g }); c.players.push(p.id); }
+}
+function feWecken(i, gast) {
+  const v = feVoll(i); if (v) return v; const F = feC(i); const c = addClub(feDef(i), null, { land: F.land, nation: F.land, fe: i });
+  if (gast) c.gast = G.day; _fv = null; if (G.vb && typeof staffEnsure === 'function') staffEnsure(c); if (typeof ensureTactic === 'function') ensureTactic(c); c.league = null; return c;
+}
+function feSchlafen(c) {
+  if (!c || c === myClub()) return false; const i = c.fe != null ? c.fe : feIdx(c.name); if (i < 0) return false; for (const j of G.jobs) if (j.club === c.id) return false;
+  const F = G.fe; if (!F.F) F.F = {}; if (F.F[i] == null) F.F[i] = F.S[i] != null ? F.S[i] : Math.round(feC(i).b * 10);
+  F.S[i] = Math.round(c.str * 10); const da = new Set(c.players.map(id => G.players[id] && G.players[id].fk).filter(Boolean)); if (c.fe != null) FE_SLOT.forEach((_, k) => { const q = feSpieler(i, k, G.season); if (q.g < 1000 && !da.has(k + ':' + q.g) && c.fkn) G.fe.W[i + ':' + k + ':' + q.g] = 1; });
+  G.europe = G.europe.filter(x => x !== c.id); const st = c._keep; removeClub(c, null); _fv = null; return st || true;
+}
+// Gäste (nur zum Verhandeln geweckt) gehen nach acht Wochen wieder schlafen, wenn niemand mehr an ihnen hängt
+function feGaeste() { const eu = new Set(); for (const k in G.cups || {}) (G.cups[k].alive || []).forEach(x => eu.add(x)); for (const id of Object.keys(G.clubs)) { const c = G.clubs[id]; if (!c || c.gast == null || G.day - c.gast < 56 || eu.has(id) || G.europe.includes(id)) continue; const bes = new Set([].concat(G.watch || [], G.wish || [], (G.scouts || []).map(s => s.pid), Object.keys(G.negs || {}).map(Number))); if (c.players.some(p => bes.has(p)) || (c.lout || []).length || c.players.some(p => G.players[p] && G.players[p].loan)) continue; feSchlafen(c); } }
+
+// ---------- Auf- und Abstieg im Zusammenspiel mit der vollen Welt ----------
+const FE_QUOTE = ['W', 'SW', 'N', 'B', 'NO', 'W', 'SW', 'N', 'B', 'NO', 'W', 'SW', 'N', 'W', 'SW'];
+function feAufListe(k) { // Reihenfolge der Aufsteiger für PL, LL … oder eine Regionalliga-Region
+  const F = G.fe; F.nx = F.nx || { auf: {}, ab: {} }; const weg = F.nx.auf; const ok = i => { if (weg[i]) return false; const n = feC(i).n; const v = feVoll(i); if (v && v.league && !(FEL[v.league] && FEL[v.league].ol)) return false; if (/ (II|III|B)$|^Jong |Fortuna$/.test(n) && FE_POOL[k]) return false; if (/ II$/.test(n)) { const par = Object.values(G.clubs).find(c => c.name === n.replace(/ II$/, '') && c.league); return !!par && par.tier <= 2 && !par.ii2; } return !/ III$/.test(n); };
+  if (FE_POOL[k]) return feRang(FE_POOL[k]).filter(ok);
+  const Ls = Object.keys(FEL).filter(id => FEL[id].ol && FEL[id].reg === k); const out = []; for (let r = 0; r < 6; r++) { const z = Ls.map(id => feOlRang(id).filter(ok)[r]).filter(x => x != null).sort((a, b) => feStr(b) - feStr(a)); out.push(...z); } return out;
+}
+function feOlRang(id) { const W = G.fe.wach; if (W && W.id === id && W.r) return W.r; return feRang(id); }
+function feAuf(k) { // ersetzt den alten Nachrücker-Pool
+  if (!G.fe || !(FE_POOL[k] || REGION_CENTER[k])) return null; const L = feAufListe(k); if (!L.length) return null; const i = L[0]; G.fe.nx.auf[i] = 1; const v = feVoll(i);
+  const d = feDef(i); d[4] = FE_POOL[k] ? Math.max(d[4], Math.round((G.base[k] || 72) - 5)) : clamp(d[4], 46, 54); d.fe = i; if (v && v.league && FEL[v.league]) d.cid = v.id; else if (v) feSchlafen(v); return d;
+}
+// Aufsteiger in eine volle Liga setzen (der eigene Verein ist schon vollwertig)
+function feEin(d, lid, extra) {
+  if (d.cid && G.clubs[d.cid]) { const c = G.clubs[d.cid]; const O = G.leagues[c.league]; if (O) O.teams = O.teams.filter(x => x !== c.id); c.league = lid; c.tier = LEAGUES.find(l => l.id === lid).tier; if (extra && extra.region) c.region = extra.region; if (c.str < d[4]) c.str = d[4]; return c; }
+  const c = addClub(d, lid, extra); return c;
+}
+function feAb(c, pool) { // Verein verlässt die volle Welt nach unten
+  const F = G.fe; F.nx = F.nx || { auf: {}, ab: {} }; let i = c.fe != null ? c.fe : feIdx(c.name); const lid = FE_POOL[pool] || feOlVon(c, pool); if (!lid) return false;
+  if (i < 0) i = feNeu(c.name, c.c1, c.c2, c.land || 'DE', c.str); for (const r in F.R) if (F.R[r].includes(i)) F.R[r] = F.R[r].filter(x => x !== i);
+  F.S[i] = Math.round(clamp(c.str - 1, FEL[lid].lo, FEL[lid].hi + 1) * 10); (F.nx.ab[lid] = F.nx.ab[lid] || []).push(i); return true;
+}
+const feOlVon = (c, reg) => { const i = feIdx(c.name); if (i >= 0 && i < FE_N0 && FEL[FEC[i].l] && FEL[FEC[i].l].ol) return FEC[i].l; return feNahe(coordOf(c), reg || c.region) || feNahe(coordOf(c)); };
+
+// Der eigene Verein steigt in die Oberliga ab: Die ganze Staffel erwacht und wird voll gespielt
+function feOberliga(my, reg) {
+  const id = feOlVon(my, reg); const O = G.leagues[my.league]; if (O) O.teams = O.teams.filter(x => x !== my.id); G.leagues[id] = { id, teams: [my.id], rounds: [] }; my.league = id; my.tier = 5; G.base[id] = 46; G.fe.wach = { id, neu: 1 }; my.fe = feIdx(my.name) >= 0 ? feIdx(my.name) : feNeu(my.name, my.c1, my.c2, 'DE', my.str);
+  news('wichtig', `${my.name} steigt in die ${FEL[id].n} ab. Fünfte Liga, Bratwurst, Kunstrasen – jetzt zeigt sich, wer Charakter hat.`);
+}
+function feOlStart() { // 1. Juli: Mitspieler der eigenen Oberliga wecken
+  const W = G.fe.wach; const my = myClub(); if (!W || !G.leagues[W.id]) return; delete W.r; const L = G.leagues[W.id]; for (const i of G.fe.L[W.id]) { const c = feWecken(i); if (L.teams.includes(c.id)) continue; c.gast = null; delete c.gast; c.league = W.id; c.tier = 5; c.nation = null; c.region = FEL[W.id].reg; L.teams.push(c.id); if (G.v3) { econClub(c); setBudgets(c); } }
+  if (my) my.tier = 5;
+}
+function feOlEnde(T) { // 1. Juni: Endstand der eigenen Oberliga merken
+  const W = G.fe && G.fe.wach; if (!W || !G.leagues[W.id] || !T[W.id]) return; W.r = T[W.id].map(id => { const c = G.clubs[id]; return c.fe != null ? c.fe : feIdx(c.name); });
+  const my = myClub(); if (my && my.league === W.id && W.r[0] !== my.fe) news('liga', `Die Saison in der ${FEL[W.id].n} ist vorbei. ${feC(W.r[0]).n} ist Meister, wir werden ${W.r.indexOf(my.fe) + 1}.`);
+}
+function feOlSchlaf() { // 1. Juli: Mitspieler der alten Staffel legen sich wieder schlafen
+  const W = G.fe.wach, my = myClub(); if (!W || !G.leagues[W.id]) return; const bleibt = my && my.league === W.id;
+  for (const id of G.leagues[W.id].teams.slice()) { const c = G.clubs[id]; if (c && c !== my) feSchlafen(c); }
+  if (bleibt) { G.leagues[W.id].teams = [my.id]; G.leagues[W.id].rounds = []; } else { delete G.leagues[W.id]; delete G.fe.wach; }
+}
+// Neue Karriere direkt in der Oberliga
+function feStartOl(name) { const i = FEN[name]; if (i == null || !FEL[FEC[i].l] || !FEL[FEC[i].l].ol) return; const id = FEC[i].l; G.fe.wach = { id }; G.leagues[id] = { id, teams: [], rounds: [] }; G.base[id] = 46; feOlStart(); G.fe.L[id] = G.fe.L[id].filter(x => x !== i); }
+
+// ---------- Saisonwechsel der fernen Welt ----------
+function feSaison(cal) {
+  const F = G.fe; if (!F) return; F.nx = F.nx || { auf: {}, ab: {} }; const nx = F.nx; const s = cal === 'j' ? ymd(G.day)[0] - 1 : G.season - 1; const T = {}; const old = [G.season, G.day];
+  // Endtabellen der abgelaufenen Saison
+  if (cal === 'h') G.season = s; else G.day = dayOf(s, 12, 30);
+  for (const id in FEL) if (FEL[id].cal === cal) T[id] = feOlRang(id).slice(); [G.season, G.day] = old; if (cal === 'h') feOlSchlaf();
+  for (const id in T) { const m = T[id][0]; if (m == null) continue; const H = F.H[id] = F.H[id] || []; H.unshift([s, m]); if (H.length > 8) H.length = 8; const v = feVoll(m); if (v && v.players && FEL[id].tier === 1 && typeof vtAdd === 'function') { for (const pid of v.players) { const p = G.players[pid]; if (p && !p.yt) vtAdd(p, 'M', id + '/' + vtC(v), s); } for (const o of [v.coach, v.sdir]) if (o && !o.me) vtAdd(o, 'M', id + '/' + vtC(v), s); } }
+  const my = myClub(); const myI = my && my.fe != null ? my.fe : -1;
+  for (const id in T) { // Aufsteiger raus, Absteiger von oben rein
+    F.L[id] = T[id].filter(i => !nx.auf[i]); for (const i of nx.ab[id] || []) if (!F.L[id].includes(i)) F.L[id].splice(Math.floor(F.L[id].length / 3), 0, i);
+  }
+  for (const id in T) { const D = FEL[id]; if (D.ol) { if (F.wach && F.wach.id === id && myI >= 0) F.L[id] = F.L[id].filter(i => i !== myI); feOlVoll(id, D.dn, D.t0.length - (F.wach && F.wach.id === id ? 1 : 0)); continue; }
+    if (D.un && D.dn) { const u = D.un; const n0 = D.t0.length; let runter = Math.max(D.dn, F.L[id].length - (n0 - D.dn)); const ab = F.L[id].splice(F.L[id].length - runter, runter); const hoch = F.L[u].filter(i => !/ (II|III|B)$|^Jong /.test(feC(i).n)).slice(0, n0 - F.L[id].length); F.L[u] = F.L[u].filter(i => !hoch.includes(i)); F.L[u].splice(Math.floor(F.L[u].length / 3), 0, ...ab); F.L[id].push(...hoch); for (const i of hoch) F.S[i] = Math.round(Math.max(feStr(i), D.lo - 1) * 10); }
+    else while (F.L[id].length > D.t0.length) F.L[id].pop(); }
+  // Entwicklung: Ansehen der Länder, Stärke der Vereine
+  for (const l in F.N) { if ((FEL[l + 1] && FEL[l + 1].cal !== cal) || (!FEL[l + 1] && cal !== 'h')) continue; const N0 = FERN_N[l][0]; const B = F.B && F.B[l]; F.N[l] = Math.round(clamp(F.N[l] + (N0 - F.N[l]) * 0.06 + gauss(0, 0.8) + (B ? B[0] : 0), 2, 97) * 10) / 10; if (B && --B[1] <= 0) { delete F.B[l]; news('liga', `Der große Geldregen in ${FERN_N[l][2]} ist vorbei.`); }
+    if (!B && N0 >= 20 && N0 < 75 && !['RU'].includes(l) && rnd() < 0.005) { F.B = F.B || {}; F.B[l] = [r1(1.5 + rnd() * 2), ri(4, 7)]; news('wichtig', `Milliarden für den Fußball: ${FERN_N[l][2]} will seine Liga in die Weltspitze führen und lockt mit riesigen Gehältern.`); } }
+  for (const id in T) { const D = FEL[id]; const mi = (D.hi + D.lo) / 2 + ((F.N[D.land] || 0) - (FERN_N[D.land] || [F.N[D.land]])[0]) * 0.16 * (D.ol ? 0 : 1); const n = F.L[id].length; T[id].forEach((i, q) => { const v = feVoll(i); if ((v && v.league) || !F.L[id].includes(i)) return; const c = feC(i); const z = mi + (c.l === id ? c.b - (D.hi + D.lo) / 2 : 0) * 0.75 + (0.5 - q / n) * 2.2; const a = feStr(i); const x = clamp(a + (z - a) * 0.16 + gauss(0, 0.85), D.lo - 4, D.hi + 5); if (v) v.str = r1(x); else F.S[i] = Math.round(x * 10); }); }
+  if (cal === 'h') { F.nx = null; F.ev = (F.ev || 0) + 1; F.A = (F.A || []).filter(a => G.season - a.born < 38 && a.bis > G.season); const keep = {}; for (const k in F.W) { const [i, kk, g] = k.split(':'); const q = feSpieler(+i, +kk, G.season); if (q.g >= 1000) keep[k] = 1; } F.W = keep; feEuropa(T); feOlStart(); }
+  feFrost(cal); _ft = {}; _fp = {}; _fv = null;
+}
+// Europapokal: Die Besten der kleineren Länder werden vollwertige Vereine, dafür legen sich andere schlafen
+function feEuropa(T) {
+  const will = []; for (const id in T) { const D = FEL[id]; if (D.tier !== 1 || !FERN_N[D.land] || FERN_N[D.land][1] !== 'EU' || ['RU', 'BY'].includes(D.land)) continue; const r = G.fe.N[D.land]; const n = r >= 63 ? 4 : r >= 53 ? 3 : r >= 44 ? 2 : r >= 30 ? 1 : 0; T[id].slice(0, n).forEach((i, q) => will.push([i, r - q * 6])); }
+  // Meister anderer Kalender stehen in der Ehrentafel
+  for (const id in FEL) if (FEL[id].cal === 'j' && FEL[id].tier === 1 && FERN_N[FEL[id].land][1] === 'EU' && !['BY'].includes(FEL[id].land) && G.fe.N[FEL[id].land] >= 44) { const h = G.fe.H[id]; if (h && h[0]) will.push([h[0][1], G.fe.N[FEL[id].land]]); }
+  will.sort((a, b) => b[1] - a[1]); const W = new Set(will.map(x => x[0])); let neu = 0;
+  for (const [i] of will) { if (neu >= 14) break; const v = feVoll(i); if (v) { if (!v.league && !G.europe.includes(v.id)) { G.europe.push(v.id); delete v.gast; } continue; } const c = feWecken(i); G.europe.push(c.id); neu++; }
+  const raus = G.europe.map(id => G.clubs[id]).filter(c => c && !W.has(c.fe != null ? c.fe : feIdx(c.name))).sort((a, b) => a.str - b.str); let n = G.europe.length - 74; for (const c of raus) { if (n <= 0) break; if ((c.lout || []).length || c.players.some(p => G.players[p] && G.players[p].loan)) continue; if (feSchlafen(c)) n--; }
+}
+
+// ---------- Transfers zwischen der vollen und der fernen Welt ----------
+const feTv = l => 0.3e6 * Math.exp(((G.fe.N[l] || 20) - 20) * 0.12); // Fernsehgeld der Topliga pro Saison
+function feMarkt() { // läuft im Transferfenster ein paarmal pro Monat
+  const my = myClub(); const Ls = Object.keys(FEL).filter(id => FEL[id].tier <= 2 && !FEL[id].ol); const n = ri(1, 3);
+  for (let q = 0; q < n; q++) {
+    const id = pick(Ls); const i = pick(G.fe.L[id]); if (feVoll(i)) continue; const K = feKader(i).filter(p => !p.alt && p.g < 1000 && p.ag >= 18 && p.ag <= 27).sort((a, b) => (b.o + (b.pot - b.o) * 0.5) - (a.o + (a.pot - a.o) * 0.5)); const x = K[Math.floor(rnd() * 2)]; if (!x) continue;
+    const kl = Object.values(G.clubs).filter(c => c !== my && !c.ii && !c.nt && !c.amat && c.players.length < 28 && x.o >= c.str - 7 && x.o <= c.str + 3 && x.pot >= c.str - 3 && c.str > feStr(i) - 1); if (!kl.length) continue; const c = pick(kl);
+    const p = feKauf(i, x, c); if (p && my && c.league === my.league) news('transfer', `${c.name} holt ${p.fn} ${p.ln} (${age(p, G.season)}, ${p.pos}) von ${feC(i).n} (${FERN_N[feC(i).land][2]}).`);
+  }
+  // Altstars folgen dem Geld nach Übersee
+  if (rnd() < 0.5 && ymd(G.day)[1] >= 6) { const L = Object.values(G.players).filter(p => p.club && !p.loan && !p.yt && (!my || p.club !== my.id) && age(p, G.season) >= 31 && age(p, G.season) <= 36 && ovr(p) >= 74 && p.ctr <= G.season + 1 && persOf(p).geld >= 48); if (L.length) { const p = pick(L); const lid = wpick({ SA1: 5, US1: 3, QA1: 2, AE1: 1, TR1: 1 }); const F = G.fe.L[lid].filter(i => !feVoll(i)).sort((a, b) => feStr(b) - feStr(a)).slice(0, 8); if (F.length) { const i = pick(F); const c = G.clubs[p.club]; c.players = c.players.filter(x => x !== p.id); if (c.tc && c.tc.xi) c.tc.xi = c.tc.xi.map(x => x === p.id ? null : x); vtAdd(p, 'F', vtC(c) + '>f' + i); G.fe.A.push({ c: i, fn: p.fn, ln: p.ln, nat: p.nat, pos: p.pos, born: p.born, o: ovr(p), pot: ovr(p), bis: G.season + ri(2, 3), id: p.id, v: p.v, ct: p.ct, caps: p.caps || 0, amb: p.amb, loy: p.loy, cha: p.cha }); if (G.fe.A.length > 60) G.fe.A.shift(); if (ovr(p) >= 78 || (my && c.league === my.league)) news('transfer', `${p.fn} ${p.ln} (${age(p, G.season)}) verlässt ${c.name} und lässt seine Karriere bei ${feC(i).n} ausklingen.`); delete G.players[p.id]; if (c.players.length < 18) fillSquad(c, false); } } }
+}
+function feKauf(i, x, c) { // Spieler aus der Formel wird echt
+  const L = FERN_N[feC(i).land]; const p = newPlayer({ id: null, land: feC(i).land, tier: 2, league: null, str: x.o }, x.pos, x.o, x.ag); Object.assign(p, { fn: x.fn, ln: x.ln, nat: x.nat, pot: Math.max(x.pot, Math.round(ovr(p))), club: null });
+  const fee = roundMoney(marketValue(p) * (0.75 + L[0] / 140) * (0.8 + rnd() * 0.4)); const o = orgOf(c); if (fee > (o.tb || 0)) { delete G.players[p.id]; return null; }
+  G.fe.W[i + ':' + x.k + ':' + x.g] = 1; G.free.push(p.id); const w = wageDemand(p, c); const v0 = p.v; doTransfer(p, c, 0, w, contractYearsAI(p), expRole(p, c), { kind: 'Ausland' }); p.v = v0; vtAdd(p, 'W', 'f' + i + '>' + vtC(c) + ':' + Math.max(1, Math.round(fee / 1e5))); o.money -= fee; book(o, 'trfOut', fee); o.tb = Math.max(0, roundMoney(o.tb - fee));
+  if (p.trh && p.trh[0]) { p.trh[0][3] = feC(i).n; p.trh[0][6] = fee; } const e = G.tlog[0]; if (e && e.pid === p.id) { e.fn = feC(i).n; e.fee = fee; } return p;
+}
+function feTag() {
+  if (!G.fe) return; const [, m, d] = ymd(G.day); if (m === 1 && d === 1) feSaison('j'); if (d % 7 === 3 && inWindow()) feMarkt(); if (d === 15) feGaeste();
+}

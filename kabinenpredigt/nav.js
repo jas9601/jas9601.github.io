@@ -331,6 +331,8 @@ function staffSheet(s, k, cid, nat) {
   box.innerHTML = `<div class="box"><div class="grab"></div><div class="row" style="gap:12px;align-items:center"><span style="font-size:30px">${k === 'sd' ? '💼' : '🧢'}</span><div class="sp col"><b style="font-size:18px">${esc(s.fn + ' ' + s.ln)}</b><span class="small muted">${role}${c ? ` · <span class="lk" data-lc="${c.id}">${esc(c.name)}</span>` : ' · ohne Verein'}</span></div></div>
     <div class="card" style="margin-top:12px"><div class="grid2"><div><div class="tiny">Ansehen</div><b style="color:var(--amb)">${st}</b> <span class="tiny muted">${Math.round(s.rep || 0)}</span></div><div><div class="tiny">Alter</div><b>${s.age ? s.age + ' Jahre' : '–'}</b></div>
     <div><div class="tiny">Vertrag bis</div><b>${s.ct ? s.ct : '–'}</b></div><div><div class="tiny">${k === 'sd' ? 'Philosophie' : 'Spielidee'}</div><b class="small">${esc(String(phil || '–'))}</b></div></div></div>
+    ${typeof vitaSheet === 'function' && !s.me ? '<button class="btn" style="width:100%;margin-top:8px" id="svita">📖 Lebenslauf lesen</button>' : ''}
     <button class="btn" style="width:100%;margin-top:8px" id="ssx">Schließen</button></div>`;
   document.body.appendChild(box); box.onclick = e => { if (e.target === box || e.target.id === 'ssx') box.remove(); };
+  if (box.querySelector('#svita')) box.querySelector('#svita').onclick = () => vitaSheet(s, true);
 }

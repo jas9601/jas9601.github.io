@@ -35,6 +35,7 @@ function viewVerein() {
   let h = `<div class="top"><h1 class="sp">Verein & Personal</h1></div>`;
   // Jahreshauptversammlung
   if (V.jhv && B) { const M = MOTIONS.find(x => x.k === V.jhv.mo); h += `<div class="card" style="border-color:var(--amb)"><b>🗳️ Jahreshauptversammlung</b><div class="small" style="margin:6px 0">Die Mitglieder entscheiden über deine Entlastung. Aktuelles Vertrauen: <b>${Math.round(V.mem)} %</b>. Auf der Tagesordnung steht außerdem: „${esc(M.n)}“ – ${esc(M.d)}</div><div class="small" style="margin-bottom:6px">Wie hältst du deine Rede?</div><div class="list">${Object.entries(SPEECH).map(([k, x]) => `<button class="it tap" data-sp="${k}" style="width:100%;text-align:left"><span class="sp small"><b>${x.n}</b><br><span class="tiny">„${x.t}“</span></span></button>`).join('')}</div></div>`; }
+  if (typeof invHtml === 'function') h += invHtml(my);
   // Jobangebote
   if (V.jobs.length) h += `<h2>Jobangebote</h2>` + V.jobs.map((o, i) => { const c = G.clubs[o.club]; return `<div class="card"><div class="row">${badge(c)}<div class="sp col"><b>${esc(c.name)}</b><span class="tiny">${esc(lgName(c.league))} · als ${ROLES[o.role].name} · gilt bis ${fmtDate(o.exp)}</span></div></div><div class="grid2" style="margin-top:8px"><button class="btn acc" data-job="${i}">Annehmen</button><button class="btn" data-jno="${i}">Ablehnen</button></div></div>`; }).join('');
   // Personal
@@ -68,6 +69,7 @@ function viewVerein() {
   app.querySelectorAll('[data-job]').forEach(b => b.onclick = () => { takeJob(+b.dataset.job); save(); UI.view = null; UI.tab = 'buero'; UI.hist = []; render(); window.scrollTo(0, 0); toast('Neuer Job angetreten 🎉'); });
   app.querySelectorAll('[data-jno]').forEach(b => b.onclick = () => { V.jobs.splice(+b.dataset.jno, 1); save(); render(); });
   app.querySelectorAll('[data-repl]').forEach(b => b.onclick = () => go(() => { UI.staffK = b.dataset.repl; UI.staffF = 'alle'; UI.view = viewStaffPick; }));
+  app.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { invAntwort(b.dataset.inv === '1'); save(); render(); });
   app.querySelectorAll('[data-pol]').forEach(b => b.onclick = () => { V.gl.pol = b.dataset.pol; save(); render(); });
   const mf = $('#mf'); if (mf) { const val = v => +v ? Math.round(2e8 * Math.pow(+v / 100, 2) / 1e5) * 1e5 : 0; mf.oninput = () => { const x = val(mf.value); $('#mfv').textContent = x ? money(x) : 'unbegrenzt'; }; mf.onchange = () => { V.gl.maxFee = val(mf.value); save(); }; }
   if ($('#veto')) $('#veto').onclick = () => { V.gl.veto = !V.gl.veto; save(); render(); };

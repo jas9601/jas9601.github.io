@@ -138,7 +138,7 @@ function newPlayer(club, pos, target, ageWanted) {
 }
 const newStats = () => ({ ap: 0, mn: 0, g: 0, as: 0, rt: 0, rn: 0, y: 0, r: 0 });
 
-const MV_PTS = [[40, 5e3], [45, 15e3], [50, 60e3], [55, 180e3], [60, 450e3], [65, 1.2e6], [70, 3.2e6], [75, 8e6], [80, 19e6], [85, 45e6], [88, 75e6], [90, 105e6], [92, 140e6], [95, 185e6], [99, 220e6]];
+const MV_PTS = [[40, 5e3], [45, 15e3], [50, 60e3], [55, 180e3], [60, 450e3], [65, 1.2e6], [70, 3.2e6], [75, 8.5e6], [80, 25e6], [85, 57e6], [88, 88e6], [90, 116e6], [92, 146e6], [95, 188e6], [99, 220e6]];
 function lerpLog(pts, x) {
   if (x <= pts[0][0]) return pts[0][1] * Math.exp((x - pts[0][0]) * 0.2);
   for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, va] = pts[i - 1], [b, vb] = pts[i]; const t = (x - a) / (b - a); return Math.exp(Math.log(va) + t * (Math.log(vb) - Math.log(va))); }
@@ -179,6 +179,7 @@ function wageFor(p, club) {
 function addClub(def, league, extra) {
   const [name, short, c1, c2, str, flag] = def;
   const id = 'c' + (G.nextClub++);
+  const fe = extra && extra.fe != null ? extra.fe : def.fe;
   const lg = league ? LEAGUES.find(l => l.id === league) : null;
   const land = extra && extra.land ? extra.land : lg ? lg.land : 'DE';
   const c = {
@@ -186,8 +187,9 @@ function addClub(def, league, extra) {
     players: [], money: Math.round(1e6 * Math.exp((str - 50) * 0.105) / 1e5) * 1e5, mor: 60, tac: 40,
     nation: extra && extra.nation || null,
   };
+  if (fe != null) c.fe = fe;
   G.clubs[id] = c;
-  fillSquad(c, true);
+  if (fe != null && typeof feFuellen === 'function') { _fv = null; feFuellen(c); fillSquad(c, false); } else fillSquad(c, true);
   if (G.v4) linkII();
   if (G.v3) { econClub(c); c.players.forEach(pid => G.players[pid].wage = wageFor(G.players[pid], c)); c.opr = oprBase(c, expRev(c).tot); setBudgets(c); c.led = newLed(); }
   return c;
@@ -227,7 +229,7 @@ function newWorld(opts) {
     settings: { noFire: false, editor: false, conf: 'tore' },
     plan: DEFAULT_PLAN.slice(),
   };
-  for (const lg of LEAGUES.filter(l => !l.kompass)) {
+  for (const lg of LEAGUES.filter(l => !l.kompass && !l.ol)) {
     G.leagues[lg.id] = { id: lg.id, teams: [], rounds: [] };
     for (const def of CLUBS[lg.id]) G.leagues[lg.id].teams.push(addClub(def, lg.id).id);
   }
@@ -235,11 +237,13 @@ function newWorld(opts) {
   for (const k in POOLS) G.pools[k] = POOLS[k].map(d => d.slice());
   for (const d of EUROPE) G.europe.push(addClub(d.slice(0, 5), null, { land: d[5], nation: d[5] }).id);
   G.europeReserve = EUROPE_RESERVE.map(d => d.slice());
-  G.base = { RKN: 51, RKO: 51, RKW: 51, RKS: 51 }; for (const lg of LEAGUES.filter(l => !l.kompass)) G.base[lg.id] = CLUBS[lg.id].reduce((s, d) => s + d[4], 0) / CLUBS[lg.id].length;
+  G.base = { RKN: 51, RKO: 51, RKW: 51, RKS: 51 }; for (const lg of LEAGUES.filter(l => !l.kompass && !l.ol)) G.base[lg.id] = CLUBS[lg.id].reduce((s, d) => s + d[4], 0) / CLUBS[lg.id].length;
+  if (typeof feInit === 'function') { feInit(); G.pools = Object.fromEntries(Object.keys(G.pools).map(k => [k, []])); G.europeReserve = []; feFrost('h'); feFrost('j'); if (opts.club) feStartOl(opts.club); }
   scheduleSeason();
   G.anchor = topMean(); G.anchL = leagueMeans(); G.r10 = true; G.v2 = true;
   econInit(false);
   if (typeof cupsNewWorld === 'function') cupsNewWorld();
+  if (typeof vitaStand === 'function') vitaStand();
   G.rs = RS;
   return G;
 }
@@ -476,6 +480,7 @@ function advanceDay() {
   if (m2 === 6 && d2 === 1) endSeason(out);
   if (m2 === 7 && d2 === 1) newSeason(out);
   if (d2 === 1) econMonthHook(m2);
+  if (typeof feTag === 'function') { try { feTag(); } catch (e) { console.error(e); } }
   G.rs = RS;
   return out;
 }
@@ -521,10 +526,11 @@ function develop() {
       g = gap * rate * (0.35 + 0.95 * share + perf) * (ag <= 19 && c && c.nlz ? nlzF(c) : ag <= 21 && c && orgOf(c).nlz ? 0.5 + nlzF(orgOf(c)) / 2 : 1) + gauss(0, 0.08);
       if (p.amb > 70) g *= 1.08;
       if (c && typeof trainF === 'function' && G.vb) g *= trainF(c, ag);
+      if (typeof persDev === 'function' && g > 0) g *= persDev(p, true);
       if (gap <= 0) g = Math.min(g, 0.02);
     } else {
       // Altersabbau: langsam ab 30, deutlicher ab 33 (pro Monat; Jahreswerte etwa −1 / −1,6 / −2,3 / −3 / −3,7 / −4,3)
-      g = -[0.08, 0.13, 0.19, 0.25, 0.31, 0.36, 0.4][Math.min(ag - 30, 6)] + gauss(0, 0.05) + perf * 0.15;
+      g = -[0.08, 0.13, 0.19, 0.25, 0.31, 0.36, 0.4][Math.min(ag - 30, 6)] * (typeof persDev === 'function' ? persDev(p, false) : 1) + gauss(0, 0.05) + perf * 0.15;
     }
     if (Math.abs(g) < 0.005) continue;
     const w = W[p.pos];
@@ -550,7 +556,7 @@ function youthIntake() {
       const target = clamp(c.str - 24 + gauss(0, 5), 25, 70);
       const p = newPlayer(c, pos, target, ri(16, 17));
       p.pot = Math.round(clamp(c.str + gauss(-7, 7) + (rnd() < 0.03 ? ri(8, 15) : 0), target + 5, 97));
-      p.ctr = G.season + 3; p.wage = wageFor(p, c) * 0.3;
+      p.ctr = G.season + 3; p.wage = wageFor(p, c) * 0.3; p.eig = 1; if (typeof dnaJugend === 'function') { dnaJugend(c, p); dnaStil(c, p); }
       c.players.push(p.id); added.push(p);
     }
     if (c === myClub()) news('jugend', `Der neue Jugendjahrgang ist da: ${added.map(p => `${p.fn} ${p.ln} (${p.pos})`).join(', ')}.`);
@@ -624,6 +630,7 @@ function endSeason(out) {
     if (myC && down.includes(myC.id)) { down = bottom.filter(id => id !== myC.id).slice(-n); news('wichtig', `Glück im Unglück: ${myC.name} wäre abgestiegen, bleibt aber in der Liga, weil ${G.clubs[bottom[0]].name} keine Lizenz erhält. Das passiert kein zweites Mal so leicht…`); }
     for (const cid of down) leaving.push({ cid, pool: lid });
   }
+  if (typeof feOlEnde === 'function') feOlEnde(T);
   // Bewegungen anwenden
   for (const mv of moves) { const c = G.clubs[mv.cid]; const L = G.leagues[c.league]; L.teams = L.teams.filter(x => x !== c.id); }
   for (const mv of moves) { const c = G.clubs[mv.cid]; const t0 = c.tier; c.league = mv.to; c.tier = LEAGUES.find(l => l.id === mv.to).tier; if (c.tier > t0) c._down = true; G.leagues[mv.to].teams.push(c.id); }
@@ -646,14 +653,16 @@ function endSeason(out) {
   if (G.v4) iiSeasonRules(leaving);
   for (const lv of leaving) {
     const c = G.clubs[lv.cid];
+    if (c === my && G.fe && c.land === 'DE') { feOberliga(c, lv.pool); continue; }
+    if (G.fe) feAb(c, lv.pool);
     if (c === my) news('wichtig', `${c.name} muss in die Oberliga und verlässt damit die Spielwelt. Für dich heißt das: neuer Verein gesucht!`);
     const L = G.leagues[c.league]; if (L) L.teams = L.teams.filter(x => x !== c.id);
     removeClub(c, lv.pool);
   }
   if (kom) {
     const all = KOMP.flatMap(lid => G.leagues[lid].teams);
-    const keys = ['N', 'NO', 'W', 'SW', 'B']; let k = ri(0, 4); let guard = 0;
-    while (all.length < 80 && guard++ < 200) { const reg = keys[k++ % 5]; if (!G.pools[reg].length) continue; const d = takeFromPool(reg); const c = addClub(d, 'RKN', { region: reg }); all.push(c.id); news('liga', `${c.name} steigt aus der Oberliga in die Regionalliga auf.`); }
+    const keys = G.fe ? FE_QUOTE.concat(s % 2 ? 'B' : 'NO') : ['N', 'NO', 'W', 'SW', 'B']; let k = G.fe ? 0 : ri(0, 4); let guard = 0;
+    while (all.length < 80 && guard++ < 200) { const reg = keys[k++ % keys.length]; const d = takeFromPool(reg); if (!d) continue; const c = feEin(d, 'RKN', { region: reg }); all.push(c.id); news('liga', `${c.name} steigt aus der Oberliga in die Regionalliga auf.`); }
     kompassAssign(all);
   } else if (reformNow) {
     const all = Object.keys(RL_OF).flatMap(reg => G.leagues[RL_OF[reg]].teams);
@@ -663,16 +672,16 @@ function endSeason(out) {
   } else {
     for (const reg in RL_OF) {
       const L = G.leagues[RL_OF[reg]];
-      while (L.teams.length < 18 && G.pools[reg].length) { const d = takeFromPool(reg); const c = addClub(d, RL_OF[reg], { region: reg }); L.teams.push(c.id); news('liga', `${c.name} rückt in die ${LEAGUES.find(l => l.id === RL_OF[reg]).name} auf.`); }
+      while (L.teams.length < 18) { const d = takeFromPool(reg); if (!d) break; const c = feEin(d, RL_OF[reg], { region: reg }); L.teams.push(c.id); news('liga', `${c.name} rückt in die ${LEAGUES.find(l => l.id === RL_OF[reg]).name} auf.`); }
     }
   }
-  if (my && G.clubs[my.id] && my.tier === 4 && (kom || reformNow)) news('liga', `${my.name} spielt nächste Saison in der ${LEAGUES.find(l => l.id === my.league).name}.`);
+  if (my && G.clubs[my.id] && my.tier === 4 && (kom || reformNow) && !my._neu) news('liga', `${my.name} spielt nächste Saison in der ${LEAGUES.find(l => l.id === my.league).name}.`);
   for (const lid of ['PL', 'LL', 'SA', 'L1']) {
     const L = G.leagues[lid]; const size = CLUBS[lid].length;
-    while (L.teams.length < size && G.pools[lid].length) { const d = takeFromPool(lid); L.teams.push(addClub(d, lid).id); }
+    while (L.teams.length < size) { const d = takeFromPool(lid); if (!d) break; L.teams.push(addClub(d, lid).id); }
   }
   // Europa-Vereine rotieren
-  for (let i = 0; i < 3 && G.europeReserve.length; i++) {
+  for (let i = 0; i < 3 && !G.fe && G.europeReserve.length; i++) {
     const outId = pick(G.europe); const c = G.clubs[outId]; G.europe = G.europe.filter(x => x !== outId);
     G.europeReserve.push([c.name, c.short, c.c1, c.c2, c.str, c.nation]); removeClub(c, null);
     const j = ri(0, G.europeReserve.length - 2); const d = G.europeReserve.splice(j, 1)[0];
@@ -680,12 +689,12 @@ function endSeason(out) {
   }
   if (G.v3) { processLoans(); for (const id in G.clubs) delete G.clubs[id]._down; }
   // Vereinsstärke langsam an die Liga angleichen
-  for (const id in G.clubs) { const c = G.clubs[id]; if (!c.league) continue; const b = G.base[c.league] || (c.tier === 4 ? 51 : 60); c.str = Math.round(clamp(c.str + (b - c.str) * 0.12 + gauss(0, 0.8), 40, 90)); }
+  for (const id in G.clubs) { const c = G.clubs[id]; if (!c.league) continue; const b = G.base[c.league] || (c.tier === 4 ? 51 : 60); c.str = typeof gdStr === 'function' && G.v3 ? gdStr(c, b) : Math.round(clamp(c.str + (b - c.str) * 0.12 + gauss(0, 0.8), 40, 90)); }
   news('saison', `Saison ${s}/${String(s + 1).slice(2)} beendet. Meister: ${champ('BL1')} (Bundesliga), ${champ('PL')} (England), ${champ('LL')} (Spanien), ${champ('SA')} (Italien), ${champ('L1')} (Frankreich).`);
   out.seasonEnd = true;
 }
 const KOMP = ['RKN', 'RKO', 'RKW', 'RKS'];
-function coordOf(c) { return COORD[c.name] || REGION_CENTER[c.region] || [51, 10]; }
+function coordOf(c) { const f = !COORD[c.name] && typeof FEN !== 'undefined' && FEN[c.name] != null ? FEL[FEC[FEN[c.name]].l] : null; return COORD[c.name] || (f && f.xy) || REGION_CENTER[c.region] || [51, 10]; }
 function kmDist(a, b) { const dy = (a[0] - b[0]) * 111, dx = (a[1] - b[1]) * 111 * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180); return Math.hypot(dx, dy); }
 // Kompassmodell: Teams nach kürzesten Wegen auf vier gleich große Staffeln verteilen (höchstens 7 zweite Mannschaften je Staffel)
 function kompassAssign(ids) {
@@ -730,13 +739,15 @@ function kompassAssign(ids) {
 }
 function parentIn(cid, leagues) { const c = G.clubs[cid]; const pn = c.name.replace(/ I{2,3}$/, ''); return Object.values(G.clubs).some(x => x.name === pn && leagues.includes(x.league)); }
 function takeFromPool(k) {
-  const P = G.pools[k]; P.sort((a, b) => b[4] - a[4]);
+  if (typeof feAuf === 'function' && G.fe) { const d = feAuf(k); if (d) return d; }
+  const P = G.pools[k]; if (!P || !P.length) return null; P.sort((a, b) => b[4] - a[4]);
   const ok = P.map((d, i) => i).filter(i => P[i][6] !== G.season); // wer gerade abgestiegen ist, kommt nicht sofort zurück
   const cand = ok.length ? ok : P.map((d, i) => i);
   const i = cand[Math.floor(rnd() * Math.min(4, cand.length))];
   return P.splice(i, 1)[0].slice(0, 6);
 }
 function removeClub(c, pool) {
+  if (typeof vtMerk === 'function' && !c.amat) vtMerk(c);
   for (const pid of c.players.slice()) { const p = G.players[pid]; if (p && p.loan) endLoan(p, true); }
   for (const pid of (c.lout || []).slice()) { const p = G.players[pid]; if (p && p.loan) { const b = G.clubs[p.club]; if (b) b.players = b.players.filter(i => i !== pid); delete p.loan; p.club = null; p.freeSince = G.season; G.free.push(pid); } }
   for (const k of ['u19', 'u17']) for (const pid of (c[k] || [])) delete G.players[pid];
@@ -751,6 +762,7 @@ function newSeason(out) {
   G.season++;
   const s = G.season;
   const my = myClub();
+  if (typeof vitaSeason === 'function') { try { vitaSeason(); } catch (e) { console.error(e); } }
   // Statistiken archivieren (nur 5 Saisons), Verträge, Karriereende
   for (const id in G.players) {
     const p = G.players[id];
@@ -794,8 +806,11 @@ function newSeason(out) {
     fillSquad(c, false);
     // neue Spieler im eigenen Verein melden
   }
+  if (typeof feSaison === 'function') { try { feSaison('h'); } catch (e) { console.error(e); } }
   anchorWorld();
+  if (G.v3 && typeof geldSeason === 'function') { try { geldSeason(); } catch (e) { console.error(e); } }
   if (G.v3) econSeason();
+  if (typeof persSeason === 'function') { try { persSeason(); } catch (e) { console.error(e); } }
   if (G.v3 && typeof vbSeason === 'function') { try { vbSeason(); } catch (e) { console.error(e); } }
   if (G.v4) { linkII(); youthSeason(); for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii2 && c !== my) iiShuffle(c); } }
   if (G.free.length > 400) { G.free.sort((a, b) => ovr(G.players[a]) - ovr(G.players[b])); const drop = G.free.splice(0, G.free.length - 400); drop.forEach(id => delete G.players[id]); }
@@ -805,6 +820,7 @@ function newSeason(out) {
   if (typeof storageGuard === 'function') { try { storageGuard(); } catch (e) { console.error(e); } }
   if (typeof allNumbers === 'function') allNumbers();
   if (typeof natSeason === 'function') { try { ntState(); G.nt.sy = G.season; natSeason(); } catch (e) { console.error(e); } }
+  if (typeof vitaStand === 'function') { vitaStand(); vitaMonat(); }
   news('saison', `Die Saison ${s}/${String(s + 1).slice(2)} beginnt. Die Vorbereitung läuft!`);
   out.newSeason = true;
 }
@@ -856,6 +872,8 @@ function setWorld(g) {
   if (!G.v3) econInit(true);
   if (!G.v4) youthInit();
   if (!G.v5 && typeof cupsMigrate === 'function') cupsMigrate();
+  if (typeof vitaStand === 'function' && !G.v6) { vitaStand(); G.v6 = true; }
+  if (typeof feInit === 'function' && !G.fe) { feInit(); for (const k in G.pools) G.pools[k] = []; G.europeReserve = []; feFrost('h'); feFrost('j'); }
 }
 const ENGINE = { setWorld, newWorld, advanceDay, table, scorers, nextMatchOf, ovr, ovrAt, age, marketValue, money, fmtDate, ymd, wday, dayOf, myClub, myRole, potRange };
 if (typeof module !== 'undefined') module.exports = { ENGINE, setG: g => { G = g; RS = g.rs; }, getG: () => G };

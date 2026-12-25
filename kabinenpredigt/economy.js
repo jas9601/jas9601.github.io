@@ -30,6 +30,7 @@ const LG_ECO = {
   BL2: { adj: -3, ref: 66, wref: 0.62e6, min: 70e3, vis: 0.8, tv: [9e6, 14e6, 1.2], price: 27, spo: 12e6, son: 5e6, ops: 0.55, fill: 0.88, games: 17 },
   BL3: { adj: -8, ref: 59, wref: 0.18e6, min: 30e3, vis: 0.6, tv: [1.3e6, 0.3e6, 1], price: 15, spo: 3.6e6, son: 3.5e6, ops: 0.55, fill: 0.7, games: 19 },
   RL: { adj: -14, ref: 50, wref: 22e3, min: 6e3, vis: 0.45, tv: [0, 0.05e6, 1], price: 9, spo: 0.55e6, son: 0.35e6, ops: 0.42, fill: 0.38, games: 17 },
+  OL: { adj: -20, ref: 45.5, wref: 6e3, min: 2e3, vis: 0.35, tv: [0, 0, 1], price: 7, spo: 0.16e6, son: 0.12e6, ops: 0.4, fill: 0.3, games: 17 },
   PL: { adj: 3, ref: 77, wref: 4e6, min: 300e3, vis: 1.25, tv: [105e6, 80e6, 1.2], price: 80, spo: 60e6, son: 20e6, ops: 0.38, fill: 0.97, games: 19 },
   LL: { adj: 1, ref: 75, wref: 1.9e6, min: 150e3, vis: 1.05, tv: [40e6, 130e6, 2], price: 45, spo: 40e6, son: 12e6, ops: 0.42, fill: 0.8, games: 19 },
   SA: { adj: 1, ref: 74.5, wref: 1.6e6, min: 120e3, vis: 1, tv: [30e6, 70e6, 1.3], price: 35, spo: 32e6, son: 10e6, ops: 0.4, fill: 0.78, games: 19 },
@@ -40,7 +41,7 @@ const EU_NAT = { PT: 0.75, NL: 0.7, TR: 0.95, BE: 0.65, AT: 0.55, SC: 0.7, GR: 0
 const ROLE_NAMES = ['Schlüsselspieler', 'Stammspieler', 'Rotationsspieler', 'Ergänzungsspieler', 'Perspektivspieler'];
 const START_N = { TW: 1, IV: 2, LV: 1, RV: 1, ZDM: 1, ZM: 2, ZOM: 1, LA: 1, RA: 1, ST: 1 };
 
-function ecoKey(c) { if (!c) return 'EU'; if (c.league) { if (LG_ECO[c.league]) return c.league; return 'RL'; } return 'EU'; }
+function ecoKey(c) { if (!c) return 'EU'; if (c.league) { if (LG_ECO[c.league]) return c.league; return c.tier === 5 ? 'OL' : 'RL'; } return 'EU'; }
 function capOf(c) {
   if (c.cap) return c.cap;
   if (STADIUM[c.name] != null) return STADIUM[c.name];
@@ -105,7 +106,7 @@ function setBudgets(c) {
   const sur = R.tot - W * 1.12 - O;
   c.erev = Math.round(R.tot);
   c.tb = Math.max(0, roundMoney(0.35 * Math.max(0, c.money) + 0.6 * Math.max(0, sur) + (c.money < 0 ? 0.5 * c.money : 0)));
-  c.wb = roundMoney(Math.max(W * 1.02, W + 0.35 * Math.max(0, sur)));
+  c.wb = roundMoney(Math.max(W * 1.02, W + 0.35 * Math.max(0, sur)) + (typeof gdGehalt === 'function' && c !== myClub() ? gdGehalt(c, W) : 0));
 }
 const newLed = () => ({ tv: 0, intl: 0, tix: 0, spo: 0, mer: 0, son: 0, trfIn: 0, iiIn: 0, wag: 0, staff: 0, ops: 0, nlz: 0, iiOut: 0, trfOut: 0, abf: 0 });
 function book(c, k, v) { if (!c.led) c.led = newLed(); c.led[k] = (c.led[k] || 0) + v; }
@@ -154,7 +155,7 @@ function econSeason() {
     c.ledPrev = c.led; c.led = newLed();
     const R = expRev(c).tot;
     if (c.opr == null) c.opr = oprBase(c, R);
-    if (c !== myClub()) { c.opr += 0.25 * (oprBase(c, R) - c.opr); if (c.money > 0.25 * R) c.money = Math.round(c.money - 0.8 * (c.money - 0.25 * R)); }
+    if (c !== myClub()) { c.opr += 0.25 * (oprBase(c, R) - c.opr); if (typeof gdSpar === 'function') gdSpar(c, R); else if (c.money > 0.25 * R) c.money = Math.round(c.money - 0.8 * (c.money - 0.25 * R)); }
     else if (c.oprL && c.oprL !== c.league) c.opr = oprBase(c, R);
     c.oprL = c.league;
   }
@@ -197,6 +198,7 @@ function interest(p, c) {
   const r = expRole(p, c); if (r >= 3 && ag <= 30) need += (r - 2) * 3; else if (r <= 1) tol += 2;
   let lg = 0; // Anziehungskraft der Liga
   if (G.lp && typeof lpOf === 'function' && c.league && cur && cur.league && cNat(cur) !== cNat(c)) { const lc = lpOf(c), lu = lpOf(cur); lg = (lc - lu) * 0.07; } // nur beim Wechsel ins Ausland
+  if (typeof gdReiz === 'function' && (c.inv || c.money > 5e6)) lg += gdReiz(p, c); // viel Geld lockt auch zu kleineren Vereinen
   return c.rep - (need - tol) + lg;
 }
 const INT_TXT = s => s >= 10 ? ['sehr interessiert', 'acc'] : s >= 4 ? ['interessiert', 'acc'] : s >= 0 ? ['zögerlich', 'amb'] : ['kein Interesse', 'red'];
@@ -210,6 +212,7 @@ function wageDemand(p, c) {
   else { w = Math.max(w, p.wage * (ag >= 32 ? 0.7 : ag >= 30 ? 0.85 : lvl >= c.rep - 5 ? 1.08 : 0.95)); const hp = p.hap == null ? 62 : p.hap; if (hp < 40) w *= 1 + (40 - hp) / 80; }
   w = Math.min(w, base * (ag >= 31 ? 1.25 : ovr(p) >= 85 ? 1.6 : 1.4));
   w *= 1 + (p.amb - 50) / 400;
+  if (typeof gdKasse === 'function' && cur !== c && lvl > c.rep + 4) { const k = gdKasse(c); if (k > 0.5) w *= 1 + k * 0.035; } // wer nur wegen des Geldes kommt, lässt es sich bezahlen
   return Math.max(LG_ECO[ecoKey(c)].min * (age(p, G.season) <= 19 ? 0.4 : 1), roundMoney(w));
 }
 function prefYears(p) { const ag = age(p, G.season); return ag <= 28 ? 4 : ag <= 30 ? 3 : ag <= 32 ? 2 : 1; }
@@ -258,6 +261,7 @@ function addLog(p, from, to, fee, kind) {
   const e = { d: G.day, s: G.season, pid: p.id, n: `${p.fn} ${p.ln}`, pos: p.pos, ag: age(p, G.season), o: ovr(p), f: from ? from.id : null, fn: from ? from.name : 'vereinslos', t: to ? to.id : null, tn: to ? to.name : 'vereinslos', fee, k: kind || '' };
   G.tlog.unshift(e); if (G.tlog.length > 1500) G.tlog.length = 1500;
   if (kind !== 'frei') { p.trh = p.trh || []; p.trh.unshift([G.season, G.day, from ? from.id : null, from ? from.name : '', to ? to.id : null, to ? to.name : '', fee || 0, kind || '', Math.round(marketValue(p) / 1e4)]); if (p.trh.length > 8) p.trh.length = 8; }
+  if (typeof vtTransfer === 'function') vtTransfer(p, from, to, fee, kind);
   if (typeof trRecord === 'function') trRecord(e);
   return e;
 }
@@ -433,6 +437,7 @@ function econDay() {
     if (e && my && c === my) news('transfer', `Der Sportdirektor hat ${e.n} (${e.pos}, ${e.ag}) von ${e.fn} verpflichtet${e.fee ? ' – Ablöse ' + money(e.fee) : ' – ablösefrei'}.`);
     if (e && my && e.f === my.id) news('transfer', `Der Sportdirektor hat ${e.n} für ${money(e.fee)} an ${e.tn} verkauft.`);
   }
+  if (typeof gdKasse === 'function') for (const id of keys) { const c = G.clubs[id]; if (!c || c === my || c.ii || (!c.inv && !(c.money > 5e6)) || gdKasse(c) < 1.2) continue; if (rnd() < (summer ? 0.3 : 0.18)) aiBuy(c, idx, !userSD); } // Geldklubs sind auf dem Markt dauernd unterwegs
   if (my && userSD && rnd() < (0.12 + 0.05 * my.players.filter(id => G.players[id].tl).length) * dlf) aiOfferForMine(my, keys);
   if (my && userSD && rnd() < 0.15 * my.players.filter(id => G.players[id].lo).length) aiLoanOfferForMine(my, keys);
   for (let i = 0; i < (summer ? 3 : 1); i++) aiLoanDay(keys, my, userSD);
@@ -440,6 +445,7 @@ function econDay() {
 function econMonthHook(m) {
   if (!G.v3) return;
   bookMonth(m);
+  if (typeof vitaMonat === 'function') vitaMonat();
   if (m === 7) payInstallments();
   if (typeof umMonth === 'function') umMonth(m);
   if (typeof vbMonth === 'function') { try { vbMonth(m); } catch (e) { console.error(e); } }

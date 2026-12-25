@@ -124,7 +124,7 @@ function farewell(p) {
   if (G.vb && ag >= 31 && (p.cha >= 58 || p.a[AI.tak] >= 65) && rnd() < 0.35) {
     const sd = rnd() < 0.35; const rep = Math.round(clamp((p.cha + p.a[AI.tak]) / 2 - 8 + gauss(0, 6) + (legend ? 6 : 0), 30, 85));
     const s = sd ? { fn: p.fn, ln: p.ln, phil: wpick(SD_PICK), rep, age: ag } : { fn: p.fn, ln: p.ln, style: wpick(STYLE_PICK), rep, age: ag };
-    staffFix(s, c || { str: 50 }); s.exP = c ? c.name : ''; (sd ? G.vb.spool : G.vb.cpool).push(s);
+    staffFix(s, c || { str: 50 }); s.exP = c ? c.name : ''; if (typeof vitaErbe === 'function') vitaErbe(p, s); (sd ? G.vb.spool : G.vb.cpool).push(s);
     if (c && my && c === my) news('karriere', `${p.fn} ${p.ln} startet nach der Karriere als ${sd ? 'Sportdirektor' : 'Trainer'} durch – vielleicht bald bei dir?`);
   }
 }
