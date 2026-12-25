@@ -94,6 +94,8 @@ function chronAfterMatch(res) {
   else if (og > tg && typeof expPts === 'function' && expPts(my, opp, home) < 0.85) chronMoment(`Sensation: ${og}:${tg} gegen den Favoriten ${opp.name} (${lbl}).`);
   else if (res.ko && res.ko.w === my.id) chronMoment(`Weiter nach ${res.ko.x === 'i.E.' ? 'Elfmeterschießen' : 'Verlängerung'} gegen ${opp.name} (${lbl}).`);
 }
+// Anteil der Einsatzminuten von Spielern aus dem eigenen NLZ
+function eigenAnteil(c) { let a = 0, e = 0, n = 0; for (const i of c.players) { const p = G.players[i]; if (!p || !p.st) continue; a += p.st.mn || 0; if (p.eig === 1 || p.eig === c.id) { e += p.st.mn || 0; if (p.st.mn) n++; } } return { q: a ? Math.round(e / a * 100) : 0, n }; }
 function chronSeason(T) {
   const my = myClub(); if (!my) return; const C = chron();
   const t = T && T[my.league]; const pl = t ? t.indexOf(my.id) + 1 : null;
@@ -105,6 +107,9 @@ function chronSeason(T) {
   if (pl === 1) C.ti.unshift({ s: G.season, k: 'Meister ' + lgName(my.league), n: my.name });
   for (const k of cups) C.ti.unshift({ s: G.season, k: CUPS[k].n, n: my.name });
   if (pl === 1) chronMoment(`Meisterschaft mit ${my.name}! 🏆`);
+  // Titel mit der eigenen Jugend
+  const eg = eigenAnteil(my); C.ss[0].eg = eg.q;
+  if ((pl === 1 || cups.length) && eg.q >= 25) { const w = pl === 1 ? 'Meister' : 'Pokalsieger'; const st = eg.q >= 60 ? 'Das ist ein Fußballmärchen' : eg.q >= 40 ? 'Die halbe Liga schickt Spione ins NLZ' : 'Das NLZ hat geliefert'; chronMoment(`${w} mit ${eg.q} % Eigengewächsen! 🌱`); news('jugend', `${w} mit der eigenen Jugend: ${eg.q} % aller Einsatzminuten gingen an ${eg.n} Eigengewächse. ${st}.`); my.fan = clamp((my.fan || 60) + Math.round(eg.q / 15), 3, 99); }
   // Ruhmeshalle: Einsätze und Tore unter dir
   for (const p of ps) { if (!p.st.ap) continue; const h = C.hof[p.id] = C.hof[p.id] || { n: p.fn + ' ' + p.ln, pos: p.pos, ap: 0, g: 0, as: 0, c: my.name, s0: G.season, s1: G.season }; h.ap += p.st.ap; h.g += p.st.g || 0; h.as += p.st.as || 0; h.s1 = G.season; h.c = my.name; p.mh = true; }
   const H = Object.entries(C.hof).sort((a, b) => b[1].ap - a[1].ap); if (H.length > 80) for (const [id] of H.slice(80)) delete C.hof[id];

@@ -104,7 +104,7 @@ function feTore(lid, n) { // Torjäger: Tore jedes Vereins fest auf den Kader ve
 // ---------- Erwachen und Einschlafen ----------
 function feDef(i, plus) { const c = feC(i); return [c.n, feShort(c.n), c.c1, c.c2, Math.round(clamp(feStr(i) + (plus || 0), 30, 90)), / II+$/.test(c.n) ? 'II' : '']; }
 function feFuellen(c) { // Kader genau aus der Formel übernehmen
-  const i = c.fe; for (const q of feKader(i)) { if (q.alt) continue; const fake = { id: null, land: c.land, tier: Math.min(4, c.tier || 2), league: null, str: c.str }; const p = newPlayer(fake, q.pos, q.o, q.ag); Object.assign(p, { fn: q.fn, ln: q.ln, nat: q.nat, pot: Math.max(q.pot, Math.round(ovr(p))), club: c.id, fk: q.k + ':' + q.g }); c.players.push(p.id); }
+  const i = c.fe; c.fks = G.season; for (const q of feKader(i)) { if (q.alt) continue; const fake = { id: null, land: c.land, tier: Math.min(4, c.tier || 2), league: null, str: c.str }; const p = newPlayer(fake, q.pos, q.o, q.ag); Object.assign(p, { fn: q.fn, ln: q.ln, nat: q.nat, pot: Math.max(q.pot, Math.round(ovr(p))), club: c.id, fk: q.k + ':' + q.g }); c.players.push(p.id); }
 }
 function feWecken(i, gast) {
   const v = feVoll(i); if (v) return v; const F = feC(i); const c = addClub(feDef(i), null, { land: F.land, nation: F.land, fe: i });
@@ -113,7 +113,7 @@ function feWecken(i, gast) {
 function feSchlafen(c) {
   if (!c || c === myClub()) return false; const i = c.fe != null ? c.fe : feIdx(c.name); if (i < 0) return false; for (const j of G.jobs) if (j.club === c.id) return false;
   const F = G.fe; if (!F.F) F.F = {}; if (F.F[i] == null) F.F[i] = F.S[i] != null ? F.S[i] : Math.round(feC(i).b * 10);
-  F.S[i] = Math.round(c.str * 10); const da = new Set(c.players.map(id => G.players[id] && G.players[id].fk).filter(Boolean)); if (c.fe != null) FE_SLOT.forEach((_, k) => { const q = feSpieler(i, k, G.season); if (q.g < 1000 && !da.has(k + ':' + q.g) && c.fkn) G.fe.W[i + ':' + k + ':' + q.g] = 1; });
+  F.S[i] = Math.round(c.str * 10); const da = new Set(c.players.map(id => G.players[id] && G.players[id].fk).filter(Boolean)); if (c.fe != null) FE_SLOT.forEach((_, k) => { const q = feSpieler(i, k, G.season); if (q.g < 1000 && !da.has(k + ':' + q.g) && feSpieler(i, k, c.fks || 0).g === q.g) G.fe.W[i + ':' + k + ':' + q.g] = 1; });
   G.europe = G.europe.filter(x => x !== c.id); const st = c._keep; removeClub(c, null); _fv = null; return st || true;
 }
 // Gäste (nur zum Verhandeln geweckt) gehen nach acht Wochen wieder schlafen, wenn niemand mehr an ihnen hängt

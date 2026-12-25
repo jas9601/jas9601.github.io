@@ -972,3 +972,10 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - **KI-Transfers:** wer unter ~18 Monaten da ist, wechselt fast nie wieder (vorher zog fast die Hälfte nach einem Jahr weiter).
 - Vor dem Umbau eines alten Stands legt `loadSlot` eine Kopie `bak_<slot>` an, im Hauptmenü wiederherstellbar.
 - Tests: `/tmp/fe1.js JAHRE SEED [Verein]` (QUICK=1), `mig.js alt|neu`, `kwm.js`, `ui1/ui3/ui4.py`.
+
+## Sterne und spürbare Attribute (25.12., 1.99.33)
+- **sterne.js:** ohne Editor keine Gesamtstärke/Potenzial als Zahl. Gold = Vergleich zur eigenen Stammelf (3 Sterne = Schnitt der besten 11, 1 Stern = 5 Punkte), Silber = Nachwuchswertung (`jugendRef`, wenn Gold < 0,75 Stern), Weiß = Spanne (Potenzial min–optimal bzw. Unsicherheit durch Scouting), Form ±½ Stern. Mannschaften: 3 Sterne = Ligaschnitt (`teamStern`). Vorgabe Jascha nach FM-Vorbild; mit Editor (`edZahl()`) wieder Zahlen.
+- Positionskreise (`posKreise`, aus Attributen), Schlüsselwerte 🔑 (`keyAttr`, fünf höchste Gewichte in `W`), Vergleichsbericht (`vergleichSheet`).
+- **Attribute auf dem Platz:** `aeTeam/aeSet` in match.js spreizt in der 2D-Simulation jeden Wert um 50 % vom Mannschaftsschnitt weg (`AEK` 0.5), Teamstärke bleibt gleich. Messung `welt/attr.js` (24 Spiele, 88 gegen 58): IV gewonnene Zweikämpfe 75/51 → 79/38 %, ZM Passquote 82/82 → 86/80 %, ST xG 0,83/0,47 → 1,11/0,54. Bench 3,00/2,76 Tore.
+- Eigengewächse: `p.eig` = 1 beim Ausbildungsverein, danach dessen ID; Titel mit ≥25 % Minutenanteil wird gefeiert.
+- Gastvereine (`c.gast`) nehmen nicht am KI-Markt teil und schlafen nach 8 Wochen wieder ein.

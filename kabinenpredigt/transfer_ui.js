@@ -12,7 +12,7 @@ function budgetCard() {
   return `<div class="card"><div class="grid2"><div><div class="tiny">Transferbudget</div><b>${money(my.tb)}</b></div><div><div class="tiny">Gehaltsrahmen frei</div><b style="color:${r < 0 ? 'var(--red)' : 'inherit'}">${money(r)}</b><div class="tiny">pro Jahr</div></div></div>
   ${canDeal() ? '<button class="btn sm" id="tofin" style="margin-top:10px">💶 Budget umschichten</button>' : ''}<div class="tiny" style="margin-top:8px">${wi.open ? `🟢 ${wi.name}-Transferfenster offen bis ${fmtDate(wi.end)}` : `🔴 Transferfenster geschlossen – nächstes ab ${fmtDate(wi.next)}. Vereinslose Spieler kannst du jederzeit holen${inSecondHalf() ? ', Spieler mit auslaufendem Vertrag per Vorvertrag' : ''}.`}</div></div>`;
 }
-function ovrShow(p) { if (typeof isMineOrg === 'function' && !isMineOrg(p) && !G.settings.editor && knOf(p) < 98) { const e = estOvr(p).e; return ovrBox(e).replace('>' + e + '<', '>~' + e + '<'); } return ovrBox(ovr(p)); }
+function ovrShow(p) { if (typeof isMineOrg === 'function' && !isMineOrg(p) && !G.settings.editor && knOf(p) < 98) { const e = estOvr(p).e; return edZahl() ? ovrBox(e) : sternePaar(p); } return edZahl() ? ovrBox(ovr(p)) : sternePaar(p); }
 function plRow(p, extra) {
   const c = p.club ? club(p.club) : null;
   return `<button class="it tap" style="width:100%;text-align:left" data-p="${p.id}"><span class="pos ${posCls(p.pos)}">${p.pos}</span><div class="sp col"><span><b>${esc(pname(p))}</b> <span class="tiny">${flag(natOf(p))} ${age(p, G.season)} J.</span></span><span class="tiny">${c ? esc(c.name) : 'vereinslos'} · ${money(marketValue(p))}${extra ? ' · ' + extra : ''}</span></div>${ovrShow(p)}</button>`;
@@ -41,7 +41,7 @@ function renderMarkt() {
 }
 const TS0 = { pos: '', lg: '', age: 40, amin: 15, omin: 0, pmin: 0, mv: 0, will: false, sort: 'ovr' };
 const estPot = p => estVal(p, Math.max(p.pot, ovrAt(p, p.pos)), 77);
-const TS_SORT = [['ovr', 'Stärke'], ['pot', 'Potenzial'], ['gap', 'Entwicklungsluft'], ['young', 'Alter (jüngste)'], ['old', 'Alter (älteste)'], ['mvl', 'Marktwert (günstigste)'], ['mvh', 'Marktwert (teuerste)'], ['pos', 'Position'], ['int', 'Wechselbereitschaft']];
+const TS_SORT = [['ovr', 'Fähigkeit'], ['pot', 'Potenzial'], ['gap', 'Entwicklungsluft'], ['young', 'Alter (jüngste)'], ['old', 'Alter (älteste)'], ['mvl', 'Marktwert (günstigste)'], ['mvh', 'Marktwert (teuerste)'], ['pos', 'Position'], ['int', 'Wechselbereitschaft']];
 function searchHtml() {
   const t = UI.ts = Object.assign({}, TS0, UI.ts || G.tsLast || {}); G.tsLast = Object.assign({}, t); const my = myClub(); const SF = G.sflt || [];
   const lgs = [['', 'Alle Ligen'], ['DE', 'Deutschland'], ...LEAGUES.filter(l => G.leagues[l.id]).map(l => [l.id, l.short]), ['EU', 'Übriges Europa'], ['FREE', 'Vereinslos'], ['EXP', 'Vertrag läuft aus']];
@@ -69,13 +69,13 @@ function searchHtml() {
    <div class="day"><span class="sp">Sortieren nach</span><select id="tsort">${TS_SORT.map(([k, v]) => `<option value="${k}" ${t.sort === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
    <div class="day"><span class="sp">Mindestens ${t.amin} Jahre</span><input type="range" id="tamin" min="15" max="40" value="${t.amin}" style="width:45%"></div>
    <div class="day"><span class="sp">Höchstens ${t.age} Jahre</span><input type="range" id="tage" min="16" max="40" value="${t.age}" style="width:45%"></div>
-   <div class="day"><span class="sp">Stärke ab ${t.omin || '–'}</span><input type="range" id="tomin" min="0" max="90" step="2" value="${t.omin}" style="width:45%"></div>
-   <div class="day"><span class="sp">Potenzial ab ${t.pmin || '–'}</span><input type="range" id="tpmin" min="0" max="95" step="1" value="${t.pmin}" style="width:45%"></div>
+   <div class="day"><span class="sp">Fähigkeit ab ${abTxt(t.omin)}</span><input type="range" id="tomin" min="0" max="90" step="2" value="${t.omin}" style="width:45%"></div>
+   <div class="day"><span class="sp">Potenzial ab ${abTxt(t.pmin)}</span><input type="range" id="tpmin" min="0" max="95" step="1" value="${t.pmin}" style="width:45%"></div>
    <div class="day"><span class="sp">Marktwert bis</span><select id="tmv">${mvs.map(([k, v]) => `<option value="${k}" ${t.mv === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
    <div class="day"><div class="sp col"><span>Nur wechselwillige</span><span class="tiny">Spieler, die sich einen Wechsel zu ${esc(my.name)} vorstellen können</span></div><button class="sw ${t.will ? 'on' : ''}" id="twill"><i></i></button></div>
    <div class="row" style="gap:6px;margin-top:8px"><input id="tsfn" placeholder="Name für diesen Filter" maxlength="24" style="flex:1;min-width:0;background:transparent;color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px"><button class="btn sm" id="tsfs">💾 Speichern</button><button class="btn sm" id="tsfr">↺</button></div></div>
    <div class="tiny" style="margin:0 4px 6px">${n} Spieler gefunden${n > 60 ? ', die besten 60 werden gezeigt' : ''}</div>
-   <div class="card list">${ps.length ? ps.map(p => { const e = estPot(p); return plRow(p, `Pot. ${e.exact ? e.e : '~' + e.e} · ` + INT_TXT(interest(p, my))[0]); }).join('') : '<div class="empty">Keine Treffer</div>'}</div>`;
+   <div class="card list">${ps.length ? ps.map(p => { const e = estPot(p); return plRow(p, (edZahl() ? `Pot. ${e.e} · ` : '') + INT_TXT(interest(p, my))[0]); }).join('') : '<div class="empty">Keine Treffer</div>'}</div>`;
 }
 function bindSearch() {
   const t = UI.ts; if (!t || !$('#tlg')) return;
@@ -84,9 +84,9 @@ function bindSearch() {
   $('#tmv').onchange = e => { t.mv = +e.target.value; render(); };
   $('#tsort').onchange = e => { t.sort = e.target.value; UI.ts = t; render(); };
   $('#tamin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Mindestens ${e.target.value} Jahre`; }; $('#tamin').onchange = e => { t.amin = +e.target.value; UI.ts = t; render(); };
-  $('#tpmin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Potenzial ab ${e.target.value}`; }; $('#tpmin').onchange = e => { t.pmin = +e.target.value; UI.ts = t; render(); };
+  $('#tpmin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Potenzial ab ${abTxt(+e.target.value)}`; }; $('#tpmin').onchange = e => { t.pmin = +e.target.value; UI.ts = t; render(); };
   $('#tage').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Höchstens ${e.target.value} Jahre`; }; $('#tage').onchange = e => { t.age = +e.target.value; render(); };
-  $('#tomin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Stärke ab ${e.target.value}`; }; $('#tomin').onchange = e => { t.omin = +e.target.value; render(); };
+  $('#tomin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Fähigkeit ab ${abTxt(+e.target.value)}`; }; $('#tomin').onchange = e => { t.omin = +e.target.value; render(); };
   $('#twill').onclick = () => { t.will = !t.will; render(); };
   if ($('#tsfs')) $('#tsfs').onclick = () => { const n = ($('#tsfn').value || '').trim() || `Filter ${(G.sflt || []).length + 1}`; G.sflt = G.sflt || []; G.sflt = G.sflt.filter(x => x.n !== n); G.sflt.unshift({ n, f: Object.assign({}, t) }); if (G.sflt.length > 12) G.sflt.length = 12; save(); toast(`Filter „${n}“ gespeichert ⭐`); render(); };
   if ($('#tsfr')) $('#tsfr').onclick = () => { UI.ts = Object.assign({}, TS0); G.tsLast = null; render(); };
@@ -144,7 +144,7 @@ function tickerHtml() {
 function scoutCardHtml(p) {
   const r = G.reps && G.reps[p.id]; if (!r) return '';
   return `<h2>Scoutbericht</h2><div class="card"><div class="row"><span class="pill ${r.grade <= 'B' ? 'acc' : r.grade === 'C' ? 'amb' : ''}">${r.grade}</span><b class="sp">${esc(r.rec)}</b><span class="tiny">${esc(r.who)} · ${fmtDate(r.d)}</span></div>
-  <div class="small" style="margin-top:8px">Stärken: ${esc(r.top.join(', '))}<br>Schwächen: ${esc(r.low.join(', '))}<br>Potenzial: ${r.pot[0]}–${r.pot[1]}${r.notes.length ? '<br>' + esc(r.notes.join(', ')) : ''}</div></div>`;
+  <div class="small" style="margin-top:8px">Stärken: ${esc(r.top.join(', '))}<br>Schwächen: ${esc(r.low.join(', '))}<br>Potenzial: ${edZahl() ? r.pot[0] + '–' + r.pot[1] : sternZeile(r.pot[0], r.pot[1])}${r.notes.length ? '<br>' + esc(r.notes.join(', ')) : ''}</div></div>`;
 }
 function trBlock(p) {
   const my = myClub(); if (!my || !G.v3) return '';
@@ -264,7 +264,7 @@ function openNeg(pid) {
       <div class="day"><div class="sp col"><span>Ausstiegsklausel</span><span class="tiny">${money(clAmt)} – macht den Vertrag für ihn attraktiver</span></div><button class="sw ${st.cl ? 'on' : ''}" id="ng-cl"><i></i></button></div>
       <button class="btn acc" id="ng-pl" style="margin-top:10px">Vertrag anbieten</button>`;
     }
-    box.innerHTML = `<div class="box"><div class="grab"></div><div class="row"><span class="pos ${posCls(p.pos)}">${p.pos}</span><div class="sp col"><b>${esc(fullname(p))}</b><span class="tiny">${age(p, G.season)} J. · ${p.club ? esc(club(p.club).name) : 'vereinslos'} · ${intPill(p, my)}</span></div>${ovrBox(ovr(p))}</div>
+    box.innerHTML = `<div class="box"><div class="grab"></div><div class="row"><span class="pos ${posCls(p.pos)}">${p.pos}</span><div class="sp col"><b>${esc(fullname(p))}</b><span class="tiny">${age(p, G.season)} J. · ${p.club ? esc(club(p.club).name) : 'vereinslos'} · ${intPill(p, my)}</span></div>${ovrShow(p)}</div>
     ${st.msg ? `<div class="card" style="margin-top:10px;border-color:var(--acc)"><div class="small">${st.msg}</div></div>` : ''}<div style="margin-top:10px">${inner}</div><button class="btn ghost" id="ng-x" style="margin-top:8px">Schließen</button></div>`;
     const q = s => box.querySelector(s);
     q('#ng-x').onclick = () => { box.remove(); render(); };

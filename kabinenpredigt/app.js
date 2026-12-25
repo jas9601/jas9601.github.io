@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.32';
+const VERSION = '1.99.33';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -40,7 +40,7 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 function lum(hex) { const n = parseInt(hex.slice(1), 16); const r = n >> 16, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
 function badge(c, cls = '') { if (!c) return `<div class="badge ${cls}" style="background:#333">?</div>`; const fg = lum(c.c1) > 0.6 ? '#111' : '#fff'; return `<div class="badge ${cls}" style="background:linear-gradient(135deg,${c.c1} 0 62%,${c.c2} 62% 100%);color:${fg}">${esc(c.short)}</div>`; }
 const posCls = p => p === 'TW' ? 'pTW' : ['IV', 'LV', 'RV'].includes(p) ? 'pD' : ['ZDM', 'ZM', 'ZOM'].includes(p) ? 'pM' : 'pA';
-function ovrBox(v) { const bg = v >= 85 ? '#0f5b3d' : v >= 75 ? '#16402f' : v >= 65 ? '#3a3212' : v >= 55 ? '#2c2a22' : '#22272e'; const fg = v >= 75 ? '#2ee59d' : v >= 65 ? '#f6c453' : '#c9d1d9'; return `<span class="ovr" style="background:${bg};color:${fg}">${v}</span>`; }
+function ovrBox(v, vag) { if (!edZahl()) return sternBox(v, vag); const bg = v >= 85 ? '#0f5b3d' : v >= 75 ? '#16402f' : v >= 65 ? '#3a3212' : v >= 55 ? '#2c2a22' : '#22272e'; const fg = v >= 75 ? '#2ee59d' : v >= 65 ? '#f6c453' : '#c9d1d9'; return `<span class="ovr" style="background:${bg};color:${fg}">${v}</span>`; }
 const barCol = v => v >= 80 ? '#2ee59d' : v >= 65 ? '#9be15d' : v >= 50 ? '#f6c453' : v >= 35 ? '#ff9f43' : '#ff6b6b';
 const NAT_SUB = { SL: ['HR', 'RS', 'CZ', 'PL', 'SK', 'SI', 'BA'], AF: ['SN', 'CI', 'GH', 'NG', 'ML', 'CM', 'GN'], SC: ['NO', 'SE', 'DK'], MA: ['MA', 'DZ', 'TN'], EN: ['GB'] };
 const NAT_NAME = { DE: 'Deutschland', TR: 'Türkei', GB: 'England', ES: 'Spanien', IT: 'Italien', FR: 'Frankreich', PT: 'Portugal', BR: 'Brasilien', AR: 'Argentinien', NL: 'Niederlande', NO: 'Norwegen', SE: 'Schweden', DK: 'Dänemark', HR: 'Kroatien', RS: 'Serbien', CZ: 'Tschechien', PL: 'Polen', SK: 'Slowakei', SI: 'Slowenien', BA: 'Bosnien', SN: 'Senegal', CI: 'Elfenbeinküste', GH: 'Ghana', NG: 'Nigeria', ML: 'Mali', CM: 'Kamerun', GN: 'Guinea', MA: 'Marokko', DZ: 'Algerien', TN: 'Tunesien', JP: 'Japan', US: 'USA' };
@@ -142,8 +142,8 @@ function renderNew() {
   const list = lg.ol ? FEL[lg.id].t0.map(i => { const c = FEC[i]; return [c.n, feShort(c.n), c.c1, c.c2, Math.round(c.b)]; }) : CLUBS[N.lid].slice().sort((a, b) => b[4] - a[4]);
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Verein wählen</h1></div>
   <div class="chips">${LEAGUES.filter(l => CLUBS[l.id] || l.ol).map(l => `<button class="chip ${l.id === N.lid ? 'on' : ''}" data-l="${l.id}">${esc(l.short)}</button>`).join('')}</div>
-  <div class="card list">${list.map((d, i) => { const c = { short: d[1], c1: d[2], c2: d[3] }; const n = list.length; const ex = lg.tier === 1 ? (i === 0 ? 'Meisterschaft' : i < 4 ? 'Champions League' : i < 7 ? 'Europapokal' : i < 11 ? 'Mittelfeld' : 'Klassenerhalt') : (i < (lg.tier >= 4 ? 2 : 3) ? 'Aufstieg' : i < 7 ? 'Oberes Drittel' : i < n - 6 ? 'Mittelfeld' : 'Klassenerhalt'); return `<button class="it tap" style="width:100%;text-align:left" data-c="${esc(d[0])}">${badge(c)}<div class="sp col"><b>${esc(d[0])}</b><span class="tiny">Ziel: ${ex}</span></div>${ovrBox(d[4])}</button>`; }).join('')}</div>
-  <div class="tiny" style="margin:4px 2px">Die Zahl rechts ist die ungefähre Stärke der Stammelf (0–100).</div>`;
+  <div class="card list">${list.map((d, i) => { const c = { short: d[1], c1: d[2], c2: d[3] }; const n = list.length; const ex = lg.tier === 1 ? (i === 0 ? 'Meisterschaft' : i < 4 ? 'Champions League' : i < 7 ? 'Europapokal' : i < 11 ? 'Mittelfeld' : 'Klassenerhalt') : (i < (lg.tier >= 4 ? 2 : 3) ? 'Aufstieg' : i < 7 ? 'Oberes Drittel' : i < n - 6 ? 'Mittelfeld' : 'Klassenerhalt'); return `<button class="it tap" style="width:100%;text-align:left" data-c="${esc(d[0])}">${badge(c)}<div class="sp col"><b>${esc(d[0])}</b><span class="tiny">Ziel: ${ex}</span></div>${teamBox(d[4], list.reduce((s, x) => s + x[4], 0) / list.length)}</button>`; }).join('')}</div>
+  <div class="tiny" style="margin:4px 2px">Die Sterne zeigen die Stammelf im Vergleich zur Liga. Drei Sterne sind Durchschnitt.</div>`;
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { N.lid = b.dataset.l; renderNew(); window.scrollTo(0, 0); });
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => startCareer(b.dataset.c));
 }
@@ -303,7 +303,7 @@ function viewPickClub() {
   const lid = UI.pickL && G.leagues[UI.pickL] ? UI.pickL : 'BL1'; const L = G.leagues[lid];
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Neuer Verein</h1></div>
   <div class="chips">${LEAGUES.filter(l => G.leagues[l.id]).map(l => `<button class="chip ${l.id === lid ? 'on' : ''}" data-l="${l.id}">${esc(l.short)}</button>`).join('')}</div>
-  <div class="card list">${L.teams.map(id => club(id)).sort((a, b) => b.str - a.str).map(c => `<button class="it tap" style="width:100%;text-align:left" data-c="${c.id}">${badge(c)}<div class="sp col"><b>${esc(c.name)}</b><span class="tiny">Ziel: ${expectation(c)}</span></div>${ovrBox(c.str)}</button>`).join('')}</div>`;
+  <div class="card list">${L.teams.map(id => club(id)).sort((a, b) => b.str - a.str).map(c => `<button class="it tap" style="width:100%;text-align:left" data-c="${c.id}">${badge(c)}<div class="sp col"><b>${esc(c.name)}</b><span class="tiny">Ziel: ${expectation(c)}</span></div>${teamBox(c.str, ligaMittel(c))}</button>`).join('')}</div>`;
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { UI.pickL = b.dataset.l; render(); });
   app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { G.jobs[0].club = b.dataset.c; welcome(club(b.dataset.c)); UI.view = null; save(); render(); });
 }
@@ -318,8 +318,8 @@ function squadList(c, own) {
   else if (s === 'ovr') ps.sort((a, b) => ovr(b) - ovr(a));
   else if (s === 'age') ps.sort((a, b) => age(a, G.season) - age(b, G.season));
   else if (s === 'mw') ps.sort((a, b) => marketValue(b) - marketValue(a));
-  return `<div class="seg">${[['pos', 'Position'], ['ovr', 'Stärke'], ['age', 'Alter'], ['mw', 'Marktwert']].map(([k, n]) => `<button class="${s === k ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div>
-  <div class="card list">${ps.map(p => { const f = p.form; const fi = f >= 62 ? '▲' : f <= 38 ? '▼' : '►'; const fc = f >= 62 ? 'var(--acc)' : f <= 38 ? 'var(--red)' : 'var(--tx3)';
+  return `<div class="seg">${[['pos', 'Position'], ['ovr', edZahl() ? 'Stärke' : 'Fähigkeit'], ['age', 'Alter'], ['mw', 'Marktwert']].map(([k, n]) => `<button class="${s === k ? 'on' : ''}" data-s="${k}">${n}</button>`).join('')}</div>
+  ${edZahl() ? '' : '<div class="tiny" style="margin:0 4px 6px;text-align:right">Sterne: oben Fähigkeit, unten Potenzial</div>'}<div class="card list">${ps.map(p => { const f = p.form; const fi = f >= 62 ? '▲' : f <= 38 ? '▼' : '►'; const fc = f >= 62 ? 'var(--acc)' : f <= 38 ? 'var(--red)' : 'var(--tx3)';
     return `<button class="it tap" style="width:100%;text-align:left" data-p="${p.id}"><span class="pos ${posCls(p.pos)}">${p.pos}</span><div class="sp col"><span>${p.no ? `<span class="tiny" style="opacity:.7">${p.no}</span> ` : ''}<b>${esc(pname(p))}</b> <span class="tiny">${flag(natOf(p))}</span></span><span class="tiny">${age(p, G.season)} J. · ${s === 'mw' ? money(marketValue(p)) : 'Vertrag bis ' + (p.ctr + 1)}${own && p.ctr === G.season ? ' · <b style="color:var(--amb)">läuft aus</b>' : ''}${own && p.tl ? ' · 🏷️' : ''}${own ? ` · <span style="color:${fc}">${fi}</span> Form` : ''}</span></div>
     ${p.injD > 0 ? '<span title="verletzt">🚑</span>' : p.sus > 0 ? '<span>🟥</span>' : ''}${own ? `<div style="width:38px"><div class="bar"><i style="width:${p.fit}%;background:${barCol(p.fit)}"></i></div></div>` : ''}${typeof ovrShow === 'function' ? ovrShow(p) : ovrBox(ovr(p))}</button>`; }).join('')}</div>`;
 }
@@ -333,7 +333,7 @@ function renderKader() {
   const avgAge = ps.reduce((s, p) => s + age(p, G.season), 0) / ps.length;
   const xi = pickXI(my).xi; const xiAvg = xi.reduce((s, x) => s + ovrAt(x.p, x.pos), 0) / xi.length;
   app.innerHTML = `<div class="top">${badge(my)}<h1 class="sp">Kader</h1><span class="pill">${ps.length} Spieler</span></div>
-  <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div><b style="font-size:20px">${xiAvg.toFixed(1).replace('.', ',')}</b></div><div class="card" style="margin:0"><div class="tiny">Ø Alter</div><b style="font-size:20px">${avgAge.toFixed(1).replace('.', ',')}</b></div></div>
+  <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div>${elfAnzeige(my, xiAvg)}</div><div class="card" style="margin:0"><div class="tiny">Ø Alter</div><b style="font-size:20px">${avgAge.toFixed(1).replace('.', ',')}</b></div></div>
   ${squadList(my, true)}`;
   bindSquad();
 }
@@ -343,7 +343,7 @@ function playerSheet(id) {
   const fz = !own && !ed && typeof estVal === 'function' && knOf(p) < 98;
   const ev0 = (v, k) => fz ? estVal(p, v, k) : { e: Math.round(v), lo: Math.round(v), hi: Math.round(v), exact: true };
   const o = ev0(ovrAt(p, p.pos), 99).e; const cc = natOf(p);
-  const groups = {}; ATTR.forEach((a, i) => { if (p.pos !== 'TW' && a[2] === 'Torwart') return; (groups[a[2]] = groups[a[2]] || []).push([a[1], ev0(p.a[i], i)]); });
+  const groups = {}; ATTR.forEach((a, i) => { if (p.pos !== 'TW' && a[2] === 'Torwart') return; (groups[a[2]] = groups[a[2]] || []).push([(keyAttr(p.pos).includes(i) ? '🔑 ' : '') + a[1], ev0(p.a[i], i)]); });
   if (p.pos === 'TW') { const order = ['Torwart', 'Körper', 'Kopf', 'Technik', 'Defensive']; for (const k of Object.keys(groups)) if (!order.includes(k)) delete groups[k]; }
   const posRatings = POS.map((ps, i) => [ps, ev0(ovrAt(p, ps), 60 + i).e]).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const [lo, hi] = potRange(p);
@@ -353,15 +353,17 @@ function playerSheet(id) {
   const hidden = ed ? `<h2>Versteckte Werte (Editor)</h2><div class="card">${[['Potenzial', p.pot], ['Charakter', p.cha], ['Ehrgeiz', p.amb], ['Loyalität', p.loy], ['Verletzungsanfälligkeit', p.inj]].map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar"><i style="width:${v}%;background:${n.startsWith('Verl') ? barCol(100 - v) : barCol(v)}"></i></div><b>${v}</b></div>`).join('')}</div>` : '';
   const box = document.createElement('div'); box.className = 'sheet';
   box.innerHTML = `<div class="box"><div class="grab"></div>
-  <div class="row"><span class="pos ${posCls(p.pos)}" style="width:48px;font-size:13px;padding:8px 0">${p.pos}</span><div class="sp col"><b style="font-size:18px">${esc(fullname(p))}</b><span class="small muted">${flag(cc)} ${esc(NAT_NAME[cc] || cc)} · ${age(p, G.season)} Jahre · ${(pHeight(p) / 100).toFixed(2).replace('.', ',')} m · ${p.ft === 'L' ? 'Linksfuß' : 'Rechtsfuß'} (${wfStars(p)})</span></div><span class="ovr" style="font-size:22px;padding:8px 10px;background:var(--card2)">${fz ? '~' : ''}${o}</span></div>
+  <div class="row"><span class="pos ${posCls(p.pos)}" style="width:48px;font-size:13px;padding:8px 0">${p.pos}</span><div class="sp col"><b style="font-size:18px">${esc(fullname(p))}</b><span class="small muted">${flag(cc)} ${esc(NAT_NAME[cc] || cc)} · ${age(p, G.season)} Jahre · ${(pHeight(p) / 100).toFixed(2).replace('.', ',')} m · ${p.ft === 'L' ? 'Linksfuß' : 'Rechtsfuß'} (${wfStars(p)})</span></div>${ed ? `<span class="ovr" style="font-size:22px;padding:8px 10px;background:var(--card2)">${o}</span>` : ''}</div>
+  ${ed ? '' : sterneKarte(p, own, rp)}
   <div class="row" style="margin:10px 0 4px;flex-wrap:wrap;gap:6px">${c ? `<span class="pill">${esc(c.name)}</span>` : '<span class="pill">vereinslos</span>'}${p.no ? `<span class="pill">#${p.no}</span>` : ''}<span class="pill">${esc(POS_NAME[p.pos])}</span>${p.caps ? `<span class="pill">🌍 ${p.caps} Länderspiele${p.intG ? ', ' + p.intG + ' Tore' : ''}</span>` : ''}${p.yc >= 5 ? `<span class="pill">${p.yc} Jahre im Verein</span>` : ''}${p.injD > 0 ? `<span class="pill red">🚑 ${esc(p.injT)} · ${p.injD} Tage</span>` : ''}${p.sus > 0 ? `<span class="pill red">🟥 gesperrt</span>` : ''}</div>
   <div class="seg" style="margin-top:10px">${[['profil', 'Profil'], ['attr', 'Fähigkeiten'], ['karr', 'Karriere'], ['trans', 'Transfers']].map(([k, n]) => `<button class="${(UI.pTab || 'profil') === k ? 'on' : ''}" data-ptab="${k}">${n}</button>`).join('')}</div>
   <div data-ps="profil">
-  <div class="card" style="margin-top:10px"><div class="grid2"><div><div class="tiny">Marktwert</div><b>${money(marketValue(p))}</b></div><div><div class="tiny">Gehalt pro Jahr</div><b>${money(p.wage)}</b></div><div><div class="tiny">Vertrag bis</div><b>30.06.${p.ctr + 1}</b></div><div><div class="tiny">Potenzial</div>${potTxt}</div></div></div>
+  <div class="card" style="margin-top:10px"><div class="grid2"><div><div class="tiny">Marktwert</div><b>${money(marketValue(p))}</b></div><div><div class="tiny">Gehalt pro Jahr</div><b>${money(p.wage)}</b></div><div><div class="tiny">Vertrag bis</div><b>30.06.${p.ctr + 1}</b></div>${ed ? `<div><div class="tiny">Potenzial</div>${potTxt}</div>` : `<div><div class="tiny">Position</div><b>${esc(POS_NAME[p.pos])}</b></div>`}</div></div>
   ${own ? `<div class="card"><div class="att"><span>Fitness</span><div class="bar"><i style="width:${p.fit}%;background:${barCol(p.fit)}"></i></div><b>${Math.round(p.fit)}</b></div><div class="att"><span>Form</span><div class="bar"><i style="width:${p.form}%;background:${barCol(p.form)}"></i></div><b>${Math.round(p.form)}</b></div>${typeof hapHtml === 'function' && G.um ? hapHtml(p) : ''}</div>` : ''}
+  ${!p.yt && myClub() ? '<button class="btn" id="pvgl" style="margin-bottom:10px">⚖️ Mit eigenem Spieler vergleichen</button>' : ''}
   ${typeof persHtml === 'function' ? persHtml(p, own) : ''}
   </div><div data-ps="attr">
-  <h2>Stärke nach Position</h2><div class="card row" style="justify-content:space-around">${posRatings.map(([ps, v]) => `<div class="col" style="align-items:center;gap:6px"><span class="pos ${posCls(ps)}">${ps}</span>${ovrBox(v)}</div>`).join('')}</div>
+  <h2>Positionen</h2><div class="card row" style="justify-content:space-around;flex-wrap:wrap;gap:8px 2px;align-items:flex-start">${ed ? posRatings.map(([ps, v]) => `<div class="col" style="align-items:center;gap:6px"><span class="pos ${posCls(ps)}">${ps}</span>${ovrBox(v)}</div>`).join('') : posKreise(p, ev0)}</div><div class="tiny" style="margin:-4px 4px 8px">🔑 = Schlüsselwerte für ${esc(POS_NAME[p.pos])}. Auf die kommt es mehr an als auf die Sterne.</div>
   ${Object.entries(groups).map(([g, list]) => `<h2>${g}</h2><div class="card">${list.map(([n, v]) => `<div class="att"><span>${n}</span><div class="bar">${v.exact ? '' : `<i style="position:absolute;left:0;top:0;width:${v.hi}%;background:${barCol(v.e)};opacity:.25"></i>`}<i style="width:${v.exact ? v.e : v.lo}%;background:${barCol(v.e)}"></i></div><b style="${v.exact ? '' : 'width:52px;font-weight:600;color:var(--tx2)'}">${v.exact ? v.e : v.lo + '–' + v.hi}</b></div>`).join('')}</div>`).join('')}${fz ? `<div class="tiny" style="margin:-4px 4px 10px">Werte geschätzt (Kenntnis ${knOf(p)} %). Ein Scout macht sie genau.</div>` : ''}
   ${hidden}
   </div><div data-ps="profil">
@@ -375,6 +377,7 @@ function playerSheet(id) {
   box.querySelector('#cls').onclick = () => box.remove();
   if (box.querySelector('#pedit')) box.querySelector('#pedit').onclick = () => { box.remove(); go(() => { UI.edP = p.id; UI.view = viewEditPlayer; }); };
   if (typeof bindTr === 'function') bindTr(box, p);
+  if (box.querySelector('#pvgl')) box.querySelector('#pvgl').onclick = () => vergleichSheet(p);
   if (typeof persBind === 'function') persBind(box, p);
   if (box.querySelector('#pvita')) box.querySelector('#pvita').onclick = () => vitaSheet(p, false);
   const showT = k => { UI.pTab = k; box.querySelectorAll('[data-ps]').forEach(d => d.style.display = d.dataset.ps === k ? '' : 'none'); box.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === k)); };
@@ -436,7 +439,7 @@ function viewClub() {
   const c = club(UI.clubView); if (!c) { UI.view = null; return render(); }
   const pl = placeOf(c.id); const xi = pickXI(c).xi; const xiAvg = xi.reduce((s, x) => s + ovrAt(x.p, x.pos), 0) / xi.length;
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button>${badge(c, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(c.name)}${G.settings.editor ? ' <button class="btn sm" id="cedit">✏️</button>' : ''}</h1><span class="small muted">${esc(lgName(c.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
-  <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div><b style="font-size:20px">${xiAvg.toFixed(1).replace('.', ',')}</b></div><div class="card" style="margin:0"><div class="tiny">Saisonziel</div><b>${expectation(c)}</b></div></div>
+  <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div>${elfAnzeige(c, xiAvg)}</div><div class="card" style="margin:0"><div class="tiny">Saisonziel</div><b>${expectation(c)}</b></div></div>
   ${(() => { const K = typeof kpProfile === 'function' && !c.nt ? kpProfile(c) : null; return K ? `<div class="card" style="margin-bottom:10px"><div class="tiny">Kaderphilosophie</div><b>${esc(K.name)}</b> <span class="tiny muted">· Ø ${K.age.toFixed(1).replace('.', ',')} Jahre${K.acc ? ' · Fokus: ' + esc(K.acc) : ''}</span>${K.needs.length ? `<div class="tiny" style="margin-top:4px">Sucht: ${esc(K.needs.join(', '))}</div>` : ''}</div>` : ''; })()}
   ${(() => { const co = c.coach, sd = c.sdir; const k5 = typeof clubCoef5 === 'function' && G.coef ? clubCoef5(c.id) : 0, k10 = typeof clubCoef10 === 'function' && G.coef ? clubCoef10(c.id) : 0; if (!co && !sd && !k5) return ''; return `<div class="card" style="margin-bottom:10px">${co && co.ln ? `<div class="row tap" data-cst="${c.nt ? 'nt' : 'coach'}" style="padding:4px 0"><span>🧢</span><span class="sp small">${c.nt ? 'Nationaltrainer' : 'Trainer'}: <b>${esc(co.fn + ' ' + co.ln)}</b></span><span class="tiny muted">›</span></div>` : ''}${sd && sd.ln && !c.nt ? `<div class="row tap" data-cst="sd" style="padding:4px 0"><span>💼</span><span class="sp small">Sportdirektor: <b>${esc(sd.me ? G.manager.name : sd.fn + ' ' + sd.ln)}</b></span><span class="tiny muted">›</span></div>` : ''}${k5 || k10 ? `<div class="row tap" id="ccoef" style="padding:4px 0"><span>📈</span><span class="sp small">UEFA-Koeffizient: <b>${k5.toFixed(1).replace('.', ',')}</b> <span class="tiny muted">(5 J.)</span> · <b>${k10.toFixed(1).replace('.', ',')}</b> <span class="tiny muted">(10 J.)</span></span><span class="tiny muted">›</span></div>` : ''}</div>`; })()}
   ${typeof dnaTxt === 'function' && !c.nt ? `<div class="card" style="margin-bottom:10px"><div class="tiny">Vereins-DNA</div><b class="small">${esc(dnaTxt(c))}</b></div>` : ''}${typeof invHtml === 'function' && c.inv ? invHtml(c) : ''}

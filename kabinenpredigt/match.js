@@ -20,7 +20,13 @@ function teamState(c, side, user, neutral) {
   return { c, side, ins, tc, pl, bench: lu.bench.map(p => p.id), subs: 0, win: 0, fam: clamp(c.tac / 100, 0, 1), tak, user: !!user, form: c.tc.f };
 }
 const onP = T => T.pl.filter(m => m.on);
-function attr(m, k) { const p = m.p; return p.a[AI[k]] * (0.74 + 0.26 * m.fit / 100) * (0.97 + 0.06 * p.form / 100) * (1 + m.mor * 0.035) * (m.hb || 1); }
+// Stärken und Schwächen treten auf dem Platz deutlicher hervor: Abstand zum Schnitt der eigenen Mannschaft wird gespreizt.
+// Der Schnitt bleibt gleich, deshalb verändert sich das Kräfteverhältnis der Teams nicht.
+function aeTeam(T, k) {
+  const feld = T.pl.filter(m => m.pos !== 'TW'); const n = Math.max(1, feld.length); T.am = ATTR.map((_, i) => feld.reduce((s, m) => s + m.p.a[i], 0) / n); T.ak = k; T.pl.forEach(m => aeSet(T, m));
+}
+function aeSet(T, m) { if (!T.am) return; if (m.pos === 'TW') { m.ae = m.p.a.map((v, i) => GK_ATTR.has(ATTR[i][0]) ? clamp(v + (v - 70) * T.ak * 0.6, 5, 99) : v); return; } m.ae = m.p.a.map((v, i) => clamp(v + (v - T.am[i]) * T.ak, 8, 99)); }
+function attr(m, k) { const p = m.p; return (m.ae || p.a)[AI[k]] * (0.74 + 0.26 * m.fit / 100) * (0.97 + 0.06 * p.form / 100) * (1 + m.mor * 0.035) * (m.hb || 1); }
 
 // Positionen auf dem Feld (eigenes Koordinatensystem des Teams)
 function shapeG(T, m) {
@@ -91,6 +97,7 @@ function createMatch(hId, aId, opt) {
   if (opt.brain || (mineM && opt.brain !== false)) M.T.forEach(T => T.brain = true);
   for (const T of M.T) { const O = M.T[1 - T.side]; if (!T.user && (O.ins.geduld >= 70 || O.ins.stil === 'kippen' || (O.c.coach && ['ballbesitz', 'chaos'].includes(O.c.coach.style)))) T.ins.press = Math.max(5, T.ins.press - 7); } /* Respekt vor dem Ballbesitz-Team: der Gegner presst erst später */
   if (opt.sim || (mineM && opt.sim !== false && opt.brain !== false && typeof simStepTo === 'function')) M.sim = true;
+  if (M.sim) M.T.forEach(T => aeTeam(T, TUNE('AEK', 0.5)));
   if (typeof refSetup === 'function') refSetup(M, opt);
   kitSetup(M);
   if (typeof umMatchMods === 'function') umMatchMods(M);
@@ -143,7 +150,7 @@ function injure(M, T, m) {
 function subIn(M, T, out, inId, reason, now) {
   const p = G.players[inId]; if (!p) return false;
   if (!now && M.sim && M.S && M.phase === 'live' && reason !== 'inj' && M.S.b.st !== 'dead') { subQueue(M, T, out, inId, reason); return true; }
-  const nm = mkMP({ p, pos: out.pos, role: out.role, duty: out.duty, g: out.g, b: out.b });
+  const nm = mkMP({ p, pos: out.pos, role: out.role, duty: out.duty, g: out.g, b: out.b }); aeSet(T, nm);
   nm.from = M.clock; nm.half = M.half; nm.hb = out.hb; out.on = false; out.to = M.clock; out.outHalf = M.half;
   T.pl.push(nm); T.bench = T.bench.filter(x => x !== inId); T.subs++;
   ev(M, 'sub', T.side, { inn: inId, out: out.id, why: reason || '' });

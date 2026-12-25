@@ -41,7 +41,7 @@ function vitaSeason() {
   const tk = new Set(Object.values(top).map(p => p.id));
   for (const id in G.players) {
     const p = G.players[id], st = p.st; if (p.yt) continue; const c = p.club && G.clubs[p.club];
-    if (st.ap) { const t = p.ct || [0, 0, 0, 0]; p.ct = [t[0] + st.ap, t[1] + (st.g || 0), t[2] + (st.as || 0), t[3] + (st.r || 0)]; if (!t[0] && age(p, s) <= 21) vtAdd(p, p.eig ? 'J' : 'A', vtC(c), s); }
+    if (st.ap) { const t = p.ct || [0, 0, 0, 0]; p.ct = [t[0] + st.ap, t[1] + (st.g || 0), t[2] + (st.as || 0), t[3] + (st.r || 0)]; if (!t[0] && age(p, s) <= 21) vtAdd(p, p.eig === 1 ? 'J' : 'A', vtC(c), s); }
     if (c && st.ap >= 5) {
       if (mei[c.id]) vtAdd(p, 'M', mei[c.id] + '/' + vtC(c), s);
       for (const k of cup[c.id] || []) vtAdd(p, 'P', k + '/' + vtC(c), s);

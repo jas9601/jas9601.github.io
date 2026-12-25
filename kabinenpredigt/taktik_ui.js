@@ -25,7 +25,7 @@ function renderTaktik() {
   <div class="tiny" style="margin:6px 2px 0">${edit ? (mode === 'b' ? 'Zieh jeden Spieler frei dorthin, wo er im Ballbesitz stehen soll, auch den Torwart. Tippen öffnet Spieler und Rolle.' : 'Tippen öffnet Spieler, Rolle und Auftrag. Ziehen verschiebt die Grundposition gegen den Ball leicht.') : ''}</div>
   ${missing.length ? `<div class="card" style="margin-top:10px;border-color:var(--amb)"><b class="small">⚠️ ${missing.length} Spieler fallen aus</b><div class="tiny">Für sie springt automatisch der beste Ersatz ein. Du kannst die Plätze auch selbst neu besetzen.</div></div>` : ''}
   ${edit ? `<div class="grid2" style="margin-top:10px"><button class="btn" id="best">✨ Beste Elf</button><button class="btn" id="resetb">↺ Positionen zurücksetzen</button></div>` : ''}
-  <h2>Ersatzbank</h2><div class="card list">${lu.bench.map(p => `<div class="it"><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp">${esc(pname(p))}</span>${ovrBox(ovr(p))}</div>`).join('') || '<div class="empty">Keine Ersatzspieler</div>'}</div>
+  <h2>Ersatzbank</h2><div class="card list">${lu.bench.map(p => `<div class="it"><span class="pos ${posCls(p.pos)}">${p.pos}</span><span class="sp">${esc(pname(p))}</span>${ovrShow(p)}</div>`).join('') || '<div class="empty">Keine Ersatzspieler</div>'}</div>
   ${insHtml(tc, edit)}
   <h2>Standards</h2><div class="card">${[['kap', 'Kapitän'], ['elf', 'Elfmeter'], ['fk', 'Freistöße'], ['ek', 'Ecken']].map(([k, n]) => `<div class="day"><span class="sp small">${n}</span><select data-std="${k}" ${edit ? '' : 'disabled'}><option value="">Automatisch</option>${lu.xi.map(x => `<option value="${x.p.id}" ${tc.std[k] == x.p.id ? 'selected' : ''}>${esc(pname(x.p))}</option>`).join('')}</select></div>`).join('')}</div>
   <h2>Eingespieltheit</h2><div class="card"><div class="att"><span>Taktik verinnerlicht</span><div class="bar"><i style="width:${c.tac}%;background:${barCol(c.tac)}"></i></div><b>${Math.round(c.tac)}</b></div><div class="tiny">Steigt mit Taktiktraining. Ein Wechsel der Formation kostet etwas Eingespieltheit.</div></div>`;
@@ -53,7 +53,7 @@ function token(x, mode) {
   const tc = myTactic();
   const [px, py] = mode === 'b' ? ((tc.posB && tc.posB[x.slot]) || autoPosB(x.pos, x.g[0], x.g[1], x.role, x.duty)) : x.g;
   const v = Math.round(roleOvr(x.p, x.pos, x.role));
-  return `<div class="tok" data-s="${x.slot}" style="left:${px}%;top:${pitchTop(py)}%"><div class="tc ${posCls(x.pos)}">${v}</div><div class="tn">${esc(x.p.ln)}</div><div class="tr">${esc(ROLE_SHORT(x.role))}</div></div>`;
+  return `<div class="tok" data-s="${x.slot}" style="left:${px}%;top:${pitchTop(py)}%"><div class="tc ${posCls(x.pos)}">${edZahl() ? v : x.p.no || x.pos}</div><div class="tn">${esc(x.p.ln)}</div><div class="tr">${esc(ROLE_SHORT(x.role))}</div>${edZahl() ? '' : `<div class="ts">${sternBar(sternN(v))}</div>`}</div>`;
 }
 function bindPitch(lu, mode) {
   const pitch = $('#pitch'); const tc = myTactic(); const F = FORMATIONS[tc.f];

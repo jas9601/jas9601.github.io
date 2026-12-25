@@ -280,6 +280,7 @@ function doTransfer(p, to, fee, wage, yrs, role, opts) {
   opts = opts || {}; const from = p.club ? G.clubs[p.club] : null;
   if (typeof vhOnTransfer === 'function') { try { vhOnTransfer(p, from, to, fee); } catch (e) { console.error(e); } }
   if (p.loan) endLoan(p, true);
+  if (p.eig === 1 && from && orgOf(from) !== orgOf(to)) p.eig = orgOf(from).id; // bleibt Eigengewächs seines Ausbildungsvereins
   const fromC = p.club ? G.clubs[p.club] : null;
   const fo = orgOf(fromC), toO = orgOf(to);
   const n = opts.inst || 1; const now = Math.round(fee / n);
@@ -319,7 +320,7 @@ function buildIndex() {
   return idx;
 }
 function aiBuy(c, idx, mineOk) {
-  if (c && c.nt) return null;
+  if (c && (c.nt || c.gast != null)) return null;
   const sq = c.players.map(id => G.players[id]).filter(Boolean);
   if (sq.length >= 30 || (c.tb == null && !c.par)) return null;
   const iiOnlyFree = !!c.par;
@@ -542,12 +543,12 @@ function loanTerms(p, buyer) {
 }
 // KI: große Vereine verleihen Talente ohne Einsatzzeit an kleinere
 function aiLoanDay(keys, my, userSD) {
-  const lender = G.clubs[pick(keys)]; if (!lender || lender.nt || lender.par || (lender === my && userSD) || lender.tier > 2 && lender.league) return;
+  const lender = G.clubs[pick(keys)]; if (!lender || lender.nt || lender.gast != null || lender.par || (lender === my && userSD) || lender.tier > 2 && lender.league) return;
   const sq = lender.players.map(id => G.players[id]).filter(p => p && !p.loan && age(p, G.season) <= 22 && p.ctr > G.season);
   const cand = sq.filter(p => sqRank(p) >= 17 || p.lo); if (!cand.length) return;
   const p = pick(cand);
   for (let t = 0; t < 30; t++) {
-    const b = G.clubs[pick(keys)]; if (!b || b.nt || b === lender || b.par || (b === my && userSD) || repOf(b) > repOf(lender) - 5) continue;
+    const b = G.clubs[pick(keys)]; if (!b || b.nt || b.gast != null || b === lender || b.par || (b === my && userSD) || repOf(b) > repOf(lender) - 5) continue;
     const st = starterOvr(b.players.map(i => G.players[i]).filter(Boolean), p.pos);
     if (ovr(p) < st - 1 || loanInterest(p, b) < 0) continue;
     const ws = 0.5 + 0.25 * ri(0, 2); if (p.wage * ws > orgOf(b).wb * 1.03 - payrollOrg(orgOf(b))) continue;
