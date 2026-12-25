@@ -228,7 +228,7 @@ ACT.custQr = () => {
   if (!ls.length) { toast(HELPER ? 'Das Haupthandy hat noch keine Links eingetragen.' : 'Leg zuerst im Zahnrad unter „Links für Kunden“ einen Link an.'); return; }
   if (ls.length === 1) { showLinkQr(ls[0]); return; }
   openSheet(() => ({
-    html: `<h2>QR für Kunden</h2><p class="mute">Welchen Link möchtest du zeigen?</p>${ls.map((l, i) => `<button class="vbtn" data-li="${i}">${esc(l.name || 'Link')} <small>${esc(l.url.replace(/^https?:\/\//i, ''))} ›</small></button>`).join('')}<button class="btn g wide" data-act="close">Abbrechen</button>`,
+    html: `<h2>QR für Kunden</h2><p class="mute">Welchen Link möchtest du zeigen?</p>${ls.map((l, i) => `<button class="vbtn linkbtn" data-li="${i}"><span class="lt"><b>${esc(l.name || 'Link')}</b><small>${esc(l.url.replace(/^https?:\/\//i, '').replace(/\/$/, '')).replace(/\//g, '/<wbr>').replace(/-/g, '-<wbr>')}</small></span><span class="go">›</span></button>`).join('')}<button class="btn g wide" data-act="close">Abbrechen</button>`,
     mount: p => p.querySelectorAll('[data-li]').forEach(b => b.onclick = () => { closeSheet(); showLinkQr(ls[+b.dataset.li]); }),
   }));
 };

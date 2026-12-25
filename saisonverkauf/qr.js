@@ -4,7 +4,7 @@
    Der Scanner sammelt alle Teile, setzt sie zusammen und meldet erst dann „fertig“. */
 const QR_CHUNK = 380;           // Bytes pro QR-Code (gut scannbar vom Handybildschirm)
 const QR_BASE = window.QR_LIB_BASE || 'lib/';
-const QR_V = 19;
+const QR_V = 20;
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Laden fehlgeschlagen: ' + src)); document.head.appendChild(s); }); }
 async function qrLibs(which) {
   if (which === 'gen' && typeof qrcode === 'undefined') await loadScript(QR_BASE + 'qrcode.js?v=' + QR_V);
