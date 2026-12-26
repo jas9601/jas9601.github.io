@@ -2002,7 +2002,7 @@ function simShot(M, sh, o) {
   /* Technik wie im echten Torwarttraining: schräg = K-Block (Knie zu, Brust zum Ball), zentral = Spagat im Moment des Schusses, zu weit weg = stehen und reagieren. Wer beim Schuss noch läuft, reagiert schlechter. */
   if (oneOnOne && gkNear) { const gd = Math.hypot(gk.x - sh.x, gk.y - sh.y), schr = Math.abs(u - 34) > (105 - v) * 0.7, nah = gd < 4.5, lauf = Math.hypot(gk.vx || 0, gk.vy || 0) > 2.6; S.gkT = nah ? (schr ? 'k' : 'spagat') : 'stand';
     if (kind !== 'lupfer') { xg *= 0.92 + (100 - attr(gk, 'her')) / 500; if (nah) { xg *= schr ? TUNE('BLKK', 0.78) : TUNE('BLKX', 0.86); S.gkBlk = M.clock; } else if (lauf) xg *= 1.1; } else xg *= nah ? 0.8 : 1.05; }
-  if (!o.pen) xg *= TUNE('XGK', 0.73); xg = clamp(xg, 0.01, 0.95);
+  if (!o.pen) xg *= TUNE('XGK', 0.7); xg = clamp(xg, 0.01, 0.95);
   const q = o.header ? attr(sh, 'kop') * 0.7 + attr(sh, 'spr') * 0.3 : (o.fk || d > 19) ? attr(sh, 'dis') * 0.7 + attr(sh, 'ner') * 0.3 : attr(sh, 'abs') * 0.75 + attr(sh, 'ner') * 0.25;
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
   let pGoal = xg * (1.037 + (q - 72) * TUNE('FQS', 0.0055)) * (gk ? 0.93 - (gq - 70) * TUNE('GQS', 0.0085) : 1.19) * TUNE('FIN', SIM_T.fin);
@@ -2601,7 +2601,7 @@ function varEnd(M) {
   if (c.k === 'pen') { const side = c.side; const tk = takerFor(M, side, 'pen'); varNote(M, side, '📺', `Nach Ansicht der Bilder: ELFMETER für ${Tn(side)}! Der Schiedsrichter nimmt seine Entscheidung zurück und zeigt auf den Punkt.`, true); ev(M, 'pen', side, { p: tk.id, v: d.v, var: 1 }); const [X, Y] = frT(side, 34, 94); deadBall(M, side, X, Y, 'pen', 25); return; }
   if (c.k === 'penX') { const side = c.side; varNote(M, side, '📺', `Elfmeter zurückgenommen! Die Bilder zeigen keinen Kontakt – Glück für ${Tn(side)}.`, true); const [X, Y] = d.x != null ? [d.x, d.y] : frT(side, 34, 12); deadBall(M, side, X, Y, 'fk', 6, null, '🤝 Schiedsrichterball ' + Tn(side)); return; }
   const T = M.T[c.side]; const m = T.pl.find(q => q.id === d.p);
-  if (c.k === 'red' && m && m.on) { if (d.yel && m.yel > 0) { m.yel--; const ye = M.ev.slice().reverse().find(e => e.t === 'yel' && e.p === m.id); if (ye) ye.dis = 1; } varNote(M, c.side, '📺', `Nach Videobeweis: Die Gelbe Karte wird in ROT umgewandelt!`, true); card(M, T, m, 'red', { var: 1 }); }
+  if (c.k === 'red' && m && m.on) { if (d.yel && m.yel > 0) { m.yel--; const ye = M.ev.slice().reverse().find(e => e.t === 'yel' && e.p === m.id); if (ye) ye.dis = 1; } varNote(M, c.side, '📺', `Nach Videobeweis: Die Gelbe Karte wird in ROT umgewandelt!`, true); { const y0 = M.ev.slice().reverse().find(e => e.p === m.id && e.v && (e.t === 'yel' || e.t === 'foul')); card(M, T, m, 'red', { var: 1, v: d.v || (y0 && y0.v) }); } }
   else if (c.k === 'redX' && m && m.red) { const re = M.ev.slice().reverse().find(e => e.t === 'red' && e.p === m.id); if (re) re.dis = 1; m.red = false; m.on = true; m.to = null; m.p.sus = 0; m.sc += 1.2; varNote(M, c.side, '📺', `Rote Karte zurückgenommen! Nach Ansicht der Bilder bleibt es bei Gelb für ${m.p.ln}.`, true); m.yel++; }
   if (S.rs && S.dead > M.clock + 900) S.dead = M.clock + 3;
   if (S.call === '📺 VAR-Check') S.call = null;

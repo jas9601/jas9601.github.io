@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.45';
+const VERSION = '1.99.46';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -298,7 +298,7 @@ function renderBuero() {
   bindNews();
 }
 const NEWS_IC = { gespraech: '🗣️', medien: '🎙️', fans: '🏟️', scout: '🔭', transfer: '💸', angebot: '📨', finanzen: '💶', spiel: '⚽', verletzung: '🚑', sperre: '🟥', vertrag: '✍️', jugend: '🌱', karriere: '👋', liga: '🏆', saison: '📆', wichtig: '📣' };
-function newsHtml() { const n = G.news.slice(0, 25); return `<h2>Nachrichten</h2><div class="card">${n.length ? n.map((x, i) => `<div class="newsi ${x.rd ? '' : 'unread'}"><div class="row" style="align-items:flex-start"><span>${NEWS_IC[x.t] || '📰'}</span><div class="sp"><div class="small">${esc(x.txt)}</div><div class="tiny">${fmtDate(x.d)}</div></div></div></div>`).join('') : '<div class="empty">Noch keine Nachrichten</div>'}</div>`; }
+function newsHtml() { const n = G.news.slice(0, 25); return `<h2>Nachrichten</h2><div class="card">${n.length ? n.map((x, i) => `<div class="newsi ${x.rd ? '' : 'unread'}"><div class="row" style="align-items:flex-start"><span>${NEWS_IC[x.t] || '📰'}</span><div class="sp"><div class="small">${linkify(x.txt)}</div><div class="tiny">${fmtDate(x.d)}</div></div></div></div>`).join('') : '<div class="empty">Noch keine Nachrichten</div>'}</div>`; }
 function bindNews() { setTimeout(() => { if (G) G.news.forEach(n => n.rd = true); }, 1500); }
 
 function viewPickClub() {

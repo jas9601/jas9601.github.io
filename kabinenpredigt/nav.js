@@ -7,15 +7,20 @@ function lkMaps() {
   if (_lk && _lk.d === G.day && _lk.n === G.nextId && _lk.c === G.nextClub) return _lk;
   const clubs = Object.values(G.clubs).filter(c => c.name && c.name.length > 3).map(c => [esc(c.name), c.id]).sort((a, b) => b[0].length - a[0].length);
   const pl = new Map(); for (const id in G.players) { const p = G.players[id]; const k = esc(p.fn + ' ' + p.ln); const o = pl.get(k); if (!o || (p.club && G.clubs[p.club] && myClub() && p.club === myClub().id)) pl.set(k, p.id); }
-  _lk = { d: G.day, n: G.nextId, c: G.nextClub, clubs, pl }; return _lk;
+  const xt = new Map(); // Ligen, ferne Vereine, Trainer und Sportdirektoren
+  if (typeof FEL !== 'undefined') for (const id in FEL) xt.set(esc(FEL[id].n), `data-ll="${id}"`); for (const l of LEAGUES) if (G.leagues[l.id]) { xt.set(esc(l.name), `data-ll="${l.id}"`); if (typeof lgN === 'function') xt.set(esc(lgN(l.id)), `data-ll="${l.id}"`); }
+  if (G.fe && typeof FEN !== 'undefined') for (const n in FEN) if (n.length > 3 && !xt.has(esc(n))) xt.set(esc(n), `data-lf="${FEN[n]}"`);
+  const sf = new Map(); const st = (s, k, c) => { if (s && s.ln && !s.me && s.id) { const n = esc(s.fn + ' ' + s.ln); const v = `data-ls="${k}|${c || ''}|${s.id}"`; if (!pl.has(n)) xt.set(n, v); sf.set(n, v); } }; if (G.vb) { for (const s of G.vb.cpool) st(s, 'coach'); for (const s of G.vb.spool) st(s, 'sd'); } for (const id in G.clubs) { const c = G.clubs[id]; if (c.nt || c.amat) continue; st(c.coach, 'coach', id); st(c.sdir, 'sd', id); }
+  _lk = { d: G.day, n: G.nextId, c: G.nextClub, clubs, pl, xt, sf }; return _lk;
 }
 function linkify(txt) {
   if (!txt || !G) return esc(txt || '');
-  const L = lkMaps(); let s = esc(txt); const ph = [];
+  const L = lkMaps(), amt = /Trainer|Sportdirektor|Nachfolger/.test(txt); /* gleichnamige Spieler nicht verwechseln */ let s = esc(txt); const ph = [];
   for (const [n, id] of L.clubs) { if (s.indexOf(n) < 0) continue; s = s.split(n).join(`\u0001${ph.push(`<span class="lk" data-lc="${id}">${n}</span>`) - 1}\u0002`); }
   const tk = s.split(' '); const out = [];
   for (let i = 0; i < tk.length; i++) {
     let done = false;
+    for (const len of [6, 5, 4, 3, 2, 1]) { if (i + len > tk.length) continue; const parts = tk.slice(i, i + len); if (parts.some(x => x.includes('\u0001'))) continue; const m = parts.join(' ').match(/^([(„«]*)([\s\S]*?)([.,:;!?)»“"]*)$/); const a = m && ((amt && L.sf.get(m[2])) || L.xt.get(m[2])); if (a) { out.push(`${m[1]}<span class="lk" ${a}>${m[2]}</span>${m[3]}`); i += len - 1; done = true; break; } } if (done) continue;
     for (const len of [3, 2]) {
       if (i + len > tk.length) continue;
       const parts = tk.slice(i, i + len); if (parts.some(x => x.includes('\u0001'))) continue;
@@ -41,11 +46,12 @@ function lkScores(html) {
   });
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest && e.target.closest('[data-lc],[data-lp],[data-lm]'); if (!t || !G) return;
+  const t = e.target.closest && e.target.closest('[data-lc],[data-lp],[data-lm],[data-lf],[data-ll],[data-ls]'); if (!t || !G) return;
   if (t.closest('.tap') && !t.classList.contains('lk')) return;
   e.stopPropagation(); e.preventDefault();
   document.querySelectorAll('.sheet').forEach(x => x.remove());
   if (t.dataset.lm) { miniSheet(t.dataset.lm); return; }
+  if (t.dataset.lf) { go(() => feClubAuf(+t.dataset.lf)); return; } if (t.dataset.ll) { go(() => feLiga(t.dataset.ll)); return; } if (t.dataset.ls) { const [k, c, id] = t.dataset.ls.split('|'); staffSheetFind(k, c || null, id); return; }
   if (t.dataset.lp) playerSheet(isNaN(+t.dataset.lp) ? t.dataset.lp : +t.dataset.lp);
   else go(() => { UI.clubView = t.dataset.lc; UI.view = viewClub; });
 }, true);
