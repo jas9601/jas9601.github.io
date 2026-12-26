@@ -39,7 +39,7 @@ const auWach = () => (G && G.fe && G.fe.wach && G.leagues[G.fe.wach.id] ? G.fe.w
 function auJ(lid, day) { return !!(lid && FEL[lid] && !FEL[lid].ol && feKal(lid, day) === 'j' && feJahr(lid, day) % 1 === 0); }
 const auJp = p => !!(p.club && G.clubs[p.club] && auJ(G.clubs[p.club].league)); // Spieler in einer Kalenderjahr-Liga
 function auFenster(id, s) { // [Beginn, Ende, Winterpause] der Punkterunde
-  const D = FEL[id], l = D.land, po = !!(AU_F[id] && AU_F[id].po);
+  const D = FEL[id], po = !!(AU_F[id] && AU_F[id].po); if (!D) { const L = waLiga(id); return [dayOf(s, L.start[0], L.start[1]), po ? dayOf(s + 1, 4, 26) : dayOf(s + 1, L.end[0], L.end[1]), L.winter ? [dayOf(s, L.winter[0][0], L.winter[0][1]), dayOf(s + 1, L.winter[1][0], L.winter[1][1])] : null]; } const l = D.land;
   if (s % 1) return [dayOf(AU_US0, 2, 6), dayOf(AU_US0, 4, 24), null];
   if (feKal(id, dayOf(s, 9, 1)) === 'j' || (id !== 'US1' && D.cal === 'j')) { const w = AU_WJ[l] || (l === 'BR' ? [1, 28, 12, 2] : [2, 14, 11, 28]); return [dayOf(s, w[0], w[1]), po ? Math.min(dayOf(s, w[2], w[3]), dayOf(s, 11, 4)) : dayOf(s, w[2], w[3]), null]; }
   if (id === 'US1') return [dayOf(s, 7, 17), dayOf(s + 1, 4, 22), [dayOf(s, 12, 13), dayOf(s + 1, 2, 5)]];
@@ -60,7 +60,7 @@ const auKonf = ids => { const o = [], w = []; for (const id of ids) (AU_OST.has(
 function auPlan(id, s, ab) { // ab: Mitten in der Saison übernommen, bisherige Spiele stehen schon fest
   const L = G.leagues[id], F = AU_F[id] || {}; const [von, bis, wp] = auFenster(id, s); delete L.sg; delete L.abz; delete L.po; delete L.pos; delete L.teil; delete L.konf; if (F.konf) L.konf = 1;
   const alt = ab ? ab.R : [], neu = ab ? ab.N : auRunden(id, L.teams, s % 1 !== 0); const n = L.teams.length; const teil = F.g && F.g.reduce((a, b) => a + b, 0) === n && (!ab || F.j); const nT = teil ? Math.max(...F.g) - 1 : 0; const nz = nT * (F.r || 0);
-  const start = ab ? G.day + 9 : von; const y = Math.floor(s); const br = new Set(FEL[id].tier <= 2 ? intlBreaks(y).concat(intlBreaks(y - 1)) : []);
+  const start = ab ? G.day + 9 : von; const y = Math.floor(s); const br = new Set(waLiga(id).tier <= 2 ? intlBreaks(y).concat(intlBreaks(y - 1)) : []);
   const days = ligaTage(satOnOrAfter(start), bis, br, wp, neu.length + nz); const D = days.slice(0, neu.length);
   L.rounds = alt.concat(neu.map((m, i) => ({ d: D[i], m: m.map(([h, a]) => [h, a, null, null, 0, 930]) })), days.slice(neu.length).map(d => ({ d, m: [], t: 1 }))); if (nz) L.teil = alt.length + neu.length;
   const letzte = L.rounds.length - 1; L.rounds.forEach((r, i) => { if (i >= alt.length && r.m.length) slotRound(id, r, !nz && i === letzte); }); fixGaps(L); L.js = s;
@@ -86,6 +86,7 @@ function auWecke(id, mein) { // die ganze Liga wird voll; mein = Nummer des eige
   if (snap) { const c = x => feVoll(x).id; const R = [], N = []; snap.P.R.forEach((r, q) => { const m = r.map(([h, a], k) => snap.E[q] ? [c(h), c(a), snap.E[q][k][0], snap.E[q][k][1], 0, 930] : [c(h), c(a)]); if (snap.E[q]) R.push({ d: snap.P.D[q], m }); else N.push(m); }); auPlan(id, snap.s, { R, N }); G.fe.wach.mitte = 1; auHalbzeit(id); }
   else if (G.leagues[id].teams.length && feKal(id) === 'j') auPlan(id, feJahr(id));
   F.L[id] = F.L[id].filter(x => x !== mein);
+  if (G.cups && !G.leagues[id].rounds.length && ymd(G.day)[1] >= 7) { scheduleSeason(id); if (ymd(G.day)[1] === 7 && G.v5s === G.season) auPokale(ymd(G.day)[0]); } // mitten im Spiel geweckt, bevor die Saison begonnen hat
 }
 function auHalbzeit(id) { // Einsätze und Tore der schon gespielten Runden auf die Kader verteilen
   const T = table(id); for (const t of T) { if (!t.sp) continue; const K = G.clubs[t.id].players.map(q => G.players[q]).filter(Boolean).sort((a, b) => ovr(b) - ovr(a)); const xi = [], cnt = {}; for (const p of K) { if ((cnt[p.pos] || 0) < (START_N[p.pos] || 1)) { cnt[p.pos] = (cnt[p.pos] || 0) + 1; xi.push(p); } }
@@ -103,7 +104,7 @@ function auAbstieg(my, pool) {
 }
 // Nach dem Saisonwechsel der fernen Welt: Wo spielt der eigene Verein jetzt?
 function auEinordnen(W0, T) {
-  const F = G.fe, my = myClub(); if (!my) return; const i = my.fe; if (i == null || !W0) return; let x = null; for (const id in F.L) if (F.L[id].includes(i)) { x = id; break; } if (!x) return;
+  const F = G.fe, my = myClub(); if (!my) { if (zsAn() && W0) { const x = W0.id; const da = new Set(F.L[x]); const b = new Set(G.leagues[x].teams.filter(id => { const c = G.clubs[id]; return c && da.has(c.fe != null ? c.fe : feIdx(c.name)); })); auAufloesen(x, b); G.leagues[x].teams = G.leagues[x].teams.filter(id => b.has(id)); F.wach = { id: x, vr: T[x] }; } return; } const i = my.fe; if (i == null || !W0) return; let x = null; for (const id in F.L) if (F.L[id].includes(i)) { x = id; break; } if (!x) return;
   const alt = my.league; F.L[x] = F.L[x].filter(q => q !== i); const da = new Set(F.L[x]);
   if (x !== alt) { const hoch = FEL[x].tier < FEL[alt].tier; auAufloesen(alt); G.leagues[x] = { id: x, teams: [my.id], rounds: [] }; my.league = x; my.tier = FEL[x].tier; if (!hoch) my._down = true; G.base[x] = r1((F.L[x].reduce((s, q) => s + feStr(q), 0) + my.str) / (F.L[x].length + 1)); if (hoch) my.str = r1(Math.max(my.str, FEL[x].lo - 1)); F.wach = { id: x, vr: T[x] }; }
   else { const b = new Set(G.leagues[x].teams.filter(id => { const c = G.clubs[id]; const n = c && (c.fe != null ? c.fe : feIdx(c.name)); return c && (c === my || da.has(n)); })); auAufloesen(x, b); G.leagues[x].teams = G.leagues[x].teams.filter(id => b.has(id)); F.wach = { id: x, vr: T[x] }; }
@@ -112,7 +113,7 @@ function auEinordnen(W0, T) {
 // ---------- Endstand ----------
 function auRang(id, R) { const L = G.leagues[id]; if (L && L.po && R.includes(L.po)) return [L.po].concat(R.filter(x => x !== L.po)); return R; }
 function auMeldung(id, r) { // r: Vereinsnummern in der Reihenfolge des Endstands
-  const my = myClub(), D = FEL[id]; if (!my || my.league !== id) return; const p = r.indexOf(my.fe) + 1, n = r.length; const auf = D.tier > 1 ? (FE_UP[id] ? (FE_UP[id] === 'L1' ? 2 : 3) : (FEL[D.land + (D.tier - 1)] || {}).dn || 0) : 0; const ab = D.un ? D.dn : 0;
+  const my = myClub(), D = FEL[id]; if (zsAn()) { news('liga', `${feC(r[0]).n} ist Meister (${lgN(id)}).`); return; } if (!my || my.league !== id) return; const p = r.indexOf(my.fe) + 1, n = r.length; const auf = edAuf(id); const ab = D.un ? D.dn : 0;
   const m = feC(r[0]).n; if (p !== 1) news('liga', `Die Saison in der ${auL(D.n)} ist vorbei. ${m} ist Meister, wir werden ${p}.`);
   if (auf && p <= auf && !FE_UP[id]) { news('wichtig', `AUFSTIEG! ${my.name} spielt nächste Saison in der ${auL(FEL[D.land + (D.tier - 1)].n)}. Bierdusche inklusive.`); if (typeof chronMoment === 'function') chronMoment(`Aufstieg in die ${auL(FEL[D.land + (D.tier - 1)].n)}! 🍺`); }
   else if (ab && p > n - ab) { news('wichtig', `Abstieg! Platz ${p} reicht nicht. Nächste Saison geht es in der ${auL(FEL[D.un].n)} weiter.`); if (typeof chronMoment === 'function') chronMoment(`Abstieg in die ${auL(FEL[D.un].n)}`); }
@@ -149,7 +150,7 @@ function auPlayoffs(id) {
 function auRunde(C, paare) { const st = paare.length === 1 ? 'f' : paare.length === 2 && !(C.frei && C.frei.length) ? 'sf' : paare.length === 4 || C.frei ? 'qf' : 'r16'; const R = { d: satOnOrAfter(G.day + 4), n: st === 'f' ? 'Finale' : ROUND_N[st], ko: st, final: st === 'f', m: [] }; placeRound(R, paare, st === 'f' ? [0] : [0, 0, 1, 1], st === 'f' ? [1200] : [1080, 1230, 1020, 1200], { shifts: [0, 1] }); C.rounds.push(R); }
 function auPoWeiter(k, C) {
   const R = C.rounds[C.rounds.length - 1]; if (!R || !roundDone(R)) return; let w = R.m.map(koWinner).filter(Boolean); const my = myClub(), id = CUPS[k].lid;
-  if (R.final) { C.win = w[0]; G.leagues[id].po = C.win; const lo = R.m[0][0] === C.win ? R.m[0][1] : R.m[0][0]; cupPay(G.clubs[C.win], Math.round((LG_ECO[id].spo + LG_ECO[id].tv[1]) * 0.12), 'pokal'); news('liga', `${G.clubs[C.win].name} gewinnt das Finale gegen ${G.clubs[lo].name} und ist Meister der ${auL(FEL[id].n)}!`); return; }
+  if (R.final) { C.win = w[0]; G.leagues[id].po = C.win; const lo = R.m[0][0] === C.win ? R.m[0][1] : R.m[0][0]; cupPay(G.clubs[C.win], Math.round((LG_ECO[id].spo + LG_ECO[id].tv[1]) * 0.12), 'pokal'); news('liga', `${G.clubs[C.win].name} gewinnt das Finale gegen ${G.clubs[lo].name} und ist Meister (${lgN(id)})!`); return; }
   if (C.frei) { w = [C.frei[0], w[0], C.frei[1], w[1]]; C.frei = null; } const P = []; for (let i = 0; i + 1 < w.length; i += 2) P.push(C.rk[w[i]] <= C.rk[w[i + 1]] ? [w[i], w[i + 1]] : [w[i + 1], w[i]]); auRunde(C, P);
   if (my && P.some(p => p.includes(my.id))) news('spiel', `Play-offs: Weiter! ${P.length === 1 ? 'Das Finale wartet.' : `Nächster Gegner: ${G.clubs[P.find(p => p.includes(my.id)).find(x => x !== my.id)].name}.`}`); else if (my && R.m.some(m => m[0] === my.id || m[1] === my.id)) news('spiel', 'Aus in den Play-offs. Die Titelträume sind für dieses Jahr geplatzt.');
 }
@@ -176,6 +177,7 @@ function auPokal(land, y) {
 // ---------- Startplätze im Europapokal ----------
 /* [Wettbewerb, nötige Qualifikationsrunden] je Tabellenplatz, nach Rang des Landes in der Fünfjahreswertung; der Pokalsieger bekommt den Platz mit p */
 function auPlaetzeEU(land) {
+  const ep = edPlatz(land); if (ep) { const o = []; ['UCL', 'UEL', 'UECL'].forEach((k, z) => { for (let i = 0; i < ep[z]; i++) o.push(k === 'UEL' && !i ? [k, 0, 1] : [k, 0]); }); return o; }
   const r = coefRank().indexOf(land); const R = r < 0 ? 99 : r;
   if (R <= 5) return [['UCL', 0], ['UCL', 0], ['UCL', 2], ['UEL', 0, 1], ['UECL', 1]]; if (R <= 9) return [['UCL', 0], ['UCL', 2], ['UEL', 1, 1], ['UECL', 2]]; if (R <= 14) return [['UCL', 1], ['UCL', 2], ['UEL', 2, 1], ['UECL', 2]];
   if (R <= 22) return [['UCL', 2], ['UECL', 2, 1], ['UECL', 2]]; return [['UCL', 3], ['UECL', 3, 1], ['UECL', 3]];
@@ -189,7 +191,7 @@ function auQuali(q) { // verteilt die Vereine der eigenen Liga; der eigene Verei
   for (const [id, k, n] of L) { if (!n) { q[k].push(id); continue; } if (my && id === my.id) { G._auq = { k, n }; continue; } const c = G.clubs[id]; const p = clamp(0.5 + (c.str - (k === 'UCL' ? 73 : k === 'UEL' ? 69 : 65)) * 0.045, 0.06, 0.92); let ok = true, i = 0; for (; i < n; i++) if (rnd() > p) { ok = false; break; } if (ok) q[k].push(id); else if (i === n - 1 && frei[k]) q[frei[k]].push(id); }
 }
 const auImPool = c => !(c.league && c.league === auWach()) && c !== myClub(); // Vereine der eigenen Liga qualifizieren sich nur über die Tabelle
-function auNachruecker(n) { const L = []; for (const id in FEL) { const D = FEL[id]; if (D.tier !== 1 || FERN_N[D.land][1] !== 'EU' || ['RU', 'BY'].includes(D.land) || id === auWach()) continue; for (const i of G.fe.L[id].slice()) if (!feVoll(i)) L.push([i, feStr(i)]); } return L.sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]); }
+function auNachruecker(n) { const L = []; for (const id in FEL) { const D = FEL[id]; if (D.tier !== 1 || FERN_N[D.land][1] !== 'EU' || ['RU', 'BY'].includes(D.land) || id === auWach() || (G.ed && G.ed.w.e.sl && G.ed.w.e.sl[D.land])) continue; for (const i of G.fe.L[id].slice()) if (!feVoll(i)) L.push([i, feStr(i)]); } return L.sort((a, b) => b[1] - a[1]).slice(0, n).map(x => x[0]); }
 CUPS.QUAL = { n: 'Europapokal-Qualifikation', short: 'Qualifikation', ic: '🎟️', au: 'q', f: 1 };
 function auQualiStart(y) {
   const Q = G._auq; delete G._auq; const my = myClub(); if (!Q || !my) return; const C = G.cups.QUAL = { id: 'QUAL', rounds: [], alive: [my.id], win: null, k: Q.k, rest: Q.n, von: Q.n }; news('wichtig', `Europa ruft! Für die ${CUPS[Q.k].n} müssen wir noch ${Q.n === 1 ? 'eine Qualifikationsrunde' : Q.n + ' Qualifikationsrunden'} überstehen.`); auQualiRunde(C, y);
@@ -224,8 +226,8 @@ const AU_KON = { SA: ['KSA', 'Copa Libertadores', 'Libertadores', 3e6, 2.2e6, 17
 const AU_KPL = { BR: 5, AR: 4, US: 4, MX: 5, SA: 3, JP: 3, KR: 3, CN: 2, QA: 2, AE: 2, IR: 2, EG: 2, MA: 2, TN: 2, DZ: 2, ZA: 2 };
 for (const k in AU_KON) CUPS[AU_KON[k][0]] = { n: AU_KON[k][1], short: AU_KON[k][2], ic: '🌎', au: 'k', kon: k, f: k === 'NA' ? 0 : 1 };
 function auKon(y) {
-  const id = auWach(); if (!id || FEL[id].tier !== 1) return; const D = FEL[id], kk = FERN_N[D.land][1]; const K = AU_KON[kk]; const my = myClub(); if (!K || !my || my.league !== id) return; const W = G.fe.wach; const nP = AU_KPL[D.land] || 2; const cw = G.cupWin && G.cupWin[NAT_CUP[D.land]];
-  let o = W.vr; o = o ? o.map(i => feVoll(i)).filter(Boolean).map(c => c.id) : G.leagues[id].teams.slice().sort((a, b) => G.clubs[b].str - G.clubs[a].str); let Q = o.slice(0, nP); if (cw && o.includes(cw) && !Q.includes(cw)) Q[Q.length - 1] = cw; if (!Q.includes(my.id)) return;
+  const id = auWach(); if (!id || FEL[id].tier !== 1) return; const D = FEL[id], kk = FERN_N[D.land][1]; const K = AU_KON[kk]; const my = myClub(); if (!K || (my ? my.league !== id : !zsAn())) return; const W = G.fe.wach; const nP = AU_KPL[D.land] || 2; const cw = G.cupWin && G.cupWin[NAT_CUP[D.land]];
+  let o = W.vr; o = o ? o.map(i => feVoll(i)).filter(Boolean).map(c => c.id) : G.leagues[id].teams.slice().sort((a, b) => G.clubs[b].str - G.clubs[a].str); let Q = o.slice(0, nP); if (cw && o.includes(cw) && !Q.includes(cw)) Q[Q.length - 1] = cw; if (my && !Q.includes(my.id)) return;
   const j = auJ(id), mitte = j && ymd(G.day)[1] >= 6; if (feJahr(id) % 1) return; const T = Q.slice(); const L = []; const lc = { [D.land]: 99 }; for (const f in FEL) { const E = FEL[f]; if (E.tier !== 1 || E.land === D.land || FERN_N[E.land][1] !== kk) continue; G.fe.L[f].forEach(i => L.push([i, feStr(i) + gauss(0, 2), E.land])); } L.sort((a, b) => b[1] - a[1]);
   for (const [i, , l] of L) { if (T.length >= 16) break; if ((lc[l] || 0) >= (AU_KPL[l] || 2)) continue; lc[l] = (lc[l] || 0) + 1; T.push(feWecken(i, true).id); } if (T.length < 16) return;
   const C = G.cups[K[0]] = { id: K[0], rounds: [], tab: {}, alive: T.slice(), win: null, jk: j ? 1 : 0, st: 'lp' }; const s = T.slice().sort((a, b) => G.clubs[b].str - G.clubs[a].str); T.forEach(t => { C.tab[t] = [0, 0, 0, 0, 0]; cupPay(G.clubs[t], K[3], 'intl'); }); const Y = j ? Math.floor(feJahr(id)) : y;
@@ -233,7 +235,7 @@ function auKon(y) {
   if (mitte) { C.st = 'r16'; const p = s.slice(0, 8), q = s.slice(8).sort(() => rnd() - 0.5); auKonKo(C, 'r16', p.map((a, i) => [q[i], a])); C.gr = null; }
   else { const T4 = [0, 1, 2, 3].map(p => s.slice(p * 4, p * 4 + 4).sort(() => rnd() - 0.5)); C.gr = [0, 1, 2, 3].map(i => T4.map(p => p[i])); const ds = j ? [[4, 8], [4, 22], [5, 6], [5, 13], [5, 27], [6, 10]].map(([m, d]) => dd(Y, m, d)) : [[Y, 9, 16], [Y, 9, 30], [Y, 10, 21], [Y, 11, 4], [Y, 11, 25], [Y, 12, 9]].map(([a, m, d]) => dd(a, m, d)); const M = [[[0, 3], [1, 2]], [[2, 0], [3, 1]], [[0, 1], [2, 3]], [[1, 0], [3, 2]], [[3, 0], [2, 1]], [[0, 2], [1, 3]]];
     M.forEach((P, i) => { const R = { d: ds[i], n: `Gruppenphase, ${i + 1}. Spieltag`, lp: 1, m: [] }; placeRound(R, C.gr.flatMap(g => P.map(([a, b]) => [g[a], g[b]])), [0, 0, 1, 1], [1140, 1290], { shifts: [0, -1, 1] }); C.rounds.push(R); }); }
-  news('wichtig', `Wir spielen ${kk === 'NA' ? 'im' : 'in der'} ${K[1]}! ${mitte ? `Achtelfinale: ${G.clubs[C.rounds[0].m.find(m => m.includes(my.id)).slice(0, 2).find(x => x !== my.id)].name}.` : `Unsere Gruppe: ${C.gr.find(g => g.includes(my.id)).filter(x => x !== my.id).map(x => G.clubs[x].name).join(', ')}.`}`);
+  if (my) news('wichtig', `Wir spielen ${kk === 'NA' ? 'im' : 'in der'} ${K[1]}! ${mitte ? `Achtelfinale: ${G.clubs[C.rounds[0].m.find(m => m.includes(my.id)).slice(0, 2).find(x => x !== my.id)].name}.` : `Unsere Gruppe: ${C.gr.find(g => g.includes(my.id)).filter(x => x !== my.id).map(x => G.clubs[x].name).join(', ')}.`}`);
 }
 function auKonKo(C, st, P) { if (st === 'f') { const R = { d: C.ko.f[0], n: 'Finale', ko: 'f', final: true, m: [] }; placeRound(R, P, [0], [1260], { neutral: true, shifts: [0, 1, -1, 7] }); C.rounds.push(R); return; } const [a, b] = C.ko[st]; const R1 = { d: a, n: ROUND_N[st] + ', Hinspiel', ko: st, leg: 1, m: [] }; placeRound(R1, P, [0, 0, 1, 1], [1140, 1290]); C.rounds.push(R1); const R2 = { d: b, n: ROUND_N[st] + ', Rückspiel', ko: st, leg: 2, m: [] }; placeRound(R2, P.map(([x, y]) => [y, x]), [0, 0, 1, 1], [1140, 1290]); C.rounds.push(R2); }
 function auLp(C, m) { const K = AU_KON[CUPS[C.id].kon]; const h = C.tab[m[0]], a = C.tab[m[1]]; h[1] += m[2]; h[2] += m[3]; a[1] += m[3]; a[2] += m[2]; h[4]++; a[4]++; const [x, y] = m[2] > m[3] ? [3, 0] : m[2] < m[3] ? [0, 3] : [1, 1]; h[0] += x; a[0] += y; if (x === 3) { h[3]++; cupPay(G.clubs[m[0]], K[3] * 0.12, 'intl'); } if (y === 3) { a[3]++; cupPay(G.clubs[m[1]], K[3] * 0.12, 'intl'); } return null; }
@@ -248,6 +250,7 @@ function auKonWeiter(k, C) {
 // ---------- Einhängen in den Tagesablauf ----------
 function auWeiter(k, C) { const a = CUPS[k].au; return a === 'po' ? auPoWeiter(k, C) : a === 'q' ? auQualiWeiter(k, C) : auKonWeiter(k, C); }
 function auTag() { // täglich
+  for (const q in G.leagues) { if (FEL[q]) continue; const L = G.leagues[q]; if (L.teil != null && !L.sg) auTeilen(q); if (AU_F[q] && AU_F[q].po && !L.pos) auPlayoffs(q); }
   const id = auWach(); if (!id || FEL[id].ol) return; const L = G.leagues[id]; if (L.teil != null && !L.sg) auTeilen(id); if (AU_F[id] && AU_F[id].po && !L.pos) auPlayoffs(id); const [, m, d] = ymd(G.day); if (m === 12 && d >= 12) auJahresende();
 }
 function auPokale(y) { const id = auWach(); if (!id || FEL[id].ol) return; const l = FEL[id].land; try { auPokal(l, y); } catch (e) { console.error(e); } try { auKon(y); } catch (e) { console.error(e); } }
@@ -257,8 +260,8 @@ function auNeuesJahr() { // nach dem Wechsel der Kalenderjahr-Ligen am 1. Januar
 // ---------- Namen und Herkunft neuer Spieler ----------
 function auName(club) { const l = club && club.land, N = l && FERN_N[l]; if (!N || NAT_MIX[l] || l === 'DE') return null; const fremd = rnd() < clamp((N[0] - 28) / 110, 0.03, 0.4) && club.tier !== 0; if (fremd) return null; const [fn, ln] = feName(N[3], rnd); return { fn, ln, nat: l === 'WA' || l === 'NI' ? 'EN' : l }; }
 // ---------- Anzeige ----------
-function auZone(id, i, n) { const D = FEL[id]; if (!D || D.ol) return null; const F = AU_F[id] || {}; const auf = D.tier > 1 ? (FE_UP[id] ? (FE_UP[id] === 'L1' ? 2 : 3) : (FEL[D.land + (D.tier - 1)] || {}).dn || 0) : 0; if (auf) return i < auf ? '#2ee59d' : D.un && i >= n - D.dn ? '#ff6b6b' : 'transparent'; if (D.un && i >= n - D.dn) return '#ff6b6b'; if (F.konf) return i === 0 ? '#2ee59d' : 'transparent'; if (F.po) return i < F.po ? '#2ee59d' : 'transparent'; if (FERN_N[D.land][1] === 'EU' && G.coef && !['RU', 'BY'].includes(D.land)) { const S = auPlaetzeEU(D.land)[i]; return S ? { UCL: '#2ee59d', UEL: '#5aa9ff', UECL: '#b58cff' }[S[0]] : 'transparent'; } return i < (AU_KPL[D.land] || 2) && D.tier === 1 && AU_KON[FERN_N[D.land][1]] ? '#5aa9ff' : i === 0 ? '#2ee59d' : 'transparent'; }
-function auZiel(id, r, n) { const D = FEL[id]; if (!D || D.ol) return null; const F = AU_F[id] || {}; const auf = D.tier > 1 ? (FE_UP[id] ? 3 : (FEL[D.land + (D.tier - 1)] || {}).dn || 0) : 0; const ab = D.un ? D.dn : 0; if (r === 1 && D.tier === 1) return 'Meisterschaft'; if (auf) return r <= auf ? 'Aufstieg' : r <= n * 0.4 ? 'Oberes Drittel' : ab && r > n - ab - 3 ? 'Klassenerhalt' : 'Mittelfeld'; if (F.po) return r <= Math.ceil(F.po / 3) ? 'Titelkampf' : r <= F.po ? 'Play-offs' : 'Anschluss halten'; if (D.tier === 1) { const e = FERN_N[D.land][1] === 'EU'; const k = e ? (G && G.coef ? auPlaetzeEU(D.land).length : 4) : AU_KPL[D.land] || 2; if (r <= k) return e ? 'Europapokal' : AU_KON[FERN_N[D.land][1]][2]; } return r > n - Math.max(ab, 1) - Math.ceil(n * 0.15) ? (ab ? 'Klassenerhalt' : 'Nicht Letzter werden') : 'Mittelfeld'; }
+function auZone(id, i, n) { const D = FEL[id]; if (!D || D.ol) return null; const F = AU_F[id] || {}; const auf = edAuf(id); if (auf) return i < auf ? '#2ee59d' : D.un && i >= n - D.dn ? '#ff6b6b' : 'transparent'; if (D.un && i >= n - D.dn) return '#ff6b6b'; if (F.konf) return i === 0 ? '#2ee59d' : 'transparent'; if (F.po) return i < F.po ? '#2ee59d' : 'transparent'; if (FERN_N[D.land][1] === 'EU' && G.coef && !['RU', 'BY'].includes(D.land)) { const S = auPlaetzeEU(D.land)[i]; return S ? { UCL: '#2ee59d', UEL: '#5aa9ff', UECL: '#b58cff' }[S[0]] : 'transparent'; } return i < (AU_KPL[D.land] || 2) && D.tier === 1 && AU_KON[FERN_N[D.land][1]] ? '#5aa9ff' : i === 0 ? '#2ee59d' : 'transparent'; }
+function auZiel(id, r, n) { const D = FEL[id]; if (!D || D.ol) return null; const F = AU_F[id] || {}; const auf = edAuf(id); const ab = D.un ? D.dn : 0; if (r === 1 && D.tier === 1) return 'Meisterschaft'; if (auf) return r <= auf ? 'Aufstieg' : r <= n * 0.4 ? 'Oberes Drittel' : ab && r > n - ab - 3 ? 'Klassenerhalt' : 'Mittelfeld'; if (F.po) return r <= Math.ceil(F.po / 3) ? 'Titelkampf' : r <= F.po ? 'Play-offs' : 'Anschluss halten'; if (D.tier === 1) { const e = FERN_N[D.land][1] === 'EU'; const k = e ? (G && G.coef ? auPlaetzeEU(D.land).length : 4) : AU_KPL[D.land] || 2; if (r <= k) return e ? 'Europapokal' : AU_KON[FERN_N[D.land][1]][2]; } return r > n - Math.max(ab, 1) - Math.ceil(n * 0.15) ? (ab ? 'Klassenerhalt' : 'Nicht Letzter werden') : 'Mittelfeld'; }
 
 // ---------- Vereinswechsel über Ligagrenzen ----------
 function auRuhe() { // die bisher erwachte Liga schläft wieder ein, auch der alte eigene Verein (nachdem er freigegeben ist)

@@ -86,7 +86,8 @@ function viewEditClub() {
   app.querySelectorAll('[data-addw]').forEach(b => b.onclick = () => { c.wb = (c.wb || 0) + +b.dataset.addw * 1e6; save(); toast(`Gehaltsbudget +${b.dataset.addw} Mio. €`); render(); });
   $('#edsave').onclick = () => {
     const v = id => $('#' + id).value;
-    c.name = v('nm').trim() || c.name; c.short = (v('sh').trim() || c.short).slice(0, 5);
+    const nn = v('nm').trim() || c.name; if (nn !== c.name) { if (Object.values(G.clubs).some(x => x !== c && x.name === nn) || (feIdx(nn) >= 0 && feIdx(nn) !== c.fe)) return toast('Diesen Namen gibt es schon'); const i0 = c.fe != null ? c.fe : feIdx(c.name); if (i0 >= 0) { c.fe = i0; edTaufe(i0, nn, (v('sh').trim() || c.short).slice(0, 5), v('c1'), v('c2')); } if (typeof COORD !== 'undefined' && COORD[c.name] && !COORD[nn]) COORD[nn] = COORD[c.name]; }
+    c.name = nn; c.short = (v('sh').trim() || c.short).slice(0, 5);
     c.cap = Math.max(1, +v('cap') || c.cap); c.c1 = v('c1'); c.c2 = v('c2');
     c.money = (+v('mon') || 0) * 1e6; c.tb = (+v('tb') || 0) * 1e6; c.wb = (+v('wb') || 0) * 1e6; c.fan = clamp(+v('fan') || 60, 3, 99);
     if (c.coach && $('#crep')) c.coach.rep = clamp(+v('crep'), 20, 99);
@@ -96,7 +97,7 @@ function viewEditClub() {
 function editorMehrHtml() {
   if (!G.settings.editor) return '';
   return `<h2>Editor</h2><div class="card"><div class="tiny">Dein Name</div>${edInp('mgn', G.manager.name)}
-    <div class="tiny" style="margin-top:8px">Rolle</div><div class="seg" style="margin:4px 0 0">${Object.keys(ROLES).map(r => `<button class="${myRole() === r ? 'on' : ''}" data-role="${r}">${ROLES[r].name}</button>`).join('')}</div>
+    <div class="tiny" style="margin-top:8px">Rolle</div><div class="seg" style="margin:4px 0 0">${Object.keys(ROLES).filter(r => r !== 'zuschauer' && !zsAn()).map(r => `<button class="${myRole() === r ? 'on' : ''}" data-role="${r}">${ROLES[r].name}</button>`).join('')}</div>
     <button class="btn sm" id="mgsave" style="margin-top:8px">Übernehmen</button>
     <div class="tiny" style="margin-top:8px">Spieler und Vereine bearbeitest du über ihr Profil (✏️-Knopf).</div></div>
   <h2>Videoassistent (VAR)</h2><div class="card">${VAR_ED.map(([k, n, ri]) => { const on = varOn(k === 'RL' ? 'RLN' : k, ri); const ov = G.settings.var && G.settings.var[k] != null; return `<div class="day"><div class="sp col"><span>${n}</span><span class="tiny">${ov ? 'eigene Einstellung' : 'wie in echt'}</span></div><button class="sw ${on ? 'on' : ''}" data-var="${k}"><i></i></button></div>`; }).join('')}

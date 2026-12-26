@@ -63,7 +63,8 @@ function menuItems() {
     canManage() && (my.nlz || (my.league && my.land === 'DE')) ? ['🌱', my.nlz ? 'Nachwuchs (NLZ)' : 'NLZ gründen', my.nlz ? () => { UI.ksq = 'u19'; tab('kader')(); } : tab('buero')] : null,
     coach || (G.um && G.um.talks.length) ? ['🗣️', 'Spielergespräche', view(viewTalks)] : null, ['🛋️', 'Kabine & Mannschaftsrat', view(viewKabine)], ['📜', 'Karriere-Chronik', view(viewChronik)], ['🏛️', 'Vereinsprofil', view(viewClub, () => { UI.clubView = my.id; })],
   ]]);
-  S.push(['Transfers', [
+  if (zsAn()) S.push(['Transfers', [G.fe ? ['🌐', 'Spieler weltweit', view(viewWeltSuche)] : null, ['🏆', 'Transfers nach Liga', view(viewTrans, () => { UI.trT = 'liga'; })], ['🌍', 'Transfers weltweit & Rekorde', view(viewTrans, () => { UI.trT = 'welt'; })]]]);
+  else S.push(['Transfers', [
     ['🔎', 'Spielersuche', () => { UI.mkt = 'suche'; tab('markt')(); }], ['🤝', 'Verhandlungen', () => { UI.mkt = 'verh'; tab('markt')(); }], ['📨', 'Angebote', () => { UI.mkt = 'angeb'; tab('markt')(); }],
     G.fe ? ['🌐', 'Spieler weltweit', view(viewWeltSuche)] : null, ['🔭', 'Scouting', () => { UI.mkt = 'scout'; tab('markt')(); }], ['👀', 'Beobachtet', () => { UI.mkt = 'beob'; tab('markt')(); }],
     my ? ['💸', 'Transfers meines Vereins', view(viewTrans, () => { UI.trT = 'verein'; UI.trC = my.id; })] : null, ['🏆', 'Transfers nach Liga', view(viewTrans, () => { UI.trT = 'liga'; })], ['🌍', 'Transfers weltweit & Rekorde', view(viewTrans, () => { UI.trT = 'welt'; })],
@@ -80,6 +81,7 @@ function menuItems() {
     G.md ? ['✏️', 'Selbst posten', view(viewMedien, () => { UI.mdTab = 'post'; })] : null,
     typeof pkPreOpen === 'function' && pkPreOpen() ? ['🎙️', 'Pressekonferenz vor dem Spiel', () => openPK('pre')] : null, typeof pkPostOpen === 'function' && pkPostOpen() ? ['🎙️', 'Pressekonferenz nach dem Spiel', () => openPK('post')] : null,
   ]]);
+  if (G.fe) S.push(['Deine Welt', [['🛠️', 'Welt-Editor', view(viewWeltEd)], ['📊', 'Kräftevergleich der Ligen', view(viewKraft)]]]);
   if (G.settings.editor) S.push(['Editor', [my ? ['💰', 'Geld & Budgets meines Vereins', view(viewEditClub, () => { UI.edC = my.id; })] : null, ['➕', 'Neuen Spieler erschaffen', () => edNewPlayer()], my ? ['🔀', 'Spieler verschieben', view(viewEdMove, () => { UI.edMC = my.id; UI.edSel = []; })] : null]]);
   return S.map(([n, l]) => [n, l.filter(Boolean)]);
 }
@@ -265,7 +267,7 @@ function edNewPlayer() {
 // ---------- Kurzberichte zu Spielen (rollierend, ca. 8 Tage) ----------
 function storeMini(lid, rIdx, m, res) {
   const my = myClub(); const L = LEAGUES.find(l => l.id === lid);
-  if (!(lid === 'NAT' || (L && L.land === 'DE') || (my && lid === my.league) || (typeof isCup === 'function' && isCup(lid)))) return;
+  if (!(lid === 'NAT' || (L && L.land === 'DE') || (my && lid === my.league) || zsFolgt(lid) || (typeof isCup === 'function' && isCup(lid)))) return;
   const R = G.mr = G.mr || {}; const k = `${m[0]}|${m[1]}|${G.day}`;
   const ntx = lid === 'NAT' ? { hn: club(m[0]).name, an: club(m[1]).name, rn: rLabel(lid, rIdx), pn: Object.fromEntries((res.ev || []).filter(e => e.p && G.players[e.p]).map(e => [e.p, G.players[e.p].ln]).concat((res.ev || []).filter(e => e.as && G.players[e.as]).map(e => [e.as, G.players[e.as].ln]))) } : null;
   R[k] = { d: G.day, lid, r: rIdx, h: m[0], a: m[1], hg: res.hg, ag: res.ag, ko: res.ko || null, ev: (res.ev || []).filter(e => ['goal', 'red', 'yel', 'pen', 'og'].includes(e.t)).map(e => [e.t, e.m, e.side, e.p, e.as || null, e.pen ? 1 : 0]), st: res.stats ? { poss: res.stats.poss, sh: res.stats.sh, sot: res.stats.sot, xg: res.stats.xg } : null, att: res.att || null };

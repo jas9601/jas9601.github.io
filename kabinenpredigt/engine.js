@@ -229,6 +229,7 @@ function newWorld(opts) {
     settings: { noFire: false, editor: false, conf: 'tore' },
     plan: DEFAULT_PLAN.slice(),
   };
+  if (typeof edAnwenden === 'function') edAnwenden();
   for (const lg of LEAGUES.filter(l => !l.kompass && !l.ol && !l.fe)) {
     G.leagues[lg.id] = { id: lg.id, teams: [], rounds: [] };
     for (const def of CLUBS[lg.id]) G.leagues[lg.id].teams.push(addClub(def, lg.id).id);
@@ -283,10 +284,10 @@ function ligaTage(s, e, breaks, wb, n) { // n Spieltage zwischen s und e
   }
   return days;
 }
-function scheduleSeason() {
+function scheduleSeason(nur) {
   const y = G.season;
-  for (const lg of LEAGUES.filter(l => G.leagues[l.id])) {
-    const L = G.leagues[lg.id]; if (lg.fe) { if (feKal(lg.id) === 'h' && L.teams.length > 3) auPlan(lg.id, y); continue; }
+  for (const lg of LEAGUES.filter(l => G.leagues[l.id] && (!nur || l.id === nur))) {
+    const L = G.leagues[lg.id]; if (!lg.fe && !lg.ol && lg.tier < 4 && (AU_F[lg.id] || L.teams.length > 24)) { auPlan(lg.id, y); continue; } if (!lg.fe && L.teil !== undefined || L.pos) if (!lg.fe) { delete L.sg; delete L.teil; delete L.po; delete L.pos; delete L.abz; } if (lg.fe) { if (feKal(lg.id) === 'h' && L.teams.length > 3) auPlan(lg.id, y); continue; }
     const rr = roundRobin(L.teams);
     let s = satOnOrAfter(dayOf(y, lg.start[0], lg.start[1]));
     const e = dayOf(y + 1, lg.end[0], lg.end[1]);
@@ -347,7 +348,7 @@ function injName(d) {
 
 // ---------- Tabelle ----------
 function table(lid, upTo) {
-  const L = G.leagues[lid]; const T = {};
+  const L = G.leagues[lid]; const T = {}; const W3 = G.ed ? edPw(lid) : 3;
   L.teams.forEach(id => T[id] = { id, sp: 0, s: 0, u: 0, n: 0, tf: 0, tg: 0, pk: 0, form: [] });
   for (const r of L.rounds) {
     if (upTo != null && r.d > upTo) continue;
@@ -355,8 +356,8 @@ function table(lid, upTo) {
       if (hg == null || !T[h] || !T[a]) continue;
       const x = T[h], y = T[a];
       x.sp++; y.sp++; x.tf += hg; x.tg += ag; y.tf += ag; y.tg += hg;
-      if (hg > ag) { x.s++; y.n++; x.pk += 3; x.form.push('S'); y.form.push('N'); }
-      else if (hg < ag) { y.s++; x.n++; y.pk += 3; x.form.push('N'); y.form.push('S'); }
+      if (hg > ag) { x.s++; y.n++; x.pk += W3; x.form.push('S'); y.form.push('N'); }
+      else if (hg < ag) { y.s++; x.n++; y.pk += W3; x.form.push('N'); y.form.push('S'); }
       else { x.u++; y.u++; x.pk++; y.pk++; x.form.push('U'); y.form.push('U'); }
     }
   }
@@ -585,6 +586,7 @@ const eligibleUp = (cid, toTier) => !(G.clubs[cid].ii && toTier <= 2);
 function endSeason(out) {
   const s = G.season; const moves = []; const T = {};
   for (const lid in G.leagues) if (!auJ(lid)) T[lid] = finalTable(lid);
+  try { edPraemien(T); } catch (e) { console.error(e); }
   if (typeof cupsEndSeason === 'function') { try { cupsEndSeason(T); } catch (e) { console.error(e); } }
   if (typeof seasonReview === 'function') { try { seasonReview(T); } catch (e) { console.error(e); } }
   if (typeof trSeasonEnd === 'function') { try { trSeasonEnd(); } catch (e) { console.error(e); } }
@@ -607,18 +609,20 @@ function endSeason(out) {
   const up = (cid, to) => moves.push({ cid, to });
   // 1./2. Bundesliga
   const bl1 = T.BL1, bl2 = T.BL2, bl3 = T.BL3;
-  up(bl1[16], 'BL2'); up(bl1[17], 'BL2');
+  const a1 = edAb('BL1'), a2 = edAb('BL2'), a3 = edAb('BL3'), p1 = edWert('BL1', 'rp', 'a'), p2 = edWert('BL2', 'rp', 'a'), n1 = bl1.length, n2 = bl2.length;
+  for (const c of bl1.slice(n1 - a1)) up(c, 'BL2');
   const e2 = bl2.filter(c => eligibleUp(c, 1));
-  up(e2[0], 'BL1'); up(e2[1], 'BL1');
-  const po1 = playoff(bl1[15], e2[2]); if (po1.win !== bl1[15]) { up(e2[2], 'BL1'); up(bl1[15], 'BL2'); }
-  news('liga', `Relegation Bundesliga: ${po1.txt}. ${G.clubs[po1.win].name} spielt nächste Saison in der Bundesliga.`);
-  up(bl2[16], 'BL3'); up(bl2[17], 'BL3');
+  for (const c of e2.slice(0, a1)) up(c, 'BL1');
+  const r1_ = bl1[n1 - a1 - 1], r2_ = bl2[n2 - a2 - 1];
+  if (p1 && e2[a1]) { const po1 = playoff(r1_, e2[a1]); if (po1.win !== r1_) { up(e2[a1], 'BL1'); up(r1_, 'BL2'); }
+    news('liga', `Relegation ${lgN('BL1')}: ${po1.txt}. ${G.clubs[po1.win].name} spielt nächste Saison in der ${lgN('BL1')}.`); }
+  const schon = new Set(moves.map(m => m.cid)); for (const c of bl2.slice(n2 - a2)) if (!schon.has(c)) up(c, 'BL3');
   const e3 = bl3.filter(c => eligibleUp(c, 2));
-  up(e3[0], 'BL2'); up(e3[1], 'BL2');
-  const po2 = playoff(bl2[15], e3[2]); if (po2.win !== bl2[15]) { up(e3[2], 'BL2'); up(bl2[15], 'BL3'); }
-  news('liga', `Relegation 2. Bundesliga: ${po2.txt}. ${G.clubs[po2.win].name} spielt nächste Saison in der 2. Bundesliga.`);
+  for (const c of e3.slice(0, a2)) up(c, 'BL2');
+  if (p2 && e3[a2] && !schon.has(r2_)) { const po2 = playoff(r2_, e3[a2]); if (po2.win !== r2_) { up(e3[a2], 'BL2'); up(r2_, 'BL3'); }
+    news('liga', `Relegation ${lgN('BL2')}: ${po2.txt}. ${G.clubs[po2.win].name} spielt nächste Saison in der ${lgN('BL2')}.`); }
   const kom = !!G.kompass; const reformNow = !kom && G.settings.kompass !== false && s === 2027;
-  for (let i = 16; i < 20; i++) { const cid = bl3[i]; up(cid, kom ? 'RKN' : RL_OF[G.clubs[cid].region] || 'RLW'); }
+  const sch3 = new Set(moves.map(m => m.cid)); for (const cid of bl3.slice(bl3.length - a3)) { if (sch3.has(cid)) continue; up(cid, kom ? 'RKN' : RL_OF[G.clubs[cid].region] || 'RLW'); }
   const rlChamp = r => T[r].find(c => eligibleUp(c, 3) && !(G.clubs[c].ii && parentIn(c, ['BL3'])));
   if (kom) {
     const ch = KOMP.map(rlChamp).filter(Boolean); ch.forEach(c => up(c, 'BL3'));
@@ -635,15 +639,17 @@ function endSeason(out) {
   const leaving = [];
   const myC = myClub();
   for (const lid of ['PL', 'LL', 'SA', 'L1']) {
-    const n = lid === 'L1' ? 2 : 3; const bottom = T[lid].slice(-(n + 1));
+    const N_ = feSoll(lid), a_ = edAb(lid), n = Math.max(a_, T[lid].length + a_ - N_); if (!n) continue; const bottom = T[lid].slice(-(n + 1));
     let down = T[lid].slice(-n);
     if (myC && down.includes(myC.id) && !G.fe) { down = bottom.filter(id => id !== myC.id).slice(-n); news('wichtig', `Glück im Unglück: ${myC.name} wäre abgestiegen, bleibt aber in der Liga, weil ${G.clubs[bottom[0]].name} keine Lizenz erhält. Das passiert kein zweites Mal so leicht…`); }
     for (const cid of down) leaving.push({ cid, pool: lid });
   }
   if (typeof feOlEnde === 'function') feOlEnde(T);
+  try { edNotiz(); } catch (e) { console.error(e); }
   // Bewegungen anwenden
   for (const mv of moves) { const c = G.clubs[mv.cid]; const L = G.leagues[c.league]; L.teams = L.teams.filter(x => x !== c.id); }
   for (const mv of moves) { const c = G.clubs[mv.cid]; const t0 = c.tier; c.league = mv.to; c.tier = LEAGUES.find(l => l.id === mv.to).tier; if (c.tier > t0) c._down = true; G.leagues[mv.to].teams.push(c.id); }
+  try { edGroesse(T); } catch (e) { console.error(e); }
   if (kom) {
     // Kompassmodell: vier feste Absteiger pro Staffel
     for (const lid of KOMP) { const L = G.leagues[lid]; const down = T[lid].filter(c => L.teams.includes(c)).slice(-4); for (const cid of down) leaving.push({ cid, pool: G.clubs[cid].region || 'W' }); }
@@ -689,8 +695,9 @@ function endSeason(out) {
   }
   if (my && G.clubs[my.id] && my.tier === 4 && (kom || reformNow) && !my._neu) news('liga', `${my.name} spielt nächste Saison in der ${LEAGUES.find(l => l.id === my.league).name}.`);
   for (const lid of ['PL', 'LL', 'SA', 'L1']) {
-    const L = G.leagues[lid]; const size = CLUBS[lid].length;
+    const L = G.leagues[lid]; const size = feSoll(lid);
     while (L.teams.length < size) { const d = takeFromPool(lid); if (!d) break; L.teams.push(feEin(d, lid).id); }
+    if (size !== T[lid].length) { G.base[lid] = r1(L.teams.reduce((s, c) => s + G.clubs[c].str, 0) / L.teams.length); if (G.anchL) delete G.anchL[lid]; news('liga', `Reform: ${lgN(lid)} mit ${L.teams.length} statt ${T[lid].length} Vereinen.`); }
   }
   // Europa-Vereine rotieren
   for (let i = 0; i < 3 && !G.fe && G.europeReserve.length; i++) {
@@ -821,6 +828,8 @@ function newSeason(out) {
     // neue Spieler im eigenen Verein melden
   }
   if (typeof feSaison === 'function') { try { feSaison('h'); } catch (e) { console.error(e); } }
+  try { zsNachSaison(); } catch (e) { console.error(e); }
+  try { edAktiv('h'); edSaison(); } catch (e) { console.error(e); }
   anchorWorld();
   if (G.v3 && typeof geldSeason === 'function') { try { geldSeason(); } catch (e) { console.error(e); } }
   if (G.v3) econSeason();
@@ -877,7 +886,7 @@ function heileKader() {
   if (!kaputt) return; for (const id in G.players) { const p = G.players[id]; const c = p.club && G.clubs[p.club]; if (!c || da[id]) continue; if (p.yt) { if (c[p.yt]) c[p.yt].push(p.id); } else c.players.push(p.id); }
 }
 function setWorld(g) {
-  G = g; RS = g.rs || 1;
+  G = g; RS = g.rs || 1; edAnwenden();
   heileKader();
   if (!G.r10) { // alte Noten (1 = beste, 6 = schlechteste) auf 1–10 umrechnen
     const conv = (rt, rn) => Math.round((11.6 * rn - 1.6 * rt) * 10) / 10;

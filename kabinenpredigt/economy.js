@@ -237,8 +237,9 @@ function evalContract(p, c, o) {
 
 // ---------- Ablöse ----------
 function sqRank(p) { const c = G.clubs[p.club]; const o = ovr(p); let n = 0; for (const id of c.players) { const q = G.players[id]; if (q && id !== p.id && ovr(q) > o) n++; } return n; }
-function inWindow(d) { const [, m, dd] = ymd(d == null ? G.day : d); return m === 7 || m === 8 || (m === 9 && dd === 1) || m === 1 || (m === 2 && dd <= 2); }
+function inWindow(d, land) { const my = land == null && myClub(); const t = edFenster(land || (my ? my.land : 'DE')); if (t) return !!edOffenAm(t, d == null ? G.day : d); const [, m, dd] = ymd(d == null ? G.day : d); return m === 7 || m === 8 || (m === 9 && dd === 1) || m === 1 || (m === 2 && dd <= 2); }
 function windowInfo() {
+  const my = myClub(), t = edFenster(my ? my.land : 'DE'); if (t) { let n = edOffenAm(t, G.day), d = G.day; if (n) { while (edOffenAm(t, d + 1) === n && d - G.day < 366) d++; return { open: true, name: n, end: d }; } while (!edOffenAm(t, d) && d - G.day < 366) d++; return { open: false, next: d }; }
   const [y, m, d] = ymd(G.day);
   if (m === 7 || m === 8 || (m === 9 && d === 1)) return { open: true, name: 'Sommer', end: dayOf(y, 9, 1) };
   if (m === 1 || (m === 2 && d <= 2)) return { open: true, name: 'Winter', end: dayOf(y, 2, 2) };
@@ -326,8 +327,8 @@ function buildIndex() {
   for (const id in G.players) { const p = G.players[id]; if (p.yt || p.tmpN) continue; idx[p.pos].push(+id); }
   return idx;
 }
-function aiBuy(c, idx, mineOk) {
-  if (c && (c.nt || c.gast != null)) return null;
+function aiBuy(c, idx, mineOk, welt) {
+  if (c && (c.nt || c.gast != null)) return null; if (G.ed && G.ed.w.t[c.land] && !inWindow(null, c.land) && welt) return null;
   const sq = c.players.map(id => G.players[id]).filter(Boolean);
   if (sq.length >= 30 || (c.tb == null && !c.par)) return null;
   const iiOnlyFree = !!c.par;
@@ -434,7 +435,7 @@ function econDay() {
   if (G.offers.length) G.offers = G.offers.filter(o => { if (o.exp < G.day) { const p = G.players[o.pid]; if (p) news('angebot', `Das Angebot von ${G.clubs[o.from] ? G.clubs[o.from].name : '?'} für ${p.fn} ${p.ln} ist verfallen.`); return false; } return true; });
   if (!userSD && my && G.wish && G.wish.length && rnd() < 0.3) trainerWish(my);
   // Vereinslose kann man jederzeit holen – KI auch außerhalb der Fenster ganz selten
-  if (!inWindow()) { if (rnd() < 0.15) { const keys = Object.keys(G.clubs); const c = G.clubs[pick(keys)]; if (c !== my || !userSD) { const idx = { }; POS.forEach(ps => idx[ps] = []); G.free.forEach(id => { const p = G.players[id]; if (p) idx[p.pos].push(id); }); aiBuy(c, idx, false); } } return; }
+  if (!(inWindow(null, 'xx') || (G.ed && inWindow()))) { if (rnd() < 0.15) { const keys = Object.keys(G.clubs); const c = G.clubs[pick(keys)]; if (c !== my || !userSD) { const idx = { }; POS.forEach(ps => idx[ps] = []); G.free.forEach(id => { const p = G.players[id]; if (p) idx[p.pos].push(id); }); aiBuy(c, idx, false); } } return; }
   const idx = buildIndex(); const keys = Object.keys(G.clubs);
   const summer = ymd(G.day)[1] >= 7;
   const dlf = typeof dlFactor === 'function' ? dlFactor() : 1;
@@ -442,11 +443,11 @@ function econDay() {
   for (let i = 0; i < n; i++) {
     const c = G.clubs[pick(keys)]; if (!c) continue;
     if (c === my && userSD) continue;
-    const e = aiBuy(c, idx, !userSD);
+    const e = aiBuy(c, idx, !userSD, 1);
     if (e && my && c === my) news('transfer', `Der Sportdirektor hat ${e.n} (${e.pos}, ${e.ag}) von ${e.fn} verpflichtet${e.fee ? ' – Ablöse ' + money(e.fee) : ' – ablösefrei'}.`);
     if (e && my && e.f === my.id) news('transfer', `Der Sportdirektor hat ${e.n} für ${money(e.fee)} an ${e.tn} verkauft.`);
   }
-  if (typeof gdKasse === 'function') for (const id of keys) { const c = G.clubs[id]; if (!c || c === my || c.ii || (!c.inv && !(c.money > 5e6)) || gdKasse(c) < 1.2) continue; if (rnd() < (summer ? 0.3 : 0.18)) aiBuy(c, idx, !userSD); } // Geldklubs sind auf dem Markt dauernd unterwegs
+  if (typeof gdKasse === 'function') for (const id of keys) { const c = G.clubs[id]; if (!c || c === my || c.ii || (!c.inv && !(c.money > 5e6)) || gdKasse(c) < 1.2) continue; if (rnd() < (summer ? 0.3 : 0.18)) aiBuy(c, idx, !userSD, 1); } // Geldklubs sind auf dem Markt dauernd unterwegs
   if (my && userSD && rnd() < (0.12 + 0.05 * my.players.filter(id => G.players[id].tl).length) * dlf) aiOfferForMine(my, keys);
   if (my && userSD && rnd() < 0.15 * my.players.filter(id => G.players[id].lo).length) aiLoanOfferForMine(my, keys);
   for (let i = 0; i < (summer ? 3 : 1); i++) aiLoanDay(keys, my, userSD);
@@ -465,9 +466,9 @@ function econMonthHook(m) {
   if (m === 1 && (role === 'sd' || role === 'both')) {
     const exp = my.players.map(id => G.players[id]).filter(p => p.ctr === G.season && !(G.pend || []).some(x => x.pid === p.id));
     if (exp.length) news('vertrag', `Im Sommer laufen ${exp.length} Verträge aus: ${exp.map(p => p.fn.charAt(0) + '. ' + p.ln).join(', ')}. Ab jetzt dürfen andere Vereine mit ihnen Vorverträge schließen – verlängere rechtzeitig.`);
-    news('transfer', 'Das Winter-Transferfenster ist geöffnet (bis 2. Februar).');
+    if (inWindow()) news('transfer', `Das Winter-Transferfenster ist geöffnet (bis ${fmtDate(windowInfo().end).replace(/^\S+ /, '')}).`);
   }
-  if (m === 7 && (role === 'sd' || role === 'both')) news('transfer', `Das Sommer-Transferfenster ist geöffnet (bis 1. September). Transferbudget: ${money(my.tb)}.`);
+  if (m === 7 && (role === 'sd' || role === 'both')) if (inWindow()) news('transfer', `Das Sommer-Transferfenster ist geöffnet (bis ${fmtDate(windowInfo().end).replace(/^\S+ /, '')}). Transferbudget: ${money(my.tb)}.`);
   if (my.money < -0.15 * (my.erev || 1)) news('finanzen', `Der Vorstand ist besorgt: Der Kontostand liegt bei ${money(my.money)}. Wir müssen Einnahmen erzielen oder Kosten senken.`);
 }
 // Vorverträge (Bosman) am 1. Juli umsetzen – vor den Vertragsabläufen

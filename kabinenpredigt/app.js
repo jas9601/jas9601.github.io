@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.40';
+const VERSION = '1.99.41';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -27,7 +27,7 @@ function save(now) {
     try {
       G.rs = RS; await DB.put(SLOT, G);
       const c = myClub();
-      setMeta(SLOT, { name: G.manager.name, club: c ? c.name : 'vereinslos', short: c ? c.short : '–', c1: c ? c.c1 : '#333', c2: c ? c.c2 : '#666', date: G.day, season: G.season });
+      setMeta(SLOT, { name: G.manager.name, club: c ? c.name : zsAn() ? 'Tribüne' : 'vereinslos', short: c ? c.short : '–', c1: c ? c.c1 : '#333', c2: c ? c.c2 : '#666', date: G.day, season: G.season });
     } catch (e) { toast('Speichern hat nicht geklappt'); }
     saving = false;
   };
@@ -61,17 +61,21 @@ function expectation(c) {
   if (lg.tier >= 4) return rank <= 2 ? 'Aufstieg' : rank <= 7 ? 'Oberes Tabellendrittel' : rank <= 13 ? 'Mittelfeld' : 'Klassenerhalt';
   return rank <= 3 ? 'Aufstieg' : rank <= 7 ? 'Oberes Tabellendrittel' : rank <= n - 6 ? 'Mittelfeld' : 'Klassenerhalt';
 }
+function edFarbe(lid, i, n) { // Tabellenzonen, wenn Größe, Absteiger, Play-offs oder Startplätze verändert sind
+  if (!G.ed || !ED_VOLL[lid]) return null; const x = G.ed.a.l[lid], land = waLiga(lid).land, ep = lid === LG_OF_NAT[land] ? edPlatz(land) : null; if (!ep && !(x && (x.n != null || x.ab != null || x.rp != null || x.po))) return null; const ab = edAb(lid), rp = edWert(lid, 'rp', 'a'), po = x && x.po, d = waLiga(lid).tier; if (i >= n - ab) return '#ff6b6b'; if (rp && i === n - ab - 1) return '#f6c453'; if (po && i < po) return '#2ee59d';
+  if (d > 1) { const o = LEAGUES.find(l => l.land === 'DE' && l.tier === d - 1); const a = edAb(o.id); return i < a ? '#2ee59d' : i === a && edWert(o.id, 'rp', 'a') ? '#f6c453' : 'transparent'; } const s = ep || edPlatzStd(land); return i < s[0] ? '#2ee59d' : i < s[0] + s[1] ? '#5aa9ff' : i < s[0] + s[1] + s[2] ? '#b58cff' : 'transparent';
+}
 function placeOf(cid) { const c = club(cid); if (!c || !c.league) return null; const tb = table(c.league); if (!tb.some(t => t.sp > 0)) return null; return tb.findIndex(t => t.id === cid) + 1; }
 function zoneColor(lid, i, n) {
   const z = { BL1: [[1, 4, '#2ee59d'], [5, 5, '#5aa9ff'], [6, 6, '#b58cff'], [16, 16, '#f6c453'], [17, 18, '#ff6b6b']], BL2: [[1, 2, '#2ee59d'], [3, 3, '#f6c453'], [16, 16, '#f6c453'], [17, 18, '#ff6b6b']], BL3: [[1, 2, '#2ee59d'], [3, 3, '#f6c453'], [17, 20, '#ff6b6b']], PL: [[1, 4, '#2ee59d'], [5, 5, '#5aa9ff'], [18, 20, '#ff6b6b']], LL: [[1, 4, '#2ee59d'], [5, 5, '#5aa9ff'], [18, 20, '#ff6b6b']], SA: [[1, 4, '#2ee59d'], [5, 5, '#5aa9ff'], [18, 20, '#ff6b6b']], L1: [[1, 3, '#2ee59d'], [4, 4, '#5aa9ff'], [17, 18, '#ff6b6b']] }[lid];
-  const p = i + 1; const au = !z && FEL[lid] && auZone(lid, i, n); if (au) return au;
+  const p = i + 1; const eq = edFarbe(lid, i, n); if (eq) return eq; const au = !z && FEL[lid] && auZone(lid, i, n); if (au) return au;
   if (!z) return p === 1 ? '#2ee59d' : p > n - (lid.startsWith('RK') ? 4 : 2) && !(LEAGUES.find(l => l.id === lid) || {}).ol ? '#ff6b6b' : 'transparent';
   for (const [a, b, c] of z) if (p >= a && p <= b) return c; return 'transparent';
 }
 
 // ---------- Hauptmenü ----------
 function renderMenu() {
-  G = null; SLOT = null; $('#nav').innerHTML = ''; $('#go').innerHTML = '';
+  G = null; SLOT = null; edAnwenden(); $('#nav').innerHTML = ''; $('#go').innerHTML = '';
   const meta = getMeta();
   app.innerHTML = `<div class="hero"><img src="icon-192.png" alt=""><h1>Kabinenpredigt</h1><div class="muted small">Fußballmanager · ${VERSION}</div></div>
   <h2>Deine Karrieren</h2>
@@ -139,19 +143,19 @@ function renderNew() {
     $('#nx').onclick = () => { const v = $('#nm').value.trim(); if (!v) { toast('Gib bitte einen Namen ein'); return; } N.name = v; localStorage.setItem('kp-name', v); N.step = 2; renderNew(); };
     return;
   }
+  if (N.slot === 'zuschauer') { const S = N.wa = N.wa || {}; const O = { liga: id => startCareer(null, id) }; app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Deine Lieblingsliga</h1></div><button class="btn acc" id="zs0" style="width:100%;margin-bottom:10px">Einfach loslegen (Bundesliga und Champions League)</button><div class="tiny" style="margin:0 2px 10px">Oder such dir eine Liga aus, die du von Anfang an verfolgst. Du kannst später jederzeit wechseln.</div>${waHtml(S, O)}`; $('#zs0').onclick = () => startCareer(null, 'BL1'); waBind(S, O); return; }
   const S = N.wa = N.wa || {}; const O = { verein: v => startCareer(v) };
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Verein wählen</h1></div>${waHtml(S, O)}`; waBind(S, O);
 }
 function roleText(r) {
-  return { trainer: 'Du stellst auf, planst das Training, bestimmst die Taktik und gehst auf Pressekonferenzen. Transfers macht ein KI-Sportdirektor.', sd: 'Du kümmerst dich um Transfers, Verträge, Scouting und das Budget und holst oder entlässt den Trainer.', both: 'Du hast die volle sportliche Kontrolle und spürst den vollen Druck vom Vorstand.', board: 'Du stellst Sportdirektor und Trainer ein, gibst Geld frei und schaust aus der Vogelperspektive zu.' }[r];
+  return { zuschauer: 'Kein Amt, kein Druck. Du schaust Spiele aus aller Welt live, verfolgst Ligen und Pokale und siehst zu, wie sich alles über die Jahre entwickelt. Mit dem Welt-Editor kannst du Experimente starten.', trainer: 'Du stellst auf, planst das Training, bestimmst die Taktik und gehst auf Pressekonferenzen. Transfers macht ein KI-Sportdirektor.', sd: 'Du kümmerst dich um Transfers, Verträge, Scouting und das Budget und holst oder entlässt den Trainer.', both: 'Du hast die volle sportliche Kontrolle und spürst den vollen Druck vom Vorstand.', board: 'Du stellst Sportdirektor und Trainer ein, gibst Geld frei und schaust aus der Vogelperspektive zu.' }[r];
 }
-async function startCareer(name) {
+async function startCareer(name, liga) {
   const N = UI.newGame; loading('Die Welt wird erschaffen …');
   await new Promise(r => setTimeout(r, 50));
   newWorld({ slot: N.slot, name: N.name, role: N.slot, club: name });
-  const c = Object.values(G.clubs).find(x => x.name === name);
-  G.jobs[0].club = c.id; SLOT = N.slot;
-  welcome(c);
+  const c = name && Object.values(G.clubs).find(x => x.name === name); SLOT = N.slot;
+  if (c) { G.jobs[0].club = c.id; welcome(c); } else zsStart(liga);
   await save(true); done(); UI.tab = 'buero'; UI.view = null; UI.hist = []; UI.newGame = null; render();
 }
 function welcome(c) {
@@ -165,7 +169,7 @@ function render() {
   done();
   renderNav(); renderGo();
   if (UI.view) UI.view();
-  else ({ buero: renderBuero, kader: typeof renderKaderX === 'function' ? renderKaderX : renderKader, taktik: renderTaktik, markt: renderMarkt, liga: renderLiga, kalender: renderKalender, mehr: renderMehr })[UI.tab]();
+  else ({ buero: renderBuero, kader: typeof renderKaderX === 'function' ? renderKaderX : renderKader, taktik: renderTaktik, markt: renderMarkt, liga: renderLiga, kalender: renderKalender, mehr: renderMehr, spiele: renderSpiele, welt: viewWelt })[UI.tab]();
   const top = app.querySelector('.top');
   if (top && !app.querySelector('#back') && (UI.view || UI.tab !== 'buero')) top.insertAdjacentHTML('afterbegin', '<button class="btn sm" id="back" aria-label="Zurück">‹</button>');
   bindBack();
@@ -181,6 +185,7 @@ function goBack() {
     if (UI.newGame) { if (UI.newGame.step > 1) { if (!(UI.newGame.wa && waZurueck(UI.newGame.wa))) UI.newGame.step--; renderNew(); } else { UI.newGame = null; renderMenu(); } return true; }
     return false;
   }
+  const wS = UI.view === viewEdLigen ? UI.edw : UI.view === viewEdVer ? UI.edV : UI.view === viewLigaWahl ? UI.wa : UI.view === viewPickClub ? UI.waP : UI.view === viewZsWahl ? UI.zsw : null; if (wS && waZurueck(wS)) { render(); window.scrollTo(0, 0); return true; }
   const prev = (UI.hist || []).pop();
   if (prev) { const sy = prev.sy || 0; delete prev.sy; Object.assign(UI, prev); render(); window.scrollTo(0, sy); return true; }
   if (UI.tab !== 'buero' || UI.view) { UI.tab = 'buero'; UI.view = null; render(); window.scrollTo(0, 0); return true; }
@@ -195,12 +200,12 @@ window.addEventListener('popstate', () => {
   lastBack = now; toast('Nochmal „Zurück“ zum Beenden'); history.pushState({ kp: 1 }, '');
 });
 function renderNav() {
-  const t = [['buero', '🏠', 'Büro'], ['kader', '👥', 'Kader'], ['taktik', '📋', 'Taktik'], ['markt', '💼', 'Transfers'], ['liga', '🏆', 'Liga'], ['kalender', '📅', 'Woche'], ['mehr', '☰', 'Mehr']];
+  const t = zsAn() ? ZS_NAV : [['buero', '🏠', 'Büro'], ['kader', '👥', 'Kader'], ['taktik', '📋', 'Taktik'], ['markt', '💼', 'Transfers'], ['liga', '🏆', 'Liga'], ['kalender', '📅', 'Woche'], ['mehr', '☰', 'Mehr']];
   $('#nav').innerHTML = `<div class="in">${t.map(([k, i, n]) => `<button class="${UI.tab === k && !UI.view ? 'on' : ''}" data-t="${k}"><b>${i}</b>${n}</button>`).join('')}</div>`;
   $('#nav').querySelectorAll('[data-t]').forEach(b => b.onclick = () => { if (UI.tab === b.dataset.t && !UI.view) return; go(() => { UI.tab = b.dataset.t; UI.view = null; }); });
 }
 function renderGo() {
-  const gb = $('#go'); const my = myClub();
+  const gb = $('#go'); const my = myClub(); if (zsAn()) return zsGo(gb);
   if (!my && G.nt && G.nt.coach && !UI.view) { gb.innerHTML = `<div class="in"><button class="btn" id="g0">Nächster Tag</button><button class="btn acc" id="g1">${hubWorthy() ? '🌍 Zum Spieltag' : '⏩ Bis zum Länderspiel'}</button></div>`; $('#g0').onclick = () => advance('day'); $('#g1').onclick = () => hubWorthy() ? go(() => { UI.view = viewHub; }) : advance('match'); return; }
   if (!my || (UI.tab === 'taktik' && !UI.view)) { gb.innerHTML = ''; return; }
   if (UI.live && !UI.live.done) { gb.innerHTML = `<div class="in"><button class="btn acc" id="g1">🔴 Zurück zum Livespiel</button></div>`; $('#g1').onclick = () => go(() => { UI.view = viewLive; }); return; }
@@ -217,27 +222,27 @@ function renderGo() {
 // mode: 'day' (ein Tag), 'match' (bis zum eigenen Spieltag), 'month' (Vorstand), 'dayfinish' (aktuellen Spieltag abschließen)
 async function advance(mode) {
   if (UI.busy) return; UI.busy = true;
-  const startMonth = ymd(G.day)[1]; let n = 0; let stop = null;
+  const startMonth = ymd(G.day)[1]; let n = 0; let stop = null; KP_EILIG = mode === 'saison';
   try {
     while (true) {
       const my = myClub(); const natC = G.nt && G.nt.coach;
-      if (!my && !natC) { stop = 'noclub'; break; }
-      if (mode !== 'month' && mode !== 'dayfinish' && hubWorthy()) {
+      const zs = zsAn(); if (!my && !natC && !zs) { stop = 'noclub'; break; }
+      if (mode !== 'month' && mode !== 'saison' && mode !== 'dayfinish' && hubWorthy()) {
         const mineToday = matchesOn(G.day).some(x => (isMine(x.m) || (typeof isMineNat === 'function' && isMineNat(x.m))) && x.m[2] == null);
-        if (mode === 'day' || mineToday) { stop = 'hub'; break; }
+        if (mode === 'day' || mineToday || zs) { stop = 'hub'; break; }
       }
       const nm = my ? nextMatchOf(my.id, G.day) : null;
       const out = advanceDay(); n++;
       if (out.mine) storeConf2(out, out.mine.lid);
-      if (out.seasonEnd || out.newSeason) { stop = 'season'; break; }
+      if (mode === 'saison' ? out.newSeason : out.seasonEnd || out.newSeason) { stop = 'season'; break; }
       if (mode === 'day' || mode === 'dayfinish') break;
       if (mode === 'month' && ymd(G.day)[2] === 1 && ymd(G.day)[1] !== startMonth) break;
       if (!nm && n > 40 && my) break;
-      if (!my && n > 120) break; // Sommerpause: höchstens 40 Tage am Stück
+      if (!my && n > (mode === 'saison' ? 370 : 120)) break; // Sommerpause: höchstens 40 Tage am Stück
       if (n % 3 === 0) { if (!$('#load')) loading(''); $('#loadt').textContent = fmtDate(G.day, true); await new Promise(r => setTimeout(r, 0)); }
     }
   } catch (e) { console.error(e); toast('Fehler: ' + e.message); }
-  UI.busy = false; done(); save();
+  UI.busy = false; KP_EILIG = false; done(); save();
   if (stop === 'hub') { pushHist(); UI.view = viewHub; }
   else if (stop === 'season') { pushHist(); UI.tab = 'buero'; UI.view = null; toast('Neuer Saisonabschnitt – schau in die Nachrichten 📰'); }
   else if (mode === 'dayfinish') { UI.view = null; UI.tab = 'buero'; }
@@ -250,7 +255,7 @@ function renderBuero() {
   if (my && G.v3 && !G.um && typeof umInit === 'function') umInit();
   if (my && G.v3 && typeof mdInit === 'function') mdInit();
   if (my && G.v3 && typeof vbInit === 'function') vbInit();
-  const role = ROLES[myRole()];
+  const role = ROLES[myRole()]; if (zsAn()) return renderZuschauer();
   if (!my) {
     if (G.nt && G.nt.coach) { app.innerHTML = `<div class="top"><h1>Büro</h1></div><div class="row" style="margin-bottom:12px;gap:6px"><span class="pill">${fmtDate(G.day, true)}</span><span class="pill acc">🌍 Nationaltrainer ${esc(natN(G.nt.coach.nat))}</span></div>${typeof natCard === 'function' ? natCard() : ''}<div class="card"><b>Ohne Verein</b><div class="small muted" style="margin:6px 0 10px">Du konzentrierst dich ganz auf die Nationalmannschaft. Du kannst jederzeit wieder einen Verein übernehmen.</div><button class="btn" id="pick">Verein suchen</button></div>${typeof newsBueroHtml === 'function' ? newsBueroHtml() : ''}`; $('#pick').onclick = () => go(() => { UI.view = viewPickClub; }); if (typeof bindNatCard === 'function') bindNatCard(); if (typeof bindNewsTaps === 'function') bindNewsTaps(); if ($('#allnews')) $('#allnews').onclick = () => go(() => { UI.view = viewNews; }); return; }
     app.innerHTML = `<div class="top"><h1>Büro</h1></div><div class="card"><b>Du bist gerade ohne Verein.</b><div class="small muted" style="margin:6px 0 12px">Dein Verein hat die Spielwelt verlassen. Such dir einen neuen Arbeitgeber.</div><button class="btn acc" id="pick">Neuen Verein wählen</button></div>${newsHtml()}`;
@@ -295,7 +300,7 @@ function newsHtml() { const n = G.news.slice(0, 25); return `<h2>Nachrichten</h2
 function bindNews() { setTimeout(() => { if (G) G.news.forEach(n => n.rd = true); }, 1500); }
 
 function viewPickClub() {
-  const S = UI.waP = UI.waP || {}; const O = { verein: (v, lid) => { const r = auWechsel(v, lid); if (typeof r === 'string') return toast(r); UI.waP = null; UI.view = null; UI.tab = 'buero'; save(); render(); } };
+  const S = UI.waP = UI.waP || {}; const O = { verein: (v, lid) => { const r = auWechsel(v, lid, UI.zsR || null); UI.zsR = null; if (typeof r === 'string') return toast(r); UI.waP = null; UI.view = null; UI.tab = 'buero'; save(); render(); } };
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1>Neuer Verein</h1></div>${waHtml(S, O)}`; waBind(S, O);
 }
 

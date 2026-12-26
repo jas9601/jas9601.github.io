@@ -49,7 +49,7 @@ function feInit() {
   for (const id in FEL) if (FEL[id].ol) { G.base[id] = 46; }
 }
 function feOlVoll(id, runter, soll) { // Oberliga auf Sollgröße bringen: Absteiger ins Register, Aufsteiger aus der eigenen Region
-  const F = G.fe, n0 = soll || FEL[id].t0.length; const auf = [];
+  const F = G.fe, n0 = soll || feSoll(id); const auf = [];
   while (F.L[id].length > n0 - runter) { const w = F.L[id].pop(); F.R[id].push(w); F.S[w] = Math.round(Math.min(F.S[w] || feC(w).b * 10, 418)); }
   while (F.L[id].length < n0 && F.R[id].length) { const P = F.R[id].slice().sort((a, b) => feStr(b) + rnd() * 5 - feStr(a) - rnd() * 5); const i = P[0]; F.R[id] = F.R[id].filter(x => x !== i); F.L[id].push(i); F.S[i] = Math.round(Math.max(420, F.S[i] || feC(i).b * 10)); auf.push(i); }
   return auf;
@@ -59,10 +59,10 @@ function feOlVoll(id, runter, soll) { // Oberliga auf Sollgröße bringen: Abste
 const feJahr = (lid, day) => { if (feKal(lid, day) !== 'j') return G.season; const y = ymd(day == null ? G.day : day)[0]; return lid === 'US1' && y === AU_US0 ? y - 0.5 : y; };
 let _fp = {};
 function fePlan(lid, s) {
-  const T = G.fe.L[lid]; const key = lid + s + ':' + G.fe.sd + ':' + T.length + ':' + T[0] + ':' + T[T.length - 1]; if (_fp[key]) return _fp[key]; if (Object.keys(_fp).length > 40) _fp = {};
+  const T = G.fe.L[lid]; const key = lid + s + ':' + (G.ed && AU_F[lid] && AU_F[lid].b || 0) + ':' + G.fe.sd + ':' + T.length + ':' + T[0] + ':' + T[T.length - 1]; if (_fp[key]) return _fp[key]; if (Object.keys(_fp).length > 40) _fp = {};
   const r = feR(feH(G.fe.sd, lid, s)); const t = T.slice().sort((a, b) => a - b); for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } if (t.length % 2) t.push(-1);
   const n = t.length, H = []; for (let q = 0; q < n - 1; q++) { const m = []; for (let i = 0; i < n / 2; i++) { const a = t[i], b = t[n - 1 - i]; if (a >= 0 && b >= 0) m.push((q + i) % 2 ? [b, a] : [a, b]); } H.push(m); t.splice(1, 0, t.pop()); }
-  if (s % 1) H.length = 14; const rep = T.length > 24 ? 1 : T.length > 12 ? 2 : T.length > 10 ? 3 : 4; let R = []; for (let k = 0; k < rep; k++) R = R.concat(k % 2 ? H.map(m => m.map(([a, b]) => [b, a])) : H);
+  if (s % 1) H.length = 14; const rep = (G.ed && AU_F[lid] && AU_F[lid].b) || (T.length > 24 ? 1 : T.length > 12 ? 2 : T.length > 10 ? 3 : 4); let R = []; for (let k = 0; k < rep; k++) R = R.concat(k % 2 ? H.map(m => m.map(([a, b]) => [b, a])) : H);
   const kurz = s % 1 !== 0, j = FEL[lid].cal === 'j' && !(lid === 'US1' && s >= AU_US0); const a = kurz ? dayOf(AU_US0, 2, 6) : j ? dayOf(s, 2, 21) : dayOf(s, 8, 8), e = kurz ? dayOf(AU_US0, 5, 22) : j ? dayOf(s, 11, 28) : dayOf(s + 1, 5, 23); let last = 0; const D = R.map((_, i) => { let d = a + Math.round((e - a) * i / Math.max(1, R.length - 1)); d += [-2, -3, 3, 2, 1, 0, -1][wday(d)]; if (d - last < 3) d = last + 3; last = d; return Math.min(d, e + 1); });
   return _fp[key] = { R, D };
 }
@@ -75,8 +75,8 @@ let _ft = {};
 function feTab(lid, bis) {
   const s = feJahr(lid), P = fePlan(lid, s); const day = bis == null ? G.day : bis; let n = 0; while (n < P.D.length && P.D[n] < day) n++;
   const k = lid + ':' + s + ':' + n + ':' + G.fe.sd + ':' + (G.fe.ev || 0) + ':' + G.fe.L[lid].length; if (_ft[k]) return _ft[k]; if (Object.keys(_ft).length > 160) _ft = {};
-  const T = {}; for (const i of G.fe.L[lid]) T[i] = { i, sp: 0, s: 0, u: 0, n: 0, tf: 0, tg: 0, pk: 0, f: '' };
-  for (let q = 0; q < n; q++) for (const [h, a] of P.R[q]) { const [x, y] = feErg(lid, s, q, h, a); const A = T[h], B = T[a]; A.sp++; B.sp++; A.tf += x; A.tg += y; B.tf += y; B.tg += x; if (x > y) { A.s++; A.pk += 3; B.n++; A.f += 'S'; B.f += 'N'; } else if (x < y) { B.s++; B.pk += 3; A.n++; B.f += 'S'; A.f += 'N'; } else { A.u++; B.u++; A.pk++; B.pk++; A.f += 'U'; B.f += 'U'; } }
+  const W3 = G.ed ? edPw(lid) : 3; const T = {}; for (const i of G.fe.L[lid]) T[i] = { i, sp: 0, s: 0, u: 0, n: 0, tf: 0, tg: 0, pk: 0, f: '' };
+  for (let q = 0; q < n; q++) for (const [h, a] of P.R[q]) { const [x, y] = feErg(lid, s, q, h, a); const A = T[h], B = T[a]; A.sp++; B.sp++; A.tf += x; A.tg += y; B.tf += y; B.tg += x; if (x > y) { A.s++; A.pk += W3; B.n++; A.f += 'S'; B.f += 'N'; } else if (x < y) { B.s++; B.pk += W3; A.n++; B.f += 'S'; A.f += 'N'; } else { A.u++; B.u++; A.pk++; B.pk++; A.f += 'U'; B.f += 'U'; } }
   const L = Object.values(T).sort((a, b) => b.pk - a.pk || (b.tf - b.tg) - (a.tf - a.tg) || b.tf - a.tf || (n ? 0 : feStrS(b.i, s) - feStrS(a.i, s)) || a.i - b.i); L.n = n; L.R = P.R.length; return _ft[k] = L;
 }
 const feRang = lid => feTab(lid, 1e9).map(t => t.i);
@@ -102,7 +102,7 @@ function feTore(lid, n) { // Torjäger: Tore jedes Vereins fest auf den Kader ve
 }
 
 // ---------- Erwachen und Einschlafen ----------
-function feDef(i, plus) { const c = feC(i); return [c.n, feShort(c.n), c.c1, c.c2, Math.round(clamp(feStr(i) + (plus || 0), 30, 90)), / II+$/.test(c.n) ? 'II' : '']; }
+function feDef(i, plus) { const c = feC(i); return [c.n, c.sh || feShort(c.n), c.c1, c.c2, Math.round(clamp(feStr(i) + (plus || 0), 30, 90)), / II+$/.test(c.n) ? 'II' : '']; }
 function feFuellen(c) { // Kader genau aus der Formel übernehmen
   const i = c.fe; c.fks = G.season; for (const q of feKader(i)) { if (q.alt) continue; const fake = { id: null, land: c.land, tier: Math.min(4, c.tier || 2), league: null, str: c.str }; const p = newPlayer(fake, q.pos, q.o, q.ag); Object.assign(p, { fn: q.fn, ln: q.ln, nat: q.nat, pot: Math.max(q.pot, Math.round(ovr(p))), club: c.id, fk: q.k + ':' + q.g }); c.players.push(p.id); }
 }
@@ -173,18 +173,20 @@ function feSaison(cal) {
   if (cal === 'h') { G.season = s; G.day--; } else G.day = dayOf(s, 12, 30);
   const W0 = F.wach && !FEL[F.wach.id].ol && feKal(F.wach.id, old[1]) === cal ? F.wach : null; for (const id in FEL) if (feKal(id, old[1]) === cal || (cal === 'j' && feKal(id, G.day) === 'j')) T[id] = feOlRang(id).slice(); [G.season, G.day] = old; if (cal === 'h' && F.wach && FEL[F.wach.id].ol) feOlSchlaf();
   for (const id in T) { const m = T[id][0]; if (m == null) continue; const H = F.H[id] = F.H[id] || []; H.unshift([s, m]); if (H.length > 8) H.length = 8; const v = feVoll(m); if (v && v.players && !(v.league && cal === 'h') && FEL[id].tier === 1 && typeof vtAdd === 'function') { for (const pid of v.players) { const p = G.players[pid]; if (p && !p.yt) vtAdd(p, 'M', id + '/' + vtC(v), s); } for (const o of [v.coach, v.sdir]) if (o && !o.me) vtAdd(o, 'M', id + '/' + vtC(v), s); } }
-  const my = myClub(); const myI = my && my.fe != null ? my.fe : -1; const nochDa = W0 && my && my.league === W0.id && G.leagues[W0.id];
+  const my = myClub(); const myI = my && my.fe != null ? my.fe : -1; const nochDa = W0 && G.leagues[W0.id] && (my ? my.league === W0.id : zsAn());
   for (const id in T) { // Aufsteiger raus, Absteiger von oben rein
     F.L[id] = T[id].filter(i => !nx.auf[i]); for (const i of nx.ab[id] || []) if (!F.L[id].includes(i)) F.L[id].splice(Math.floor(F.L[id].length / 3), 0, i);
   }
-  for (const id in T) { const D = FEL[id]; if (D.ol) { if (F.wach && F.wach.id === id && myI >= 0) F.L[id] = F.L[id].filter(i => i !== myI); feOlVoll(id, D.dn, D.t0.length - (F.wach && F.wach.id === id ? 1 : 0)); continue; }
-    if (D.un && D.dn) { const u = D.un; const n0 = D.t0.length; let runter = Math.max(D.dn, F.L[id].length - (n0 - D.dn)); const ab = F.L[id].splice(F.L[id].length - runter, runter); const hoch = F.L[u].filter(i => !/ (II|III|B)$|^Jong /.test(feC(i).n)).slice(0, n0 - F.L[id].length); F.L[u] = F.L[u].filter(i => !hoch.includes(i)); F.L[u].splice(Math.floor(F.L[u].length / 3), 0, ...ab); F.L[id].push(...hoch); for (const i of hoch) F.S[i] = Math.round(Math.max(feStr(i), D.lo - 1) * 10); }
-    else while (F.L[id].length > D.t0.length) F.L[id].pop(); }
+  for (const id in T) { const D = FEL[id]; if (D.ol) { if (F.wach && F.wach.id === id && myI >= 0) F.L[id] = F.L[id].filter(i => i !== myI); feOlVoll(id, D.dn, feSoll(id) - (F.wach && F.wach.id === id ? 1 : 0)); continue; }
+    if (D.un && D.dn) { const u = D.un; const n0 = feSoll(id); let runter = Math.max(D.dn, F.L[id].length - (n0 - D.dn)); const ab = F.L[id].splice(F.L[id].length - runter, runter); const hoch = F.L[u].filter(i => !/ (II|III|B)$|^Jong /.test(feC(i).n)).slice(0, n0 - F.L[id].length); F.L[u] = F.L[u].filter(i => !hoch.includes(i)); F.L[u].splice(Math.floor(F.L[u].length / 3), 0, ...ab); F.L[id].push(...hoch); for (const i of hoch) F.S[i] = Math.round(Math.max(feStr(i), D.lo - 1) * 10); }
+    else while (F.L[id].length > feSoll(id)) F.L[id].pop();
+    while (F.L[id].length < feSoll(id)) F.L[id].push(edVerein(D.land, D.lo + rnd() * 2)); }
+  if (cal === 'j') edAktiv('j');
   if (W0) { if (nochDa) auEinordnen(W0, T); else { auAufloesen(W0.id); if (F.wach === W0) delete F.wach; } }
   // Entwicklung: Ansehen der Länder, Stärke der Vereine
-  for (const l in F.N) { if (G.lp && G.lp0 && G.lp0[l]) { if (cal === 'h') F.N[l] = r1(clamp(FERN_N[l][0] * lpF(l), 2, 99)); continue; } if ((FEL[l + 1] && feKal(l + 1) !== cal) || (!FEL[l + 1] && cal !== 'h')) continue; const N0 = FERN_N[l][0]; const B = F.B && F.B[l]; F.N[l] = Math.round(clamp(F.N[l] + (N0 - F.N[l]) * 0.06 + gauss(0, 0.8) + (B ? B[0] : 0), 2, 97) * 10) / 10; if (B && --B[1] <= 0) { delete F.B[l]; news('liga', `Der große Geldregen in ${FERN_N[l][2]} ist vorbei.`); }
+  for (const l in F.N) { if (G.lp && G.lp0 && G.lp0[l]) { if (cal === 'h') F.N[l] = r1(clamp(FERN_N[l][0] * lpF(l) + edPlus(l + 1) * 2, 2, 99)); continue; } if ((FEL[l + 1] && feKal(l + 1) !== cal) || (!FEL[l + 1] && cal !== 'h')) continue; const N0 = FERN_N[l][0] + edPlus(l + 1) * 2; const B = F.B && F.B[l]; F.N[l] = Math.round(clamp(F.N[l] + (N0 - F.N[l]) * 0.06 + gauss(0, 0.8) + (B ? B[0] : 0), 2, 97) * 10) / 10; if (B && --B[1] <= 0) { delete F.B[l]; news('liga', `Der große Geldregen in ${FERN_N[l][2]} ist vorbei.`); }
     if (!B && N0 >= 20 && N0 < 75 && !['SC', 'AT', 'CH', 'DK', 'SE', 'NO', 'IL', 'UA'].includes(l) && !['RU'].includes(l) && rnd() < 0.005) { F.B = F.B || {}; F.B[l] = [r1(1.5 + rnd() * 2), ri(4, 7)]; news('wichtig', `Milliarden für den Fußball: ${FERN_N[l][2]} will seine Liga in die Weltspitze führen und lockt mit riesigen Gehältern.`); } }
-  for (const id in T) { const D = FEL[id]; const mi = (D.hi + D.lo) / 2 + ((F.N[D.land] || 0) - (FERN_N[D.land] || [F.N[D.land]])[0]) * 0.16 * (D.ol ? 0 : 1); const n = F.L[id].length; T[id].forEach((i, q) => { const v = feVoll(i); if ((v && v.league) || !F.L[id].includes(i)) return; const c = feC(i); const z = mi + (c.l === id ? c.b - (D.hi + D.lo) / 2 : 0) * 0.75 + (0.5 - q / n) * 2.2; const a = feStr(i); const x = clamp(a + (z - a) * 0.16 + gauss(0, 0.85), D.lo - 4, D.hi + 5); if (v) v.str = r1(x); else F.S[i] = Math.round(x * 10); }); }
+  for (const id in T) { const D = FEL[id]; const bo = edPlus(id); const mi = (D.hi + D.lo) / 2 + bo + ((F.N[D.land] || 0) - (FERN_N[D.land] || [F.N[D.land]])[0]) * 0.16 * (D.ol ? 0 : 1); const n = F.L[id].length; T[id].forEach((i, q) => { const v = feVoll(i); if ((v && v.league) || !F.L[id].includes(i)) return; const c = feC(i); const z = mi + (c.l === id ? c.b - (D.hi + D.lo) / 2 : 0) * 0.75 + (0.5 - q / n) * 2.2; const a = feStr(i); const x = clamp(a + (z - a) * 0.16 + gauss(0, 0.85), D.lo - 4 + Math.min(0, bo), D.hi + 5 + Math.max(0, bo)); if (v) v.str = r1(x); else F.S[i] = Math.round(x * 10); }); }
   if (cal === 'h') { F.nx = null; F.ev = (F.ev || 0) + 1; F.A = (F.A || []).filter(a => G.season - a.born < 38 && a.bis > G.season); const keep = {}; for (const k in F.W) { const [i, kk, g] = k.split(':'); const q = feSpieler(+i, +kk, G.season); if (q.g >= 1000) keep[k] = 1; } F.W = keep; feEuropa(T); }
   if (F.wach && (FEL[F.wach.id].ol ? cal === 'h' : feKal(F.wach.id) === cal)) feOlStart();
   feFrost(cal); _ft = {}; _fp = {}; _fv = null;
@@ -218,5 +220,5 @@ function feKauf(i, x, c) { // Spieler aus der Formel wird echt
   if (p.trh && p.trh[0]) { p.trh[0][3] = feC(i).n; p.trh[0][6] = fee; } const e = G.tlog[0]; if (e && e.pid === p.id) { e.fn = feC(i).n; e.fee = fee; } return p;
 }
 function feTag() {
-  if (!G.fe) return; const [, m, d] = ymd(G.day); if (m === 1 && d === 1) { const an = auNeujahr(); feSaison('j'); if (an) auNeuesJahr(); } auTag(); if (d % 7 === 3 && inWindow()) feMarkt(); if (d === 15) feGaeste(); if (typeof wpTag === 'function') wpTag();
+  if (!G.fe) return; const [, m, d] = ymd(G.day); if (m === 1 && d === 1) { const an = auNeujahr(); feSaison('j'); if (zsAn()) { try { zsNachSaison(); } catch (e) { console.error(e); } } if (an) auNeuesJahr(); } auTag(); if (d % 7 === 3 && inWindow()) feMarkt(); if (d === 15) feGaeste(); if (typeof wpTag === 'function') wpTag();
 }

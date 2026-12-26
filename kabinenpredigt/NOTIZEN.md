@@ -997,4 +997,33 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - **Personal kleiner Vereine:** Ansehen 0–10 in der Oberliga, Kandidaten aber mindestens Qualität 25 → nie Interesse. Untergrenze 34 in `staffCands`.
 - **Camps unbegrenzt**, dafür höchstens `JW_PLATZ` 10 Talente pro Sommer (die besten) und `JW_WARTE` 15 auf der Warteliste, damit Spielstand und NLZ nicht wachsen. Titel mit der eigenen Jugend ist KEIN Spielziel (Jascha), Text, Meldung und Fanbonus entfernt.
 - **Auffällig, offen:** Oberligisten ohne Eintrag in STADIUM bekommen 15.000 Plätze (Rückfallwert in `capOf`).
-- **Nächster Wunsch:** Karriere in allen Auslandsligen starten (Belgien, Niederlande, USA …) und Ligenauswahl nach Kontinent → Land → Liga mit Suche. Technischer Weg: `feStartOl`/`feOlStart`/`G.fe.wach` (Oberliga) auf Auslandsligen verallgemeinern; fehlt: Auf-/Abstieg, nationaler Pokal, Europapokalplätze, Kalenderjahr-Ligen (28 Stück, u. a. MLS mit Play-offs), Finanzen und Transferfenster je Land. Erst besprechen.
+
+## Hotfix 1.99.39 (26.12.)
+- `liveTick`: Uhr springt im Highlightmodus nicht mehr ans Halbzeitende, solange ein Höhepunkt vorausliegt (`offen`). Test `kp-test/hl_ui.py URL N`.
+- Rote Karten am Spielstand (`rotHtml`, `liveRot`), Ticker ohne „Unbekannt“ (Vorlagen mit `{A}` nur bei echtem Vorlagengeber).
+- Elfmeter: `S.penB` (holen → tragen → hinlegen → Anlauf), `penRoll/penPos/penHolen` in sim.js; 3D-Animation über „Elfmeter“ in `placeT`. Test `kp-test/pen.js`.
+
+## Karriere im Ausland (1.99.40): ausland.js, wahl.js
+- `G.fe.wach` = die eine voll laufende ferne Liga. `auWecke(id, Vereinsnummer|null)` weckt sie, auch mitten in der Saison (bisherige Ergebnisse stammen aus der Formel), `auRuhe()` legt sie schlafen (Vereine in laufenden Europapokalen bleiben wach), `auEinordnen` nach dem Saisonwechsel, `auAufloesen` für nicht mehr gebrauchte.
+- Formate in `AU_F` (b Durchgänge, g Gruppen, r, h Punkte halbieren, po Play-offs, konf MLS). MLS-Übergang 2027 über Saison `2026.5`.
+- `auWechsel(Verein|#Nummer, Liga, Rolle)` = Vereinswechsel über Ligagrenzen. Jobangebote aus dem Ausland: `auAngebot`, `o.lid`.
+- `wahl.js`: Suche oder Kontinent → Land → Liga → Verein, Zustand `{q,k,l,id}`, Rückweg `waZurueck` (auch in `goBack`).
+- **Behobene Fallen:** Aufsteiger einer wachen Liga müssen `feAufListe` passieren (`v.league !== FE_POOL[k]`), `feEuropa` darf Vereine wacher Ligen nicht schlafen legen.
+- **Vereinfacht:** Apertura/Clausura als eine Saison, Belgien mit 16 statt 18 Vereinen, Verträge enden überall am 30.6., Nachwuchszentrum nur in Deutschland.
+- Tests: `kp-test/welt/au.js`, `sweep.sh JAHRE RANG SEED [Ligen]` (alle 106 Ligen, zwei Saisons: ohne Fehler; „Kader klein“ am 2. Juli ist normal, das gibt es auch in der Bundesliga).
+
+## Spielerblatt (1.99.40): scoutbericht.js
+- `G.ab0` = Attribute zu Saisonbeginn (ein Zeichen je Wert, nur eigene Spieler), Pfeile `abPfeil`. `sbDaten/sbHtml` = Bericht mit Stärken/Schwächen am Niveau der eigenen Mannschaft. `vtVorher/vvSaetze` = Karriere vor 2026 aus der Spielernummer.
+
+## Welt-Editor (1.99.41): welt_editor.js, welt_editor_ui.js
+- `G.ed = {w, a, neu, fc, bo}`: `w` = Wunsch, `a` = gültig. `edAktiv('h')` am 1. Juli (nach `feSaison`), `edAktiv('j')` am 1. Januar. Größen (`feSoll`) lesen immer `w`, Absteiger/Relegation/Punkte `a`. Namen, neue Ligen, Transferfenster gelten sofort.
+- **`edAnwenden()`** setzt die festen Tabellen (LEAGUES, FEL, AU_F, LG_ECO, PRIZE, CUPS, FEC/FEN) erst auf Original (`ED_0`) und dann auf den Spielstand. Läuft in `setWorld`, `newWorld`, `renderMenu`. Neue feste Tabellen, die veränderbar sein sollen, dort eintragen.
+- `edGroesse` füllt oder kürzt BL1–BL3 am 1. Juni; danach neue `G.base`, Liga-Anker `G.anchL` wird neu gemessen.
+- **Geld wirkt über `bo`** (Stärkepunkte je Liga, 19 % des Abstands pro Jahr, Ziel `5,6·ln(neu/alt)`), verschiebt `G.base` und `G.anchL`. Ohne das hielte der Anker die Liga fest.
+- Europapokal: Formate liga/gruppen/ko (`C.fo`), Teilnehmer, Startplätze `w.e.sl[land] = [CL, EL, ECL]` (0/0/0 = ausgeschlossen).
+- `G.kv` = jährlicher Stand der großen Ligen (Kräftevergleich).
+- **Messung:** 500 Mio. TV-Geld je Bundesligist: BL1 75,7 → 78,4 (2029, vor der Premier League mit 78,2) → 81,7 (2037); UEFA-Wertung ab 2032 vor England.
+- Test: `kp-test/welt/ed.js VEREIN JAHRE SEED 'edSetz(...)' LIGEN`, `/tmp/ed_ui.py`.
+
+## Zuschauer (1.99.41): zuschauer.js
+- Rolle `zuschauer`, `myClub()` = null, `zsAn()`. Verfolgte Ligen/Pokale = `G.settings.confL`, eine ferne Liga live über `G.zl`. Reiter Tribüne/Spiele/Ligen/Welt/Mehr. „Saison“ rechnet mit `KP_EILIG` überall die schnelle Formel. Test: `kp-test/welt/zs.js LIGA JAHRE SEED CODE`.

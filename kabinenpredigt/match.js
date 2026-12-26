@@ -693,7 +693,9 @@ function playQuick(hId, aId, neutral) {
   return { h: hId, a: aId, hg, ag, ev, RH: R[0], RA: R[1], ratings, fitEnd, quick: true };
 }
 // Volle Simulation nur dort, wo es zählt: deutsche Profiligen und die eigene Liga
+let KP_EILIG = false; // Saison am Stück: überall die schnelle Rechnung
 function playAuto(hId, aId, lid, neutral, ri) {
+  if (KP_EILIG) return playQuick(hId, aId, neutral);
   const my = myClub(); const full = lid === 'BL1' || lid === 'BL2' || lid === 'BL3' || (my && my.league === lid) || hId === (my && my.id) || aId === (my && my.id);
   const w = hId === (my && my.id) || aId === (my && my.id) ? null : tiefeVon(lid);
   if (w === 'v') { const M = createMatch(hId, aId, { neutral, lid, ri, sim: true, brain: true }); runToEnd(M); return finishMatch(M); }
