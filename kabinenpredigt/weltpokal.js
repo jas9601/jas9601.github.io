@@ -2,7 +2,7 @@
 'use strict';
 Object.assign(CUPS, { IKP: { n: 'Interkontinentalpokal', short: 'Interkont.', ic: '🌐', wm: 1 }, KWM: { n: 'Klub-Weltmeisterschaft', short: 'Klub-WM', ic: '🌍', wm: 1, f: 1 } });
 const WP_PRIZE = { start: 14e6, w: 2e6, d: 1e6, r16: 7.5e6, qf: 13e6, sf: 21e6, f: 30e6, win: 10e6 };
-const wpZahl = { SA: 6, NA: 5, AS: 5, AF: 4 };
+const wpZahl = { SA: 6, NA: 5, AS: 4, AF: 4 };
 // Die Besten eines Kontinents als Vereinsnummern der fernen Welt: Meister und starke Spitzenklubs
 function wpBeste(k, n) {
   const F = G.fe, L = []; for (const id in FEL) { const D = FEL[id]; if (D.tier !== 1 || FERN_N[D.land][1] !== k) continue; const m = F.H[id] && F.H[id][0] ? F.H[id][0][1] : -1; F.L[id].forEach(i => L.push([i, feStr(i) + (i === m ? 5 : 0) + gauss(0, 2), D.land])); }
@@ -17,7 +17,7 @@ const wpDran = j => j >= 2029 && (j - 2029) % 4 === 0;
 function wpKwm() { // 2. Juni: 32 Vereine, acht Gruppen
   const T = []; const lc = {}; const add = c => { if (!c || c.ii || T.includes(c.id) || (lc[c.land] || 0) >= 3) return; lc[c.land] = (lc[c.land] || 0) + 1; T.push(c.id); };
   (G.clw || []).slice(0, 4).forEach(([, id]) => add(G.clubs[id])); const eu = Object.values(G.clubs).filter(c => !c.ii && !c.nt && !c.amat && (c.league || G.europe.includes(c.id)) && FERN_N[c.land] && FERN_N[c.land][1] === 'EU').sort((a, b) => clubCoef5(b.id) - clubCoef5(a.id)); for (const c of eu) { if (T.length >= 12) break; if ((lc[c.land] || 0) >= 2) continue; add(c); }
-  for (const k in wpZahl) for (const i of wpBeste(k, wpZahl[k])) T.push(feWecken(i, true).id);
+  for (const k in wpZahl) for (const i of wpBeste(k, wpZahl[k])) T.push(feWecken(i, true).id); T.push(feWecken(ozMeister(), true).id);
   if (T.length !== 32) return; const [y] = ymd(G.day); const s = T.slice().sort((a, b) => G.clubs[b].str - G.clubs[a].str); const pots = [0, 1, 2, 3].map(p => s.slice(p * 8, p * 8 + 8).sort(() => rnd() - 0.5)); const gr = Array.from({ length: 8 }, (_, i) => pots.map(p => p[i]));
   const C = G.cups.KWM = { id: 'KWM', gr, rounds: [], tab: {}, st: 'lp', alive: T.slice(), win: null, y }; T.forEach(id => { C.tab[id] = [0, 0, 0, 0, 0]; cupPay(G.clubs[id], WP_PRIZE.start, 'intl'); });
   [[[0, 3], [1, 2]], [[0, 2], [3, 1]], [[0, 1], [2, 3]]].forEach((q, i) => { const R = { d: dayOf(y, 6, 6) + i * 4, n: `Gruppenphase, ${i + 1}. Spieltag`, lp: 1, m: [] }; gr.forEach((g, j) => q.forEach(([a, b]) => R.m.push([g[a], g[b], null, null, j >> 2, [900, 1080, 1260, 1380][j % 4], null, 1]))); C.rounds.push(R); });

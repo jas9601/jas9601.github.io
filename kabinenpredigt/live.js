@@ -221,7 +221,7 @@ function renderLiveBody(full) {
     const tbtn = myLiveSide(M) >= 0 ? `<button class="btn" data-lteam="1" style="width:100%;margin-bottom:8px">${liveCoach(M) ? '🔁 Wechsel & Taktik' : '📋 Trainerbank: Aufstellung & Wechsel'}</button>` : '';
     body.innerHTML = tbtn + talk + `<div class="card" style="padding:4px 12px">${lines.length ? lines.map(l => `<div class="tk ${l.big ? 'big' : ''} ${l.t === 'goal' ? 'goal' : ''} ${l.t === 'pre' ? 'pre' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${l.hd ? `<b class="tkh">${esc(l.hd)}</b>${l.sub ? `<span class="tks">${esc(l.sub)}</span>` : ''}` : ''}${esc(l.txt)}</span></div>`).join('') : '<div class="empty">Gleich geht\'s los …</div>'}</div>`;
   } else if (L.tab === '2d') {
-    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div id="momb" style="height:34px;margin-top:6px"></div><div class="row tiny" style="margin-top:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button><button class="chip" id="camt" style="padding:5px 10px">🎥 ${({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam || 'tot']}</button>${G.settings.dev ? `<button class="chip ${L.ana ? 'on' : ''}" id="anat" style="padding:5px 10px">🧠 Denkblasen</button><button class="chip ${L.lanes ? 'on' : ''}" id="lant" style="padding:5px 10px">▦ Räume</button>` : ''}</div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; const cb = $('#camt'); if (cb) cb.onclick = () => { const o = ['tot', 'tv', 'nah', 'regie']; G.settings.cam = o[(o.indexOf(G.settings.cam || 'tot') + 1) % 4]; save(); cb.textContent = '🎥 ' + ({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam]; }; const cvx = $('#cv'); if (cvx) cvx.addEventListener('click', () => { if (L.rp) { L.rp = null; L.tickT = performance.now(); } }); const ab = $('#anat'); if (ab) ab.onclick = () => { L.ana = !L.ana; for (const m of L.Ms) m.ana = L.ana; ab.classList.toggle('on', L.ana); }; const lb = $('#lant'); if (lb) lb.onclick = () => { L.lanes = !L.lanes; lb.classList.toggle('on', L.lanes); }; }
+    if (full || !$('#cv')) { body.innerHTML = `<div class="card" style="padding:8px"><canvas id="cv" style="width:100%;display:block;border-radius:12px"></canvas><div id="momb" style="height:34px;margin-top:6px"></div><div class="row tiny" style="margin-top:6px;flex-wrap:wrap;row-gap:6px"><span>${badge(club(M.h), 'sm')}</span><span class="sp" style="min-width:60%">${esc(club(M.h).name)} spielt nach oben</span><button class="chip ${L.names ? 'on' : ''}" id="nmt" style="padding:5px 10px">Namen</button><button class="chip" id="camt" style="padding:5px 10px">🎥 ${({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam || 'tot']}</button><button class="chip" id="figt" style="padding:5px 10px">${G.settings.fig2 === 'punkt' ? '⚪ Punkte' : '🏃 Figuren'}</button>${G.settings.dev ? `<button class="chip ${L.ana ? 'on' : ''}" id="anat" style="padding:5px 10px">🧠 Denkblasen</button><button class="chip ${L.lanes ? 'on' : ''}" id="lant" style="padding:5px 10px">▦ Räume</button>` : ''}</div></div><div class="card" style="padding:4px 12px">${L.lines[L.focus].slice(0, 4).map(l => `<div class="tk ${l.big ? 'big' : ''}"><span class="m">${l.min}</span><span class="ic">${l.ic}</span><span class="sp">${esc(l.txt)}</span></div>`).join('')}</div>`; start2D(); const nb = $('#nmt'); if (nb) nb.onclick = () => { L.names = !L.names; nb.classList.toggle('on', L.names); }; const cb = $('#camt'); if (cb) cb.onclick = () => { const o = ['tot', 'tv', 'nah', 'regie']; G.settings.cam = o[(o.indexOf(G.settings.cam || 'tot') + 1) % 4]; save(); cb.textContent = '🎥 ' + ({ tot: 'Totale', tv: 'TV', nah: 'Nah', regie: 'Regie' })[G.settings.cam]; }; const fb = $('#figt'); if (fb) fb.onclick = () => { G.settings.fig2 = G.settings.fig2 === 'punkt' ? 'fig' : 'punkt'; save(); fb.textContent = G.settings.fig2 === 'punkt' ? '⚪ Punkte' : '🏃 Figuren'; }; const cvx = $('#cv'); if (cvx) cvx.addEventListener('click', () => { if (L.rp) { L.rp = null; L.tickT = performance.now(); } }); const ab = $('#anat'); if (ab) ab.onclick = () => { L.ana = !L.ana; for (const m of L.Ms) m.ana = L.ana; ab.classList.toggle('on', L.ana); }; const lb = $('#lant'); if (lb) lb.onclick = () => { L.lanes = !L.lanes; lb.classList.toggle('on', L.lanes); }; }
   } else if (L.tab === '3d') {
     if (full || !$('#go3d')) { body.innerHTML = `<div class="card" style="text-align:center;padding:22px 14px"><div style="font-size:34px">📺</div><b>3D-Übertragung läuft im Vollbild</b><div class="tiny" style="margin:6px 0 12px">Handy quer halten. Tippen aufs Bild blendet das Menü ein und aus.</div><button class="btn acc" id="go3d">3D öffnen</button></div>`; $('#go3d').onclick = () => go3D(); }
     if (!window.KP3D_R && !L._3dTry) { L._3dTry = 1; open3DMod(); }
@@ -359,15 +359,7 @@ function start2D() {
   const P = (x, y) => [x / 100 * (w - 16) + 8, (1 - y / 100) * (h - 16) + 8];
   // Hintergrund einmal vorzeichnen
   const bg = document.createElement('canvas'); bg.width = w * dpr; bg.height = h * dpr; const b2 = bg.getContext('2d'); b2.scale(dpr, dpr);
-  b2.fillStyle = '#1d6b3a'; b2.fillRect(0, 0, w, h);
-  for (let i = 0; i < 12; i++) if (i % 2) { b2.fillStyle = 'rgba(0,0,0,.07)'; b2.fillRect(0, i * h / 12, w, h / 12); }
-  b2.strokeStyle = 'rgba(255,255,255,.7)'; b2.lineWidth = 1.5;
-  const rect = (x1, y1, x2, y2) => { const [a, b] = P(x1, y1), [c, d] = P(x2, y2); b2.strokeRect(Math.min(a, c), Math.min(b, d), Math.abs(c - a), Math.abs(d - b)); };
-  rect(0, 0, 100, 100); b2.beginPath(); { const [a, b] = P(0, 50), [c] = P(100, 50); b2.moveTo(a, b); b2.lineTo(c, b); } b2.stroke();
-  b2.beginPath(); { const [cx, cy] = P(50, 50); b2.arc(cx, cy, 9.15 / 68 * (w - 16), 0, 7); } b2.stroke();
-  rect(20.4, 0, 79.6, 15.7); rect(20.4, 84.3, 79.6, 100); rect(36.5, 0, 63.5, 5.2); rect(36.5, 94.8, 63.5, 100);
-  [[50, 10.5], [50, 89.5], [50, 50]].forEach(([x, y]) => { const [a, b] = P(x, y); b2.beginPath(); b2.arc(a, b, 1.8, 0, 7); b2.fillStyle = 'rgba(255,255,255,.8)'; b2.fill(); });
-  { const [a, b] = P(44.6, 100), [c, d] = P(55.4, 100); b2.fillStyle = 'rgba(255,255,255,.9)'; b2.fillRect(a, b - 4, c - a, 4); const [e, f] = P(44.6, 0), [g] = P(55.4, 0); b2.fillRect(e, f, g - e, 4); }
+  d2Feld(b2, w, h, P, 11);
 
   // Ziel-Positionen beider Teams im Bezugssystem der Heimmannschaft
   const targetsFor = (M, side, bx, by, carM) => {
@@ -401,7 +393,7 @@ function start2D() {
     while (i1 > 0 && (F[i1].h > L.half || (F[i1].h === L.half && F[i1].c > now))) i1--;
     const f0 = F[i1], f1 = F[Math.min(F.length - 1, i1 + 1)];
     const k = f1 !== f0 && f1.h === f0.h ? clamp((now - f0.c) / Math.max(0.01, f1.c - f0.c), 0, 1) : 0;
-    const ip = (a, b) => a + (b - a) * k;
+    const ip = (a, b) => a + (b - a) * k; const nb = (f, j) => j >= 0 && j < F.length && F[j].h === f0.h && F[j].n[0] === f0.n[0] && F[j].n[1] === f0.n[1] ? F[j] : f; const fv = nb(f0, i1 - 1), fn = nb(f1, i1 + 2), dt0 = f1.c - f0.c; const glatt = dt0 > 0 && dt0 < 0.45 && f1.h === f0.h && f1.n[0] === f0.n[0] && f1.n[1] === f0.n[1]; const ik = o => glatt && fv.p[o] === fv.p[o] && fn.p[o] === fn.p[o] ? d2Kub(fv.p[o], f0.p[o], f1.p[o], fn.p[o], k) : null; const fig = G.settings.fig2 !== 'punkt';
     const bJ = f0.b && f1.b && (f0.call || f1.call) && Math.hypot(f1.b[0] - f0.b[0], f1.b[1] - f0.b[1]) > 4; const ipb = (a, b) => bJ ? (k < 0.5 ? a : b) : ip(a, b); /* Unterbrechung: der Ball wechselt (Ersatzball) – nicht über den Platz rutschen lassen */
     { // Kamera: Totale, TV (mitziehen), Nah, Regie (wechselt je nach Szene)
       const bx0 = ipb(f0.b[0], f1.b[0]) / 68 * 100, by0 = ipb(f0.b[1], f1.b[1]) / 105 * 100; const mode = L.rp ? 'nah' : (G.settings.cam || 'tot');
@@ -412,11 +404,11 @@ function start2D() {
     g2.drawImage(bg, 0, 0, w, h);
     if (L.lanes) drawLanes(M, f0);
     { const mn = minuteOf(f0.h, f0.c); if (L.momK !== M.h + M.a + ':' + mn) { L.momK = M.h + M.a + ':' + mn; drawMom(M, mn); } }
-    const K = M.kit || { h: club(M.h).c1, a: club(M.a).c2, gh: '#f6c453', ga: '#b58cff', ref: '#111111' }; const colA = K.h, colB = K.a;
+    const K = M.kit || { h: club(M.h).c1, a: club(M.a).c2, gh: '#f6c453', ga: '#b58cff', ref: '#111111' }; const colA = K.h, colB = K.a, zw = (c, k) => c && c.c1 !== k ? c.c1 : c ? c.c2 : '#fff', H2 = zw(club(M.h), K.h), A2 = zw(club(M.a), K.a);
     const bx = ipb(f0.b[0], f1.b[0]) / 68 * 100, by = ipb(f0.b[1], f1.b[1]) / 105 * 100, bz = ipb(f0.b[2], f1.b[2]);
     if (f0.t) { const [a1, b1] = P(f0.b[0] / 68 * 100, f0.b[1] / 105 * 100), [c1, d1] = P(f0.t[0] / 68 * 100, f0.t[1] / 105 * 100); g2.strokeStyle = 'rgba(255,255,255,.16)'; g2.setLineDash([4, 5]); g2.beginPath(); g2.moveTo(a1, b1); g2.lineTo(c1, d1); g2.stroke(); g2.setLineDash([]); }
     const list = [];
-    for (let s = 0; s < 2; s++) { const T = M.T[s]; T.pl.forEach((m, j) => { if (j >= f0.n[s] || j >= f1.n[s]) return; const o0 = 2 * (s ? f0.n[0] + j : j), o1 = 2 * (s ? f1.n[0] + j : j); const x0 = f0.p[o0], y0 = f0.p[o0 + 1], x1 = f1.p[o1], y1 = f1.p[o1 + 1]; if (x0 !== x0 || x1 !== x1) return; list.push([m, s, ip(x0, x1) / 68 * 100, ip(y0, y1) / 105 * 100, f0.car === m.id, s ? f0.n[0] + j : j]); }); }
+    for (let s = 0; s < 2; s++) { const T = M.T[s]; T.pl.forEach((m, j) => { if (j >= f0.n[s] || j >= f1.n[s]) return; const o0 = 2 * (s ? f0.n[0] + j : j), o1 = 2 * (s ? f1.n[0] + j : j); const x0 = f0.p[o0], y0 = f0.p[o0 + 1], x1 = f1.p[o1], y1 = f1.p[o1 + 1]; if (x0 !== x0 || x1 !== x1) return; const cx = o0 === o1 ? ik(o0) : null, cy = o0 === o1 ? ik(o0 + 1) : null; list.push([m, s, (cx == null ? ip(x0, x1) : cx) / 68 * 100, (cy == null ? ip(y0, y1) : cy) / 105 * 100, f0.car === m.id, s ? f0.n[0] + j : j]); }); }
     list.sort((a, b) => b[3] - a[3]);
     if (L.ana && f0.a) for (const [m, s, x, y, isCar, idx] of list) { // Denkblasen: Ziel des Spielers als Linie
       const a = f0.a[idx]; if (!a || isCar) continue; const [px, py] = P(clamp(x, 0.5, 99.5), clamp(y, 0.5, 99.5)); const [qx, qy] = P(clamp(a[1] / 68 * 100, 0, 100), clamp(a[2] / 105 * 100, 0, 100));
@@ -424,19 +416,21 @@ function start2D() {
     }
     for (const [m, s, x, y, isCar, idx] of list) {
       const T = M.T[s]; const [px, py] = P(clamp(x, 0.5, 99.5), clamp(y, 0.5, 99.5));
+      if (fig) { const tw = m.pos === 'TW', c1 = tw ? (s === 0 ? K.gh : K.ga) : (s === 0 ? colA : colB), cl = s === 0 ? H2 : A2; let c2 = tw ? '#15171c' : cl; if (c2 === c1) c2 = lum(c1) > 0.6 ? '#222831' : '#f2f2f2'; d2Figur(g2, px, py, d2Zustand(L, m.id, x * 0.68, y * 1.05, now, bx * 0.68, by * 1.05, isCar), c1, c2, d2Aus(m.p), isCar, lum(c1) > 0.6); } else {
       g2.beginPath(); g2.arc(px + 1, py + 2, 8, 0, 7); g2.fillStyle = 'rgba(0,0,0,.25)'; g2.fill();
       g2.beginPath(); g2.arc(px, py, 8, 0, 7); g2.fillStyle = m.pos === 'TW' ? (s === 0 ? K.gh : K.ga) : (s === 0 ? colA : colB); g2.fill();
       g2.lineWidth = isCar ? 2.5 : 1.3; g2.strokeStyle = isCar ? '#ffffff' : 'rgba(0,0,0,.45)'; g2.stroke();
       const fc = lum(m.pos === 'TW' ? (s === 0 ? K.gh : K.ga) : (s === 0 ? colA : colB)) > 0.6 ? '#111' : '#fff';
-      g2.fillStyle = fc; g2.font = '700 9px system-ui'; g2.textAlign = 'center'; g2.fillText(String(shirtNo(T, m)), px, py + 3.2);
+      g2.fillStyle = fc; g2.font = '700 9px system-ui'; g2.textAlign = 'center'; g2.fillText(String(shirtNo(T, m)), px, py + 3.2); }
       if (L.names || isCar) { g2.fillStyle = 'rgba(255,255,255,.95)'; g2.font = (isCar ? '700 10px' : '9px') + ' system-ui'; g2.fillText(m.p.ln, px, py - 11); }
       if (L.ana && f0.a && f0.a[idx] && f0.a[idx][3] != null && f0.a[idx][3] < 65) { const fit = f0.a[idx][3]; const [px, py] = P(clamp(x, 0.5, 99.5), clamp(y, 0.5, 99.5)); g2.fillStyle = 'rgba(0,0,0,.5)'; g2.fillRect(px - 7, py - 13, 14, 2.5); g2.fillStyle = fit < 40 ? '#ff5a5a' : '#ffc34d'; g2.fillRect(px - 7, py - 13, 14 * fit / 100, 2.5); }
       if (L.ana && f0.a && f0.a[idx] && f0.a[idx][0] && !isCar) { const t = f0.a[idx][0]; g2.font = '600 7.5px system-ui'; const tw = g2.measureText(t).width + 5; g2.fillStyle = s === 0 ? 'rgba(0,0,0,.62)' : 'rgba(60,30,0,.7)'; g2.fillRect(px - tw / 2, py + 9.5, tw, 9.5); g2.fillStyle = s === 0 ? '#fff' : '#ffd88a'; g2.fillText(t, px, py + 16.6); }
     }
+    if (fig) for (const [m, s, x, y] of list) { const [px, py] = P(clamp(x, 0.5, 99.5), clamp(y, 0.5, 99.5)); d2Nr(g2, px, py, String(shirtNo(M.T[s], m))); }
     if (f0.r && f1.r) { // Schiedsrichter und Linienrichter
       const rr = [0, 1, 2, 3].map(i => ip(f0.r[i], f1.r[i])); const [rx, ry] = P(clamp(rr[0] / 68 * 100, 1, 99), clamp(rr[1] / 105 * 100, 1, 99));
       const dot = (x, y, r) => { g2.beginPath(); g2.arc(x, y, r, 0, 7); g2.fillStyle = K.ref; g2.fill(); g2.lineWidth = 1.2; g2.strokeStyle = lum(K.ref) > 0.6 ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.75)'; g2.stroke(); };
-      dot(rx, ry, 5.5); g2.fillStyle = lum(K.ref) > 0.6 ? '#111' : '#fff'; g2.font = '700 7px system-ui'; g2.textAlign = 'center'; g2.fillText('S', rx, ry + 2.5);
+      if (fig) d2Figur(g2, rx, ry, d2Zustand(L, 'ref', rr[0], rr[1], now, bx * 0.68, by * 1.05, 0), K.ref, lum(K.ref) > 0.6 ? '#222' : '#ddd', { haut: '#e5b48f', haar: '#4a2f1a' }, 0, lum(K.ref) > 0.6); else { dot(rx, ry, 5.5); g2.fillStyle = lum(K.ref) > 0.6 ? '#111' : '#fff'; g2.font = '700 7px system-ui'; g2.textAlign = 'center'; g2.fillText('S', rx, ry + 2.5); }
       { const ce = M.ev.find(e => (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') && e.h === f0.h && now >= e.c + 2 && now <= e.c + 6.5); // Schiri zeigt die Karte
         if (ce) { const up = Math.min(1, (now - ce.c - 2) / 0.4); const cols = ce.t === 'yel' ? ['#ffd400'] : ce.t === 'red' ? ['#e8212b'] : ['#ffd400', '#e8212b'];
           cols.forEach((c, i) => { g2.save(); g2.translate(rx + 4 + i * 5, ry - 6 - 9 * up); g2.rotate(0.15 + i * 0.2); g2.fillStyle = c; g2.fillRect(-4, -6, 8, 12); g2.strokeStyle = 'rgba(0,0,0,.5)'; g2.lineWidth = 0.6; g2.strokeRect(-4, -6, 8, 12); g2.restore(); }); } }
@@ -445,9 +439,7 @@ function start2D() {
     for (const [cx, cy] of [[-1.4, -0.9], [69.4, -0.9], [-1.4, 105.9], [69.4, 105.9]]) { const [hx, hy] = P(cx / 68 * 100, cy / 105 * 100); g2.fillStyle = '#ff7a1a'; g2.beginPath(); g2.moveTo(hx, hy - 4); g2.lineTo(hx - 3, hy + 2); g2.lineTo(hx + 3, hy + 2); g2.closePath(); g2.fill(); } /* Hütchen mit Ersatzball an den Eckfahnen */
     { const a = f0.b2, c = f1.b2 || f0.b2; if (a) { const x2 = ip(a[0], c[0]) / 68 * 100, y2 = ip(a[1], c[1]) / 105 * 100, z2 = Math.max(0, ip(a[2], c[2])); const [qx, qy] = P(clamp(x2, -6, 106), clamp(y2, -5, 105)); g2.beginPath(); g2.arc(qx, qy - z2 * 2.2, 3.6, 0, 7); g2.fillStyle = 'rgba(255,255,255,.85)'; g2.fill(); g2.strokeStyle = '#333'; g2.lineWidth = 1; g2.stroke(); } } /* zweiter Ball, der ins Aus gespielt wird */
     if (f0.b[2] >= 0 || f1.b[2] >= 0) {
-    const [qx, qy] = P(clamp(bx, -6, 106), clamp(by, -5, 105)); const hgt = Math.max(0, bz) * 2.2;
-    g2.beginPath(); g2.ellipse(qx + hgt * 0.4, qy + hgt * 0.15 + 2, 4 + bz * 0.25, 2.2 + bz * 0.12, 0, 0, 7); g2.fillStyle = 'rgba(0,0,0,.35)'; g2.fill();
-    g2.beginPath(); g2.arc(qx, qy - hgt, 4.2 * (1 + Math.min(0.6, Math.max(0, bz) * 0.15)), 0, 7); g2.fillStyle = '#fff'; g2.fill(); g2.strokeStyle = '#222'; g2.lineWidth = 1; g2.stroke(); }
+    const [qx, qy] = P(clamp(bx, -6, 106), clamp(by, -5, 105)); d2Ball(g2, qx, qy, bz, L, now); }
     g2.restore();
     if (M.pso && now >= M.pso.t0 - 70) { // Elfmeterschießen: Anzeigetafel
       const K2 = M.kit || { h: club(M.h).c1, a: club(M.a).c2 }; const vis = M.ev.filter(e => e.t === 'pso' && e.c <= now); const sc = [0, 0]; vis.forEach(e => { if (e.ok) sc[e.side]++; });
@@ -473,7 +465,7 @@ function start2D() {
     const M = L.Ms[L.focus];
     let now = L.clock;
     if (L.rp) { now = L.rp.from + (performance.now() - L.rp.t0) / 1000 * L.rp.sp; if (now > L.rp.to) { L.rp = null; now = L.clock; L.tickT = performance.now(); } }
-    else if (L.playing && L.tickT && (L.mode === 'full' || L.inScene)) now = L.clock + Math.min(0.1, (performance.now() - L.tickT) / 1000) * (L.mode === 'full' ? L.speed : L.hlSpeed); // flüssig zwischen den Takten – auch in Highlight-Szenen
+    else if (L.playing && L.tickT && (L.mode === 'full' || L.inScene)) { const sp = (L.mode === 'full' ? L.speed : L.hlSpeed) * (L.mode === 'full' && L.ff ? 3.5 : 1); now = d2Uhr(L, L.clock + Math.min(0.16, (performance.now() - L.tickT) / 1000) * sp, sp); } // flüssig zwischen den Takten – auch in Highlight-Szenen
     if (M.sim && !M.S && typeof simInit === 'function' && M.phase === 'live') simInit(M);
     if (M.sim && M.sf && M.sf.length) { drawSim(M, now); requestAnimationFrame(draw); return; }
     const dG = L.lastDraw == null ? 0 : Math.max(0, now - L.lastDraw); L.lastDraw = now;

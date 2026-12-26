@@ -89,13 +89,13 @@ function cupPay(c, amt, key) {
 function cupsSeason(q) {
   if (!G.coef) coefInit();
   const bl = {}; for (const k in G.cups || {}) if (G.cups[k].jk) bl[k] = G.cups[k]; G.cups = bl; const nb = Object.keys(bl).length; // Pokale der Kalenderjahr-Ligen laufen über den Sommer weiter
-  const y = G.season;
+  const y = G.season; try { pzJahr(); } catch (e) { console.error(e); }
   cupDFB(y, q);
   for (const nat of ['EN', 'ES', 'IT', 'FR']) cupNat(NAT_CUP[nat], nat, y);
   if (!q) q = cupQualify(null); auQuali(q); edGast(q);
   for (const k of ['UCL', 'UEL', 'UECL']) cupEU(k, q[k] || [], y);
   auQualiStart(y); { const w = auWach(); if (w && (!auJ(w) || (G.fe.wach.mitte && !nb))) auPokale(y); if (w) delete G.fe.wach.mitte; }
-  G.v5s = G.season; try { scSaison(); tvJahr(); } catch (e) { console.error(e); }
+  G.v5s = G.season; try { lcSaison(y); scSaison(); tvJahr(); } catch (e) { console.error(e); }
 }
 // Qualifikation aus der Abschlusstabelle (oder Stärke in der ersten Saison)
 function cupQualify(T) {
@@ -112,7 +112,7 @@ function cupQualify(T) {
     for (let k = 0; k < ncl; k++) take(out.UCL);
     take(out.UEL);
     const cw = G.cupWin && G.cupWin[NAT_CUP[nat]]; if (cw && G.clubs[cw] && !taken.has(cw) && G.clubs[cw].league === lid) { out.UEL.push(cw); taken.add(cw); } else take(out.UEL);
-    take(out.UECL);
+    const lw = nat === 'EN' && G.cupWin && G.cupWin.LC_EN; if (lw && G.clubs[lw] && G.clubs[lw].league === lid && !taken.has(lw)) { out.UECL.push(lw); taken.add(lw); } else take(out.UECL); /* der EFL-Cup-Sieger spielt Conference League */
   }
   if (T && T.BL3) out.bl3 = T.BL3.filter(id => G.clubs[id] && !G.clubs[id].ii).slice(0, 4);
   return out;
@@ -153,7 +153,7 @@ function cupEU(k, list, y) {
   const lastBL = G.leagues.BL1 ? Math.max(dayOf(y + 1, 5, 15), G.leagues.BL1.rounds[G.leagues.BL1.rounds.length - 1].d) : dayOf(y + 1, 5, 20);
   C.fd = k === 'UCL' ? Math.min(lastBL + 14, dayOf(y + 1, 5, 31)) : wdOnOrAfter(dayOf(y + 1, 5, k === 'UEL' ? 17 : 23), 2);
   if (wday(C.fd) !== 5 && k === 'UCL') C.fd = satOnOrAfter(C.fd - 6);
-  for (const id of teams) { C.tab[id] = [0, 0, 0, 0, 0]; cupPay(G.clubs[id], PRIZE[k].start, 'intl'); coefAdd(G.clubs[id], k === 'UCL' ? 6 : k === 'UEL' ? 1 : 0); }
+  for (const id of teams) { C.tab[id] = [0, 0, 0, 0, 0]; cupPay(G.clubs[id], prz(k).start, 'intl'); coefAdd(G.clubs[id], k === 'UCL' ? 6 : k === 'UEL' ? 1 : 0); }
   coefPillar(k, teams);
   G.cups[k] = C;
 }
@@ -257,7 +257,7 @@ function cupResult(lid, rIdx, m) {
   if (R.lp) { // Ligaphase
     const t = C.tab; const h = t[m[0]], a = t[m[1]];
     if (h && a) { h[1] += m[2]; h[2] += m[3]; a[1] += m[3]; a[2] += m[2]; h[4]++; a[4]++;
-      if (m[2] > m[3]) { h[0] += 3; h[3]++; cupPay(H, PRIZE[k].w, 'intl'); coefAdd(H, 2); } else if (m[2] < m[3]) { a[0] += 3; a[3]++; cupPay(A, PRIZE[k].w, 'intl'); coefAdd(A, 2); } else { h[0]++; a[0]++; cupPay(H, PRIZE[k].d, 'intl'); cupPay(A, PRIZE[k].d, 'intl'); coefAdd(H, 1); coefAdd(A, 1); } }
+      if (m[2] > m[3]) { h[0] += 3; h[3]++; cupPay(H, prz(k).w, 'intl'); coefAdd(H, 2); } else if (m[2] < m[3]) { a[0] += 3; a[3]++; cupPay(A, prz(k).w, 'intl'); coefAdd(A, 2); } else { h[0]++; a[0]++; cupPay(H, prz(k).d, 'intl'); cupPay(A, prz(k).d, 'intl'); coefAdd(H, 1); coefAdd(A, 1); } }
     return null;
   }
   if (CUPS[k].eu) { if (m[2] > m[3]) coefAdd(H, 2); else if (m[2] < m[3]) coefAdd(A, 2); else { coefAdd(H, 1); coefAdd(A, 1); } }
@@ -293,12 +293,12 @@ function cupProgress(k) {
   if (CUPS[k].nat) {
     // Sieger der letzten Runde
     let winners = last ? last.m.map(koWinner).filter(Boolean) : [];
-    if (last && !last.paid) { last.paid = 1; const idx = C.rounds.length - 1; const pr = k === 'DFB' ? PRIZE.DFB.r[idx] : PRIZE.NAT.r[Math.min(idx, 3)]; if (pr) for (const w of winners) cupPay(G.clubs[w], pr * (C.pf || 1), 'pokal'); }
+    if (last && !last.paid) { last.paid = 1; const idx = C.rounds.length - 1; const pr = k === 'DFB' ? prz('DFB').r[idx] : PRIZE.NAT.r[Math.min(idx, 3)]; if (pr) for (const w of winners) cupPay(G.clubs[w], pr * (C.pf || 1), 'pokal'); }
     if (last && last.m.length === 1 && last.final && C.win) return;
     if (last && last.m.length === 1 && last.final) {
       const w = winners[0]; const lo = last.m[0][0] === w ? last.m[0][1] : last.m[0][0];
       C.win = w; G.cupWin = G.cupWin || {}; G.cupWin[k] = w;
-      cupPay(G.clubs[w], k === 'DFB' ? PRIZE.DFB.win : PRIZE.NAT.win * (C.pf || 1), 'pokal'); cupPay(G.clubs[lo], k === 'DFB' ? PRIZE.DFB.fin : PRIZE.NAT.fin * (C.pf || 1), 'pokal');
+      cupPay(G.clubs[w], k === 'DFB' ? prz('DFB').win : PRIZE.NAT.win * (C.pf || 1), 'pokal'); cupPay(G.clubs[lo], k === 'DFB' ? prz('DFB').fin : PRIZE.NAT.fin * (C.pf || 1), 'pokal');
       if (k === 'DFB' || (my && (w === my.id || lo === my.id))) news('liga', `${G.clubs[w].name} gewinnt ${CUPS[k].f ? 'die' : 'den'} ${CUPS[k].n}!`);
       if (my && w === my.id) cupWinMedia(k);
       return;
@@ -329,11 +329,11 @@ function cupProgress(k) {
   if (C.st === 'lp') {
     if (C.rounds.some(r => r.lp && !roundDone(r))) return;
     const tb = lpTable(C); C.final = tb.map(t => t.id);
-    tb.forEach((t, i) => cupPay(G.clubs[t.id], PRIZE[k].rank * (tb.length - i), 'intl'));
-    if (C.final.length < 24) { const w = C.final.slice(0, 8); for (const id of w) cupPay(G.clubs[id], PRIZE[k].qf, 'intl'); if (my && C.tab[my.id]) news('spiel', w.includes(my.id) ? `${CUPS[k].n}: Viertelfinale erreicht!` : `Aus in der ${CUPS[k].n}: Platz ${C.final.indexOf(my.id) + 1} in der Ligaphase reicht nicht.`); euKO(C, k, 'qf', [0, 1, 2, 3].map(i => [w[7 - i], w[i]])); C.st = 'qf'; return; }
+    tb.forEach((t, i) => cupPay(G.clubs[t.id], prz(k).rank * (tb.length - i), 'intl'));
+    if (C.final.length < 24) { const w = C.final.slice(0, 8); for (const id of w) cupPay(G.clubs[id], prz(k).qf, 'intl'); if (my && C.tab[my.id]) news('spiel', w.includes(my.id) ? `${CUPS[k].n}: Viertelfinale erreicht!` : `Aus in der ${CUPS[k].n}: Platz ${C.final.indexOf(my.id) + 1} in der Ligaphase reicht nicht.`); euKO(C, k, 'qf', [0, 1, 2, 3].map(i => [w[7 - i], w[i]])); C.st = 'qf'; return; }
     C.direct = C.final.slice(0, 8); const po = C.final.slice(8, 24);
     for (const id of C.final.slice(24)) { if (my && id === my.id) news('spiel', `Aus in der ${CUPS[k].n}: Platz ${C.final.indexOf(id) + 1} in der Ligaphase reicht nicht.`); }
-    for (const id of po) cupPay(G.clubs[id], PRIZE[k].po, 'intl');
+    for (const id of po) cupPay(G.clubs[id], prz(k).po, 'intl');
     const seeded = po.slice(0, 8).sort(() => rnd() - 0.5), un = po.slice(8).sort(() => rnd() - 0.5);
     euKO(C, k, 'po', un.map((u, i) => [u, seeded[i]]));
     C.st = 'po'; return;
@@ -345,13 +345,13 @@ function cupProgress(k) {
   const winners = legs[legs.length - 1].m.map(koWinner).filter(Boolean);
   if (C.st === 'f') {
     const w = winners[0]; const fm = legs[0].m[0]; const lo = fm[0] === w ? fm[1] : fm[0];
-    C.win = w; if (k === 'UCL') { G.clw = [[G.season, w]].concat(G.clw || []).slice(0, 4); } cupPay(G.clubs[w], PRIZE[k].win, 'intl'); coefAdd(G.clubs[w], 2);
+    C.win = w; if (k === 'UCL') { G.clw = [[G.season, w]].concat(G.clw || []).slice(0, 4); } cupPay(G.clubs[w], prz(k).win, 'intl'); coefAdd(G.clubs[w], 2);
     news('liga', `${G.clubs[w].name} gewinnt die ${CUPS[k].n}!`);
     if (my && w === my.id) cupWinMedia(k);
     return;
   }
   const next = order[i + 1];
-  for (const w of winners) { cupPay(G.clubs[w], PRIZE[k][next], 'intl'); coefAdd(G.clubs[w], k === 'UCL' ? 1.5 : k === 'UEL' ? 1 : 0.5); }
+  for (const w of winners) { cupPay(G.clubs[w], prz(k)[next], 'intl'); coefAdd(G.clubs[w], k === 'UCL' ? 1.5 : k === 'UEL' ? 1 : 0.5); }
   let pairs;
   if (next === 'r16' && C.direct && C.direct.length === 8) { const pw = winners.sort(() => rnd() - 0.5); pairs = C.direct.slice().sort(() => rnd() - 0.5).map((s, j) => [pw[j], s]); }
   else { const w = winners.sort(() => rnd() - 0.5); pairs = []; while (w.length >= 2) pairs.push([w.pop(), w.pop()]); }
