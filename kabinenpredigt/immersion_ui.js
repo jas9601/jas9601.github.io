@@ -7,8 +7,8 @@ const imKlick = () => { app.querySelectorAll('[data-c]').forEach(b => b.onclick 
 
 // ---------- Ehrentafel ----------
 function viewEhren() {
-  const l = UI.ehL || 'EU'; const Ls = Object.keys(FERN_N).filter(x => x !== 'DE' && FERN_N[x][1] !== 'OZ').sort((a, b) => waLand(a).localeCompare(waLand(b), 'de')); let K;
-  if (l === 'EU') K = ['UCL', 'UEL', 'UECL', 'IKP', 'KWM', 'WF', 'SUP_EU', 'KSA', 'KS2', 'KNA', 'KAS', 'KA2', 'KAF', 'KF2', 'OZ', 'SUP_XS', 'SUP_XF'].filter(k => k !== 'WF' ? etListe(k).length || ['UCL', 'UEL', 'UECL'].includes(k) : true);
+  const l = UI.ehL || 'EU'; const Ls = Object.keys(FERN_N).filter(x => x !== 'DE' && waLigen(x).length).sort((a, b) => waLand(a).localeCompare(waLand(b), 'de')); let K;
+  if (l === 'EU') K = ['UCL', 'UEL', 'UECL', 'IKP', 'KWM', 'WF', 'SUP_EU', 'KSA', 'KS2', 'KNA', 'KAS', 'KA2', 'KAF', 'KF2', 'SUP_XS', 'SUP_XF'].filter(k => k !== 'WF' ? etListe(k).length || ['UCL', 'UEL', 'UECL'].includes(k) : true);
   else { K = LEAGUES.filter(z => z.land === l && !z.ol && (l !== 'DE' || z.tier < 5) && (G.leagues[z.id] || (G.fe && G.fe.L[z.id]) || etListe(z.id).length)).sort((a, b) => a.tier - b.tier).map(z => z.id); const n = NAT_CUP[l]; if (n && (G.cups[n] || etListe(n).length)) K.splice(1, 0, n); for (const x of ['LC_' + l, 'SUP_' + l]) if (CUPS[x] && (G.cups[x] || etListe(x).length)) K.push(x); }
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button><h1 class="sp">Ehrentafel</h1></div><div class="chips">${[['EU', '🌍 International'], ['DE', '🇩🇪 Deutschland'], ['EN', '🏴󠁧󠁢󠁥󠁮󠁧󠁿 England'], ['ES', '🇪🇸 Spanien'], ['IT', '🇮🇹 Italien'], ['FR', '🇫🇷 Frankreich']].map(([k, n]) => `<button class="chip ${k === l ? 'on' : ''}" data-el="${k}">${n}</button>`).join('')}</div>
   <div class="card">${edZeile('Anderes Land', '', `<select id="ehs"><option value="">wählen …</option>${Ls.map(x => `<option value="${x}" ${x === l ? 'selected' : ''}>${esc(waLand(x))}</option>`).join('')}</select>`)}</div>

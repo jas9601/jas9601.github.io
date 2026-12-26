@@ -24,7 +24,7 @@ function feShort(n) { const w = n.replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').fi
 for (const [a, b] of Object.entries({ 'Optik Rathenow': 'FSV Optik Rathenow', 'Germania Halberstadt': 'VfB Germania Halberstadt', 'Dynamo Dresden II': 'SG Dynamo Dresden II', 'Preußen Münster II': 'SC Preußen Münster II', 'Arminia Bielefeld II': 'DSC Arminia Bielefeld II', 'Jahn Regensburg II': 'SSV Jahn Regensburg II', 'TSV Rain/Lech': 'TSV Rain am Lech' })) if (FEN[b] != null) FEN[a] = FEN[b]; // Schreibweisen alter Spielstände
 const FE_WEG = new Set(['VfB Germania Halberstadt II', 'FSV Optik Brandenburg', 'FSV Mainz 05 III', 'TSG Hoffenheim III']);
 const FE_N0 = FEC.length; // dahinter: Vereine, die erst im Laufe des Spiels dazukommen (G.fe.X)
-const feC = i => i < FE_N0 ? FEC[i] : G.fe.X[i - FE_N0];
+const feC = i => FEC[i] || G.fe.X[i - FE_N0];
 const feIdx = n => FEN[n] != null ? FEN[n] : (G.fe && G.fe.XN && G.fe.XN[n] != null ? G.fe.XN[n] : -1);
 function feH(...a) { let x = 2166136261; for (const v of a) { const s = String(v); for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); x ^= 0x9e37; } x ^= x >>> 15; x = Math.imul(x, 2246822519); x ^= x >>> 13; x = Math.imul(x, 3266489917); return (x ^ x >>> 16) >>> 0; }
 function feR(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -33,6 +33,56 @@ let _fv = null; // Vollvereine je Nummer
 function feVollMap() { const k = G.nextClub + ':' + Object.keys(G.clubs).length + ':' + G.season; if (_fv && _fv.k === k && _fv.g === G) return _fv.m; const m = {}; for (const id in G.clubs) { const c = G.clubs[id]; if (c.nt || c.amat) continue; const i = c.fe != null ? c.fe : feIdx(c.name); if (i >= 0) m[i] = c; } _fv = { k, g: G, m }; return m; }
 const feVoll = i => feVollMap()[i] || null;
 const feStr = i => { const c = feVoll(i); return c ? c.str : G.fe.S[i] != null ? G.fe.S[i] / 10 : feC(i).b; };
+
+// ---------- Länder ohne eigene Liga im Spiel (nur ihre Spitzenklubs, für die Kontinentalpokale) und Ozeanien ----------
+/* Diese Vereine liegen auf festen Nummern ab 900000, damit sich in alten Spielständen keine Nummer verschiebt */
+const FE_EX = {
+  IQ: [30, 'AS', 'Irak', 'AA', 'Al-Shorta~gw~60;Al-Quwa Al-Jawiya~bw~59;Al-Zawraa~wk~58;Erbil SC~yw~55'],
+  JO: [26, 'AS', 'Jordanien', 'AA', 'Al-Hussein Irbid~yk~58;Al-Faisaly Amman~lw~57;Al-Wehdat~gr~56'],
+  BH: [22, 'AS', 'Bahrain', 'AA', 'Al-Khaldiya~bw~56;Al-Muharraq~rw~56;Al-Riffa~lw~54'],
+  OM: [22, 'AS', 'Oman', 'AA', 'Al-Seeb~yk~55;Al-Nahda (Oman)~gw~54;Al-Shabab Seeb~bw~52'],
+  KW: [24, 'AS', 'Kuwait', 'AA', 'Kuwait SC~wb~57;Al-Arabi Kuwait~gw~56;Qadsia SC~yk~55'],
+  TM: [16, 'AS', 'Turkmenistan', 'SL', 'Arkadag FK~gw~56;Altyn Asyr~yb~50'],
+  SG: [18, 'AS', 'Singapur', 'ID', 'Lion City Sailors~bw~56;BG Tampines Rovers~yk~53;Balestier Khalsa~rw~49'],
+  HK: [16, 'AS', 'Hongkong', 'CN', 'Tai Po FC~gw~50;Eastern SC~bw~51;Lee Man FC~rw~50;Kitchee SC~bw~51'],
+  KH: [14, 'AS', 'Kambodscha', 'ID', 'Phnom Penh Crown~rw~50;Svay Rieng FC~wr~50;Boeung Ket~bw~47'],
+  PH: [14, 'AS', 'Philippinen', 'ID', 'Manila Digger FC~bk~50;Kaya FC~yk~50;Dynamic Herb Cebu~br~47'],
+  TZ: [27, 'AF', 'Tansania', 'AF', 'Young Africans~yg~59;Simba SC~rw~58;Azam FC~bw~54;Singida Black Stars~yk~53'],
+  CD: [26, 'AF', 'DR Kongo', 'AF', 'TP Mazembe~kw~59;AS Vita Club~gk~55;Aigles du Congo~bw~54;Saint-Éloi Lupopo~yb~54'],
+  SD: [25, 'AF', 'Sudan', 'AF', 'Al-Hilal Omdurman~bw~59;Al-Merrikh~ry~55;Hay Al-Wadi~gw~49;Al-Ahly Khartum~rw~48'],
+  AO: [25, 'AF', 'Angola', 'PT', 'Petro de Luanda~yb~58;1º de Agosto~rk~54;Wiliete SC~bw~53;Sagrada Esperança~gw~51'],
+  ML: [22, 'AF', 'Mali', 'AF', 'Stade Malien~wr~54;Djoliba AC~rw~54;AS Real Bamako~kw~51;Onze Créateurs~gw~49'],
+  LY: [23, 'AF', 'Libyen', 'AA', 'Al-Ahli Tripolis~gw~55;Al-Ittihad Tripolis~rw~54;Asswehly SC~rk~53'],
+  ZM: [19, 'AF', 'Sambia', 'AF', 'Power Dynamos~yk~52;ZESCO United~gw~52;Red Arrows~rw~51'],
+  GN: [18, 'AF', 'Guinea', 'AF', 'Horoya AC~rw~53;Hafia FC~gw~50;Milo FC~bw~48'],
+  MR: [17, 'AF', 'Mauretanien', 'AF', 'FC Nouadhibou~og~51;AS Garde Nationale~gy~48'],
+  KE: [17, 'AF', 'Kenia', 'AF', 'Gor Mahia~gw~50;Kenya Police FC~bw~50;AFC Leopards~bw~48'],
+  UG: [16, 'AF', 'Uganda', 'AF', 'Vipers SC~rw~50;KCCA FC~yk~49;SC Villa~bw~49'],
+  BW: [16, 'AF', 'Botswana', 'AF', 'Gaborone United~rw~49;Jwaneng Galaxy~rk~49;Township Rollers~bw~48'],
+  BF: [16, 'AF', 'Burkina Faso', 'AF', 'Rahimo FC~yk~49;AS Douanes~gw~48;AS Sonabel~bw~47'],
+  RW: [15, 'AF', 'Ruanda', 'AF', 'APR FC~kw~50;Rayon Sports~bw~49'],
+  ET: [15, 'AF', 'Äthiopien', 'AF', 'Saint George SC~yr~49;Sidama Coffee~gw~48'],
+  MZ: [15, 'AF', 'Mosambik', 'PT', 'UD Songo~gw~48;Black Bulls~kr~49'],
+  ZW: [15, 'AF', 'Simbabwe', 'AF', 'Scottland FC~bw~49;Ngezi Platinum~bw~48'],
+  CG: [15, 'AF', 'Republik Kongo', 'AF', 'AS Otôho~gw~49;Diables Noirs~yk~47'],
+  TG: [14, 'AF', 'Togo', 'AF', 'ASKO Kara~gw~47;ASC Kara~rw~46'],
+  BJ: [14, 'AF', 'Benin', 'AF', 'Coton FC~gw~47;Dadjè FC~bw~46'],
+  GA: [14, 'AF', 'Gabun', 'AF', 'AS Mangasport~gy~47;FC 105 Libreville~yb~46'],
+  MG: [13, 'AF', 'Madagaskar', 'AF', 'CFFA~gw~46;Elgeco Plus~rw~46'],
+  NE: [13, 'AF', 'Niger', 'AF', 'AS FAN~gw~46;AS GNN~og~46'],
+  BI: [12, 'AF', 'Burundi', 'AF', 'Aigle Noir~kw~45;Vital’O FC~vw~45'],
+  JM: [19, 'NA', 'Jamaika', 'EN', 'Mount Pleasant FA~gy~50;Portmore United~bw~49;Cavalier FC~wk~49'],
+  HT: [15, 'NA', 'Haiti', 'FR', 'Violette AC~wb~46;Real Hope FA~yb~45'],
+  DO: [15, 'NA', 'Dominikanische Republik', 'AR', 'Cibao FC~ow~47;Moca FC~bw~46'],
+};
+const FE_OZ = [['Auckland FC (OFC)', 'nw', 53, 'NZ', 'Auckland'], ['South Melbourne (OFC)', 'bw', 52, 'AU', 'Melbourne'], ['South Island United', 'kl', 50, 'NZ', 'Christchurch'], ['Bula FC', 'lw', 47, 'FJ', 'Suva'], ['Solomon Kings FC', 'gy', 47, 'SB', 'Honiara'], ['PNG Hekari FC', 'rk', 46, 'PG', 'Port Moresby'], ['Vanuatu United FC', 'gy', 46, 'VU', 'Port Vila'], ['Tahiti United', 'rw', 45, 'PF', 'Pirae']];
+const NAT_KLEIN = { FJ: 'Fidschi', SB: 'Salomonen', PG: 'Papua-Neuguinea', VU: 'Vanuatu', PF: 'Tahiti', NZ: 'Neuseeland' };
+FERN_K.OZ = 'Ozeanien'; FERN_N.OZ = [20, 'OZ', 'Ozeanien', 'PZ'];
+FERN_NM.PZ = { f: 'Josua Sitiveni Epeli Roy Samuela Tito Teheivarii Manaia Tane Emori Setareki Micah Raphael Tommy Nigel Kolinio Alvin Atu', l: 'Krishna Waqa Hughes Tuivuna Naki Wasi Kaltack Tissot Chong-Hue Teaonui Semmy Gunemba Tamanisau Mataele Lea’alafa Kaua Fa’arodo Vatubua Wetney' };
+{ const setz = (i, n, f, land, b, l, x) => { FEC[i] = Object.assign({ n, c1: FE_FARB[f[0]], c2: FE_FARB[f[1]], land, b, l }, x || {}); FEN[n] = i; };
+  FE_OZ.forEach(([n, f, b, nt, ort], q) => setz(900000 + q, n, f, 'OZ', b, 'OZ1', { nt, np: nt === 'NZ' || nt === 'AU' ? 'EN' : 'PZ', ort })); FEL.OZ1 = { id: 'OZ1', n: 'OFC Professional League', land: 'OZ', tier: 1, hi: 54, lo: 44, cal: 'j', dn: 0, t0: FE_OZ.map((_, q) => 900000 + q) };
+  let i = 900100; for (const l in FE_EX) { const [N, k, n, p, cl] = FE_EX[l]; if (!FERN_N[l]) FERN_N[l] = [N, k, n, p]; FE_EX[l] = cl.split(';').map(x => { const [nm, f, b] = x.split('~'); setz(i, nm, f, l, +b); return i++; }); } }
+function feNachtrag() { const F = G.fe; if (!F) return; if (!F.L.OZ1) F.L.OZ1 = FEL.OZ1.t0.slice(); for (const l in FERN_N) if (F.N[l] == null) F.N[l] = FERN_N[l][0]; if (G.et && G.et.OZ) { if (!G.et.OZ1) G.et.OZ1 = G.et.OZ.map(x => x.map(n => n === 'South Melbourne FC' ? 'South Melbourne (OFC)' : n)); delete G.et.OZ; } }
 
 // ---------- Anlegen und alte Spielstände ergänzen ----------
 function feNahe(xy, reg) { let b = null, bd = 1e9; for (const id in FEL) { const L = FEL[id]; if (!L.ol || (reg && L.reg !== reg)) continue; const d = kmDist(xy, L.xy); if (d < bd) { bd = d; b = id; } } return b; }
@@ -62,8 +112,8 @@ function fePlan(lid, s) {
   const T = G.fe.L[lid]; const key = lid + s + ':' + (G.ed && AU_F[lid] && AU_F[lid].b || 0) + ':' + G.fe.sd + ':' + T.length + ':' + T[0] + ':' + T[T.length - 1]; if (_fp[key]) return _fp[key]; if (Object.keys(_fp).length > 40) _fp = {};
   const r = feR(feH(G.fe.sd, lid, s)); const t = T.slice().sort((a, b) => a - b); for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } if (t.length % 2) t.push(-1);
   const n = t.length, H = []; for (let q = 0; q < n - 1; q++) { const m = []; for (let i = 0; i < n / 2; i++) { const a = t[i], b = t[n - 1 - i]; if (a >= 0 && b >= 0) m.push((q + i) % 2 ? [b, a] : [a, b]); } H.push(m); t.splice(1, 0, t.pop()); }
-  if (s % 1) H.length = 14; const rep = (G.ed && AU_F[lid] && AU_F[lid].b) || (T.length > 24 ? 1 : T.length > 12 ? 2 : T.length > 10 ? 3 : 4); let R = []; for (let k = 0; k < rep; k++) R = R.concat(k % 2 ? H.map(m => m.map(([a, b]) => [b, a])) : H);
-  const kurz = s % 1 !== 0, j = FEL[lid].cal === 'j' && !(lid === 'US1' && s >= AU_US0); const a = kurz ? dayOf(AU_US0, 2, 6) : j ? dayOf(s, 2, 21) : dayOf(s, 8, 8), e = kurz ? dayOf(AU_US0, 5, 22) : j ? dayOf(s, 11, 28) : dayOf(s + 1, 5, 23); let last = 0; const D = R.map((_, i) => { let d = a + Math.round((e - a) * i / Math.max(1, R.length - 1)); d += [-2, -3, 3, 2, 1, 0, -1][wday(d)]; if (d - last < 3) d = last + 3; last = d; return Math.min(d, e + 1); });
+  if (s % 1) H.length = 14; const rep = lid === 'OZ1' ? 2 : (G.ed && AU_F[lid] && AU_F[lid].b) || (T.length > 24 ? 1 : T.length > 12 ? 2 : T.length > 10 ? 3 : 4); let R = []; for (let k = 0; k < rep; k++) R = R.concat(k % 2 ? H.map(m => m.map(([a, b]) => [b, a])) : H);
+  const kurz = s % 1 !== 0, j = FEL[lid].cal === 'j' && !(lid === 'US1' && s >= AU_US0); const oz = lid === 'OZ1'; const a = oz ? dayOf(s, 1, 22) : kurz ? dayOf(AU_US0, 2, 6) : j ? dayOf(s, 2, 21) : dayOf(s, 8, 8), e = oz ? dayOf(s, 5, 8) : kurz ? dayOf(AU_US0, 5, 22) : j ? dayOf(s, 11, 28) : dayOf(s + 1, 5, 23); let last = 0; const D = R.map((_, i) => { let d = a + Math.round((e - a) * i / Math.max(1, R.length - 1)); d += [-2, -3, 3, 2, 1, 0, -1][wday(d)]; if (d - last < 3) d = last + 3; last = d; return Math.min(d, e + 1); });
   return _fp[key] = { R, D };
 }
 const _fpk = l => { const L = Math.exp(-l); return r => { let k = 0, p = 1; do { k++; p *= r(); } while (p > L); return Math.min(9, k - 1); }; };
@@ -91,8 +141,8 @@ function feSpieler(i, k, s) {
   const ag = g >= 1000 ? 18 + Math.floor(r() * 4) : 17 + Math.floor(r() * 5) + t % len; const st = G.fe.S[i] != null ? G.fe.S[i] / 10 : c.b; const v = feVoll(i); const S = v ? v.str : st;
   const D = FEL[c.l] || { hi: 60 }; const roh = r() < 0.035 ? 5 + r() * 9 : 0; const spitze = ag <= 22 ? roh : roh * 0.35; // wer mit 25 noch zu gut für die Liga ist, wurde längst weggekauft
   const pk = S - (rk === 0 ? -1 : rk === 1 ? 2 : 6) + feG(r) * 2.4 + spitze; const o = clamp(Math.min(pk + FE_AK(ag), Math.max(D.hi, S) + 5), 24, 88);
-  const fremd = r() < clamp((N[0] - 28) / 110, 0.03, 0.5); const pool = fremd ? FE_LEG[Math.floor(r() * FE_LEG.length)] : N[3]; const [fn, ln] = feName(pool, r);
-  let nat = land; if (fremd) nat = pool === 'AF' ? ['SN', 'CI', 'GH', 'NG', 'ML', 'CM'][Math.floor(r() * 6)] : pool === 'SL' ? ['HR', 'RS', 'CZ', 'PL', 'SI', 'BA'][Math.floor(r() * 6)] : pool === 'SC' ? ['DK', 'SE', 'NO'][Math.floor(r() * 3)] : pool === 'AR' ? ['AR', 'UY', 'CO', 'CL'][Math.floor(r() * 4)] : pool; else if (land === 'WA' || land === 'NI') nat = 'EN'; else if (land === 'SC') nat = 'SCO';
+  const fremd = r() < clamp((N[0] - 28) / 110, 0.03, 0.5); const pool = fremd ? FE_LEG[Math.floor(r() * FE_LEG.length)] : c.np || N[3]; const [fn, ln] = feName(pool, r);
+  let nat = c.nt || land; if (fremd) nat = pool === 'AF' ? ['SN', 'CI', 'GH', 'NG', 'ML', 'CM'][Math.floor(r() * 6)] : pool === 'SL' ? ['HR', 'RS', 'CZ', 'PL', 'SI', 'BA'][Math.floor(r() * 6)] : pool === 'SC' ? ['DK', 'SE', 'NO'][Math.floor(r() * 3)] : pool === 'AR' ? ['AR', 'UY', 'CO', 'CL'][Math.floor(r() * 4)] : pool; else if (land === 'WA' || land === 'NI') nat = 'EN'; else if (land === 'SC') nat = 'SCO';
   return { k, g, fn, ln, nat, pos, ag, born: s - ag, o: Math.round(o), pot: Math.round(clamp(Math.max(o, ag <= 24 ? pk : o), 25, 95)) };
 }
 function feKader(i, s) { s = s == null ? G.season : s; const L = FE_SLOT.map((_, k) => feSpieler(i, k, s)); for (const a of G.fe.A || []) if (a.c === i) L.push(Object.assign({ alt: true, ag: s - a.born }, a)); return L; }

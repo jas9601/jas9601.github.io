@@ -91,7 +91,7 @@ function edAnwenden() {
   for (const id in E.w.l) { const m = E.w.l[id].nm; if (!m) continue; if (FEL[id]) FEL[id].n = m; const l = LEAGUES.find(q => q.id === id); if (l) { l.name = m; l.short = m; } }
   for (const k in E.a.e) { const x = E.a.e[k]; if (PRIZE[k] && x.x != null) for (const q in PRIZE[k]) PRIZE[k][q] = ED_0.prize[k][q] * x.x; } for (const k in E.w.e) if (E.w.e[k].nm && CUPS[k]) CUPS[k].n = CUPS[k].short = E.w.e[k].nm;
   for (const k of ['DFB', 'NAT']) if (E.a.c[k] != null) for (const q in PRIZE[k]) PRIZE[k][q] = Array.isArray(PRIZE[k][q]) ? ED_0.prize[k][q].map(v => v * E.a.c[k]) : ED_0.prize[k][q] * E.a.c[k];
-  for (const i in E.fc) { const [n, sh, c1, c2] = E.fc[i]; if (+i < FE_N0) { ED_0.fec[i] = { n: FEC[i].n, c1: FEC[i].c1, c2: FEC[i].c2, sh: FEC[i].sh }; if (typeof COORD !== 'undefined' && COORD[FEC[i].n] && !COORD[n]) COORD[n] = COORD[FEC[i].n]; Object.assign(FEC[i], { n, sh, c1, c2 }); if (FEN[n] == null) { FEN[n] = +i; ED_0.fen.push(n); } } else if (G.fe && G.fe.X[i - FE_N0]) { Object.assign(G.fe.X[i - FE_N0], { n, sh, c1, c2 }); G.fe.XN[n] = +i; } }
+  for (const i in E.fc) { const [n, sh, c1, c2] = E.fc[i]; if (FEC[i]) { ED_0.fec[i] = { n: FEC[i].n, c1: FEC[i].c1, c2: FEC[i].c2, sh: FEC[i].sh }; if (typeof COORD !== 'undefined' && COORD[FEC[i].n] && !COORD[n]) COORD[n] = COORD[FEC[i].n]; Object.assign(FEC[i], { n, sh, c1, c2 }); if (FEN[n] == null) { FEN[n] = +i; ED_0.fen.push(n); } } else if (G.fe && G.fe.X[i - FE_N0]) { Object.assign(G.fe.X[i - FE_N0], { n, sh, c1, c2 }); G.fe.XN[n] = +i; } }
 }
 // Wunschwerte werden gültig: 'h' am 1. Juli (alles außer Kalenderjahr-Ligen), 'j' am 1. Januar
 function edAktiv(cal) {

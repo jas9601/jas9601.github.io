@@ -911,6 +911,7 @@ function setWorld(g) {
   if (!G.v4) youthInit();
   if (!G.v5 && typeof cupsMigrate === 'function') cupsMigrate();
   if (typeof vitaStand === 'function' && !G.v6) { vitaStand(); G.v6 = true; }
+  if (typeof feNachtrag === 'function' && G.fe) feNachtrag();
   if (typeof feInit === 'function' && !G.fe) { feInit(); for (const k in G.pools) G.pools[k] = []; G.europeReserve = []; feFrost('h'); feFrost('j'); }
 }
 const ENGINE = { setWorld, newWorld, advanceDay, table, scorers, nextMatchOf, ovr, ovrAt, age, marketValue, money, fmtDate, ymd, wday, dayOf, myClub, myRole, potRange };

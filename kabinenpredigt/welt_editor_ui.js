@@ -120,7 +120,7 @@ function viewEdPok() {
 }
 // ---------- Transferfenster ----------
 function viewEdFen() {
-  const my = myClub(); const l = UI.edF && FERN_N[UI.edF] ? UI.edF : (my && FERN_N[my.land] ? my.land : 'DE'); const t = edFenster(l) || ED_FEN; const Ls = Object.keys(FERN_N).sort((a, b) => waLand(a).localeCompare(waLand(b), 'de')); const TM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const my = myClub(); const l = UI.edF && FERN_N[UI.edF] ? UI.edF : (my && FERN_N[my.land] ? my.land : 'DE'); const t = edFenster(l) || ED_FEN; const Ls = Object.keys(FERN_N).filter(l => waLigen(l).length).sort((a, b) => waLand(a).localeCompare(waLand(b), 'de')); const TM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const tag = i => { const m = Math.floor(t[i] / 100) || 1, d = t[i] % 100 || 1; return `<div class="row" style="gap:6px;flex:none"><select data-ft="${i}:d" style="width:62px;padding:8px 6px">${Array.from({ length: TM[m - 1] }, (_, q) => `<option value="${q + 1}" ${q + 1 === d ? 'selected' : ''}>${q + 1}.</option>`).join('')}</select><select data-ft="${i}:m" style="width:82px;padding:8px 6px">${MON.map((n, q) => `<option value="${q + 1}" ${q + 1 === m ? 'selected' : ''}>${n.slice(0, 4)}</option>`).join('')}</select></div>`; };
   const blk = (n, a, k) => `<h2>${n}</h2><div class="card">${edZeile('Offen', '', edSw(k, !!t[a]))}${t[a] ? edZeile('Vom', '', tag(a)) + edZeile('bis', '', tag(a + 1)) : ''}</div>`;
   app.innerHTML = `${edKopf('Transferfenster', 'Gilt sofort')}<div class="card">${edZeile('Land', edFenster(l) ? 'eigene Zeiten' : 'Original', `<select id="fl">${Ls.map(x => `<option value="${x}" ${x === l ? 'selected' : ''}>${esc(waLand(x))}</option>`).join('')}</select>`)}</div>${blk('Sommerfenster', 0, 's')}${blk('Winterfenster', 2, 'w')}

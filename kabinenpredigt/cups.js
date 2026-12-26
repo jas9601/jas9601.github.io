@@ -303,7 +303,7 @@ function cupProgress(k) {
       if (my && w === my.id) cupWinMedia(k);
       return;
     }
-    const si = k === 'DFB' ? C.rounds.length - 1 : C.rounds.length; const d = C.dates[si]; if (d == null) return;
+    const si = k === 'DFB' ? C.rounds.length - 1 : C.rounds.length - (C.hf2 ? 1 : 0); const d = C.dates[si]; if (d == null) return;
     if (G.day < d - 25) return; // Auslosung etwa drei Wochen vorher
     if (k !== 'DFB' && C.rounds.length === 1 && C.bye) { winners = C.bye.concat(winners); C.bye = null; }
     else if (k !== 'DFB' && C.rounds.length === 0) { winners = C.bye || []; C.bye = null; }
@@ -317,6 +317,7 @@ function cupProgress(k) {
       pairs.push([a, b]);
     }
     const fin = pairs.length === 1;
+    if (k === 'LC_EN' && pairs.length === 2) { C.hf2 = 1; const a = { d, n: 'Halbfinale, Hinspiel', leg: 1, m: [] }, b = { d: d + 21, n: 'Halbfinale, Rückspiel', leg: 2, m: [] }; placeRound(a, pairs, [0, 1], [1200], { shifts: [0, 7, -7] }); placeRound(b, pairs.map(([x, y]) => [y, x]), [0, 1], [1200], { shifts: [0, 1, 7, -1] }); C.rounds.push(a, b); const p = my && pairs.find(p => p.includes(my.id)); if (p) news('spiel', `${CUPS[k].n}: Halbfinale gegen ${G.clubs[p.find(x => x !== my.id)].name}, Hinspiel ${p[0] === my.id ? 'daheim' : 'auswärts'}. Wembley ist noch zwei Spiele entfernt.`); return; }
     const R = { d, n: C.names[si], m: [], final: fin };
     placeRound(R, pairs, fin ? [0] : [0, 0, 1, 1], fin ? [1200] : [1125, 1245, 1125, 1245], { neutral: fin, shifts: fin ? [0, 1, -1] : [0, 7, -7, 1, -1, 2, 6, 8, -6, -8, 14] });
     C.rounds.push(R);

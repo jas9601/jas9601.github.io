@@ -35,7 +35,7 @@ const NAT_VIRT = { BE: [84, 'FR'], HR: [83, 'SL'], CH: [81, 'DE'], AT: [81, 'DE'
   BR: [86, 'BR'], AR: [87, 'AR'], UY: [81, 'AR'], CO: [80, 'ES'], EC: [77, 'ES'], PY: [75, 'AR'], CL: [75, 'ES'], MX: [78, 'ES'], US: [78, 'US'], CA: [76, 'EN'], CR: [71, 'ES'], PA: [70, 'ES'], JM: [69, 'EN'],
   SN: [80, 'AF'], CI: [78, 'AF'], NG: [78, 'AF'], CM: [76, 'AF'], GH: [75, 'AF'], ML: [76, 'AF'], GN: [72, 'AF'], MA: [82, 'MA'], DZ: [76, 'MA'], TN: [73, 'MA'], EG: [75, 'MA'], ZA: [70, 'AF'],
   JP: [80, 'JP'], KR: [78, 'JP'], AU: [75, 'EN'], IR: [75, 'MA'], SA: [72, 'MA'], QA: [70, 'MA'], UZ: [71, 'SL'], JO: [69, 'MA'], NZ: [65, 'EN'] };
-const natN = n => (NAT_INFO[n] || [n])[0];
+const natN = n => (NAT_INFO[n] || [NAT_KLEIN[n] || (FERN_N[n] || [0, 0, n])[2]])[0];
 const ntId = n => 'N_' + n;
 const isNt = id => typeof id === 'string' && id.startsWith('N_');
 

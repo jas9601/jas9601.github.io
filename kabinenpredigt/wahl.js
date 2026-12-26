@@ -1,6 +1,6 @@
 // Kabinenpredigt – Ligenauswahl: Suche oder Kontinent → Land → Liga → Verein. Gilt für neue Karriere, Vereinssuche, Zuschauer und Editor.
 'use strict';
-const WA_K = { EU: 'Europa', SA: 'Südamerika', NA: 'Nordamerika', AS: 'Asien', AF: 'Afrika' };
+const WA_K = { EU: 'Europa', SA: 'Südamerika', NA: 'Nordamerika', AS: 'Asien', AF: 'Afrika', OZ: 'Ozeanien' };
 const waLand = l => (FERN_N[l] || ['', '', l])[2];
 const waLiga = id => LEAGUES.find(l => l.id === id) || { id, name: FEL[id] ? auL(FEL[id].n) : id, short: id, land: FEL[id] ? FEL[id].land : '', tier: FEL[id] ? FEL[id].tier : 1 };
 const waNorm = s => String(s).toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(ae|oe|ue)/g, m => m[0]).replace(/\s+/g, ' ').trim();
