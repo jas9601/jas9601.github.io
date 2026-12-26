@@ -1088,3 +1088,9 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - Linafoot: zwei Gruppen zu 13 (`AU_F.CD1.konf`, `kn`, Aufteilung `AU_CDA`), Play-offs der besten vier je Gruppe als K.-o. (vereinfacht). Jamaika drei Runden (39 Spiele) und Play-offs, Singapur drei Runden. Sambia läuft im Kalenderjahr (echt ab 2027, das Übergangshalbjahr 2026 fehlt).
 - `kpPlaetze(land)`: Tabellenzonen und Saisonziele nach den echten Startplätzen in `KP` statt `AU_KPL`.
 - Sudan, Libyen, Guinea bewusst ohne Liga: Vereinsliste oder Format unvollständig. Test: `lig_ui.py`.
+
+## 1.99.52 Fremde Spiele in voller Qualität
+- **vollsicht.js**: Das gerade angeschaute fremde Spiel läuft in der vollen Simulation (2D-Figuren, 3D, Wiederholungen). `simHoch` schaltet mitten im Spiel hoch, `simRunter` beim Verlassen zurück; Stand, Karten, Wechsel, Kraft und Statistik bleiben. Immer nur ein fremdes Spiel gleichzeitig. `vollSicht(L)` läuft je Takt, `vsZeig` beim Antippen in Konferenz und Konferenzticker (Startansicht `view0`). Schalter `G.settings.fremd`.
+- Hochschalten beginnt mit einem Einwurf in der passenden Spielfeldhöhe. Vorausberechnete Kleinigkeiten werden verworfen, Tore, Karten, Wechsel und Verletzungen (`VS_FEST`) abgewartet.
+- Minutenrechnung: Trefferquote ×0,92, angezeigte xG ×0,72 (passten nicht zu den Toren).
+- Tests: `voll_ui.py`, `welt/voll2.js` (ART=pur|hoch2: 2,64 je Spiel gegen 2,20 ab Minute 15, also gleich).

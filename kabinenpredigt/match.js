@@ -482,9 +482,9 @@ function shot(M, A, D, sh, x, y, o) {
   let pGoal = xg * (0.78 + q / 280) * (1.3 - gq / 190);
   if (o.pen) pGoal = 0.62 + (q - 60) / 250 - (gq - 60) / 400;
   if (A.brain && !o.pen) pGoal *= BR_T.fin;
-  if (!M.sim && !o.pen) { const lv = Math.max(0, (M.T[0].c.str + M.T[1].c.str) / 2 - 67); pGoal /= 1 + 0.0018 * lv * lv; } // Spitzenteams spielen mehr Chancen heraus, ohne dass die Liga zum Torfestival wird
+  if (!M.sim && !o.pen) { const lv = Math.max(0, (M.T[0].c.str + M.T[1].c.str) / 2 - 67); pGoal *= 0.92 / (1 + 0.0018 * lv * lv); } // Spitzenteams spielen mehr Chancen heraus, ohne dass die Liga zum Torfestival wird
   pGoal = clamp(pGoal, 0.005, 0.96);
-  M.st.sh[A.side]++; M.st.xg[A.side] += xg; sh.s.sh++; sh.s.xg += xg;
+  M.st.sh[A.side]++; { const xa = M.sim || o.pen ? xg : xg * 0.72; M.st.xg[A.side] += xa; sh.s.sh++; sh.s.xg += xa; } /* Minutenrechnung: angezeigte xG passen zu den Toren */
   const pBlock = o.pen || o.fk || o.oneOnOne ? 0 : Math.min(0.35, pr.n * 0.1);
   if (rnd() < pBlock) {
     const bl = pr.best || nearest(D, 100 - x, 100 - y, false); if (bl) { bl.s.bl++; bl.sc += 0.14; }

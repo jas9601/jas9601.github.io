@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.51';
+const VERSION = '1.99.52';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -504,7 +504,7 @@ function renderMehr() {
   <h2>Konferenz und Livespiel</h2><div class="card">
   <div class="day"><div class="sp col"><span>Meldungen</span><span class="tiny">Was von anderen Plätzen gemeldet wird</span></div><select id="clvl">${CONF_LEVELS.map(([v, n]) => `<option value="${v}" ${CS().confLevel === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="day"><div class="sp col"><span>Einblendung</span><span class="tiny">Jede Meldung kurz einblenden oder sammeln</span></div><select id="cmode"><option value="einzeln" ${CS().confMode === 'einzeln' ? 'selected' : ''}>Einzeln einblenden</option><option value="gesammelt" ${CS().confMode === 'gesammelt' ? 'selected' : ''}>Gesammelt (nur Tore einblenden)</option></select></div>
-  <div class="day"><div class="sp col"><span>Eigenes Spiel startet in</span></div><select id="cview0">${[['ticker', 'Ticker'], ['2d', '2D'], ['3d', '3D (Einlaufen inklusive)']].map(([v, n]) => `<option value="${v}" ${(CS().view0 || 'ticker') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+  <div class="day"><div class="sp col"><span>Fremde Spiele in voller Qualität</span><span class="tiny">Das Spiel, das du gerade anschaust, wird so genau gerechnet wie dein eigenes. Ausschalten spart Akku.</span></div><button class="sw ${G.settings.fremd !== false ? 'on' : ''}" id="cfremd"><i></i></button></div><div class="day"><div class="sp col"><span>Spiele starten in</span></div><select id="cview0">${[['ticker', 'Ticker'], ['2d', '2D'], ['3d', '3D (Einlaufen inklusive)']].map(([v, n]) => `<option value="${v}" ${(CS().view0 || 'ticker') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="day"><div class="sp col"><span>3D-Grafikqualität</span><span class="tiny muted">Ruckelt es, eine Stufe tiefer wählen</span></div><select id="ckq">${[['', 'Automatisch (erkennt die Grafikkarte)'], ['min', 'Minimal (ohne Grafikkarte, alte Laptops)'], ['low', 'Sehr niedrig (schwache Handys)'], ['phone', 'Niedrig (Handy, Büro-Laptop)'], ['mid', 'Mittel (Gaming-PC, z. B. RTX 3060)'], ['high', 'Hoch (RTX 4070 und besser)'], ['ultra', 'Ultra (RTX 4080/4090)'], ['extrem', 'Extrem (künftige Grafikkarten)']].map(([v, n]) => `<option value="${v}" ${(CS().kinoQ || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="day"><div class="sp col"><span>3D-Ansicht</span></div><select id="ckino">${[['auto', 'TV-Übertragung (Standard)'], ['off', 'Alte leichte 3D-Ansicht']].map(([v, n]) => `<option value="${v}" ${(CS().kino3d || 'auto') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="day"><div class="sp col"><span>Standard-Tempo</span></div><select id="cspd">${SPEEDS.map(([n, v]) => `<option value="${v}" ${CS().speed === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
@@ -524,7 +524,7 @@ function renderMehr() {
   $('#clvl').onchange = e => { G.settings.confLevel = +e.target.value; save(); };
   $('#cmode').onchange = e => { G.settings.confMode = e.target.value; save(); };
   $('#cspd').onchange = e => { G.settings.speed = +e.target.value; save(); };
-  $('#cview0').onchange = e => { G.settings.view0 = e.target.value; save(); };
+  $('#cfremd').onclick = e => { G.settings.fremd = G.settings.fremd === false; e.currentTarget.classList.toggle('on', G.settings.fremd); save(); }; $('#cview0').onchange = e => { G.settings.view0 = e.target.value; save(); };
   if ($('#ckino')) $('#ckino').onchange = e => { G.settings.kino3d = e.target.value; save(); };
   if ($('#ckq')) $('#ckq').onchange = e => { G.settings.kinoQ = e.target.value; save(); toast('Gilt ab dem nächsten Öffnen der 3D-Ansicht'); };
   app.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const l = b.dataset.cl; if (myClub() && myClub().league === l) return; const a = CS().confL; const i = a.indexOf(l); if (i >= 0) a.splice(i, 1); else a.push(l); save(); render(); });

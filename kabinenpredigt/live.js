@@ -83,7 +83,7 @@ function startLive(items, focusId) {
   const Ms = items.map(x => { const M = createMatch(x.m[0], x.m[1], { live: true, lid: x.lid, ri: x.ri, neutral: !!x.m[7] }); M.fx = x; return M; });
   let focus = Ms.findIndex(M => M.h === focusId || M.a === focusId); if (focus < 0) focus = 0;
   UI.live = { Ms, focus, half: 1, clock: 0, speed: CS().speed, mode: CS().hl ? 'hl' : 'full', hlSpeed: CS().hlSpeed || 3, playing: true, tab: Ms[focus] && isMine([Ms[focus].h, Ms[focus].a]) ? 'ticker' : (Ms.length > 1 ? 'conf' : 'ticker'), seen: Ms.map(() => 0), feed: [], lines: Ms.map(M => typeof txPre === 'function' ? txPre(M).reverse() : []), banners: [], unread: 0, ht: false, done: false, sel: null, pos: {} };
-  { const L0 = UI.live, M0 = Ms[focus], v0 = CS().view0 || 'ticker'; if (M0 && isMine([M0.h, M0.a])) { if (v0 === '2d' && M0.sim) L0.tab = '2d'; else if (v0 === '3d' && M0.sim) setTimeout(() => { if (UI.live === L0) go3D(); }, 60); } } /* Startansicht aus den Einstellungen; 3D direkt, damit man das Einlaufen sieht */
+  { const L0 = UI.live, M0 = Ms[focus], v0 = CS().view0 || 'ticker'; if (M0 && !isMine([M0.h, M0.a]) && focusId != null && (M0.h === focusId || M0.a === focusId)) L0.tab = 'ticker'; vollSicht(L0); if (M0 && L0.tab !== 'conf') { if (v0 === '2d' && M0.sim) L0.tab = '2d'; else if (v0 === '3d' && M0.sim) setTimeout(() => { if (UI.live === L0) go3D(); }, 60); } } /* Startansicht aus den Einstellungen; 3D direkt, damit man das Einlaufen sieht */
   pushHist(); UI.view = viewLive; render(); window.scrollTo(0, 0);
   clearInterval(UI.liveTimer); UI.liveTimer = setInterval(liveTick, 100);
 }
@@ -94,7 +94,7 @@ function liveTick() {
   const L = UI.live; if (!L || UI.view !== viewLive) { clearInterval(UI.liveTimer); if (document.getElementById('kinoF')) closeKino(); return; }
   if (!L.playing) return;
   if (L.rp) return; // Wiederholung läuft
-  L.tickT = performance.now();
+  L.tickT = performance.now(); vollSicht(L);
   if (L.mode === 'hl') {
     // Nur Highlights: zwischen den Szenen vorspulen, Szenen im gewählten Tempo zeigen
     const F = L.Ms[L.focus]; stepTo(F, L.half, L.clock + 150);
@@ -130,7 +130,7 @@ function rpCheck(L) {
     if (e.h !== L.half || L.clock - e.c > (tv3 && e.t === 'goal' ? 40 : 12)) continue;
     const big = (e.t === 'save' || e.t === 'miss' || e.t === 'post') && (e.xg || 0) >= 0.25;
     const want = (e.t === 'goal' && S.rpGoal !== false) || (big && S.rpChance !== false) || ((e.t === 'pen' || e.t === 'red' || e.t === 'gelbrot') && S.rpDisp !== false);
-    if (want) { L.rp = { h: e.h, from: e.c - 7, to: e.c + 1.2, t0: performance.now(), sp: 0.55, lab: e.t === 'goal' ? 'Tor' : big ? 'Großchance' : 'Strittige Szene' }; break; } }
+    if (want && !(M.hoch && (!M.sf[0] || M.sf[0].h > e.h || (M.sf[0].h === e.h && M.sf[0].c > e.c - 7)))) { L.rp = { h: e.h, from: e.c - 7, to: e.c + 1.2, t0: performance.now(), sp: 0.55, lab: e.t === 'goal' ? 'Tor' : big ? 'Großchance' : 'Strittige Szene' }; break; } }
   L.rpSeen[L.focus] = k;
 }
 function collect(L) {
@@ -193,7 +193,7 @@ function renderLive(full) {
     if ($('#lfin')) $('#lfin').onclick = finishLive;
     app.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { if (L.mode === 'hl') { L.hlSpeed = +b.dataset.sp; CS().hlSpeed = L.hlSpeed; } else { L.speed = +b.dataset.sp; CS().speed = L.speed; } renderLive(true); });
     app.querySelectorAll('[data-mo]').forEach(b => b.onclick = () => { L.mode = b.dataset.mo; CS().hl = L.mode === 'hl'; if (L.mode === 'hl' && L.tab === 'conf') L.tab = '2d'; renderLive(true); });
-    app.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { if (b.dataset.lt === '3d') return go3D(); L.tab = b.dataset.lt; if (L.tab === 'conf') L.unread = 0; renderLive(true); });
+    app.querySelectorAll('[data-lt]').forEach(b => b.onclick = () => { if (b.dataset.lt === '3d') return go3D(); L.tab = b.dataset.lt; if (L.tab === 'conf') L.unread = 0; vollSicht(L); renderLive(true); });
     renderLiveBody(true);
   } else {
     $('#lmin').textContent = st; $('#lsc').textContent = `${sc[0]}:${sc[1]}`;
@@ -234,14 +234,14 @@ function renderLiveBody(full) {
     body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin-bottom:10px">${L.Ms.map((m, i) => { const s = liveScoreTxt(m, L); const k = s.join(':'); const pv = L._ksc[i]; if (!pv || pv.k !== k) L._ksc[i] = { k, t: pv ? now : 0 }; const hot = L._ksc[i].t && now - L._ksc[i].t < 20000; const mine = isMine([m.h, m.a]);
       return `<button class="tap" data-fo="${i}" style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 6px;border-radius:10px;border:1px solid ${i === L.focus ? 'var(--acc)' : hot ? 'var(--amb)' : 'var(--line)'};background:${hot ? 'rgba(255,193,7,.12)' : mine ? 'rgba(46,230,160,.08)' : 'var(--bg2)'};color:inherit">${chip(club(m.h))}${rotHtml(liveRot(m, L)[0], 1)}<b style="font-size:15px;font-variant-numeric:tabular-nums">${s[0]}:${s[1]}</b>${rotHtml(liveRot(m, L)[1], 1)}${chip(club(m.a))}</button>`; }).join('')}</div>
     ${L.Ms.length > 1 && typeof kfHtml === 'function' ? `<h2>Radio-Konferenz</h2><div class="card" style="padding:4px 12px">${kfHtml(L)}</div>` : `<h2>Meldungen von den anderen Plätzen</h2><div class="card" style="padding:4px 12px">${L.feed.length ? L.feed.slice(0, 60).map(c => `<div class="tk ${c.goal ? 'goal' : ''}"><span class="m">${c.min}</span><span class="sp">${esc(c.txt)}</span></div>`).join('') : '<div class="empty">Noch ruhig auf den anderen Plätzen</div>'}</div>`}`;
-    body.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { L.focus = +b.dataset.fo; L.tab = 'ticker'; renderLive(true); });
+    body.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => vsZeig(L, +b.dataset.fo));
   } else if (L.tab === 'ck') {
     const on = CS().ckf || (G.settings.ckf = Object.keys(CK_CAT));
     const l = (L.ck || []).filter(x => on.includes(x.cat)).slice(0, 120);
     body.innerHTML = `<div class="chips" style="flex-wrap:wrap">${Object.entries(CK_CAT).map(([k, n]) => `<button class="chip ${on.includes(k) ? 'on' : ''}" data-ckf="${k}">${n}</button>`).join('')}</div>
     <div class="card" style="padding:4px 12px">${l.length ? l.map(x => { const m = L.Ms[x.i]; return `<button class="tk tap ${x.big ? 'big' : ''} ${x.cat === 'tore' ? 'goal' : ''}" data-cki="${x.i}" style="width:100%;text-align:left;display:flex"><span class="m">${x.min}</span><span class="ic">${x.ic}</span><span class="sp"><span class="tiny"><b>${esc(club(m.h).short)} ${x.sc[0]}:${x.sc[1]} ${esc(club(m.a).short)}</b>${x.i === L.focus ? ' · dein Spiel' : ''}</span><br>${esc(x.txt)}</span></button>`; }).join('') : '<div class="empty">Noch nichts los – oder alle Filter aus</div>'}</div>`;
     body.querySelectorAll('[data-ckf]').forEach(b => b.onclick = () => { const k = b.dataset.ckf; const a = G.settings.ckf; const j = a.indexOf(k); if (j >= 0) a.splice(j, 1); else a.push(k); renderLive(true); });
-    body.querySelectorAll('[data-cki]').forEach(b => b.onclick = () => { L.focus = +b.dataset.cki; L.tab = 'ticker'; renderLive(true); });
+    body.querySelectorAll('[data-cki]').forEach(b => b.onclick = () => vsZeig(L, +b.dataset.cki));
   } else if (L.tab === 'stats') {
     const st = M.st; const tot = st.poss[0] + st.poss[1] || 1;
     const rows = [['Ballbesitz', Math.round(st.poss[0] / tot * 100) + '%', Math.round(st.poss[1] / tot * 100) + '%'], ['Torschüsse', st.sh[0], st.sh[1]], ['Aufs Tor', st.sot[0], st.sot[1]], ['Expected Goals', st.xg[0].toFixed(2).replace('.', ','), st.xg[1].toFixed(2).replace('.', ',')], ['Ecken', st.ec[0], st.ec[1]], ['Fouls', st.fo[0], st.fo[1]], ['Abseits', st.off[0], st.off[1]], ['Passquote', Math.round(st.po[0] / Math.max(1, st.pa[0]) * 100) + '%', Math.round(st.po[1] / Math.max(1, st.pa[1]) * 100) + '%']].concat(st.fl ? [['Flanken (angekommen)', st.fl[0] + ' (' + st.flo[0] + ')', st.fl[1] + ' (' + st.flo[1] + ')']] : []);
@@ -304,7 +304,7 @@ function renderTeamTab(body, M, L) {
 }
 function toEnd() {
   const L = UI.live; L.playing = false;
-  for (const M of L.Ms) { M.live = false; stepTo(M, 1, 99999); }
+  for (const M of L.Ms) { if (M.hoch) simRunter(M, 1); M.live = false; stepTo(M, 1, 99999); }
   for (const M of L.Ms) { if (needTalk(M) && !L.talked) halftimeTalk(M, myLiveSide(M), 'ruhig'); if (M.phase === 'ht') secondHalf(M); stepTo(M, 2, 99999); }
   L.half = 2; L.clock = 99999; L.ht = false; collect(L); L.done = true; renderLive(true);
 }
@@ -467,7 +467,7 @@ function start2D() {
     if (L.rp) { now = L.rp.from + (performance.now() - L.rp.t0) / 1000 * L.rp.sp; if (now > L.rp.to) { L.rp = null; now = L.clock; L.tickT = performance.now(); } }
     else if (L.playing && L.tickT && (L.mode === 'full' || L.inScene)) { const sp = (L.mode === 'full' ? L.speed : L.hlSpeed) * (L.mode === 'full' && L.ff ? 3.5 : 1); now = d2Uhr(L, L.clock + Math.min(0.16, (performance.now() - L.tickT) / 1000) * sp, sp); } // flüssig zwischen den Takten – auch in Highlight-Szenen
     if (M.sim && !M.S && typeof simInit === 'function' && M.phase === 'live') simInit(M);
-    if (M.sim && M.sf && M.sf.length) { drawSim(M, now); requestAnimationFrame(draw); return; }
+    if (M.sim && M.sf && M.sf.length && !(M.hoch && M.sf[0].h === L.half && now < M.sf[0].c - 0.3)) { drawSim(M, now); requestAnimationFrame(draw); return; }
     const dG = L.lastDraw == null ? 0 : Math.max(0, now - L.lastDraw); L.lastDraw = now;
     // Aktionen rund um die aktuelle Spielzeit
     const tr = M.trk; let f0 = null, f1 = null;
