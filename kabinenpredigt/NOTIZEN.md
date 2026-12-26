@@ -1094,3 +1094,9 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - Hochschalten beginnt mit einem Einwurf in der passenden Spielfeldhöhe. Vorausberechnete Kleinigkeiten werden verworfen, Tore, Karten, Wechsel und Verletzungen (`VS_FEST`) abgewartet.
 - Minutenrechnung: Trefferquote ×0,92, angezeigte xG ×0,72 (passten nicht zu den Toren).
 - Tests: `voll_ui.py`, `welt/voll2.js` (ART=pur|hoch2: 2,64 je Spiel gegen 2,20 ab Minute 15, also gleich).
+
+## 1.99.53 Ergebnisse nach dem Simulieren (Screen Flow)
+- **ergebnisse.js**: `viewErg` zeigt nach `advance()` die Ergebnisse der simulierten Tage (`erNachher`, `UI.erF` = Tage), auch über Mehr → Ergebnisse (`erOeffne`). Einstellungen `G.settings.erg`: `w` ende/tag/aus, `u` meine/alle, `tab`, `best`, `tr`. Nicht bei „Saison“.
+- `miniSheet` (Spielbogen) ist aus nav.js hierher gezogen: Verlauf, Statistik, Aufstellungen mit Noten. `storeMini` speichert dafür `erKurz(res)` (`li`, `xl`, `su`, `vl`, `ref`, volle `st`). Schnell gerechnete Spiele bekommen eine Statistik aus Kräfteverhältnis und Ergebnis (`erStat`).
+- `G.mr` rund 430 kB roh, weiterhin nach etwa 8 Tagen gekürzt (eigene Spiele 60 Tage).
+- Test: `erg_ui.py`. Tests mit `advance('match')` setzen vorher `erS().w='aus'`.

@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.52';
+const VERSION = '1.99.53';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -222,7 +222,7 @@ function renderGo() {
 // mode: 'day' (ein Tag), 'match' (bis zum eigenen Spieltag), 'month' (Vorstand), 'dayfinish' (aktuellen Spieltag abschließen)
 async function advance(mode) {
   if (UI.busy) return; UI.busy = true;
-  const startMonth = ymd(G.day)[1]; let n = 0; let stop = null; KP_EILIG = mode === 'saison';
+  const startMonth = ymd(G.day)[1]; let n = 0; let stop = null; const erT = [], erW = mode === 'saison' ? 'aus' : erS().w; KP_EILIG = mode === 'saison';
   try {
     while (true) {
       const my = myClub(); const natC = G.nt && G.nt.coach;
@@ -233,10 +233,10 @@ async function advance(mode) {
       }
       if (my && mode !== 'saison' && n > 0 && G.frS !== G.day && !hubWorthy() && frHeute()) { G.frS = G.day; stop = 'frist'; break; }
       const nm = my ? nextMatchOf(my.id, G.day) : null;
-      const out = advanceDay(); n++;
+      const tag0 = G.day, out = advanceDay(); n++; if (erW !== 'aus' && erTagDa(tag0)) erT.push(tag0);
       if (out.mine) storeConf2(out, out.mine.lid);
       if (mode === 'saison' ? out.newSeason : out.seasonEnd || out.newSeason) { stop = 'season'; break; }
-      if (mode === 'day' || mode === 'dayfinish') break;
+      if (mode === 'day' || mode === 'dayfinish') break; if (erW === 'tag' && mode === 'match' && erT.length) break;
       if (mode === 'month' && ymd(G.day)[2] === 1 && ymd(G.day)[1] !== startMonth) break;
       if (!nm && n > 40 && my) break;
       if (!my && n > (mode === 'saison' ? 370 : 120)) break; // Sommerpause: höchstens 40 Tage am Stück
@@ -244,7 +244,8 @@ async function advance(mode) {
     }
   } catch (e) { console.error(e); toast('Fehler: ' + e.message); }
   UI.busy = false; KP_EILIG = false; done(); save();
-  if (stop === 'hub') { pushHist(); UI.view = viewHub; }
+  if (erT.length && stop !== 'season' && stop !== 'noclub') { if (UI.view !== viewErg) pushHist(); erNachher(erT, stop); }
+  else if (stop === 'hub') { pushHist(); UI.view = viewHub; }
   else if (stop === 'frist') { pushHist(); UI.view = viewFrist; }
   else if (stop === 'season') { pushHist(); UI.tab = 'buero'; UI.view = null; toast('Neuer Saisonabschnitt – schau in die Nachrichten 📰'); }
   else if (mode === 'dayfinish') { UI.view = null; UI.tab = 'buero'; }
@@ -509,6 +510,7 @@ function renderMehr() {
   <div class="day"><div class="sp col"><span>3D-Ansicht</span></div><select id="ckino">${[['auto', 'TV-Übertragung (Standard)'], ['off', 'Alte leichte 3D-Ansicht']].map(([v, n]) => `<option value="${v}" ${(CS().kino3d || 'auto') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div class="day"><div class="sp col"><span>Standard-Tempo</span></div><select id="cspd">${SPEEDS.map(([n, v]) => `<option value="${v}" ${CS().speed === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
   <div style="padding:9px 2px 2px"><span>Ligen am Spieltag</span><div class="tiny">Zusätzlich zu deiner eigenen Liga. Diese Spiele siehst du in der Spieltagsübersicht und in der Konferenz.</div><div class="chips" style="flex-wrap:wrap;margin-top:8px">${LEAGUES.filter(l => G.leagues[l.id]).map(l => `<button class="chip ${CS().confL.includes(l.id) || (myClub() && myClub().league === l.id) ? 'on' : ''}" data-cl="${l.id}">${esc(l.short)}</button>`).join('')}</div></div></div>
+  <h2>Ergebnisse nach dem Simulieren</h2>${erSetHtml()}
   <h2>Rechentiefe der anderen Spiele</h2><div class="card"><div class="tiny" style="margin-bottom:6px">Dein eigenes Spiel läuft immer voll. „Schnell“ rechnet in Millisekunden, „Mittel“ spielt jeden Angriff durch, „Voll“ simuliert alle 22 Spieler und dauert mehrere Sekunden pro Partie (nur für schnelle PCs). Im Schnitt fallen überall gleich viele Tore. Gilt nur auf diesem Gerät.</div>
   ${LEAGUES.filter(l => G.leagues[l.id]).map(l => [l.id, l.name]).concat(G.cups ? ['DFB', 'UCL', 'UEL', 'UECL'].filter(k => G.cups[k]).map(k => [k, CUPS[k].n]) : []).map(([k, n]) => `<div class="day"><span class="sp">${esc(n)}</span><select data-rt="${k}">${[['', 'Automatisch'], ['s', 'Schnell'], ['m', 'Mittel'], ['v', 'Voll']].map(([v, t]) => `<option value="${v}" ${(tiefeVon(k) || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`).join('')}</div>
   <h2>Historie</h2><div class="card list">${hist.length ? hist.map(h => `<div class="it"><b style="width:56px">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</b><div class="sp col"><span class="small">Meister: ${esc(h.leagues.BL1.t[0][0])}</span>${h.leagues.BL1.top && h.leagues.BL1.top[0] ? `<span class="tiny">Torschützenkönig: ${esc(h.leagues.BL1.top[0][0])} (${h.leagues.BL1.top[0][2]})</span>` : ''}</div><span class="pill">${myPlace(h)}</span></div>`).join('') : '<div class="empty">Die erste Saison läuft noch</div>'}</div>
@@ -518,7 +520,7 @@ function renderMehr() {
   if (typeof bindEditorMehr === 'function') bindEditorMehr();
   if (typeof bindMenu === 'function') bindMenu();
   app.querySelectorAll('[data-rt]').forEach(s => s.onchange = () => tiefeSetz(s.dataset.rt, s.value));
-  if ($('#labb')) $('#labb').onclick = () => go(() => { UI.view = viewLab; });
+  erSetBind(false); if ($('#labb')) $('#labb').onclick = () => go(() => { UI.view = viewLab; });
   if ($('#memb')) $('#memb').onclick = () => { const n = JSON.stringify(G).length; $('#memv').textContent = `Spielstand: ${(n / 1048576).toFixed(1).replace('.', ',')} MB · ${Object.keys(G.players).length.toLocaleString('de-DE')} Spieler · ${Object.keys(G.clubs).length} Vereine`; };
   $('#conf').onchange = e => { S.conf = e.target.value; save(); };
   $('#clvl').onchange = e => { G.settings.confLevel = +e.target.value; save(); };
