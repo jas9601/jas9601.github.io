@@ -124,6 +124,7 @@ function deadBall(M, side, X, Y, kind, delay, taker, call) {
   S.call = call || ({ fk: '🦶 Freistoß ', fkd: '🎯 Freistoß ', pen: '❗ Elfmeter ', ti: '🙌 Einwurf ', corner: '🚩 Ecke ', gk: '🧤 Abstoß ', ko: '⚪ Anstoß ' }[kind] || '') + sn;
   const ob = S.b; S.outV = (ob.x < -0.2 || ob.x > PW + 0.2 || ob.y < -0.2 || ob.y > PLEN + 0.2) ? { x: ob.x, y: ob.y, vx: ob.vx || 0, vy: ob.vy || 0, t: M.clock, mode: ob.oz > 1.5 ? 'boy' : rnd() < 0.3 ? 'bande' : 'boy', p3: null, fx: ob.fx || null, z: ob.oz || 0, vz: ob.ovz || 0 } : null; ob.fx = null; ob.oz = 0; ob.ovz = 0;
   if (!S.outV && kind !== 'ko' && kind !== 'pen' && Math.hypot(ob.x - clamp(X, 0, PW), ob.y - clamp(Y, 0, PLEN)) > 3) S.outV = { x: ob.x, y: ob.y, vx: ob.vx || 0, vy: ob.vy || 0, t: M.clock, mode: 'far', p3: null }; /* Ball liegt woanders (z. B. Abseits): er wird zum Tatort zurückgespielt */
+  S.penB = kind === 'pen' && TUNE('PENB', 1) && !M.pso ? { x: ob.x, y: ob.y, z: ob.z || 0, vx: ob.vx || 0, vy: ob.vy || 0, t: M.clock } : null; /* Elfmeter: der Ball bleibt liegen, bis der Schütze ihn holt und auf den Punkt legt */
   const dl0 = delay, spec = (S.rudel && M.clock < S.rudel.until) || (S.treat && M.clock < S.treat.until) || (S.drink && M.clock < S.drink.until);
   // Zeitspiel: die führende Mannschaft lässt sich in der Schlussphase Zeit (der Schiedsrichter lässt nachspielen)
   { const lead = M.sc[side] - M.sc[1 - side]; const mn = minuteOf(M.half, M.clock); const T0 = M.T[side];
@@ -260,6 +261,7 @@ function doRestart(M) {
   if (rs.w0 == null) rs.w0 = M.clock; /* Wartezeit ab dem ersten Versuch – sonst kann ein fehlender Schütze das Spiel einfrieren */
   if (rs.kind === 'ko' && (!koReady(M) || koBallPend(M)) && M.clock < rs.w0 + 20) { S.dead = M.clock + 0.4; return; }
   if ((rs.kind === 'ti' || rs.kind === 'corner') && TUNE('HLD', 1) && M.clock < rs.w0 + 9 && !(rs.kind === 'ti' ? rs.held != null && M.clock - rs.held > 1.3 : rs.plc != null && M.clock - rs.plc > 3.5)) { S.dead = M.clock + 0.2; return; } /* ohne Ball in der Hand kein Einwurf, ohne hingelegten Ball keine Ecke */
+  if (rs.kind === 'pen' && S.penB && !(S.penB.plc != null && M.clock - S.penB.plc > 4.2) && M.clock < rs.w0 + 25) { S.dead = M.clock + 0.3; return; } /* erst liegt der Ball auf dem Punkt, dann der Anlauf */
   if (!rs.quick && M.clock < rs.w0 + 5 && gapBad(M)) { S.dead = M.clock + 0.2; return; } /* der Schiedsrichter gibt erst frei, wenn der Abstand stimmt */
   if (rs.kind === 'ko' && S.celeb) { S.celeb = null; S.outV = null; }
   S.rs = null; const side = rs.side; const T = M.T[side];
@@ -1257,7 +1259,8 @@ function keeperTarget0(M, m, T) {
 // Der Schütze legt sich den Ball zurecht und nimmt Anlauf, im Strafraum wird geschoben und gehalten, Verteidiger kleben an ihren Gegenspielern,
 // der Torwart dirigiert auf der Linie, alle anderen traben gemächlich auf ihre Positionen. In der letzten Sekunde steht jeder wieder exakt da, wo die Simulation ihn braucht.
 function deadLife(M, m, att, tx, ty, urg) {
-  const S = M.S, rs = S.rs; if (!rs || rs.kind === 'ko' || (S.treat && M.clock < S.treat.until && S.treat.m === m) || (S.drink && M.clock < S.drink.until)) return [tx, ty, urg];
+  const S = M.S, rs = S.rs; if (rs && rs.kind === 'pen' && S.penB && m === rs.taker && !(S.treat && M.clock < S.treat.until && S.treat.m === m)) { const q = penHolen(M, m); if (q) return q; }
+  if (!rs || rs.kind === 'ko' || (S.treat && M.clock < S.treat.until && S.treat.m === m) || (S.drink && M.clock < S.drink.until)) return [tx, ty, urg];
   const tot = S.dead - rs.t0, rem = S.dead - M.clock; if (tot < 7 || rem < 0) return [tx, ty, urg];
   const b = S.b, fade = clamp((rem - 1) / 3, 0, 1), ph = m.id * 1.37, c = M.clock;
   if (TUNE('MOB', 0) && S.cardTo && c < S.cardTo.until && m !== rs.taker && S.ref && m.id % 2 === 0) { const d = Math.hypot(m.x - S.cardTo.x, m.y - S.cardTo.y); if (d < 12 && d > 1.5) { const a = m.id * 2.4; return [S.ref.x + Math.cos(a) * 2.7, S.ref.y + Math.sin(a) * 2.7, 0.5]; } } /* Karte: ein paar Spieler aus der Nähe kommen zum Schiri und reden mit */
@@ -1270,7 +1273,7 @@ function deadLife(M, m, att, tx, ty, urg) {
     const d = Math.hypot(m.x - b.x, m.y - b.y);
     if (d > 2.5) { const arr = rs.kind === 'corner' ? 10 : rs.kind === 'ti' ? 4.5 : 0; if (arr && TUNE('VCP', 1) && !fetchPend(S)) m._vc = clamp(d / Math.max(1, rem - arr) * 1.1, 1.35, 8); return [tx, ty, rem > 9 ? Math.min(urg, 0.35) : urg]; } // gemächlich zum Ball: so ankommen, dass danach kein langes Herumstehen bleibt
     if (rs.kind === 'corner' && rs.held != null && rem >= 4.6 && rem < 9) { const [gx, gy] = frT(rs.side, 34, 94), L = Math.hypot(gx - b.x, gy - b.y) || 1; return [b.x - (gx - b.x) / L * 0.62, b.y - (gy - b.y) / L * 0.62, 0.2]; } /* zum Hinlegen direkt hinter den Ball stellen */
-    if (['corner', 'fk', 'fkd', 'gk'].includes(rs.kind) && rem < (rs.kind === 'corner' ? 4.6 : 5.5) && rem > 0.7) { // Ball liegt – ein paar Schritte zurück für den Anlauf
+    if (['corner', 'fk', 'fkd', 'gk', 'pen'].includes(rs.kind) && rem < (rs.kind === 'corner' ? 4.6 : 5.5) && rem > 0.7) { // Ball liegt – ein paar Schritte zurück für den Anlauf
       const [gx, gy] = frT(rs.side, 34, rs.kind === 'gk' ? 40 : 94); const L = Math.hypot(gx - b.x, gy - b.y) || 1;
       return [b.x - (gx - b.x) / L * 1.7 + Math.sin(ph) * 0.4, b.y - (gy - b.y) / L * 1.7, 0.25]; }
     if (TUNE('DLV2', 1) && rs.kind === 'ti' && rem > 2.5) { const along = b.x < 1 || b.x > PW - 1; const sw = Math.sin(c * 0.35 + ph) * 1.2 * fade; return along ? [b.x, b.y + sw, 0.2] : [b.x + sw, b.y, 0.2]; } /* Einwerfer geht mit dem Ball an der Linie auf und ab und sucht eine Anspielstation */
@@ -2671,7 +2674,22 @@ function boyPos(b) { const x = b.x < 34 ? -3.7 : PW + 3.7; let y = BOYY[0]; for 
 const conePos = b => [b.x < 34 ? -1.4 : PW + 1.4, b.y < 52 ? -0.9 : PLEN + 0.9];
 const PICKT = 0.55; /* so lange dauert das Bücken nach dem Ball */
 /* Einwurf und Ecke: hat der Schütze den Ball einmal in den Händen, bleibt er dort – bis zum Wurf bzw. bis er ihn an der Eckfahne hinlegt */
-function deadPos(M) { const S = M.S, b = S.b, rs = S.rs, tk = rs && rs.taker; const base = S.outV ? outBallPos(M) : [b.x, b.y, b.z || 0]; if (rs && rs.kind === 'gk') rs.hd = tk && S.outV && S.outV.got && base[2] > 0.5 ? 1 : 0; /* Abstoß: der Torwart trägt den Ball vom Hütchen zum Fünfer */ if (!tk || !tk.on || !HOLDK[rs.kind] || (S.outV && S.outV.mode === 'goal') || !TUNE('HLD', 1)) return base; const c = M.clock, db = Math.hypot(tk.x - b.x, tk.y - b.y);
+// Elfmeter: Ball rollt aus, der Schütze hebt ihn auf, trägt ihn zum Punkt und legt ihn hin
+function penRoll(o, c) { const k = (1 - Math.exp(-1.4 * (c - o.t))) / 1.4; return [clamp(o.x + o.vx * k, -3.2, PW + 3.2), clamp(o.y + o.vy * k, -3.4, PLEN + 3.4)]; }
+function penPos(M) {
+  const S = M.S, b = S.b, rs = S.rs, o = S.penB, tk = rs.taker, c = M.clock; const p = penRoll(o, c); rs.hd = 0;
+  if (o.plc != null) { const u = clamp((c - o.plc) / 0.6, 0, 1); return [o.hx + (b.x - o.hx) * u, o.hy + (b.y - o.hy) * u, 0.95 * (1 - u)]; }
+  if (o.got != null) { const u = clamp((c - o.got) / 0.6, 0, 1); rs.hd = u >= 1 ? 1 : 0; return [p[0] + (tk.x - p[0]) * u, p[1] + (tk.y - p[1]) * u, 0.95 * u]; }
+  return [p[0], p[1], Math.max(0, o.z * (1 - (c - o.t) * 2))];
+}
+function penHolen(M, m) { // Weg des Schützen; null = Ball liegt, normaler Anlauf
+  const S = M.S, b = S.b, o = S.penB, c = M.clock; if (!o) return null;
+  if (o.plc != null) return c - o.plc < 1.7 ? [m.x, m.y, 0] : null;
+  const muss = (d, r) => { const need = d / 1.9 + r; if (S.dead - c < need) S.dead = c + need; };
+  if (o.got == null) { const p = penRoll(o, c); const d = Math.hypot(m.x - p[0], m.y - p[1]); if (c - o.t > 1.5 && d < 0.8) { o.got = c; return [m.x, m.y, 0]; } muss(d + Math.hypot(p[0] - b.x, p[1] - b.y), 8); m._vc = clamp(d / 6, 1.6, 4.5); return [p[0], p[1], 0.4]; }
+  if (c - o.got < 0.8) return [m.x, m.y, 0]; const [gx, gy] = frT(S.rs.side, 34, 105), L = Math.hypot(gx - b.x, gy - b.y) || 1, zx = b.x - (gx - b.x) / L * 0.5, zy = b.y - (gy - b.y) / L * 0.5; const d = Math.hypot(m.x - zx, m.y - zy); if (d < 0.55) { o.plc = c; o.hx = m.x; o.hy = m.y; return [m.x, m.y, 0]; } muss(d, 7); m._vc = clamp(d / 5, 1.5, 2.4); return [zx, zy, 0.3];
+}
+function deadPos(M) { if (M.S.penB && M.S.rs && M.S.rs.kind === 'pen' && M.S.rs.taker && M.S.rs.taker.on) return penPos(M); const S = M.S, b = S.b, rs = S.rs, tk = rs && rs.taker; const base = S.outV ? outBallPos(M) : [b.x, b.y, b.z || 0]; if (rs && rs.kind === 'gk') rs.hd = tk && S.outV && S.outV.got && base[2] > 0.5 ? 1 : 0; /* Abstoß: der Torwart trägt den Ball vom Hütchen zum Fünfer */ if (!tk || !tk.on || !HOLDK[rs.kind] || (S.outV && S.outV.mode === 'goal') || !TUNE('HLD', 1)) return base; const c = M.clock, db = Math.hypot(tk.x - b.x, tk.y - b.y);
   if (rs.held == null) { const o = S.outV, dd = Math.hypot(tk.x - base[0], tk.y - base[1]); if (o && (o.f === 'fetch' || (o.f === 'cone' && TUNE('BOY', 1))) ? o.got && c - o.got > (TUNE('BOY', 1) ? PICKT : 0) : S.dead - c < (rs.kind === 'ti' ? 7 : 13) && (o ? c - o.t > 1.3 + fxT(o) && db < 2.6 : dd < 1.4)) { rs.held = c; const bp = o && o.f === 'boy' && TUNE('BOY', 1) ? boyPos(b) : null; rs.from = bp ? [bp[0], bp[1], 1.3] : o && o.f === 'cone' ? [...conePos(b), 0.3] : base[2] < 0 ? [clamp(b.x < 34 && b.x < 3 ? -3.2 : b.x > PW - 3 ? PW + 3.2 : b.x, -3.2, PW + 3.2), b.y < 3 ? -3.2 : b.y > PLEN - 3 ? PLEN + 3.2 : b.y, 1.1] : base; { const D = Math.hypot(rs.from[0] - tk.x, rs.from[1] - tk.y); rs.hT = bp ? 0.55 + D / 14 : D > 2.2 ? 0.8 : 0.45; if (bp) S.bb = [bp[0], bp[1], c, rs.hT]; else if (o) S.pk = [rs.from[0], rs.from[1], c, tk.id]; }  if (rs.kind === 'ti' && !(M.sc[rs.side] > M.sc[1 - rs.side] && minuteOf(M.half, M.clock) >= 75)) S.dead = Math.min(S.dead, c + 6 + tk.id % 4); /* Ball da: ein paar Sekunden schauen, dann wird geworfen */ } else return base; }
   const u = clamp((c - rs.held) / rs.hT, 0, 1), H = 0.95; const hp = [rs.from[0] + (tk.x - rs.from[0]) * u, rs.from[1] + (tk.y - rs.from[1]) * u, rs.from[2] + (H - rs.from[2]) * u + (rs.hT > 0.5 && !(S.outV && S.outV.f === 'cone') ? Math.sin(u * Math.PI) * 0.8 : 0)];
   if (rs.kind === 'corner') { if (rs.plc == null && u >= 1 && db < 1.3 && S.dead - c < 6.4) rs.plc = c; if (rs.plc != null) { const k = clamp((c - rs.plc) / 0.4, 0, 1); rs.hd = 0; return [hp[0] + (b.x - hp[0]) * k, hp[1] + (b.y - hp[1]) * k, H * (1 - k)]; } if (S.dead - c < 0.6) { rs.hd = 0; return [b.x, b.y, 0]; } }

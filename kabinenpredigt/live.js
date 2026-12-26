@@ -107,7 +107,9 @@ function liveTick() {
   for (const M of L.Ms) stepTo(M, L.half, L.clock + (M === L.Ms[L.focus] && window.KINO_AHEAD ? window.KINO_AHEAD : 1)); /* die Kino-Übertragung braucht ein paar Sekunden Vorlauf, damit Schüsse und Pässe den Ball im richtigen Moment treffen */
   // Halbzeit / Abpfiff, wenn alle Spiele so weit sind
   const allStopped = L.Ms.every(M => M.phase !== 'live' || M.half > L.half);
-  if (allStopped && !L.Ms.some(M => M.pso && L.half === 2 && M.pso.end + 8 > L.clock && L.clock > M.pso.t0 - 120)) { L.clock = Math.max(L.clock, ...L.Ms.map(M => M.pso && L.clock < M.pso.t0 - 120 ? Math.min(M.clock, M.pso.t0 - 60) : M.clock)); } // das Elfmeterschießen läuft Schuss für Schuss
+  /* Die Rechnung läuft der Anzeige voraus: Liegt vor dem Pausenpfiff noch eine Szene oder ein Tor, darf die Uhr nicht zum Ende springen */
+  const offen = L.Ms[L.focus].ev.some(e => e.h === L.half && e.c > L.clock - (e.t === 'goal' ? 15 : 7) && isHL(e));
+  if (allStopped && !offen && !L.Ms.some(M => M.pso && L.half === 2 && M.pso.end + 8 > L.clock && L.clock > M.pso.t0 - 120)) { L.clock = Math.max(L.clock, ...L.Ms.map(M => M.pso && L.clock < M.pso.t0 - 120 ? Math.min(M.clock, M.pso.t0 - 60) : M.clock)); } // das Elfmeterschießen läuft Schuss für Schuss
   collect(L);
   if (typeof kfTick === 'function') kfTick(L);
   rpCheck(L);
@@ -148,6 +150,9 @@ function collect(L) {
   });
 }
 function liveScoreTxt(M, L) { return M.ev.filter(e => (e.t === 'goal' || e.t === 'nogoal') && visible(L, e)).reduce((s, e) => { s[e.side] += e.t === 'goal' ? 1 : -1; return s; }, [0, 0]); }
+// Platzverweise am Spielstand: für jeden fehlenden Spieler ein rotes Kärtchen
+function liveRot(M, L) { const r = [0, 0]; for (const e of M.ev) if ((e.t === 'red' || e.t === 'gelbrot') && e.side != null && !e.dis && visible(L, e)) r[e.side]++; return r; } /* dis: vom Videoschiedsrichter zurückgenommen */
+const rotHtml = (n, k) => n ? `<span title="${n === 1 ? 'Ein Platzverweis' : n + ' Platzverweise'}" style="display:inline-flex;gap:2px;vertical-align:middle">${'<i style="display:inline-block;width:W;height:H;background:#e5262b;border-radius:1.5px;box-shadow:0 0 0 1px rgba(0,0,0,.35)"></i>'.replace('W', k ? '5px' : '8px').replace('H', k ? '8px' : '12px').repeat(Math.min(n, 5))}</span>` : '';
 function viewLive() {
   const L = UI.live; if (!L) { UI.view = viewHub; return render(); }
   $('#nav').innerHTML = '';
@@ -172,7 +177,7 @@ function renderLive(full) {
     const coach = myLiveSide(M) >= 0 && liveCoach(M); 
     $('#go').innerHTML = '';
     app.innerHTML = `<div class="lhead" id="lhead"><div class="row"><button class="btn sm" id="lback">‹</button>${!L.lab && !L.done && typeof lsSave === 'function' ? `<button class="btn sm" id="lsave" title="Spielstand speichern">💾</button>` : ''}<span class="tiny sp" style="text-align:center">${L.lab ? '🧪 ' + esc(LAB[L.lab].n) : esc(lgName(M.fx.lid)) + ' · ' + timeTxt(M.fx.m[5]) + ' Uhr'}</span>${L.lab ? '<button class="btn sm" id="labre">🔁 Szene neu</button>' : '<span style="width:40px"></span>'}</div>
-    <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)}</b><div class="col" style="align-items:center"><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><span id="lmin" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc);font-size:13px">${st}</span></div><b class="small sp">${esc(A.name)}</b>${badge(A)}</div>
+    <div class="row" style="justify-content:center;gap:10px;margin-top:6px">${badge(H)}<b class="small sp" style="text-align:right">${esc(H.name)} <span id="lrh"></span></b><div class="col" style="align-items:center"><span class="score" id="lsc" style="font-size:32px">${sc[0]}:${sc[1]}</span><span id="lmin" style="font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc);font-size:13px">${st}</span></div><b class="small sp"><span id="lra"></span> ${esc(A.name)}</b>${badge(A)}</div>
     <div class="seg" style="margin:8px 0 0"><button class="${L.mode === 'full' ? 'on' : ''}" data-mo="full">Ganzes Spiel</button><button class="${L.mode === 'hl' ? 'on' : ''}" data-mo="hl">Nur Highlights${L.mode === 'hl' && !L.inScene && L.playing ? ' ⏩' : ''}</button></div>
     <div class="row" style="margin-top:8px;gap:6px">${L.done ? `<button class="btn acc" id="lfin">Ergebnisse übernehmen ›</button>` : L.ht ? `<button class="btn acc" id="l2h">▶ 2. Halbzeit</button>` : `<button class="btn sm" id="lplay" style="min-width:46px">${L.playing ? '⏸' : '▶'}</button><div class="chips" style="margin:0;padding:0;flex:1">${(L.mode === 'hl' ? SPEEDS.slice(0, 4) : SPEEDS).map(([n, v]) => `<button class="chip ${(L.mode === 'hl' ? L.hlSpeed : L.speed) === v ? 'on' : ''}" data-sp="${v}">${n}</button>`).join('')}</div><button class="btn sm" id="lend">⏭</button>`}</div>
     <div class="chips" style="margin:8px 0 0">${tabs.map(([k, n]) => `<button class="chip ${L.tab === k ? 'on' : ''}" data-lt="${k}">${n}${k === 'conf' && L.unread ? ` (${L.unread})` : ''}</button>`).join('')}</div></div>
@@ -195,6 +200,7 @@ function renderLive(full) {
     if (L.mode === 'hl' && L.lastScene !== L.inScene) { L.lastScene = L.inScene; const b = app.querySelector('[data-mo="hl"]'); if (b) b.textContent = 'Nur Highlights' + (!L.inScene && L.playing ? ' ⏩' : ''); }
     renderLiveBody(false);
   }
+  { const r = liveRot(M, L), k = r.join(), h = $('#lrh'), a = $('#lra'); if (h && a && h.dataset.k !== k) { h.dataset.k = k; h.innerHTML = rotHtml(r[0]); a.innerHTML = rotHtml(r[1]); } }
   // Konferenz-Einblendungen
   const now = Date.now(); L.banners = L.banners.filter(b => b.until > now);
   const bn = $('#lban');
@@ -220,13 +226,13 @@ function renderLiveBody(full) {
     if (full || !$('#go3d')) { body.innerHTML = `<div class="card" style="text-align:center;padding:22px 14px"><div style="font-size:34px">📺</div><b>3D-Übertragung läuft im Vollbild</b><div class="tiny" style="margin:6px 0 12px">Handy quer halten. Tippen aufs Bild blendet das Menü ein und aus.</div><button class="btn acc" id="go3d">3D öffnen</button></div>`; $('#go3d').onclick = () => go3D(); }
     if (!window.KP3D_R && !L._3dTry) { L._3dTry = 1; open3DMod(); }
   } else if (L.tab === 'conf') {
-    const rk = (L.kf ? L.kf.seg.length : 0) + '|' + L.Ms.map(m => liveScoreTxt(m, L).join(':')).join(','); if (!full && L._kfr === rk) return; L._kfr = rk;
+    const rk = (L.kf ? L.kf.seg.length : 0) + '|' + L.Ms.map(m => liveScoreTxt(m, L).join(':') + liveRot(m, L)).join(','); if (!full && L._kfr === rk) return; L._kfr = rk;
     const sh = c => esc(((c && c.short) || '???').slice(0, 4).toUpperCase());
     const lum = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ''); if (!m) return 0; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
     const chip = c => { const bg = (c && c.c1) || '#333'; return `<span style="display:inline-block;min-width:34px;padding:1px 3px;border-radius:5px;font-size:11px;font-weight:800;text-align:center;background:${bg};color:${lum(bg) > 0.6 ? '#111' : '#fff'};border-bottom:2px solid ${(c && c.c2) || bg}">${sh(c)}</span>`; };
     L._ksc = L._ksc || {}; const now = Date.now();
     body.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;margin-bottom:10px">${L.Ms.map((m, i) => { const s = liveScoreTxt(m, L); const k = s.join(':'); const pv = L._ksc[i]; if (!pv || pv.k !== k) L._ksc[i] = { k, t: pv ? now : 0 }; const hot = L._ksc[i].t && now - L._ksc[i].t < 20000; const mine = isMine([m.h, m.a]);
-      return `<button class="tap" data-fo="${i}" style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 6px;border-radius:10px;border:1px solid ${i === L.focus ? 'var(--acc)' : hot ? 'var(--amb)' : 'var(--line)'};background:${hot ? 'rgba(255,193,7,.12)' : mine ? 'rgba(46,230,160,.08)' : 'var(--bg2)'};color:inherit">${chip(club(m.h))}<b style="font-size:15px;font-variant-numeric:tabular-nums">${s[0]}:${s[1]}</b>${chip(club(m.a))}</button>`; }).join('')}</div>
+      return `<button class="tap" data-fo="${i}" style="display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 6px;border-radius:10px;border:1px solid ${i === L.focus ? 'var(--acc)' : hot ? 'var(--amb)' : 'var(--line)'};background:${hot ? 'rgba(255,193,7,.12)' : mine ? 'rgba(46,230,160,.08)' : 'var(--bg2)'};color:inherit">${chip(club(m.h))}${rotHtml(liveRot(m, L)[0], 1)}<b style="font-size:15px;font-variant-numeric:tabular-nums">${s[0]}:${s[1]}</b>${rotHtml(liveRot(m, L)[1], 1)}${chip(club(m.a))}</button>`; }).join('')}</div>
     ${L.Ms.length > 1 && typeof kfHtml === 'function' ? `<h2>Radio-Konferenz</h2><div class="card" style="padding:4px 12px">${kfHtml(L)}</div>` : `<h2>Meldungen von den anderen Plätzen</h2><div class="card" style="padding:4px 12px">${L.feed.length ? L.feed.slice(0, 60).map(c => `<div class="tk ${c.goal ? 'goal' : ''}"><span class="m">${c.min}</span><span class="sp">${esc(c.txt)}</span></div>`).join('') : '<div class="empty">Noch ruhig auf den anderen Plätzen</div>'}</div>`}`;
     body.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => { L.focus = +b.dataset.fo; L.tab = 'ticker'; renderLive(true); });
   } else if (L.tab === 'ck') {

@@ -164,7 +164,7 @@ function ovArr(arr, e) { if (e.ov == null) return arr; const over = /drüber|üb
 function chanceText(M, e, kind) {
   const via = e.via || 'pass';
   let pre = '';
-  if (via !== 'pen' && via !== 'fk') { let arr = TB.via[via === 'long' && !e.as ? 'pass' : via] || TB.via.pass; if (!p1Of(e)) { const a2 = arr.filter(t => !t.includes('{P1}')); if (a2.length) arr = a2; } if (e.as || via === 'dribble' || via === 'counter' || via === 'rebound') pre = tsub(tkUse(M, arr, e, 11), M, e); }
+  if (via !== 'pen' && via !== 'fk') { let arr = TB.via[via === 'long' && !e.as ? 'pass' : via] || TB.via.pass; if (!p1Of(e)) { const a2 = arr.filter(t => !t.includes('{P1}')); if (a2.length) arr = a2; } if (!e.as || !G.players[e.as]) arr = arr.filter(t => !t.includes('{A}')); /* ohne Vorlagengeber keine Sätze mit Vorlagengeber */ if (arr.length && (e.as || via === 'dribble' || via === 'counter' || via === 'rebound')) pre = tsub(tkUse(M, arr, e, 11), M, e); }
   let fin;
   const sk = e.sk && !e.head ? e.sk : '';
   if (kind === 'goal') { const k = via === 'pen' ? 'pen' : via === 'fk' ? 'fk' : via === 'rebound' ? 'rebound' : e.head ? 'head' : TB.finGoal[sk] ? sk : e.oo ? 'oo' : e.d > 18 ? 'far' : 'foot'; fin = tsub(tkUse(M, TB.finGoal[k], e, 13), M, e); }
