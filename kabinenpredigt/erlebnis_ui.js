@@ -87,7 +87,7 @@ function viewEditClub() {
   $('#edsave').onclick = () => {
     const v = id => $('#' + id).value;
     const nn = v('nm').trim() || c.name; if (nn !== c.name) { if (Object.values(G.clubs).some(x => x !== c && x.name === nn) || (feIdx(nn) >= 0 && feIdx(nn) !== c.fe)) return toast('Diesen Namen gibt es schon'); const i0 = c.fe != null ? c.fe : feIdx(c.name); if (i0 >= 0) { c.fe = i0; edTaufe(i0, nn, (v('sh').trim() || c.short).slice(0, 5), v('c1'), v('c2')); } if (typeof COORD !== 'undefined' && COORD[c.name] && !COORD[nn]) COORD[nn] = COORD[c.name]; }
-    c.name = nn; c.short = (v('sh').trim() || c.short).slice(0, 5);
+    if (nn !== c.name && !c.on) c.on = c.name; c.name = nn; c.short = (v('sh').trim() || c.short).slice(0, 5);
     c.cap = Math.max(1, +v('cap') || c.cap); c.c1 = v('c1'); c.c2 = v('c2');
     c.money = (+v('mon') || 0) * 1e6; c.tb = (+v('tb') || 0) * 1e6; c.wb = (+v('wb') || 0) * 1e6; c.fan = clamp(+v('fan') || 60, 3, 99);
     if (c.coach && $('#crep')) c.coach.rep = clamp(+v('crep'), 20, 99);

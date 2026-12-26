@@ -1035,3 +1035,10 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - **immersion.js / immersion_ui.js** (neu, stehen in index.html und sw.js): Ehrentafel `G.et`, Weltfußballer `G.et.WF`/`G.wfL`, Elf der Saison `G.elf`, Jahreszahlen `c.gz` (max. 12), Philosophiewechsel `c.kh`, Geldregen `G.gr` (`blase` platzt, `plan` bleibt), Weltrangliste `imWelt()` (Leistung nach Ligastärke gewichtet).
 - **fern.js**: `F.A` (abgewanderte Spieler) auf 130 begrenzt. Spielstand bleibt nach 9 Jahren bei rund 1,7 MB.
 - Grenze: Pokalsieger und Meister aus der Zeit vor 1.99.42 sind nicht nachträglich bekannt.
+
+## 1.99.43 (26.12.): Vereinschronik
+- **chronik_daten.js** (erzeugt, nicht von Hand ändern): `CH_P` = echte Platzierungen 2016/17 bis 2025/26 für 286 Vereine (berechnet aus den freien Ergebnissen von openfootball, Public Domain; Punktabzüge von Hand eingetragen), `CH_S` = echte Siegerlisten (Bundesliga ab 1903, DFB-Pokal ab 1935, Landesmeister ab 1956, UEFA-Cup ab 1972, übrige ab 2000), `CH_T` = Titel insgesamt bis 2026.
+- **chronik.js**: `chSaison` (Rekorde `c.rk`, 1. Juni), `chGegner` (eigene Bilanz `G.h2[Verein]`), Reiter „Saison“ `imSaisonTab`, `viewVergleich`, `chLigaRekorde` (aus `G.history`). Umbenannte Vereine behalten den alten Namen in `c.on`, damit die Chronik sie findet.
+- `etListe(k, 1)` liefert auch echte Sieger vor 2026, `etListe(k)` nur diese Welt.
+- Lücken: 2. Ligen in Spanien, Italien, Frankreich und England 3/4 für einzelne Jahre ohne Platz („–“).
+- Test: `kp-test/ch_ui.py`.
