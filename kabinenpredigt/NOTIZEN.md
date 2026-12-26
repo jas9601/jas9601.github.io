@@ -1027,3 +1027,11 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 
 ## Zuschauer (1.99.41): zuschauer.js
 - Rolle `zuschauer`, `myClub()` = null, `zsAn()`. Verfolgte Ligen/Pokale = `G.settings.confL`, eine ferne Liga live über `G.zl`. Reiter Tribüne/Spiele/Ligen/Welt/Mehr. „Saison“ rechnet mit `KP_EILIG` überall die schnelle Formel. Test: `kp-test/welt/zs.js LIGA JAHRE SEED CODE`.
+
+## 1.99.42 (26.12., Nachmittag): Klügeres 2D-Spiel, Ehrentafel, Vereinsprofil, Weltrangliste, Geldregen
+- **sim.js**: `looseRoles` (zum freien Ball läuft nur der Schnellste; ein Zweiter nur, wenn der Ball umkämpft ist; zwei bieten sich an, Tag 'anbieten'), `cutOff` (Abfangpunkt statt Bogen hinterher, Tag 'Weg ab!'), `trackRunner`. Schalter `TUNE`: `LB1`, `CUT`, `LBE`, `CUTW`, `CUTV`. Messen mit `kp-test/klug.js`. Läufer der sicheren Mannschaft 1,74 → 0,93.
+- **tactics.js**: `POS_NAH` – fremde Position kostet in `buildLineup` 8, eine benachbarte 4 (vorher überall 2, dadurch stürmten Verteidiger und ein RV traf 14-mal). Prüfen mit `kp-test/welt/tore.js`.
+- **scoutbericht.js**: Einstufung `sbStufe`, Potenzial in Worten, keine Widersprüche mehr zwischen Nerven und großen Spielen (`persOf.ner` folgt dem Attribut Nervenstärke).
+- **immersion.js / immersion_ui.js** (neu, stehen in index.html und sw.js): Ehrentafel `G.et`, Weltfußballer `G.et.WF`/`G.wfL`, Elf der Saison `G.elf`, Jahreszahlen `c.gz` (max. 12), Philosophiewechsel `c.kh`, Geldregen `G.gr` (`blase` platzt, `plan` bleibt), Weltrangliste `imWelt()` (Leistung nach Ligastärke gewichtet).
+- **fern.js**: `F.A` (abgewanderte Spieler) auf 130 begrenzt. Spielstand bleibt nach 9 Jahren bei rund 1,7 MB.
+- Grenze: Pokalsieger und Meister aus der Zeit vor 1.99.42 sind nicht nachträglich bekannt.

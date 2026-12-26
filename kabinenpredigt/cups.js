@@ -150,7 +150,7 @@ function cupEU(k, list, y) {
   pairs.forEach((ps, i) => { const R = { d: ds[i], n: `${C.fo === 'gr' ? 'Gruppenphase' : 'Ligaphase'}, ${i + 1}. Spieltag`, lp: 1, m: [] }; placeRound(R, ps, k === 'UCL' ? [0, 0, 1, 1] : [0], k === 'UCL' ? [1125, 1260, 1260, 1260] : [1125, 1260]); C.rounds.push(R); });
   C.ko = { po: [[y + 1, 2, 10], [y + 1, 2, 17]], r16: [[y + 1, 3, 3], [y + 1, 3, 10]], qf: [[y + 1, 4, 7], [y + 1, 4, 14]], sf: [[y + 1, 4, 28], [y + 1, 5, 5]] };
   if (C.fo === 'ko') { C.ko.po = [[y, 9, 15], [y, 9, 29]]; C.ko.r16 = [[y, 11, 3], [y, 11, 24]]; }
-  const lastBL = G.leagues.BL1 ? G.leagues.BL1.rounds[G.leagues.BL1.rounds.length - 1].d : dayOf(y + 1, 5, 20);
+  const lastBL = G.leagues.BL1 ? Math.max(dayOf(y + 1, 5, 15), G.leagues.BL1.rounds[G.leagues.BL1.rounds.length - 1].d) : dayOf(y + 1, 5, 20);
   C.fd = k === 'UCL' ? Math.min(lastBL + 14, dayOf(y + 1, 5, 31)) : wdOnOrAfter(dayOf(y + 1, 5, k === 'UEL' ? 17 : 23), 2);
   if (wday(C.fd) !== 5 && k === 'UCL') C.fd = satOnOrAfter(C.fd - 6);
   for (const id of teams) { C.tab[id] = [0, 0, 0, 0, 0]; cupPay(G.clubs[id], PRIZE[k].start, 'intl'); coefAdd(G.clubs[id], k === 'UCL' ? 6 : k === 'UEL' ? 1 : 0); }
@@ -218,7 +218,7 @@ function cupDFB(y, q) {
   const R = { d: sat, n: '1. Runde', m: [] };
   placeRound(R, pairs, [-1, -1, 0, 0, 0, 0, 0, 1, 1, 1, 2], [1245, 1080, 930, 930, 930, 1110, 1245, 930, 1110, 1245, 1125]);
   C.rounds.push(R);
-  const lastBL = G.leagues.BL1 ? G.leagues.BL1.rounds[G.leagues.BL1.rounds.length - 1].d : dayOf(y + 1, 5, 16);
+  const lastBL = G.leagues.BL1 ? Math.max(dayOf(y + 1, 5, 15), G.leagues.BL1.rounds[G.leagues.BL1.rounds.length - 1].d) : dayOf(y + 1, 5, 16);
   C.dates = [wdOnOrAfter(dayOf(y, 10, 27), 1), wdOnOrAfter(dayOf(y, 12, 1), 1), wdOnOrAfter(dayOf(y + 1, 2, 2), 1), wdOnOrAfter(dayOf(y + 1, 4, 20), 1), Math.min(lastBL + 7, dayOf(y + 1, 5, 30))];
   C.names = ['2. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
   G.cups.DFB = C;
@@ -229,7 +229,7 @@ function cupNat(k, nat, y) {
   const t = G.leagues[lid].teams.slice().sort((a, b) => G.clubs[b].str - G.clubs[a].str);
   const nPre = Math.max(0, 2 * (t.length - 16)); const pre = t.slice(t.length - nPre).sort(() => rnd() - 0.5); const bye = t.slice(0, t.length - nPre);
   const C = { id: k, rounds: [], alive: t.slice(), st: 0, win: null, bye: [] };
-  const lastL = G.leagues[lid].rounds[G.leagues[lid].rounds.length - 1].d;
+  const lastL = Math.max(dayOf(y + 1, 5, 15), G.leagues[lid].rounds[G.leagues[lid].rounds.length - 1].d);
   C.dates = [wdOnOrAfter(dayOf(y, 10, 28), 2), wdOnOrAfter(dayOf(y + 1, 1, 13), 2), wdOnOrAfter(dayOf(y + 1, 2, 24), 2), wdOnOrAfter(dayOf(y + 1, 4, 14), 2), Math.min(lastL + 7, dayOf(y + 1, 5, 30))];
   C.names = ['1. Runde', 'Achtelfinale', 'Viertelfinale', 'Halbfinale', 'Finale'];
   if (pre.length >= 2) {

@@ -586,6 +586,7 @@ const eligibleUp = (cid, toTier) => !(G.clubs[cid].ii && toTier <= 2);
 function endSeason(out) {
   const s = G.season; const moves = []; const T = {};
   for (const lid in G.leagues) if (!auJ(lid)) T[lid] = finalTable(lid);
+  try { imSaison(T); } catch (e) { console.error(e); }
   try { edPraemien(T); } catch (e) { console.error(e); }
   if (typeof cupsEndSeason === 'function') { try { cupsEndSeason(T); } catch (e) { console.error(e); } }
   if (typeof seasonReview === 'function') { try { seasonReview(T); } catch (e) { console.error(e); } }
@@ -844,6 +845,7 @@ function newSeason(out) {
   if (typeof allNumbers === 'function') allNumbers();
   if (typeof natSeason === 'function') { try { ntState(); G.nt.sy = G.season; natSeason(); } catch (e) { console.error(e); } }
   if (typeof vitaStand === 'function') { vitaStand(); vitaMonat(); }
+  try { imKurs(); imRegenJahr(); } catch (e) { console.error(e); }
   if (typeof abTag === 'function') abTag(true);
   news('saison', `Die Saison ${s}/${String(s + 1).slice(2)} beginnt. Die Vorbereitung läuft!`);
   out.newSeason = true;

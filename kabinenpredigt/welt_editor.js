@@ -4,14 +4,16 @@
 const ED_VOLL = { BL1: { ab: 2, rp: 1 }, BL2: { ab: 2, rp: 1 }, BL3: { ab: 4, rp: 0 }, PL: { ab: 3, rp: 0 }, LL: { ab: 3, rp: 0 }, SA: { ab: 3, rp: 0 }, L1: { ab: 2, rp: 0 } };
 const ED_KOPIE = x => JSON.parse(JSON.stringify(x));
 const ED_0 = { lg: {}, fel: {}, auf: ED_KOPIE(AU_F), eco: {}, prize: ED_KOPIE(PRIZE), cup: {}, fec: {}, fen: [] };
-for (const l of LEAGUES) ED_0.lg[l.id] = [l.name, l.short]; for (const id in FEL) ED_0.fel[id] = [FEL[id].n, FEL[id].dn]; for (const k in LG_ECO) ED_0.eco[k] = LG_ECO[k].tv.slice(); for (const k in CUPS) ED_0.cup[k] = [CUPS[k].n, CUPS[k].short];
+for (const l of LEAGUES) ED_0.lg[l.id] = [l.name, l.short, l.start, l.end, l.winter]; for (const id in FEL) ED_0.fel[id] = [FEL[id].n, FEL[id].dn]; for (const k in LG_ECO) ED_0.eco[k] = LG_ECO[k].tv.slice(); for (const k in CUPS) ED_0.cup[k] = [CUPS[k].n, CUPS[k].short];
+ED_0.n = {}; for (const l in FERN_N) ED_0.n[l] = FERN_N[l][0];
+const edAns = l => (G && G.ed && G.ed.w.n && G.ed.w.n[l]) || ED_0.n[l];
 const ED_LEER = () => ({ l: {}, e: {}, c: {}, t: {} });
 function edG() { return G.ed = G.ed || { w: ED_LEER(), a: ED_LEER(), neu: [], fc: {}, bo: {} }; }
 const edVoll = id => !!ED_VOLL[id]; // Ligen der vollen Welt, deren Größe und Auf-/Abstieg frei wählbar sind
 const edForm = id => edVoll(id) || !!(FEL[id] && !FEL[id].ol); // Format wählbar (nicht: Regional- und Oberligen)
 function edStd(id) { // Ausgangswerte
   const F = ED_0.auf[id] || {}, V = ED_VOLL[id], D = FEL[id]; const g = F.g || []; const E = ED_0.eco[id] || ED_0.eco[id && /^R[LK]/.test(id) ? 'RL' : 'OL'] || (LG_ECO[id] ? LG_ECO[id]._tv || LG_ECO[id].tv : [0, 0, 1]);
-  return { n: V ? CLUBS[id].length : D ? D.t0.length : 18, ab: V ? V.ab : D ? (ED_0.fel[id] ? ED_0.fel[id][1] : 0) : 2, rp: V ? V.rp : 0, b: F.b || 0, gs: g.length, go: g[0] || 6, r: F.r || 1, h: F.h || 0, po: F.po || 0, pw: 3, tv0: E[0], tv1: E[1], pm: 0 };
+  return { n: V ? CLUBS[id].length : D ? D.t0.length : 18, ab: V ? V.ab : D ? (ED_0.fel[id] ? ED_0.fel[id][1] : 0) : 2, rp: V ? V.rp : 0, b: F.b || 0, gs: g.length, go: g[0] || 6, r: F.r || 1, h: F.h || 0, po: F.po || 0, pw: 3, tv0: E[0], tv1: E[1], pm: 0, sm: 0, em: 0, wp: 0 };
 }
 const edWert = (id, k, art = 'w') => { const x = G && G.ed && G.ed[art].l[id]; return x && x[k] != null ? x[k] : edStd(id)[k]; };
 function edSetz(id, k, v) { const L = edG().w.l; const x = L[id] = L[id] || {}; if (v === edStd(id)[k]) delete x[k]; else x[k] = v; if (!Object.keys(x).length) delete L[id]; }
@@ -28,6 +30,12 @@ function edFormat(id, art = 'a') { // Beschreibung wie in AU_F; null = Standard
   const max = F.po ? 46 : 54; const nz = F.g ? (Math.max(...F.g) - 1) * F.r : 0; if (F.b) while (F.b > 1 && F.b * (n - 1) + nz > max) F.b--; else if (!F.b && F.g) F.b = 2; if (F.g && F.b * (n - 1) + nz > max && F.b > 1) F.b = 1; if (!F.b && !F.konf && n > 24 && edVoll(id)) F.b = 1; if (F.g && (F.b || 2) * (n - 1) + nz > max) { delete F.g; delete F.r; delete F.h; F.eng = 1; } return Object.keys(F).length ? F : null;
 }
 function edRunden(id, art = 'w') { const n = edWert(id, 'n', art), F = edFormat(id, art) || {}; if (F.konf) return 34; const b = F.b || (n > 24 ? 1 : n > 12 ? 2 : n > 10 ? 3 : 4); return b * (n - 1) + (F.g ? (Math.max(...F.g) - 1) * (F.r || 1) : 0); }
+
+// Saisonbeginn, Saisonende und Winterpause (nicht für Ligen im Kalenderjahr)
+const ED_SM = [[0, 'Original'], [718, 'Mitte Juli'], [801, 'Anfang August'], [815, 'Mitte August'], [829, 'Ende August'], [912, 'Mitte September']];
+const ED_EM = [[0, 'Original'], [418, 'Mitte April'], [502, 'Anfang Mai'], [516, 'Mitte Mai'], [523, '23. Mai']];
+const ED_WP = [[0, 'Original'], [1, 'keine'], [2, 'kurz (gut zwei Wochen)'], [3, 'lang (gut sechs Wochen)']];
+function edZeit(id) { const x = G && G.ed && G.ed.a.l[id]; if (!x || !(x.sm || x.em || x.wp)) return null; const o = {}; if (x.sm) o.s = [Math.floor(x.sm / 100), x.sm % 100]; if (x.em) o.e = [Math.floor(x.em / 100), x.em % 100]; if (x.wp) o.w = x.wp === 1 ? null : x.wp === 2 ? [[12, 21], [1, 8]] : [[12, 18], [2, 3]]; return o; }
 
 // ---------- Geld und Kräfteverhältnisse ----------
 function edSchub(id) { // Ziel der Verschiebung in Stärkepunkten, wenn eine Liga dauerhaft mehr oder weniger Geld bekommt
@@ -73,11 +81,12 @@ function edTaufe(i, n, sh, c1, c2) { const E = edG(); E.fc[i] = [n, sh, c1, c2];
 // ---------- Anwenden: feste Tabellen der App auf den Stand dieses Spielstands bringen ----------
 function edAnwenden() {
   for (let k = LEAGUES.length - 1; k >= 0; k--) if (LEAGUES[k].ed) LEAGUES.splice(k, 1); for (const id in FEL) if (FEL[id].ed) { delete FEL[id]; delete LG_ECO[id]; } for (const id in FEL) { FEL[id].n = ED_0.fel[id][0]; FEL[id].dn = ED_0.fel[id][1]; const u = FEL[id].land + (FEL[id].tier + 1); if (!FEL[id].ol) { if (FEL[u]) FEL[id].un = u; else delete FEL[id].un; } }
-  for (const l of LEAGUES) [l.name, l.short] = ED_0.lg[l.id]; for (const k in ED_0.eco) LG_ECO[k].tv = ED_0.eco[k].slice(); for (const k of Object.keys(AU_F)) delete AU_F[k]; Object.assign(AU_F, ED_KOPIE(ED_0.auf)); for (const k in ED_0.prize) PRIZE[k] = ED_KOPIE(ED_0.prize[k]);
+  for (const l of LEAGUES) [l.name, l.short, l.start, l.end, l.winter] = ED_0.lg[l.id]; for (const k in ED_0.eco) LG_ECO[k].tv = ED_0.eco[k].slice(); for (const k of Object.keys(AU_F)) delete AU_F[k]; Object.assign(AU_F, ED_KOPIE(ED_0.auf)); for (const k in ED_0.prize) PRIZE[k] = ED_KOPIE(ED_0.prize[k]);
   for (const k in ED_0.cup) if (CUPS[k]) [CUPS[k].n, CUPS[k].short] = ED_0.cup[k]; for (const i in ED_0.fec) Object.assign(FEC[i], ED_0.fec[i]); for (const n of ED_0.fen) delete FEN[n]; ED_0.fen = []; ED_0.fec = {}; if (typeof _waI !== 'undefined') _waI = null;
   const E = G && G.ed; if (!E) return;
   for (const z of E.neu) { FEL[z.id] = { id: z.id, n: z.n, land: z.land, tier: z.tier, hi: z.hi, lo: z.lo, cal: z.cal, dn: 0, t0: z.t, ed: 1 }; if (FEL[z.o]) FEL[z.o].un = z.id; LEAGUES.push({ id: z.id, name: z.n, short: z.n, land: z.land, tier: z.tier, fe: true, ed: 1, start: [8, 8], end: [5, 23], winter: null }); const O = LG_ECO[z.o]; LG_ECO[z.id] = Object.assign({}, O, { ref: auMitteStk(z.id) + 0.5, adj: O.adj - 2, wref: O.wref * 0.45, min: O.min * 0.6, tv: [O.tv[0] * 0.2, O.tv[1] * 0.25, O.tv[2]], spo: O.spo * 0.4, son: O.son * 0.4, price: O.price * 0.75 }); LG_ECO[z.id]._tv = LG_ECO[z.id].tv.slice(); }
   for (const id in E.a.l) { const x = E.a.l[id]; if (FEL[id] && x.ab != null) FEL[id].dn = x.ab; const F = edFormat(id, 'a'); if (F && Object.keys(F).length) AU_F[id] = F; else delete AU_F[id]; if ((x.tv0 != null || x.tv1 != null) && LG_ECO[id]) LG_ECO[id].tv = [edWert(id, 'tv0', 'a'), edWert(id, 'tv1', 'a'), LG_ECO[id].tv[2]]; }
+  for (const id in E.a.l) { const l = LEAGUES.find(q => q.id === id), f = l && !l.fe && edZeit(id); if (f) { if (f.s) l.start = f.s; if (f.e) l.end = f.e; if (f.w !== undefined) l.winter = f.w; } }
   for (const id in AU_F) if (AU_F[id].po && !CUPS[id + '_PO']) CUPS[id + '_PO'] = { n: 'Play-offs', short: 'Play-offs', ic: '🏆', au: 'po', lid: id, f: 1 };
   for (const id in E.w.l) { const m = E.w.l[id].nm; if (!m) continue; if (FEL[id]) FEL[id].n = m; const l = LEAGUES.find(q => q.id === id); if (l) { l.name = m; l.short = m; } }
   for (const k in E.a.e) { const x = E.a.e[k]; if (PRIZE[k] && x.x != null) for (const q in PRIZE[k]) PRIZE[k][q] = ED_0.prize[k][q] * x.x; } for (const k in E.w.e) if (E.w.e[k].nm && CUPS[k]) CUPS[k].n = CUPS[k].short = E.w.e[k].nm;

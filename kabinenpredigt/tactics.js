@@ -172,6 +172,7 @@ function coachFlavor(c) {
 }
 
 // Aufstellung: beste verfügbare Elf für eine Formation (fixe Wünsche werden berücksichtigt)
+const POS_NAH = { IV: 'ZDM LV RV ', LV: 'LA IV RV ', RV: 'RA IV LV ', ZDM: 'ZM IV ', ZM: 'ZDM ZOM ', ZOM: 'ZM ST LA RA ', LA: 'RA ZOM LV ST ', RA: 'LA ZOM RV ST ', ST: 'ZOM LA RA ' }; /* Trainer stellen Spieler auf ihrer Position auf; aushelfen geht am ehesten nebenan */
 function buildLineup(c, opts) {
   const tc = ensureTactic(c); const F = FORMATIONS[tc.f];
   const S = STYLES[(c.coach && c.coach.style) || 'pragmatisch'] || STYLES.pragmatisch;
@@ -187,7 +188,7 @@ function buildLineup(c, opts) {
     if (slots[i]) continue;
     const pos = F[i][0], role = roleOf(i); let best = null, bv = -1;
     const rotF = p => (opts && opts.fixed) ? 1 : p.fit < 80 ? 0.7 : p.fit < 88 ? 0.93 : 1; /* KI-Trainer rotieren: angeschlagene Spieler (Fitness unter 88 / 80) eher auf die Bank */
-    for (const p of pool) if (!used.has(p.id)) { const v = roleOvr(p, pos, role) * (0.86 + 0.14 * p.fit / 100) * rotF(p) - (p.pos === pos ? 0 : (pos === 'TW' || p.pos === 'TW') ? 40 : 2); if (v > bv) { bv = v; best = p; } }
+    for (const p of pool) if (!used.has(p.id)) { const v = roleOvr(p, pos, role) * (0.86 + 0.14 * p.fit / 100) * rotF(p) - (p.pos === pos ? 0 : (pos === 'TW' || p.pos === 'TW') ? 40 : (POS_NAH[pos] || '').includes(p.pos + ' ') ? 4 : 8); if (v > bv) { bv = v; best = p; } }
     if (best) { slots[i] = best; used.add(best.id); }
   }
   const xi = [];

@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.41';
+const VERSION = '1.99.42';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -419,14 +419,15 @@ function renderLiga() {
     body = `<div class="row" style="margin-bottom:8px"><button class="btn sm" id="rp" ${r === 0 ? 'disabled' : ''}>‹</button><div class="sp" style="text-align:center"><b>${r + 1}. Spieltag</b><div class="tiny">${fmtDate(R.d, true)}</div>${R.t && !R.m.length ? '<div class="tiny">Die Paarungen stehen nach der Grundrunde fest.</div>' : ''}</div><button class="btn sm" id="rn" ${r === L.rounds.length - 1 ? 'disabled' : ''}>›</button></div>
     ${Object.keys(byDay).sort((a, b) => a - b).map(k => `<div class="tiny" style="margin:8px 4px 4px">${fmtDate(Math.floor(k / 10000))} · ${timeTxt(k % 10000)} Uhr</div><div class="card list" style="margin-bottom:4px">${byDay[k].map(([h, a, hg, ag]) => { const mk = `${h}|${a}|${Math.floor(k / 10000)}`; const has = hg != null && G.mr && G.mr[mk]; return `<div class="it ${has ? 'tap' : ''} ${my && (h === my.id || a === my.id) ? 'me' : ''}" ${has ? `data-mr="${mk}"` : ''}>${badge(club(h), 'sm')}<span class="sp small">${esc(club(h) ? club(h).name : '')}</span><b style="min-width:38px;text-align:center">${hg == null ? '–:–' : hg + ':' + ag}</b><span class="sp small" style="text-align:right">${esc(club(a) ? club(a).name : '')}</span>${badge(club(a), 'sm')}</div>`; }).join('')}</div>`).join('')}`;
     UI._r = r;
-  } else {
+  } else if (mode === 'zahl') { body = imZahlenHtml(lid); }
+  else {
     const sc = scorers(lid, 25);
-    body = `<div class="card" style="padding:6px 8px">${sc.length ? `<table><tr><th>#</th><th class="l">Spieler</th><th class="l">Verein</th><th>Tore</th><th>Vorl.</th></tr>${sc.map((p, i) => `<tr class="tap" data-p="${p.id}"><td>${i + 1}</td><td class="l">${esc(pname(p))}</td><td class="l">${badge(club(p.club), 'sm')}</td><td><b>${p.st.g}</b></td><td>${p.st.as}</td></tr>`).join('')}</table>` : '<div class="empty">Noch keine Tore gefallen</div>'}</div>`;
+    body = `<div class="card" style="padding:6px 8px">${sc.length ? `<table><tr><th>#</th><th class="l">Spieler</th><th class="l">Verein</th><th>Tore</th><th>Vorl.</th></tr>${sc.map((p, i) => `<tr class="tap" data-p="${p.id}"><td>${i + 1}</td><td class="l">${esc(pname(p))}</td><td class="l">${badge(club(p.club), 'sm')}</td><td><b>${p.st.g}</b></td><td>${p.st.as}</td></tr>`).join('')}</table>` : '<div class="empty">Noch keine Tore gefallen</div>'}</div>${imElfHtml(lid)}`;
   }
   app.innerHTML = `<div class="top"><h1 class="sp">${esc(lgName(lid))}</h1>${G.cups ? '<button class="btn sm acc" id="tocups">🏆 Pokal & Europa</button>' : ''}</div>
   <div class="chips"><button class="chip" id="wael">🌍 Alle Ligen</button>${[...new Set([lid, my && my.league].filter(Boolean).map(x => LEAGUES.find(l => l.id === x)).concat(de, au))].map(l => `<button class="chip ${l.id === lid ? 'on' : ''}" data-l="${l.id}">${esc(l.short)}</button>`).join('')}</div>
-  <div class="seg">${[['tab', 'Tabelle'], ['plan', 'Spieltage'], ['tore', 'Torjäger']].map(([k, n]) => `<button class="${mode === k ? 'on' : ''}" data-m="${k}">${n}</button>`).join('')}</div>${body}`;
-  app.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => miniSheet(b.dataset.mr));
+  <div class="seg">${[['tab', 'Tabelle'], ['plan', 'Spieltage'], ['tore', 'Torjäger'], ['zahl', 'Zahlen']].map(([k, n]) => `<button class="${mode === k ? 'on' : ''}" data-m="${k}">${n}</button>`).join('')}</div>${body}`;
+  imZBind(); app.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => miniSheet(b.dataset.mr));
   if ($('#wael')) $('#wael').onclick = () => go(() => { UI.wa = {}; UI.view = viewLigaWahl; });
   if ($('#tocups')) $('#tocups').onclick = () => go(() => { UI.view = viewCups; });
   app.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { UI.liga = b.dataset.l; UI.round = null; render(); });
@@ -437,15 +438,16 @@ function renderLiga() {
 }
 function viewClub() {
   const c = club(UI.clubView); if (!c) { UI.view = null; return render(); }
+  const ct = c.nt ? 'kader' : UI.cTab || 'ueb'; const kopfTeil = `${(() => { const co = c.coach, sd = c.sdir; const k5 = typeof clubCoef5 === 'function' && G.coef ? clubCoef5(c.id) : 0, k10 = typeof clubCoef10 === 'function' && G.coef ? clubCoef10(c.id) : 0; if (!co && !sd && !k5) return ''; return `<div class="card" style="margin-bottom:10px">${co && co.ln ? `<div class="row tap" data-cst="${c.nt ? 'nt' : 'coach'}" style="padding:4px 0"><span>🧢</span><span class="sp small">${c.nt ? 'Nationaltrainer' : 'Trainer'}: <b>${esc(co.fn + ' ' + co.ln)}</b></span><span class="tiny muted">›</span></div>` : ''}${sd && sd.ln && !c.nt ? `<div class="row tap" data-cst="sd" style="padding:4px 0"><span>💼</span><span class="sp small">Sportdirektor: <b>${esc(sd.me ? G.manager.name : sd.fn + ' ' + sd.ln)}</b></span><span class="tiny muted">›</span></div>` : ''}${k5 || k10 ? `<div class="row tap" id="ccoef" style="padding:4px 0"><span>📈</span><span class="sp small">UEFA-Koeffizient: <b>${k5.toFixed(1).replace('.', ',')}</b> <span class="tiny muted">(5 J.)</span> · <b>${k10.toFixed(1).replace('.', ',')}</b> <span class="tiny muted">(10 J.)</span></span><span class="tiny muted">›</span></div>` : ''}</div>`; })()}
+  ${typeof invHtml === 'function' && c.inv ? invHtml(c) : ''}`;
   const pl = placeOf(c.id); const xi = pickXI(c).xi; const xiAvg = xi.reduce((s, x) => s + ovrAt(x.p, x.pos), 0) / xi.length;
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button>${badge(c, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(c.name)}${G.settings.editor ? ' <button class="btn sm" id="cedit">✏️</button>' : ''}</h1><span class="small muted">${esc(lgName(c.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
   <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div>${elfAnzeige(c, xiAvg)}</div><div class="card" style="margin:0"><div class="tiny">Saisonziel</div><b>${expectation(c)}</b></div></div>
-  ${(() => { const K = typeof kpProfile === 'function' && !c.nt ? kpProfile(c) : null; return K ? `<div class="card" style="margin-bottom:10px"><div class="tiny">Kaderphilosophie</div><b>${esc(K.name)}</b> <span class="tiny muted">· Ø ${K.age.toFixed(1).replace('.', ',')} Jahre${K.acc ? ' · Fokus: ' + esc(K.acc) : ''}</span>${K.needs.length ? `<div class="tiny" style="margin-top:4px">Sucht: ${esc(K.needs.join(', '))}</div>` : ''}</div>` : ''; })()}
-  ${(() => { const co = c.coach, sd = c.sdir; const k5 = typeof clubCoef5 === 'function' && G.coef ? clubCoef5(c.id) : 0, k10 = typeof clubCoef10 === 'function' && G.coef ? clubCoef10(c.id) : 0; if (!co && !sd && !k5) return ''; return `<div class="card" style="margin-bottom:10px">${co && co.ln ? `<div class="row tap" data-cst="${c.nt ? 'nt' : 'coach'}" style="padding:4px 0"><span>🧢</span><span class="sp small">${c.nt ? 'Nationaltrainer' : 'Trainer'}: <b>${esc(co.fn + ' ' + co.ln)}</b></span><span class="tiny muted">›</span></div>` : ''}${sd && sd.ln && !c.nt ? `<div class="row tap" data-cst="sd" style="padding:4px 0"><span>💼</span><span class="sp small">Sportdirektor: <b>${esc(sd.me ? G.manager.name : sd.fn + ' ' + sd.ln)}</b></span><span class="tiny muted">›</span></div>` : ''}${k5 || k10 ? `<div class="row tap" id="ccoef" style="padding:4px 0"><span>📈</span><span class="sp small">UEFA-Koeffizient: <b>${k5.toFixed(1).replace('.', ',')}</b> <span class="tiny muted">(5 J.)</span> · <b>${k10.toFixed(1).replace('.', ',')}</b> <span class="tiny muted">(10 J.)</span></span><span class="tiny muted">›</span></div>` : ''}</div>`; })()}
-  ${typeof dnaTxt === 'function' && !c.nt ? `<div class="card" style="margin-bottom:10px"><div class="tiny">Vereins-DNA</div><b class="small">${esc(dnaTxt(c))}</b></div>` : ''}${typeof invHtml === 'function' && c.inv ? invHtml(c) : ''}
+  ${c.nt ? '' : `<div class="seg">${[['ueb', 'Überblick'], ['kader', 'Kader'], ['verl', 'Verlauf'], ['erf', 'Erfolge']].map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-ct="${k}">${n}</button>`).join('')}</div>`}
+  ${ct === 'ueb' ? `${kopfTeil}${imProfil(c)}` : ct === 'verl' ? imVerlauf(c) : ct === 'erf' ? imErfolge(c) : ''}
   <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn" id="ctrans" style="flex:1">💸 Transfers</button>${G.settings.editor ? '<button class="btn" id="cmove" style="flex:1">🔀 Spieler verschieben</button>' : ''}</div>
-  ${squadList(c, c === myClub())}`;
-  bindSquad();
+  ${ct === 'kader' ? squadList(c, c === myClub()) : ''}`;
+  bindSquad(); app.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { UI.cTab = b.dataset.ct; render(); }); app.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { UI.cvM = b.dataset.cv; render(); });
   if ($('#cedit')) $('#cedit').onclick = () => go(() => { UI.edC = c.id; UI.view = viewEditClub; });
   app.querySelectorAll('[data-cst]').forEach(b => b.onclick = () => { const k = b.dataset.cst; const s = k === 'sd' ? c.sdir : c.coach; if (s && !(k === 'sd' && s.me)) staffSheet(s, k, c.id); });
   if ($('#ccoef')) $('#ccoef').onclick = () => go(() => { UI.cupSel = 'coef'; UI.coefM = 'c5'; UI.view = viewCups; });

@@ -7,7 +7,7 @@ const pxG = (id, k) => 50 + (pxH(id, k) + pxH(id, k + 31) + pxH(id, k + 59) - 1.
 // pro = Berufsauffassung, tem = Temperament, ner = Nervenstärke, soz = Teamgeist, geld = Geldhunger
 function persOf(p) {
   const x = p.px || [0, 0, 0, 0]; const a = p.amb == null ? 55 : p.amb, l = p.loy == null ? 55 : p.loy, c = p.cha == null ? 55 : p.cha;
-  const r = { pro: pxG(p.id, 1) + (a - 57) * 0.35 + (c - 57) * 0.25 + x[0], tem: pxG(p.id, 2) + x[1], ner: pxG(p.id, 3) + (c - 57) * 0.2 + x[2], soz: pxG(p.id, 4) + (l - 55) * 0.3 + (c - 57) * 0.2 + x[3], geld: pxG(p.id, 5) - (l - 55) * 0.5 + (a - 57) * 0.25 };
+  const r = { pro: pxG(p.id, 1) + (a - 57) * 0.35 + (c - 57) * 0.25 + x[0], tem: pxG(p.id, 2) + x[1], ner: (p.a && p.pos ? pxG(p.id, 3) * 0.3 + 0.7 * (50 + (p.a[AI.ner] - ovr(p) - (p.pos === 'TW' ? -12 : 0) + (W[p.pos][AI.ner] ? 0 : 8)) * 3) : pxG(p.id, 3)) + (c - 57) * 0.1 + x[2], soz: pxG(p.id, 4) + (l - 55) * 0.3 + (c - 57) * 0.2 + x[3], geld: pxG(p.id, 5) - (l - 55) * 0.5 + (a - 57) * 0.25 };
   for (const k in r) r[k] = Math.round(clamp(r[k], 1, 99)); return r;
 }
 const PT = {

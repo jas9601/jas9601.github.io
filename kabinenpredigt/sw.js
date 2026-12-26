@@ -2,10 +2,10 @@
 // Bei jedem Update die Versionsnummer hochzählen, damit das Handy die neue Fassung holt.
 // Offline-fest: Die App startet immer sofort aus dem Speicher, ohne aufs Netz zu warten.
 // Neue Versionen kommen über ein neues sw.js, das alle Dateien zusammen im Hintergrund lädt.
-const CACHE = 'kabinenpredigt-v260';
-const V = '?v=260';
+const CACHE = 'kabinenpredigt-v261';
+const V = '?v=261';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
-  ...['data', 'engine', 'economy', 'youth', 'umfeld', 'medien', 'vorstand', 'cups', 'erlebnis', 'tiefe', 'fern_daten', 'fern', 'ausland', 'geld', 'persona', 'vita', 'jugendwelt', 'weltpokal', 'sterne', 'fern_ui', 'wahl', 'scoutbericht', 'welt_editor', 'welt_editor_ui', 'zuschauer', 'tactics', 'movement', 'brain', 'match', 'sim', 'ticker', 'tkplus', 'konf', 'vorsaison', 'bericht', 'kader', 'verhandlung', 'verhandlung_ui', 'transferwelt', 'transferwelt_ui', 'statistik', 'home', 'livesave', 'taktik_ui', 'live', 'l3d', 'lab', 'transfer_ui', 'youth_ui', 'umfeld_ui', 'medien_ui', 'vorstand_ui', 'cups_ui', 'erlebnis_ui', 'nav', 'tiefe_ui', 'natcoach', 'natcoach_ui', 'app'].map(f => `./${f}.js${V}`)];
+  ...['data', 'engine', 'economy', 'youth', 'umfeld', 'medien', 'vorstand', 'cups', 'erlebnis', 'tiefe', 'fern_daten', 'fern', 'ausland', 'geld', 'persona', 'vita', 'jugendwelt', 'weltpokal', 'sterne', 'fern_ui', 'wahl', 'scoutbericht', 'welt_editor', 'welt_editor_ui', 'zuschauer', 'immersion', 'immersion_ui', 'tactics', 'movement', 'brain', 'match', 'sim', 'ticker', 'tkplus', 'konf', 'vorsaison', 'bericht', 'kader', 'verhandlung', 'verhandlung_ui', 'transferwelt', 'transferwelt_ui', 'statistik', 'home', 'livesave', 'taktik_ui', 'live', 'l3d', 'lab', 'transfer_ui', 'youth_ui', 'umfeld_ui', 'medien_ui', 'vorstand_ui', 'cups_ui', 'erlebnis_ui', 'nav', 'tiefe_ui', 'natcoach', 'natcoach_ui', 'app'].map(f => `./${f}.js${V}`)];
 
 async function appShell() {
   const own = await caches.open(CACHE);
