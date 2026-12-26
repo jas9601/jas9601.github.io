@@ -5,6 +5,7 @@ function viewCups() {
   const my = myClub(); if (!G.cups) { UI.view = null; return render(); }
   const mine = my ? cupsOf(my.id) : [];
   const fest = ['DFB', 'UCL', 'UEL', 'UECL', 'IKP', 'KWM', 'FAC', 'CDR', 'CIT', 'CDF']; let keys = fest.concat(Object.keys(G.cups).filter(k => CUPS[k] && !fest.includes(k))).filter(k => G.cups[k]); if (my && my.land !== 'DE') keys = keys.filter(k => mine.includes(k) || !fest.includes(k) || k === NAT_CUP[my.land]).concat(keys.filter(k => !(mine.includes(k) || !fest.includes(k) || k === NAT_CUP[my.land])));
+  { const g = k => mine.includes(k) && (CUPS[k].kon || CUPS[k].au === 'rel') ? 0 : CUPS[k].au === 'rel' ? 1 : CUPS[k].sup ? (mine.includes(k) && !G.cups[k].win ? 1 : 3) : 2; keys = keys.map((k, i) => [k, g(k), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]); }
   let sel = UI.cupSel; if (!sel || (sel !== 'coef' && !G.cups[sel])) sel = mine.find(k => k !== 'DFB' && (CUPS[k].eu || CUPS[k].kon || CUPS[k].au)) || (my && NAT_CUP[my.land] && G.cups[NAT_CUP[my.land]] ? NAT_CUP[my.land] : 'DFB');
   let body = '';
   if (sel === 'coef') body = coefHtml();
@@ -17,7 +18,7 @@ function viewCups() {
   app.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => miniSheet(b.dataset.mr));
 }
 function cupMatchRow(m, my, R) {
-  const H = club(m[0]), A = club(m[1]); if (!H || !A) return '';
+  const H = kpClub(m[0]), A = kpClub(m[1]); if (!H || !A) return '';
   const me = my && (m[0] === my.id || m[1] === my.id);
   const w = m[2] != null ? koWinner(m) : null;
   const sc = m[2] != null ? `${m[2]}:${m[3]}${m[6] && m[6].x ? ` <span class="tiny">${m[6].x}${m[6].ps ? ' ' + m[6].ps : ''}</span>` : ''}` : `<span class="tiny">${fmtDate(mDay(R, m))} ${timeTxt(m[5])}</span>`;

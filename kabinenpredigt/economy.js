@@ -73,7 +73,7 @@ function lastPlace(c) {
 }
 function expRev(c, raw) {
   const k = ecoKey(c); const L = LG_ECO[k]; const fr = relF(c);
-  const tv = (L.tv[0] + L.tv[1] * Math.pow(fr, L.tv[2])) * (c.league && G.lp && typeof lpF === 'function' ? lpF(c.land) : 1);
+  const tv = (L.tv[0] + L.tv[1] * Math.pow(fr, L.tv[2])) * (c.league && G.lp && typeof tvF === 'function' ? tvF(c) : 1);
   let intl = 0;
   if (k === 'EU') intl = 8e6 * (0.5 + fr);
   else if (c.tier === 1 && !c.ii) {

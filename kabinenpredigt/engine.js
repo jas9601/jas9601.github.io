@@ -578,7 +578,8 @@ function youthIntake() {
 // ---------- Saisonende (1. Juni) ----------
 function finalTable(lid) { return notLetzte(lid, auRang(lid, table(lid).map(t => t.id))); }
 function playoff(a, b) { // Hin- und Rückspiel
-  const r1 = playMatch(a, b), r2 = playMatch(b, a);
+  const rel = typeof relErgebnis === 'function' && relErgebnis(a, b); if (rel) return rel;
+  const r1 = playQuick(a, b), r2 = playQuick(b, a);
   const ga = r1.hg + r2.ag, gb = r1.ag + r2.hg;
   let win = ga > gb ? a : gb > ga ? b : (rnd() < 0.5 ? a : b);
   return { win, lose: win === a ? b : a, txt: `${G.clubs[a].name} – ${G.clubs[b].name} ${r1.hg}:${r1.ag} und ${r2.ag}:${r2.hg}` };

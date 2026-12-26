@@ -95,7 +95,7 @@ function cupsSeason(q) {
   if (!q) q = cupQualify(null); auQuali(q); edGast(q);
   for (const k of ['UCL', 'UEL', 'UECL']) cupEU(k, q[k] || [], y);
   auQualiStart(y); { const w = auWach(); if (w && (!auJ(w) || (G.fe.wach.mitte && !nb))) auPokale(y); if (w) delete G.fe.wach.mitte; }
-  G.v5s = G.season;
+  G.v5s = G.season; try { scSaison(); tvJahr(); } catch (e) { console.error(e); }
 }
 // Qualifikation aus der Abschlusstabelle (oder Stärke in der ersten Saison)
 function cupQualify(T) {
@@ -280,11 +280,12 @@ function roundDone(R) { return R.m.every(m => m[2] != null); }
 function cupsDay() {
   if (!G.cups) return;
   for (const k in G.cups) { try { cupProgress(k); } catch (e) { console.error(e); } }
+  try { relTag(); } catch (e) { console.error(e); }
   cupsLater();
 }
 function cupProgress(k) {
   const C = G.cups[k]; if (C.win || !CUPS[k] || CUPS[k].test) return;
-  if (CUPS[k].wm) return wpWeiter(k, C);
+  if (CUPS[k].wm) return wpWeiter(k, C); if (CUPS[k].sup) return scWeiter(k, C);
   if (CUPS[k].au) return auWeiter(k, C);
   const last = C.rounds[C.rounds.length - 1];
   if (last && !roundDone(last)) return;
@@ -431,6 +432,7 @@ function cupsEndSeason(T) {
   G.cupQ = cupQualify(T);
 }
 function cupsNewSeason() {
+  try { scMerken(); } catch (e) { console.error(e); }
   // Amateurvereine entfernen
   for (const id in G.clubs) { const c = G.clubs[id]; if (c.amat && !Object.values(G.cups || {}).some(C => C.jk && C.alive && C.alive.includes(id))) removeClub(c, null); }
   if (G.europe.length < 70 && !G.fe) for (const d of EUROPE_EXTRA) { if (Object.values(G.clubs).some(c => c.name === d[0])) continue; G.europe.push(addClub(d.slice(0, 5), null, { land: d[5], nation: d[5] }).id); }

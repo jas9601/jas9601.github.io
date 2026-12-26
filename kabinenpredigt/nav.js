@@ -87,7 +87,7 @@ function menuItems() {
     G.md ? ['✏️', 'Selbst posten', view(viewMedien, () => { UI.mdTab = 'post'; })] : null,
     typeof pkPreOpen === 'function' && pkPreOpen() ? ['🎙️', 'Pressekonferenz vor dem Spiel', () => openPK('pre')] : null, typeof pkPostOpen === 'function' && pkPostOpen() ? ['🎙️', 'Pressekonferenz nach dem Spiel', () => openPK('post')] : null,
   ]]);
-  if (G.fe) S.push(['Eintauchen', [['🏆', 'Ehrentafel: alle Sieger', view(viewEhren)], ['🥇', 'Beste und teuerste Spieler der Welt', view(viewWeltrang)], ['📊', 'Ligen im Vergleich', view(viewLigenV)], ['🆘', 'Vereine in Not', view(viewNot)], frHeute() ? ['🚨', 'Transferschluss live', view(viewFrist)] : null]]);
+  if (G.fe) S.push(['Eintauchen', [['🏆', 'Ehrentafel: alle Sieger', view(viewEhren)], ['🥇', 'Beste und teuerste Spieler der Welt', view(viewWeltrang)], ['🌎', 'Kontinentalpokale', view(viewKont)], ['📊', 'Ligen im Vergleich', view(viewLigenV)], ['🆘', 'Vereine in Not', view(viewNot)], frHeute() ? ['🚨', 'Transferschluss live', view(viewFrist)] : null]]);
   if (G.fe) S.push(['Deine Welt', [['🛠️', 'Welt-Editor', view(viewWeltEd)], ['📊', 'Kräftevergleich der Ligen', view(viewKraft)]]]);
   if (G.settings.editor) S.push(['Editor', [my ? ['💰', 'Geld & Budgets meines Vereins', view(viewEditClub, () => { UI.edC = my.id; })] : null, ['➕', 'Neuen Spieler erschaffen', () => edNewPlayer()], my ? ['🔀', 'Spieler verschieben', view(viewEdMove, () => { UI.edMC = my.id; UI.edSel = []; })] : null]]);
   return S.map(([n, l]) => [n, l.filter(Boolean)]);
