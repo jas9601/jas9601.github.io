@@ -75,13 +75,49 @@ const FE_EX = {
   HT: [15, 'NA', 'Haiti', 'FR', 'Violette AC~wb~46;Real Hope FA~yb~45'],
   DO: [15, 'NA', 'Dominikanische Republik', 'AR', 'Cibao FC~ow~47;Moca FC~bw~46'],
 };
-const FE_OZ = [['Auckland FC (OFC)', 'nw', 53, 'NZ', 'Auckland'], ['South Melbourne (OFC)', 'bw', 52, 'AU', 'Melbourne'], ['South Island United', 'kl', 50, 'NZ', 'Christchurch'], ['Bula FC', 'lw', 47, 'FJ', 'Suva'], ['Solomon Kings FC', 'gy', 47, 'SB', 'Honiara'], ['PNG Hekari FC', 'rk', 46, 'PG', 'Port Moresby'], ['Vanuatu United FC', 'gy', 46, 'VU', 'Port Vila'], ['Tahiti United', 'rw', 45, 'PF', 'Pirae']];
+const FE_EX2 = {
+  CD: 'AS Maniema Union~gw',
+  SD: 'Hilal Alsahil~bw;Al-Ahli Madani~rw',
+  AO: 'Kabuscorp~yk',
+  ML: 'AS Diarra~yk',
+  IQ: 'Al-Karma~gw',
+  MW: [17, 'AF', 'Malawi', 'AF', 'Mighty Wanderers~bw;Nyasa Big Bullets~rw'],
+  NA: [14, 'AF', 'Namibia', 'AF', 'African Stars~wk;UNAM FC~bw'],
+  SZ: [14, 'AF', 'Eswatini', 'AF', 'Nsingizini Hotspurs~rk;Green Mamba~gw'],
+  LS: [12, 'AF', 'Lesotho', 'AF', 'Lijabatho FC~bw;Matlama FC~bw'],
+  MU: [10, 'AF', 'Mauritius', 'FR', 'La Cure Waves~bw;AS Port-Louis 2000~rw'],
+  QS: [9, 'AF', 'Seychellen', 'FR', 'Foresters FC~gw;PTL Bazar Brothers~rw'],
+  GQ: [14, 'AF', 'Äquatorialguinea', 'AR', '15 de Agosto~rw;The Panthers~yk'],
+  KM: [9, 'AF', 'Komoren', 'AA', 'Fomboni FC~gw;Atomic Ngomé~rw'],
+  QZ: [14, 'AF', 'Sansibar', 'AF', 'KVZ FC~gw;KMKM~bw'],
+  DJ: [9, 'AF', 'Dschibuti', 'AA', 'AS Port~bw;ASAS Djibouti Télécom~yb'],
+  SO: [9, 'AF', 'Somalia', 'AA', 'Heegan FC~bw;Mogadishu City Club~rw'],
+  SS: [10, 'AF', 'Südsudan', 'AF', 'Al-Merreikh Juba~ry;Al-Ghazal~bw'],
+  TD: [11, 'AF', 'Tschad', 'AF', 'Aiglons FC~bw;AS PSI~gw'],
+  SL: [13, 'AF', 'Sierra Leone', 'AF', 'Star Sport Academy~gw;East End Lions~rw'],
+  GM: [17, 'AF', 'Gambia', 'AF', 'Medina United~bw;Real de Banjul~wk'],
+  GW: [13, 'AF', 'Guinea-Bissau', 'PT', 'Canchungo~gw;UD Internacional~rw'],
+  KE: 'Tusker FC~yk',
+  UG: 'Kitara FC~rw',
+  MR: 'AS Douanes Nouakchott~gw',
+  ET: 'Welwalo Adigrat~yr',
+  NE: 'ASN Nigelec~yb;AS ZAM~gw',
+  BF: 'Vitesse FC~gw',
+  BJ: 'Sobemap~bw;ASPAC~yb',
+  BI: 'Rukinzo FC~bw',
+  MG: 'FC Rouge~rw',
+}; // später ergänzt: immer hinten anhängen, damit die Nummern stabil bleiben
+/* Stärke der Klubs: geeicht an einer Weltrangliste (Dezember 2026) über 43 Vereine, die im Spiel schon eine Liga haben: 61 + (Wertung − 1700) × 0,0455 */
+const FE_STK = {"Young Africans": 67.8, "Simba SC": 67.6, "Azam FC": 62.8, "Singida Black Stars": 58.4, "TP Mazembe": 65.1, "AS Maniema Union": 60.2, "Saint-Éloi Lupopo": 60.0, "Aigles du Congo": 58.1, "AS Vita Club": 57.8, "Petro de Luanda": 63.0, "Al-Hilal Omdurman": 62.0, "Wiliete SC": 59.0, "1º de Agosto": 58.8, "Stade Malien": 58.3, "Djoliba AC": 58.2, "Power Dynamos": 58.2, "Scottland FC": 58.6, "Rahimo FC": 57.8, "Real de Banjul": 56.7, "Vipers SC": 56.7, "Black Bulls": 56.5, "UD Songo": 56.1, "ASC Kara": 55.8, "Arkadag FK": 65.8, "Kuwait SC": 63.5, "Lion City Sailors": 62.5, "Al-Shorta": 62.2, "Al-Arabi Kuwait": 60.0, "Al-Hussein Irbid": 59.2, "Al-Karma": 59.1, "Al-Khaldiya": 58.9, "Al-Quwa Al-Jawiya": 58.4, "Al-Wehdat": 58.3, "Qadsia SC": 58.1, "Al-Ahli Tripolis": 61, "Al-Ittihad Tripolis": 54, "Asswehly SC": 54, "Al-Merrikh": 56, "Sagrada Esperança": 53.5, "Kabuscorp": 53, "AS Real Bamako": 53, "ZESCO United": 54, "Red Arrows": 54, "Al-Faisaly Amman": 56, "Al-Zawraa": 57, "Al-Muharraq": 56, "Al-Riffa": 54, "FC Nouadhibou": 53, "Horoya AC": 52.5, "Gaborone United": 51, "Gor Mahia": 52, "APR FC": 52.5, "Medina United": 52, "Mighty Wanderers": 51, "Nyasa Big Bullets": 51, "African Stars": 49, "UNAM FC": 46, "Nsingizini Hotspurs": 49, "Green Mamba": 47, "Lijabatho FC": 46, "Matlama FC": 46, "La Cure Waves": 43, "AS Port-Louis 2000": 42, "Foresters FC": 41, "PTL Bazar Brothers": 40, "15 de Agosto": 48, "The Panthers": 46, "Fomboni FC": 41, "Atomic Ngomé": 40, "KVZ FC": 46, "KMKM": 47, "AS Port": 43, "ASAS Djibouti Télécom": 42, "Heegan FC": 42, "Mogadishu City Club": 43, "Al-Merreikh Juba": 43, "Al-Ghazal": 42, "Aiglons FC": 43, "AS PSI": 42, "Star Sport Academy": 46, "East End Lions": 47, "Canchungo": 47, "UD Internacional": 46, "Hilal Alsahil": 52, "Al-Ahli Madani": 51, "AS Diarra": 50, "Tusker FC": 49, "Kitara FC": 48, "AS Douanes Nouakchott": 48, "Welwalo Adigrat": 47, "ASN Nigelec": 48, "AS ZAM": 46, "Vitesse FC": 48, "Sobemap": 48, "ASPAC": 46, "Rukinzo FC": 44, "FC Rouge": 44};
+const FE_LN = {"TZ": 36, "CD": 32, "AO": 31, "SD": 28, "ML": 26, "LY": 27, "TM": 22, "KW": 28, "SG": 22, "IQ": 32, "BF": 18, "ZW": 19, "GM": 17};
+const FE_OZ = [['Auckland FC (OFC)', 'nw', 53, 'NZ', 'Auckland'], ['South Melbourne (OFC)', 'bw', 52.5, 'AU', 'Melbourne'], ['South Island United', 'kl', 49, 'NZ', 'Christchurch'], ['Bula FC', 'lw', 49, 'FJ', 'Suva'], ['Solomon Kings FC', 'gy', 47.5, 'SB', 'Honiara'], ['PNG Hekari FC', 'rk', 45, 'PG', 'Port Moresby'], ['Vanuatu United FC', 'gy', 46, 'VU', 'Port Vila'], ['Tahiti United', 'rw', 46.5, 'PF', 'Pirae']];
 const NAT_KLEIN = { FJ: 'Fidschi', SB: 'Salomonen', PG: 'Papua-Neuguinea', VU: 'Vanuatu', PF: 'Tahiti', NZ: 'Neuseeland' };
 FERN_K.OZ = 'Ozeanien'; FERN_N.OZ = [20, 'OZ', 'Ozeanien', 'PZ'];
 FERN_NM.PZ = { f: 'Josua Sitiveni Epeli Roy Samuela Tito Teheivarii Manaia Tane Emori Setareki Micah Raphael Tommy Nigel Kolinio Alvin Atu', l: 'Krishna Waqa Hughes Tuivuna Naki Wasi Kaltack Tissot Chong-Hue Teaonui Semmy Gunemba Tamanisau Mataele Lea’alafa Kaua Fa’arodo Vatubua Wetney' };
 { const setz = (i, n, f, land, b, l, x) => { FEC[i] = Object.assign({ n, c1: FE_FARB[f[0]], c2: FE_FARB[f[1]], land, b, l }, x || {}); FEN[n] = i; };
   FE_OZ.forEach(([n, f, b, nt, ort], q) => setz(900000 + q, n, f, 'OZ', b, 'OZ1', { nt, np: nt === 'NZ' || nt === 'AU' ? 'EN' : 'PZ', ort })); FEL.OZ1 = { id: 'OZ1', n: 'OFC Professional League', land: 'OZ', tier: 1, hi: 54, lo: 44, cal: 'j', dn: 0, t0: FE_OZ.map((_, q) => 900000 + q) };
-  let i = 900100; for (const l in FE_EX) { const [N, k, n, p, cl] = FE_EX[l]; if (!FERN_N[l]) FERN_N[l] = [N, k, n, p]; FE_EX[l] = cl.split(';').map(x => { const [nm, f, b] = x.split('~'); setz(i, nm, f, l, +b); return i++; }); } }
+  let i = 900100; for (const l in FE_EX) { const [N, k, n, p, cl] = FE_EX[l]; if (!FERN_N[l]) FERN_N[l] = [N, k, n, p]; FE_EX[l] = cl.split(';').map(x => { const [nm, f, b] = x.split('~'); setz(i, nm, f, l, FE_STK[nm] || +b); return i++; }); }
+  for (const l in FE_EX2) { const E = FE_EX2[l], cl = typeof E === 'string' ? E : E[4]; if (!FERN_N[l]) FERN_N[l] = E.slice(0, 4); FE_EX[l] = (FE_EX[l] || []).concat(cl.split(';').map(x => { const [nm, f] = x.split('~'); setz(i, nm, f, l, FE_STK[nm] || 46); return i++; })); } for (const l in FE_LN) if (FE_EX[l]) FERN_N[l][0] = FE_LN[l]; }
 function feNachtrag() { const F = G.fe; if (!F) return; if (!F.L.OZ1) F.L.OZ1 = FEL.OZ1.t0.slice(); for (const l in FERN_N) if (F.N[l] == null) F.N[l] = FERN_N[l][0]; if (G.et && G.et.OZ) { if (!G.et.OZ1) G.et.OZ1 = G.et.OZ.map(x => x.map(n => n === 'South Melbourne FC' ? 'South Melbourne (OFC)' : n)); delete G.et.OZ; } }
 
 // ---------- Anlegen und alte Spielstände ergänzen ----------

@@ -3,25 +3,25 @@
 
 // ---------- Saisonvorbereitung (Büro, im Juli) ----------
 function prepCard() {
-  const my = myClub(); if (!my || !canCoach() || ymd(G.day)[1] !== 7) return '';
+  const my = myClub(); if (!my || !canCoach() || !prepPlan().offen) return '';
   const P = prepState(); const cp = P.camp && CAMPS.find(c => c.k === P.camp.k);
-  const opps = UI.testOpps = UI.testOpps && UI.testOpps.s === G.season ? UI.testOpps : { s: G.season, l: testOpps() };
-  const [y] = ymd(G.day); const dates = [satOnOrAfter(dayOf(y, 7, 8)), satOnOrAfter(dayOf(y, 7, 18)), satOnOrAfter(dayOf(y, 7, 28))];
+  const opps = UI.testOpps = UI.testOpps && UI.testOpps.s === P.s ? UI.testOpps : { s: P.s, l: testOpps() };
+  const [y] = ymd(G.day); const dates = prepPlan().d;
   const slot = UI.testSlot != null ? UI.testSlot : dates.findIndex((d, i) => d > G.day && !P.tests.some(t => t.i === i));
   return `<h2>Saisonvorbereitung</h2><div class="card">
     <b class="small">🏕️ Trainingslager</b>
-    ${cp ? `<div class="small" style="margin-top:4px">${esc(cp.n)} · ${fmtDate(P.camp.d0)}–${fmtDate(P.camp.d1)}${P.camp.done ? ' · abgeschlossen ✅' : ''}</div>` : `<div class="list" style="margin-top:6px">${CAMPS.map(c => { const k = campCost(c); return `<button class="it tap" data-camp="${c.k}" style="width:100%;text-align:left"><span class="sp small"><b>${esc(c.n)}</b><br><span class="tiny">${esc(c.d)}</span></span><span class="small">${k < 0 ? '+' + money(-k) : money(k)}</span></button>`; }).join('')}</div>`}
+    ${cp ? `<div class="small" style="margin-top:4px">${esc(campOrt(cp))} · ${fmtDate(P.camp.d0)}–${fmtDate(P.camp.d1)}${P.camp.done ? ' · abgeschlossen ✅' : ''}</div>` : `<div class="list" style="margin-top:6px">${CAMPS.map(c => { const k = campCost(c); return `<button class="it tap" data-camp="${c.k}" style="width:100%;text-align:left"><span class="sp small"><b>${esc(campOrt(c))}</b><br><span class="tiny">${esc(c.d)}</span></span><span class="small">${k < 0 ? '+' + money(-k) : money(k)}</span></button>`; }).join('')}</div>`}
     <b class="small" style="display:block;margin-top:12px">🤝 Testspiele</b>
     ${P.tests.length ? `<div class="small" style="margin-top:4px">${P.tests.map(t => `${fmtDate(t.d)}: ${esc(G.clubs[t.opp] ? G.clubs[t.opp].name : '?')}`).join('<br>')}</div>` : ''}
-    ${slot >= 0 && P.tests.length < 3 ? `<div class="chips" style="margin-top:6px">${dates.map((d, i) => d > G.day && !P.tests.some(t => t.i === i) ? `<button class="chip ${slot === i ? 'on' : ''}" data-ts="${i}">${fmtDate(d)}</button>` : '').join('')}</div>
-      <div class="list" style="margin-top:6px">${opps.l.filter(id => G.clubs[id] && !P.tests.some(t => t.opp === id)).map(id => { const c = G.clubs[id]; return `<button class="it tap" data-test="${id}" style="width:100%;text-align:left">${badge(c, 'sm')}<span class="sp small">${esc(c.name)}</span><span class="tiny">${esc(c.league ? lgName(c.league) : (c.nation || c.land || ''))}</span></button>`; }).join('')}</div>` : ''}
+    ${slot >= 0 && P.tests.length < dates.length ? `<div class="chips" style="margin-top:6px">${dates.map((d, i) => d > G.day && !P.tests.some(t => t.i === i) ? `<button class="chip ${slot === i ? 'on' : ''}" data-ts="${i}">${fmtDate(d)}</button>` : '').join('')}</div>
+      <div class="list" style="margin-top:6px">${opps.l.filter(id => (id[0] === '#' || G.clubs[id]) && !P.tests.some(t => t.opp === id)).map(id => { const f = id[0] === '#' ? feC(+id.slice(1)) : null; const c = f ? { name: f.n, short: f.sh || feShort(f.n), c1: f.c1, c2: f.c2, league: f.l, land: f.land } : G.clubs[id]; return `<button class="it tap" data-test="${id}" style="width:100%;text-align:left">${badge(c, 'sm')}<span class="sp small">${esc(c.name)}</span><span class="tiny">${esc(c.league ? lgName(c.league) : (c.nation || c.land || ''))}</span></button>`; }).join('')}</div>` : ''}
     <div class="tiny" style="margin-top:6px">Testspiele zählen nicht für die Statistik, bringen aber Spielpraxis und Fitness.</div></div>`;
 }
 function bindPrep() {
   app.querySelectorAll('[data-camp]').forEach(b => b.onclick = () => { const e = bookCamp(b.dataset.camp); toast(e || 'Gebucht ✅'); save(); render(); });
   app.querySelectorAll('[data-ts]').forEach(b => b.onclick = () => { UI.testSlot = +b.dataset.ts; render(); });
   app.querySelectorAll('[data-test]').forEach(b => b.onclick = () => {
-    const [y] = ymd(G.day); const dates = [satOnOrAfter(dayOf(y, 7, 8)), satOnOrAfter(dayOf(y, 7, 18)), satOnOrAfter(dayOf(y, 7, 28))];
+    const [y] = ymd(G.day); const dates = prepPlan().d;
     const P = prepState(); const i = UI.testSlot != null ? UI.testSlot : dates.findIndex((d, j) => d > G.day && !P.tests.some(t => t.i === j));
     const e = bookTest(b.dataset.test, i); UI.testSlot = null; toast(e || 'Testspiel vereinbart 🤝'); save(); render();
   });

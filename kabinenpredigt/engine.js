@@ -375,7 +375,7 @@ function scorers(lid, n = 20) {
 // ---------- Tagesablauf ----------
 function myClub() { return G.clubs[G.jobs[0].club]; }
 function myRole() { return G.jobs[0].role; }
-function news(t, txt, extra) { G.news.unshift(Object.assign({ d: G.day, t, txt, rd: false }, extra || {})); if (G.news.length > 120) G.news.length = 120; }
+function news(t, txt, extra) { txt = String(txt).replace(/(\d\d\.)\.(?!\.)/g, '$1'); /* „16.01..“ am Satzende */ G.news.unshift(Object.assign({ d: G.day, t, txt, rd: false }, extra || {})); if (G.news.length > 120) G.news.length = 120; }
 
 // ---------- Anstoßzeiten ----------
 // [Tag relativ zum Samstag, Uhrzeit in Minuten, Anzahl Spiele]; 0 = alle übrigen

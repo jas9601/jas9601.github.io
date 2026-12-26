@@ -1076,3 +1076,9 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - **Startplätze** in `KP` nach den Listen 2026/27 (AFC Elite 28+8, AFC Two 29+6, CONCACAF 27 mit Freilosen nach Herkunft, CAF zwei Qualifikationsrunden mit 46 Vereinen; echt sind es rund 60). Recopa und EFL-Cup-Halbfinale mit Hin- und Rückspiel (`C.hf2`).
 - **Interkontinentalpokal** `C.ik`: Asien–Ozeanien (26.8.), Sieger–Afrika (22.9.), Derby der Amerikas (9.12.), Challenger Cup (12.12.), Finale (16.12.). Echte Titelverteidiger der Saison 2025/26 werden beim Karrierestart gesetzt.
 - Test: `oz_ui.py`.
+
+## 1.99.50 Echte CAF-Teilnehmer, geeichte Klubstärken, Vorbereitung nach Ligakalender
+- **fern.js**: `FE_EX2` ergänzt Länder und Klubs (immer hinten anhängen, Nummern bleiben stabil). `FE_STK` Stärken, geeicht über 43 Vereine einer Weltrangliste: 61 + (Wertung − 1700) × 0,0455, Streuung ±3. Klubs außerhalb der Top 100 darunter eingeordnet. `QS` Seychellen, `QZ` Sansibar (SC und TZ sind belegt).
+- CAF Champions League 61, Confederation Cup 56 Vereine mit den echten Freilosen und Terminen 2026/27. CONCACAF-Finale Anfang Juni. Interkontinentalpokal startet auch in laufenden Spielständen noch im selben Jahr (August bis November, `G.ikJ`).
+- **erlebnis.js** `prepPlan()`: Testspiele und Trainingslager richten sich nach dem Start der eigenen Liga (Ozeanien ab Juli sieben Termine), Testgegner und Orte aus der eigenen Weltgegend. Test: `prep_ui.py`, Kräfteverhältnis `welt/kraft.js`.
+- 2D: Eckviertelkreise wieder maßstabsgetreu (1 m).

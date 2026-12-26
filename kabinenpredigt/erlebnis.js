@@ -92,19 +92,26 @@ const CAMPS = [
   { k: 'mar', n: 'Marbella (Spanien)', c: 0.6e6, tac: 5, mor: 5, hap: 5, d: 'Sonne, Topplätze, Teambuilding' },
   { k: 'usa', n: 'USA-Tour', c: -2.5e6, tac: 2, mor: 1, hap: -2, fit: -6, d: 'Viel Geld für den Verein, aber Reisestress' },
 ];
-function prepState() { const my = myClub(); if (!G.prep || G.prep.s !== G.season) G.prep = { s: G.season, camp: null, tests: [] }; return G.prep; }
+const CAMP_ORT = { OZ: ['Nouméa (Neukaledonien)', 'Queenstown (Neuseeland)', 'Gold Coast (Australien)', 'Asien-Tour'], SA: ['Atibaia (Brasilien)', 'Bogotá (Kolumbien)', 'Punta del Este (Uruguay)', 'USA-Tour'], NA: ['San Antonio (Texas)', 'Toluca (Mexiko)', 'Cancún (Mexiko)', 'Europa-Tour'], AS: ['Chiang Mai (Thailand)', 'Sapporo (Japan)', 'Dubai (Emirate)', 'Europa-Tour'], AF: ['Sousse (Tunesien)', 'Ifrane (Marokko)', 'Kapstadt (Südafrika)', 'Golf-Tour'] };
+const campOrt = cp => { const my = myClub(), O = my && CAMP_ORT[(FERN_N[my.land] || [0, ''])[1]]; return O ? O[CAMPS.indexOf(cp)] : cp.n; };
+function prepPlan() { // Juli für Sommer-Herbst-Ligen, sonst die Wochen vor dem eigenen Ligastart
+  const my = myClub(), [y, m] = ymd(G.day), j = my && FEL[my.league] && auJ(my.league); if (!j) return { s: G.season, d: [satOnOrAfter(dayOf(y, 7, 8)), satOnOrAfter(dayOf(y, 7, 18)), satOnOrAfter(dayOf(y, 7, 28))], c: dayOf(y, 7, 12), offen: m === 7 };
+  const L = G.leagues[my.league], oz = my.league === 'OZ1'; let st = auFenster(my.league, y)[0], jj = y; if (st - 5 <= G.day) { st = auFenster(my.league, y + 1)[0]; jj = y + 1; } const fertig = !L.rounds.length || L.rounds.every(roundDone) || jj === y; return { s: 'j' + jj, d: (oz ? [-122, -94, -66, -45, -28, -17, -8] : [-28, -17, -8]).map(o => satOnOrAfter(st + o)), c: st - 25, offen: fertig && G.day < st - 5 && st - G.day < (oz ? 215 : 60) };
+}
+function prepState() { const s = prepPlan().s; if (!G.prep || G.prep.s !== s) G.prep = { s, camp: null, tests: [] }; return G.prep; }
 function campCost(cp) { const my = myClub(); const f = my.tier === 1 ? 1 : my.tier === 2 ? 0.5 : 0.25; return cp.k === 'usa' ? cp.c * (my.tier === 1 && repOf(my) > 72 ? 1 : 0.3) : cp.c * f; }
 function bookCamp(k) {
   const my = myClub(); const P = prepState(); if (P.camp) return 'Schon gebucht';
   const cp = CAMPS.find(x => x.k === k); const [y] = ymd(G.day);
-  const d0 = Math.max(G.day + 1, dayOf(y, 7, 12)), d1 = d0 + 7;
+  const d0 = Math.max(G.day + 1, prepPlan().c), d1 = d0 + 7;
   const cost = campCost(cp); my.money -= cost; book(my, cost >= 0 ? 'ops' : 'spo', Math.abs(cost));
   P.camp = { k, d0, d1, done: false };
-  news('training', cost < 0 ? `Die USA-Tour ist gebucht (${fmtDate(d0)}–${fmtDate(d1)}). Einnahmen: ${money(-cost)}.` : `Trainingslager in ${cp.n} gebucht: ${fmtDate(d0)} bis ${fmtDate(d1)}. Kosten ${money(cost)}.`);
+  news('training', cost < 0 ? `Die ${campOrt(cp)} ist gebucht (${fmtDate(d0)}–${fmtDate(d1)}). Einnahmen: ${money(-cost)}.` : `Trainingslager in ${campOrt(cp)} gebucht: ${fmtDate(d0)} bis ${fmtDate(d1)}. Kosten ${money(cost)}.`);
   return null;
 }
 function testOpps() {
   const my = myClub(); const out = [];
+  if (my.land !== 'DE' && G.fe) { const kk = (FERN_N[my.land] || [0, 'EU'])[1], L = []; for (const id in FEL) { const D = FEL[id]; if (D.ol || D.tier > 2 || id === my.league) continue; const k2 = (FERN_N[D.land] || [0, ''])[1], nah = D.land === my.land ? 0 : k2 === kk || (kk === 'OZ' && (D.land === 'AU' || D.land === 'NZ')) ? 1 : 2; if (nah === 2) continue; for (const i of G.fe.L[id] || []) { const q = Math.abs(feStr(i) - my.str); L.push([i, q + nah * 2 + (q > 11 ? 20 : 0) + rnd() * 7]); } } return L.sort((a, b) => a[1] - b[1]).slice(0, 10).map(([i]) => { const v = feVoll(i); return v ? v.id : '#' + i; }); }
   const all = Object.values(G.clubs).filter(c => c !== my && !c.ii && !c.amat);
   const near = all.filter(c => c.land === 'DE' && c.tier >= 3).sort((a, b) => kmDist(coordOf(a), coordOf(my)) - kmDist(coordOf(b), coordOf(my))).slice(0, 3);
   const lvl = all.filter(c => c.land === 'DE' && Math.abs((c.str || 50) - (my.str || 50)) < 8 && c.league !== my.league).sort(() => rnd() - 0.5).slice(0, 2);
@@ -113,28 +120,29 @@ function testOpps() {
 }
 function bookTest(oppId, i) {
   const my = myClub(); const P = prepState(); const [y] = ymd(G.day);
-  const dates = [satOnOrAfter(dayOf(y, 7, 8)), satOnOrAfter(dayOf(y, 7, 18)), satOnOrAfter(dayOf(y, 7, 28))];
+  const dates = prepPlan().d; if (String(oppId)[0] === '#') { const roh = oppId; oppId = feWecken(+oppId.slice(1), true).id; if (typeof UI !== 'undefined' && UI.testOpps) UI.testOpps.l = UI.testOpps.l.map(x => x === roh ? oppId : x); }
   let d = dates[i]; if (d <= G.day) return 'Termin schon vorbei';
-  if (P.tests.some(t => t.i === i)) return 'Termin schon belegt';
+  if (P.tests.some(t => t.i === i)) return 'Termin schon belegt'; if (!oppId) return 'Kein Gegner frei';
   if (!G.cups) G.cups = {};
   if (!G.cups.TEST) G.cups.TEST = { id: 'TEST', rounds: [], teams: [] };
   const home = rnd() < 0.6 || G.clubs[oppId].tier >= 4;
   const R = { d, n: 'Testspiel', test: 1, m: [] };
   placeRound(R, [home ? [my.id, oppId] : [oppId, my.id]], [0, 1, -1], [930]);
-  G.cups.TEST.rounds.push(R); P.tests.push({ i, opp: oppId, d: mDay(R, R.m[0]) });
+  G.cups.TEST.rounds.push(R); G.cups.TEST.alive = (G.cups.TEST.alive || []).concat(oppId); P.tests.push({ i, opp: oppId, d: mDay(R, R.m[0]) });
   news('spiel', `Testspiel vereinbart: ${home ? 'gegen' : 'bei'} ${G.clubs[oppId].name} am ${fmtDate(mDay(R, R.m[0]))}.`);
   return null;
 }
 function prepDay() {
+  if (G.cups && G.cups.TEST && G.cups.TEST.alive && G.cups.TEST.alive.length) G.cups.TEST.alive = G.cups.TEST.alive.filter(x => G.cups.TEST.rounds.some(r => r.m.some(m => m[2] == null && (m[0] === x || m[1] === x))));
   const P = G.prep; const my = myClub(); if (!P || !my || !P.camp || P.camp.done) return;
-  if (G.day === P.camp.d0) news('training', `Die Mannschaft ist im Trainingslager angekommen (${CAMPS.find(c => c.k === P.camp.k).n}).`);
+  if (G.day === P.camp.d0) news('training', `Die Mannschaft ist im Trainingslager angekommen (${campOrt(CAMPS.find(c => c.k === P.camp.k))}).`);
   if (G.day >= P.camp.d1) {
     const cp = CAMPS.find(c => c.k === P.camp.k); P.camp.done = true;
     my.tac = clamp((my.tac || 40) + cp.tac, 0, 100); my.mor = clamp((my.mor || 60) + cp.mor, 10, 95);
     let inj = null;
     for (const id of my.players) { const p = G.players[id]; if (!p) continue; p.hap = clamp(happyOf(p) + cp.hap, 1, 99); if (cp.fit) p.fit = clamp(p.fit + cp.fit, 40, 100); if (!inj && rnd() < 0.015 * (p.inj / 50)) { p.injD = ri(4, 14); p.injT = pick(['Muskelfaserriss', 'Bänderdehnung', 'Prellung']); inj = p; } }
     news('training', `Trainingslager beendet: Taktikverständnis +${cp.tac}, Stimmung ${cp.mor >= 3 ? 'deutlich besser' : 'etwas besser'}.${inj ? ` Wermutstropfen: ${inj.fn} ${inj.ln} hat sich verletzt (${inj.injT}).` : ''}`);
-    if (typeof mdPost === 'function') mdPost('c:' + my.id, cp.k === 'usa' ? `Thank you, USA! 🇺🇸 Eine tolle Tour geht zu Ende. ${mdTag(my)}` : `Trainingslager in ${cp.n.split(' (')[0]}: harte Arbeit, beste Stimmung! 💪 ${mdTag(my)}`, { f: 1 });
+    if (typeof mdPost === 'function') mdPost('c:' + my.id, cp.k === 'usa' ? `${campOrt(cp) === 'USA-Tour' ? 'Thank you, USA! 🇺🇸 ' : ''}Eine tolle Tour geht zu Ende. ${mdTag(my)}` : `Trainingslager in ${campOrt(cp).split(' (')[0]}: harte Arbeit, beste Stimmung! 💪 ${mdTag(my)}`, { f: 1 });
   }
 }
 

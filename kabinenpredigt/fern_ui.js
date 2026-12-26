@@ -1,7 +1,7 @@
 // Kabinenpredigt – Oberfläche: Fußballwelt (alle Länder und Ligen), Spieler weltweit, Nachwuchs weltweit
 'use strict';
 const feSt = i => ({ short: feC(i).sh || feShort(feC(i).n), c1: feC(i).c1, c2: feC(i).c2 });
-const feFl = l => l === 'OZ' ? '🌊' : l === 'SC' ? '🏴󠁧󠁢󠁳󠁣󠁴󠁿' : l === 'WA' ? '🏴󠁧󠁢󠁷󠁬󠁳󠁿' : l === 'EN' ? '🏴󠁧󠁢󠁥󠁮󠁧󠁿' : l === 'NI' ? '🇬🇧' : String.fromCodePoint(...[...l].map(c => 127397 + c.charCodeAt(0)));
+const feFl = l => l === 'OZ' ? '🌊' : l === 'QS' ? feFl('SC2') : l === 'QZ' ? feFl('TZ') : l === 'SC' ? '🏴󠁧󠁢󠁳󠁣󠁴󠁿' : l === 'WA' ? '🏴󠁧󠁢󠁷󠁬󠁳󠁿' : l === 'EN' ? '🏴󠁧󠁢󠁥󠁮󠁧󠁿' : l === 'NI' ? '🇬🇧' : String.fromCodePoint(...[...l.slice(0, 2)].map(c => 127397 + c.charCodeAt(0)));
 const FE_GANZ = { DE: ['BL1', 'BL2', 'BL3'], EN: ['PL'], ES: ['LL'], IT: ['SA'], FR: ['L1'] };
 function feStern(r) { const n = clamp(Math.round(r / 10) / 2, 0.5, 5); return '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : ''); }
 function viewWelt() {
