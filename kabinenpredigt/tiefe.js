@@ -115,6 +115,7 @@ function chronSeason(T) {
 // ---------- Abschiedsspiele und Ex-Spieler als Trainer ----------
 function farewell(p) {
   const c = p.club ? G.clubs[p.club] : null; const my = myClub(); const ag = age(p, G.season);
+  try { menAbschied(p); } catch (e) { console.error(e); }
   const legend = (p.yc || 0) >= 7 || (p.caps || 0) >= 50 || (p.pk || 0) >= 82;
   if (legend && c) {
     const att = Math.round((typeof capOf === 'function' ? capOf(c) : 20) * 1000 * (0.6 + rnd() * 0.4) / 100) * 100;
@@ -123,10 +124,10 @@ function farewell(p) {
     if (typeof mdArticle === 'function' && (c === my || c.league === (my && my.league))) mdArticle('Halbzeit-Magazin', 'lokal', `Danke, ${p.ln}!`, `Abschiedsspiel für eine Legende`, [`Vor ${att.toLocaleString('de-DE')} Zuschauern verabschiedete sich ${p.fn} ${p.ln} (${ag}) von den Fans von ${c.name}.`, `${p.yc ? `${p.yc} Jahre trug er das Trikot des Vereins.` : ''} Weggefährten aus der ganzen Karriere waren gekommen – es flossen Tränen.`]);
   }
   // Ex-Spieler werden Trainer oder Sportdirektor
-  if (G.vb && ag >= 31 && (p.cha >= 58 || p.a[AI.tak] >= 65) && rnd() < 0.35) {
+  if (G.vb && ag >= 31 && (p.cha >= 58 || p.a[AI.tak] >= 65 || (p.um || 0) >= 2) && rnd() < schChance(p)) {
     const sd = rnd() < 0.35; const rep = Math.round(clamp((p.cha + p.a[AI.tak]) / 2 - 8 + gauss(0, 6) + (legend ? 6 : 0), 30, 85));
     const s = sd ? { fn: p.fn, ln: p.ln, phil: wpick(SD_PICK), rep, age: ag } : { fn: p.fn, ln: p.ln, style: wpick(STYLE_PICK), rep, age: ag };
-    staffFix(s, c || { str: 50 }); s.exP = c ? c.name : ''; if (typeof vitaErbe === 'function') vitaErbe(p, s); (sd ? G.vb.spool : G.vb.cpool).push(s);
+    staffFix(s, c || { str: 50 }); s.exP = c ? c.name : ''; if (typeof vitaErbe === 'function') vitaErbe(p, s); kaErbe(p, s); schErbe(p, s, sd); (sd ? G.vb.spool : G.vb.cpool).push(s);
     if (c && my && c === my) news('karriere', `${p.fn} ${p.ln} startet nach der Karriere als ${sd ? 'Sportdirektor' : 'Trainer'} durch – vielleicht bald bei dir?`);
   }
 }
@@ -194,6 +195,7 @@ function tiefeDay() {
 
 // ---------- Speicher konstant halten ----------
 function retireQuiet(p) {
+  if (p.um && age(p, G.season) >= 31) { try { farewell(p); } catch (e) { console.error(e); } }
   const c = p.club ? G.clubs[p.club] : null;
   if (c) { c.players = c.players.filter(x => x !== p.id); for (const k of ['u19', 'u17']) if (c[k]) c[k] = c[k].filter(x => x !== p.id); if (c.tc && c.tc.xi) c.tc.xi = c.tc.xi.map(x => x === p.id ? null : x); }
   if (p.loan && G.clubs[p.loan.from]) { const o = G.clubs[p.loan.from]; if (o.lout) o.lout = o.lout.filter(x => x !== p.id); }
@@ -231,7 +233,7 @@ function storageGuard() {
     const oldT = C.ti.filter(t => t.s < lim); if (oldT.length) { C.tiOld = (C.tiOld || 0) + oldT.length; C.ti = C.ti.filter(t => t.s >= lim); }
     if (C.st.length > 30) { C.stOld = (C.stOld || 0) + C.st.length - 30; C.st = C.st.slice(-30); } }
   // Personalvorrat, Rivalitäten, Transferhistorie
-  if (G.vb) { for (const [k, n] of [['cpool', 60], ['spool', 50]]) { const P = G.vb[k]; if (P.length > n) { P.sort((a, b) => b.rep - a.rep + (rnd() - 0.5) * 20); P.length = n; } } }
+  if (G.vb) { for (const [k, n] of [['cpool', 80], ['spool', 60]]) { const P = G.vb[k]; if (P.length > n) { P.sort((a, b) => (b.sch ? 60 : b.ps || b.cs ? 12 : 0) - (a.sch ? 60 : a.ps || a.cs ? 12 : 0) + b.rep - a.rep + (rnd() - 0.5) * 20); P.length = n; } } }
   if (G.riv) { const ks = Object.entries(G.riv).sort((a, b) => b[1] - a[1]); if (ks.length > 100) for (const [k] of ks.slice(100)) delete G.riv[k]; }
   if (G.trh) for (const cid of Object.keys(G.trh)) if (!Object.keys(G.trh[cid]).length || !G.clubs[cid]) delete G.trh[cid];
   if (G.chron && G.chron.hof) { const H = Object.entries(G.chron.hof).sort((a, b) => b[1].ap - a[1].ap); if (H.length > 80) for (const [id] of H.slice(80)) delete G.chron.hof[id]; }

@@ -40,6 +40,7 @@ function matchAtmo(M, opt) {
   for (const T of M.T) for (const m of T.pl) m.wxs = sp;
   if (M.neutral) M.T.forEach(T => T.pl.forEach(m => m.hb = 1));
   else if (big || sold) for (const m of M.T[0].pl) m.hb = Math.max(m.hb || 1, 1.025);
+  try { fsAtmo(M); } catch (e) { console.error(e); }
   // Kabinenansprache vor dem Spiel
   const my = myClub();
   if (my && G.preTalk && G.preTalk.d === G.day && (M.h === my.id || M.a === my.id)) { const side = M.h === my.id ? 0 : 1; M.preTalkRes = preTalk(M, side, G.preTalk.k); G.preTalk = null; }
@@ -49,7 +50,8 @@ function atmoText(M) {
   const H = G.clubs[M.h];
   const wt = { sonne: w.light ? `Bei klarem Himmel und ${w.tmp} Grad` : `Bei strahlendem Sonnenschein und ${w.tmp} Grad`, wolken: `Unter grauem Himmel bei ${w.tmp} Grad`, regen: `Bei Nieselregen und ${w.tmp} Grad`, starkregen: `Bei strömendem Regen – der Platz steht teilweise unter Wasser –`, schnee: `Bei Schneefall und ${w.tmp} Grad, der Rasen ist weiß gesprenkelt,`, nebel: `Im dichten Nebel`, wind: `Bei böigem Wind und ${w.tmp} Grad`, hitze: `Bei drückender Hitze von ${w.tmp} Grad`, }[w.k];
   let s = `${wt}${w.light ? ' unter Flutlicht' : ''} ${w.sold ? 'vor ausverkauftem Haus' : 'vor ' + w.att.toLocaleString('de-DE') + ' Zuschauern'}${M.neutral ? ' auf neutralem Platz' : ''}.`;
-  if (w.big && !M.neutral && rnd() < 0.85) s += ' ' + pick(CHOREO);
+  const fst = typeof fsText === 'function' ? fsText(M) : ''; if (fst) s += fst;
+  else if (w.big && !M.neutral && rnd() < 0.85) s += ' ' + pick(CHOREO);
   else if (w.eu && w.light) s += ' Die Hymne verklingt, Europapokal-Atmosphäre pur.';
   if (M.preTalkRes) s += ' ' + preTalkText(M.preTalkRes);
   return s;
@@ -74,7 +76,7 @@ function preTalk(M, side, kind) {
 function preTalkText(r) { const a = r.avg; return `In der Kabine setzte der Trainer auf „${PRE_TALK[r.k]}“ – ${a > 0.25 ? 'die Mannschaft brennt.' : a > 0.08 ? 'die Worte kommen an.' : a > -0.05 ? 'ohne große Wirkung.' : 'manche wirken verunsichert.'}`; }
 
 // ---------- Deadline Day ----------
-function dlFactor() { if (typeof windowInfo !== 'function') return 1; const w = windowInfo(); if (!w.open) return 1; const left = w.end - G.day; return left <= 0 ? 3 : left <= 2 ? 1.8 : 1; }
+function dlFactor() { if (frAn()) return 1;  if (typeof windowInfo !== 'function') return 1; const w = windowInfo(); if (!w.open) return 1; const left = w.end - G.day; return left <= 0 ? 3 : left <= 2 ? 1.8 : 1; }
 const DL_POSTS = ['🚨 DEADLINE DAY! Die Faxgeräte laufen heiß. Was geht noch?', '✈️ Privatjet gelandet – ein Spieler ist auf dem Weg zum Medizincheck. Mehr bald.', '🩺 Medizincheck läuft. Mehr darf ich noch nicht sagen. 👀', '⏰ Noch wenige Stunden. Mehrere Klubs basteln an Last-Minute-Deals.', '📠 Das Fax kam angeblich drei Minuten zu spät. Drama!'];
 function deadlineDay() {
   if (typeof windowInfo !== 'function' || typeof mdPost !== 'function') return;

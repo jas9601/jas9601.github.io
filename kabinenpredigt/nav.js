@@ -61,7 +61,7 @@ function menuItems() {
     ['📅', 'Trainingswoche & Spielplan', tab('kalender')], ['💶', 'Finanzen', view(viewFinanzen)], ['🎩', 'Verein & Personal', view(viewVerein)],
     r === 'board' ? ['🏟️', 'Infrastruktur', view(viewVerein, () => { UI.vbScroll = 'infra'; })] : null,
     canManage() && (my.nlz || (my.league && my.land === 'DE')) ? ['🌱', my.nlz ? 'Nachwuchs (NLZ)' : 'NLZ gründen', my.nlz ? () => { UI.ksq = 'u19'; tab('kader')(); } : tab('buero')] : null,
-    coach || (G.um && G.um.talks.length) ? ['🗣️', 'Spielergespräche', view(viewTalks)] : null, ['🛋️', 'Kabine & Mannschaftsrat', view(viewKabine)], ['📜', 'Karriere-Chronik', view(viewChronik)], ['🏛️', 'Vereinsprofil', view(viewClub, () => { UI.clubView = my.id; })],
+    coach || (G.um && G.um.talks.length) ? ['🗣️', 'Spielergespräche', view(viewTalks)] : null, ['🛋️', 'Kabine & Mannschaftsrat', view(viewKabine)], ['📣', 'Fanszene', view(viewFans)], ['🎓', 'Mentoren', view(viewMentoren)], ['🧑‍🏫', 'Deine Schule: Spieler, die Trainer wurden', view(viewSchule)], ['📜', 'Karriere-Chronik', view(viewChronik)], ['🏛️', 'Vereinsprofil', view(viewClub, () => { UI.clubView = my.id; })],
   ]]);
   if (zsAn()) S.push(['Transfers', [G.fe ? ['🌐', 'Spieler weltweit', view(viewWeltSuche)] : null, ['🏆', 'Transfers nach Liga', view(viewTrans, () => { UI.trT = 'liga'; })], ['🌍', 'Transfers weltweit & Rekorde', view(viewTrans, () => { UI.trT = 'welt'; })]]]);
   else S.push(['Transfers', [
@@ -81,7 +81,7 @@ function menuItems() {
     G.md ? ['✏️', 'Selbst posten', view(viewMedien, () => { UI.mdTab = 'post'; })] : null,
     typeof pkPreOpen === 'function' && pkPreOpen() ? ['🎙️', 'Pressekonferenz vor dem Spiel', () => openPK('pre')] : null, typeof pkPostOpen === 'function' && pkPostOpen() ? ['🎙️', 'Pressekonferenz nach dem Spiel', () => openPK('post')] : null,
   ]]);
-  if (G.fe) S.push(['Eintauchen', [['🏆', 'Ehrentafel: alle Sieger', view(viewEhren)], ['🥇', 'Beste und teuerste Spieler der Welt', view(viewWeltrang)], ['📊', 'Ligen im Vergleich', view(viewLigenV)]]]);
+  if (G.fe) S.push(['Eintauchen', [['🏆', 'Ehrentafel: alle Sieger', view(viewEhren)], ['🥇', 'Beste und teuerste Spieler der Welt', view(viewWeltrang)], ['📊', 'Ligen im Vergleich', view(viewLigenV)], ['🆘', 'Vereine in Not', view(viewNot)], frHeute() ? ['🚨', 'Transferschluss live', view(viewFrist)] : null]]);
   if (G.fe) S.push(['Deine Welt', [['🛠️', 'Welt-Editor', view(viewWeltEd)], ['📊', 'Kräftevergleich der Ligen', view(viewKraft)]]]);
   if (G.settings.editor) S.push(['Editor', [my ? ['💰', 'Geld & Budgets meines Vereins', view(viewEditClub, () => { UI.edC = my.id; })] : null, ['➕', 'Neuen Spieler erschaffen', () => edNewPlayer()], my ? ['🔀', 'Spieler verschieben', view(viewEdMove, () => { UI.edMC = my.id; UI.edSel = []; })] : null]]);
   return S.map(([n, l]) => [n, l.filter(Boolean)]);
@@ -111,7 +111,10 @@ function tasksList() {
   if (coach) { const unh = my.players.map(id => G.players[id]).filter(p => p && happyOf(p) < 30); if (unh.length) add('🗣️', `${unh.length} unzufriedene${unh.length > 1 ? '' : 'r'} Spieler`, unh.slice(0, 3).map(p => p.ln).join(', '), view(viewTalks), 1); }
   if (deal || r === 'board') { const [, mo] = ymd(G.day); const exp = my.players.map(id => G.players[id]).filter(p => p && p.ctr === G.season && !p.loan); if (exp.length && (mo >= 1 && mo <= 6)) add('✍️', `${exp.length} Vertr${exp.length > 1 ? 'äge laufen' : 'ag läuft'} aus`, exp.slice(0, 3).map(p => p.ln).join(', '), tab('kader', () => { UI.ksq = 'pro'; }), 0); }
   if (coach) { const inj = my.players.map(id => G.players[id]).filter(p => p && p.injD > 0); if (inj.length) add('🚑', `${inj.length} Verletzte${inj.length > 1 ? '' : 'r'}`, inj.slice(0, 3).map(p => `${p.ln} (${p.injD} T.)`).join(', '), tab('kader', () => { UI.ksq = 'pro'; }), 0); }
-  if (typeof windowInfo === 'function') { const w = windowInfo(); if (w.open && w.end - G.day <= 3) add('🚨', w.end === G.day ? 'Deadline Day – heute schließt das Fenster' : `Transferfenster schließt in ${w.end - G.day} Tagen`, `${w.name}-Transferfenster`, tab('markt', () => { UI.mkt = 'suche'; }), 2); }
+  if (typeof windowInfo === 'function') { const w = windowInfo(); if (w.open && w.end - G.day <= 3) add('🚨', w.end === G.day ? 'Deadline Day – heute schließt das Fenster' : `Transferfenster schließt in ${w.end - G.day} Tagen`, `${w.name}-Transferfenster`, w.end === G.day ? view(viewFrist) : tab('markt', () => { UI.mkt = 'suche'; }), 2); }
+  if (G.fs && G.fs.c === my.id && (G.fs.ch || (G.fs.th && G.day - G.fs.lt >= 45))) add('📣', G.fs.ch ? 'Die Ultras planen eine Choreo' : 'Die Fanszene will reden', G.fs.ch ? 'Zuschuss ja oder nein?' : FS_T[G.fs.th.k][1].replace('{x}', G.fs.th.x || ''), view(viewFans), 1);
+  if (my.not && my.not.st < 4) add('🆘', 'Der Verein ist in Not', my.not.st === 2 ? 'Die Lizenz ist in Gefahr' : 'Rettungsaktionen starten', view(viewFinanzen), 2);
+  if (coach && typeof viewMentoren === 'function') { const J = my.players.map(id => G.players[id]).filter(p => p && !p.loan && !p.men && persSchuelerOk(p) && p.pot - ovr(p) >= 5); if (J.length && my.players.some(i => G.players[i] && persMentorOk(G.players[i]))) add('🎓', `${J.length} Talent${J.length > 1 ? 'e' : ''} ohne Mentor`, J.slice(0, 3).map(p => p.ln).join(', '), view(viewMentoren), 0); }
   if (coach && ymd(G.day)[1] === 7 && typeof prepState === 'function') { const P = prepState(); if (!P.camp || P.tests.length < 3) add('🏕️', 'Saisonvorbereitung planen', `${P.camp ? 'Trainingslager gebucht' : 'Kein Trainingslager'} · ${P.tests.length}/3 Testspiele`, () => { const el = document.querySelector('[data-camp],[data-test]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 0); }
   if (G.cwish) add('🗣️', 'Wunsch des Mannschaftsrats', CWISH[G.cwish.k].n, view(viewKabine), 1);
   if (canManage() && !my.nlz && my.league && my.land === 'DE') add('🌱', 'Kein Nachwuchsleistungszentrum', 'Jetzt gründen', view(viewVerein, () => { UI.vbScroll = 'nlz'; }), 0);
@@ -334,6 +337,7 @@ function staffSheet(s, k, cid, nat) {
   box.innerHTML = `<div class="box"><div class="grab"></div><div class="row" style="gap:12px;align-items:center"><span style="font-size:30px">${k === 'sd' ? '💼' : '🧢'}</span><div class="sp col"><b style="font-size:18px">${esc(s.fn + ' ' + s.ln)}</b><span class="small muted">${role}${c ? ` · <span class="lk" data-lc="${c.id}">${esc(c.name)}</span>` : ' · ohne Verein'}</span></div></div>
     <div class="card" style="margin-top:12px"><div class="grid2"><div><div class="tiny">Ansehen</div><b style="color:var(--amb)">${st}</b> <span class="tiny muted">${Math.round(s.rep || 0)}</span></div><div><div class="tiny">Alter</div><b>${s.age ? s.age + ' Jahre' : '–'}</b></div>
     <div><div class="tiny">Vertrag bis</div><b>${s.ct ? s.ct : '–'}</b></div><div><div class="tiny">${k === 'sd' ? 'Philosophie' : 'Spielidee'}</div><b class="small">${esc(String(phil || '–'))}</b></div></div></div>
+    ${kaStaffHtml(s, k)}
     ${typeof vitaSheet === 'function' && !s.me ? '<button class="btn" style="width:100%;margin-top:8px" id="svita">📖 Lebenslauf lesen</button>' : ''}
     <button class="btn" style="width:100%;margin-top:8px" id="ssx">Schließen</button></div>`;
   document.body.appendChild(box); box.onclick = e => { if (e.target === box || e.target.id === 'ssx') box.remove(); };

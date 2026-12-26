@@ -25,7 +25,7 @@ function persTyp(p) {
   let b = 'norm', bs = 69; for (const [k, v] of S) if (v > bs) { bs = v; b = k; } return b;
 }
 // Berufsauffassung beschleunigt die Entwicklung und bremst den Abbau; im Mittel über alle Spieler genau neutral
-function persDev(p, up) { const d = persOf(p).pro - 51; return up ? clamp(1 + d / 330, 0.85, 1.16) * (p.men && G.players[p.men] ? 1.04 : 1) : clamp(1 - d / 300, 0.84, 1.17); }
+function persDev(p, up) { const d = persOf(p).pro - 51; return up ? clamp(1 + d / 330, 0.85, 1.16) * (p.men && G.players[p.men] ? 1 + clamp((menPass(G.players[p.men], p) - 35) / 1000, 0, 0.05) : 1) : clamp(1 - d / 300, 0.84, 1.17); }
 const persMentorOk = p => p && age(p, G.season) >= 28 && !p.yt;
 const persSchuelerOk = p => p && age(p, G.season) <= 22;
 
@@ -50,7 +50,7 @@ function persSeason() {
     const L = old.length ? PX_K.map(k => old.reduce((s, r) => s + r[k], 0) / old.length) : null;
     const yg = sq.filter(persSchuelerOk);
     for (const p of yg) {
-      const m = p.men ? G.players[p.men] : null; const r = persOf(p); const ziel = m && m.club === c.id ? PX_K.map(k => persOf(m)[k]) : L; if (!ziel) continue; const f = m && m.club === c.id ? 0.24 : 0.07;
+      const m = p.men ? G.players[p.men] : null; const r = persOf(p); const ziel = m && m.club === c.id ? PX_K.map(k => persOf(m)[k]) : L; if (!ziel) continue; const f = m && m.club === c.id ? 0.06 + menPass(m, p) / 100 * 0.24 : 0.07;
       const vor = c === my ? persTyp(p) : null; pxAdd(p, PX_K.map((k, i) => (ziel[i] - r[k]) * f));
       if (c === my && m && persTyp(p) !== vor) news('kader', `${m.fn} ${m.ln} färbt ab: ${p.fn} ${p.ln} gilt jetzt als ${PT[persTyp(p)][0]}.`);
     }
@@ -66,14 +66,14 @@ function persHtml(p, own) {
   const m = p.men && G.players[p.men]; const my = myClub(); const kann = own && p.club === (my && my.id) && persSchuelerOk(p) && (myRole() === 'trainer' || myRole() === 'both');
   const schueler = own && persMentorOk(p) ? G.clubs[p.club].players.map(i => G.players[i]).filter(q => q && q.men === p.id) : [];
   return `<div class="card"><div class="tiny">Persönlichkeit</div><b>${T[1]} ${T[0]}</b><div class="small muted" style="margin:4px 0 8px">${T[2]}</div>${own || G.settings.editor ? bar('Berufsauffassung', r.pro) + bar('Nervenstärke', r.ner) + bar('Teamgeist', r.soz) + bar('Temperament', r.tem) : ''}
-  ${m ? `<div class="small" style="margin-top:8px">🎓 Mentor: <b>${esc(m.fn + ' ' + m.ln)}</b></div>` : ''}${schueler.length ? `<div class="small" style="margin-top:8px">🎓 Betreut: ${schueler.map(q => esc(q.fn + ' ' + q.ln)).join(', ')}</div>` : ''}${kann ? `<button class="btn" id="p-men" style="margin-top:8px">${m ? '🎓 Mentor wechseln' : '🎓 Mentor zuteilen'}</button>` : ''}</div>`;
+  ${m ? `<div class="small" style="margin-top:8px">🎓 Mentor: <b>${esc(m.fn + ' ' + m.ln)}</b>${m.club === p.club ? ` (${menW(menPass(m, p))[0]})` : ''}</div>` : ''}${p.zv && !(m && m.id === p.zv[0]) ? `<div class="small" style="margin-top:8px">🎓 Ziehvater: <b>${esc(p.zv[1])}</b></div>` : ''}${p.um && !own ? `<div class="small" style="margin-top:8px">🤝 Spielte ${p.um === 1 ? 'eine Saison' : p.um + ' Saisons'} unter dir und ${schR(p.ur || 0)[0]}.</div>` : ''}${schueler.length ? `<div class="small" style="margin-top:8px">🎓 Betreut: ${schueler.map(q => esc(q.fn + ' ' + q.ln)).join(', ')}</div>` : ''}${kann ? `<button class="btn" id="p-men" style="margin-top:8px">${m ? '🎓 Mentor wechseln' : '🎓 Mentor zuteilen'}</button>` : ''}</div>`;
 }
 function persBind(box, p) {
   const b = box.querySelector('#p-men'); if (!b) return;
   b.onclick = () => {
-    const c = G.clubs[p.club]; const L = c.players.map(i => G.players[i]).filter(persMentorOk).sort((x, y) => (persOf(y).pro + persOf(y).soz + y.cha) - (persOf(x).pro + persOf(x).soz + x.cha));
-    const s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = `<div class="box"><div class="grab"></div><b>Mentor für ${esc(p.fn + ' ' + p.ln)}</b><div class="small muted" style="margin:6px 0 10px">Der Mentor färbt über die Saison ab – im Guten wie im Schlechten. Mehr als zwei Schüler kann keiner betreuen.</div><div class="card list">${L.map(m => { const n = c.players.filter(i => G.players[i] && G.players[i].men === m.id && i !== p.id).length; const T = PT[persTyp(m)]; return `<button class="it tap" style="width:100%;text-align:left" data-m="${m.id}" ${n >= 2 ? 'disabled' : ''}><span class="pos ${posCls(m.pos)}">${m.pos}</span><div class="sp col"><b>${esc(m.fn + ' ' + m.ln)}</b><span class="tiny">${T[1]} ${T[0]} · ${age(m, G.season)} J.${n ? ` · betreut schon ${n}` : ''}</span></div></button>`; }).join('') || '<div class="empty">Kein erfahrener Spieler (ab 28) im Kader</div>'}</div>${p.men ? '<button class="btn" data-m="0" style="margin-top:8px">Ohne Mentor</button>' : ''}<button class="btn ghost" id="mx" style="margin-top:8px">Schließen</button></div>`;
+    const c = G.clubs[p.club]; const L = c.players.map(i => G.players[i]).filter(persMentorOk).sort((x, y) => menPass(y, p) - menPass(x, p));
+    const s = document.createElement('div'); s.className = 'sheet'; s.innerHTML = `<div class="box"><div class="grab"></div><b>Mentor für ${esc(p.fn + ' ' + p.ln)}</b><div class="small muted" style="margin:6px 0 10px">Der Mentor färbt über die Saison ab – im Guten wie im Schlechten. Mehr als zwei Schüler kann keiner betreuen.</div><div class="card list">${L.map(m => { const n = c.players.filter(i => G.players[i] && G.players[i].men === m.id && i !== p.id).length; const T = PT[persTyp(m)]; return `<button class="it tap" style="width:100%;text-align:left" data-m="${m.id}" ${n >= 2 ? 'disabled' : ''}><span class="pos ${posCls(m.pos)}">${m.pos}</span><div class="sp col"><b>${esc(m.fn + ' ' + m.ln)}</b><span class="tiny">${T[1]} ${T[0]} · ${age(m, G.season)} J.${n ? ` · betreut schon ${n}` : ''}</span></div><span class="pill ${menW(menPass(m, p))[1]}">${menW(menPass(m, p))[0]}</span></button>`; }).join('') || '<div class="empty">Kein erfahrener Spieler (ab 28) im Kader</div>'}</div>${p.men ? '<button class="btn" data-m="0" style="margin-top:8px">Ohne Mentor</button>' : ''}<button class="btn ghost" id="mx" style="margin-top:8px">Schließen</button></div>`;
     document.body.appendChild(s); s.onclick = e => { if (e.target === s) s.remove(); }; s.querySelector('#mx').onclick = () => s.remove();
-    s.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { const id = +x.dataset.m; if (id) p.men = id; else delete p.men; save(); s.remove(); box.remove(); playerSheet(p.id); toast(id ? 'Mentor zugeteilt 🎓' : 'Kein Mentor mehr'); });
+    s.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { const id = +x.dataset.m; delete p.mw; if (id) { p.men = id; p.md = G.day; } else delete p.men; save(); s.remove(); box.remove(); playerSheet(p.id); toast(id ? 'Mentor zugeteilt 🎓' : 'Kein Mentor mehr'); });
   };
 }

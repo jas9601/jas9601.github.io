@@ -96,6 +96,7 @@ function createMatch(hId, aId, opt) {
   const natMe = G.nt && G.nt.coach && G.nt.coach.nat ? 'N_' + G.nt.coach.nat : null; const mineM = (myId && (hId === myId || aId === myId)) || (natMe && (hId === natMe || aId === natMe));
   if (opt.brain || (mineM && opt.brain !== false)) M.T.forEach(T => T.brain = true);
   for (const T of M.T) { const O = M.T[1 - T.side]; if (!T.user && (O.ins.geduld >= 70 || O.ins.stil === 'kippen' || (O.c.coach && ['ballbesitz', 'chaos'].includes(O.c.coach.style)))) T.ins.press = Math.max(5, T.ins.press - 7); } /* Respekt vor dem Ballbesitz-Team: der Gegner presst erst später */
+  M.T.forEach(T => { try { schKonter(T, M.T[1 - T.side]); } catch (e) { console.error(e); } });
   if (opt.sim || (mineM && opt.sim !== false && opt.brain !== false && typeof simStepTo === 'function')) M.sim = true;
   if (M.sim) M.T.forEach(T => aeTeam(T, TUNE('AEK', 0.5)));
   if (typeof refSetup === 'function') refSetup(M, opt);

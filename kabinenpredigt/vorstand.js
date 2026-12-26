@@ -137,7 +137,7 @@ function hireStaff(kind, x) {
   const pool = kind === 'tr' ? V.cpool : V.spool;
   if (x.free) pool.splice(pool.indexOf(x.s), 1);
   else { const oc = G.clubs[x.club]; oc[key] = pool.length ? pool.splice(pool.findIndex(s => s.rep <= x.s.rep), 1)[0] || pool.shift() : poolCoach(oc.str, kind === 'sd'); if (kind === 'tr') oc.tc = Object.assign(styleTactic(oc[key].style), { std: (oc.tc && oc.tc.std) || {} }); }
-  if (old) { old.club = null; pool.push(old); }
+  if (old) { old.club = null; pool.push(old); if (!old.me) kaWechsel(old, my.name, '', 0, 'entlassen'); } kaWechsel(x.s, x.free ? '' : G.clubs[x.club].name, my.name, x.fee, 'verpflichtet'); x.s.cw = G.day; if (!x.free) { const oc = G.clubs[x.club]; oc.money += x.fee; book(oc, 'son', x.fee); if (oc[key]) kaWechsel(oc[key], '', oc.name, 0, 'verpflichtet'); }
   const s = x.s; s.ct = G.season + (kind === 'tr' ? 2 : 3); my[key] = s;
   if (kind === 'tr' && !(myRole() === 'trainer' || myRole() === 'both')) { my.tc = Object.assign(styleTactic(s.style), { std: (my.tc && my.tc.std) || {} }); my.tac = Math.max(10, (my.tac || 30) - 15); }
   const nm = `${s.fn} ${s.ln}`;
@@ -262,10 +262,10 @@ function vbMonth(m) {
 }
 function aiFireCoach(c) {
   const V = G.vb; const old = c.coach;
-  let best = -1, bd = 1e9; V.cpool.forEach((s, i) => { if (s.out && G.day - s.out < 300) return; const d = Math.abs(s.rep - (c.str + 2)) + rnd() * 6; if (d < bd) { bd = d; best = i; } });
-  if (best < 0) return;
+  let best = -1, bd = 1e9; V.cpool.forEach((s, i) => { if (s.out && G.day - s.out < 300) return; const d = Math.abs(s.rep - (c.str + 2)) + rnd() * 6 + schZug(s, c); if (d < bd) { bd = d; best = i; } });
+  if (best < 0) return; if ((c.tier <= 2 || c.land !== 'DE') && rnd() < (bd > 5 ? 0.6 : 0.2) && kaAbwerben(c, 'coach')) { V.open.push({ club: c.id, d: G.day }); if (V.open.length > 12) V.open.shift(); return; }
   const nw = V.cpool.splice(best, 1)[0]; nw.ct = G.season + 2;
-  if (old) { old.out = G.day; V.cpool.push(old); }
+  if (old) { old.out = G.day; V.cpool.push(old); kaWechsel(old, c.name, '', 0, 'entlassen'); } kaWechsel(nw, '', c.name, 0, 'verpflichtet'); nw.cw = G.day;
   c.coach = nw; c.cfd = G.day; c.tc = Object.assign(styleTactic(nw.style), { std: (c.tc && c.tc.std) || {} });
   V.open.push({ club: c.id, d: G.day }); if (V.open.length > 12) V.open.shift();
   const my = myClub();
@@ -279,7 +279,7 @@ function vbSeason() {
     const c = G.clubs[id]; staffEnsure(c);
     for (const key of ['coach', 'sdir']) { const s = c[key]; s.age++; if (s.ct < G.season) { if (c === myClub() && ((key === 'coach' && canHireTrainer()) || (key === 'sdir' && canHireSD()))) { s.ct = G.season + 1; news('vertrag', `Der Vertrag von ${s.fn} ${s.ln} wurde automatisch um ein Jahr verlängert.`); } else s.ct = G.season + ri(1, 3); } }
   }
-  for (const P of [V.cpool, V.spool]) { for (const s of P) s.age++; for (let i = P.length - 1; i >= 0; i--) if (P[i].age > 70 || rnd() < 0.08) P.splice(i, 1); }
+  for (const P of [V.cpool, V.spool]) { for (const s of P) s.age++; for (let i = P.length - 1; i >= 0; i--) if (P[i].age > 70 || rnd() < (P[i].sch ? 0.02 : P[i].age < 60 && (P[i].cs || P[i].ps) ? 0.05 : 0.08)) P.splice(i, 1); }
   vbRefill();
   const my = myClub();
   if (my && my.spon) for (const sl of ['sh', 'nm']) if (my.spon[sl] && my.spon[sl].y < G.season) { news('finanzen', `Der Vertrag mit ${my.spon[sl].n} ist ausgelaufen. Ohne neuen Partner fehlen Einnahmen!`); my.spon[sl] = null; }

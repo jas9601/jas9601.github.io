@@ -1042,3 +1042,12 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - `etListe(k, 1)` liefert auch echte Sieger vor 2026, `etListe(k)` nur diese Welt.
 - Lücken: 2. Ligen in Spanien, Italien, Frankreich und England 3/4 für einzelne Jahre ohne Platz („–“).
 - Test: `kp-test/ch_ui.py`.
+
+## 1.99.44 (26.12.): Schule, Vereine in Not, Transferschluss, Mentoren, volle Laufbahnen
+- **karriere.js**: `p.hist` hält 4 Saisons, ältere landen als Text in `p.cs` (`kaSpeich`, lesen mit `kaAlle`). `p.trh` bis 40 Wechsel. Trainer/Sportdirektoren: `s.cs` Saisons, `s.tr` Wechsel mit Ablöse, `s.ps`/`s.ptr` = Zeit als Spieler (`kaErbe`). Abwerben mit Ablöse: `kaAbwerben`, `kaSommer` (Juni) und in `aiFireCoach`. Einstellungsdatum bei Computervereinen ist der Monatserste.
+- Laufbahnen überleben den Weg in die ferne Welt: `feSchlafen` schiebt Spieler mit Vergangenheit nach `G.fe.A` (max. 420, `feAMax`), `feFuellen` holt sie mit alter Nummer zurück.
+- **schueler.js**: `p.um/p.ur` Saisons unter dem Nutzer und Verhältnis, `p.zv` Ziehvater, `s.sch` Schüler auf der Bank. `schKonter` richtet nur die Anweisungen gegen die Taktik des Nutzers aus (keine Attributsboni). `schAltbestand` trägt alte Spielstände nach. Mentoren: `menPass`, `menMonat`, `menAuto`.
+- **not.js**: `c.not` Stufen 1 bis 4, `L.pa` Punktabzug (in `table()`), `L.zw` Lizenzentzug (in `finalTable`), Protokoll `G.nl`. Abzug bei Insolvenz: Deutschland 9, England 12 (Premier League 9), sonst 6 (vereinfacht).
+- **frist.js**: letzter Tag des Fensters, 15 bis 20 Uhr in Schritten von 10 Minuten, `advance('match')` hält einmal an (`G.frS`). `dlFactor` ist an dem Tag 1, die Wechsel laufen am Abend.
+- **tactics.js**: fremde Position kostet jetzt 14, benachbarte 4.
+- Tests: `kp-test/dr_ui.py`, `kp-test/welt/drama.js VEREIN JAHRE SEED` (12 Jahre: 0 Fehler, Spielstand pendelt sich bei rund 2,0 MB ein), `/tmp/mig.js` alter Spielstand.

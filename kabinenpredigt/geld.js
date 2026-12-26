@@ -85,7 +85,7 @@ function invStart(c, i) {
   if (c === my) { c.fan = clamp((c.fan || 60) - (i.k === 'maezen' ? 2 : 6), 3, 99); }
 }
 function invEnde(c, why) {
-  const i = c.inv; if (!i) return; delete c.inv; const my = myClub();
+  const i = c.inv; if (!i) return; delete c.inv; if (why !== 'leer') c._inw = 1; const my = myClub();
   if (c === my || (my && c.league === my.league) || c.tier === 1) news(c === my ? 'wichtig' : 'liga', why === 'leer' ? `${invTxt(i)} zieht sich nach ${G.season - i.s} Jahren planmäßig bei ${c.name} zurück. Ab jetzt muss der Verein allein klarkommen.` : `${invTxt(i)} verliert die Lust und dreht ${c.name} den Geldhahn zu!`);
 }
 // 1. Juli: Raten zahlen, Aussteiger, neue Geldgeber

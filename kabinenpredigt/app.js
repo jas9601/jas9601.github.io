@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.43';
+const VERSION = '1.99.44';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -231,6 +231,7 @@ async function advance(mode) {
         const mineToday = matchesOn(G.day).some(x => (isMine(x.m) || (typeof isMineNat === 'function' && isMineNat(x.m))) && x.m[2] == null);
         if (mode === 'day' || mineToday || zs) { stop = 'hub'; break; }
       }
+      if (my && mode !== 'saison' && n > 0 && G.frS !== G.day && !hubWorthy() && frHeute()) { G.frS = G.day; stop = 'frist'; break; }
       const nm = my ? nextMatchOf(my.id, G.day) : null;
       const out = advanceDay(); n++;
       if (out.mine) storeConf2(out, out.mine.lid);
@@ -244,6 +245,7 @@ async function advance(mode) {
   } catch (e) { console.error(e); toast('Fehler: ' + e.message); }
   UI.busy = false; KP_EILIG = false; done(); save();
   if (stop === 'hub') { pushHist(); UI.view = viewHub; }
+  else if (stop === 'frist') { pushHist(); UI.view = viewFrist; }
   else if (stop === 'season') { pushHist(); UI.tab = 'buero'; UI.view = null; toast('Neuer Saisonabschnitt – schau in die Nachrichten 📰'); }
   else if (mode === 'dayfinish') { UI.view = null; UI.tab = 'buero'; }
   render(); window.scrollTo(0, 0);
@@ -383,12 +385,12 @@ function playerSheet(id) {
 function pCareerHtml(p) {
   const nt = v => typeof mdNote === 'function' ? mdNote(v).toLocaleString('de-DE', { minimumFractionDigits: 1 }) : v.toFixed(1);
   const cur = { s: G.season, c: p.club && G.clubs[p.club] ? G.clubs[p.club].short : '–', ...p.st, mv: Math.round(marketValue(p) / 1e4), now: true };
-  const rows = (p.st.ap || p.st.mn ? [cur] : []).concat(p.hist);
+  const rows = (p.st.ap || p.st.mn ? [cur] : []).concat(kaAlle(p));
   const tot = rows.reduce((t, h) => { t.ap += h.ap || 0; t.mn += h.mn || 0; t.g += h.g || 0; t.as += h.as || 0; t.rt += h.rt || 0; t.rn += h.rn || 0; t.y += h.y || 0; t.r += h.r || 0; return t; }, { ap: 0, mn: 0, g: 0, as: 0, rt: 0, rn: 0, y: 0, r: 0 });
   const mvT = v => v ? money(v * 1e4).replace(' Mio. €', ' Mio.').replace(' Tsd. €', ' Tsd.') : '–';
   const karr = rows.length ? `<h2>Leistungsdaten</h2><div class="card" style="padding:6px 8px;overflow-x:auto"><table style="font-size:12px"><tr><th class="l">Saison</th><th class="l">Verein</th><th>Sp</th><th>Min</th><th>T</th><th>V</th><th>Note</th><th>🟨</th><th>🟥</th><th>MW</th></tr>${rows.map(h => `<tr${h.now ? ' style="font-weight:700"' : ''}><td class="l">${String(h.s).slice(2)}/${String(h.s + 1).slice(2)}</td><td class="l">${esc(h.c)}</td><td>${h.ap || 0}</td><td>${h.mn || 0}</td><td>${h.g || 0}</td><td>${h.as || 0}</td><td>${h.rn ? nt(h.rt / h.rn) : '–'}</td><td>${h.y || 0}</td><td>${h.r || 0}</td><td>${mvT(h.mv)}</td></tr>`).join('')}
     <tr style="border-top:1px solid var(--line);font-weight:700"><td class="l" colspan="2">Gesamt</td><td>${tot.ap}</td><td>${tot.mn}</td><td>${tot.g}</td><td>${tot.as}</td><td>${tot.rn ? nt(tot.rt / tot.rn) : '–'}</td><td>${tot.y}</td><td>${tot.r}</td><td></td></tr></table></div>
-    <div class="tiny muted" style="margin:4px">Note im Stil der Fachpresse (1 = sehr gut, 6 = ungenügend). Ältere Saisons werden ab fünf Jahren zusammengefasst.</div>` : '<div class="empty">Noch keine Pflichtspiele.</div>';
+    <div class="tiny muted" style="margin:4px">Note im Stil der Fachpresse (1 = sehr gut, 6 = ungenügend). Alle Saisons bleiben bis zum Karriereende erhalten.</div>` : '<div class="empty">Noch keine Pflichtspiele.</div>';
   const intl = p.caps ? `<h2>Nationalmannschaft</h2><div class="card small">${flag(natOf(p))} ${p.caps} Länderspiele, ${p.intG || 0} Tore</div>` : '';
   const T = p.trh || [];
   const kd = k => k === 'Leihe' ? 'Leihe' : k === 'Rückkauf' ? 'Rückkauf' : k === 'Tausch' ? 'Tausch' : k === 'vereinslos' ? 'ablösefrei' : '';
@@ -411,7 +413,7 @@ function renderLiga() {
     if (L.sg) { const n = L.sg.length; body = L.sg.map((g, k) => `<h2>${k === 0 ? 'Meistergruppe' : k === n - 1 ? 'Abstiegsgruppe' : 'Mittlere Gruppe'}</h2>` + tab(tb.filter(t => g.includes(t.id)), zc)).join('') + (L.abz ? '<div class="tiny" style="margin:4px">Nach der Grundrunde wurden die Punkte halbiert.</div>' : ''); }
     else if (L.konf) { const [o, w] = auKonf(L.teams); const cf = i => i < Math.min(8, (F.po || 16) / 2) ? '#2ee59d' : 'transparent'; body = [['Eastern Conference', o], ['Western Conference', w]].map(([n, g]) => { const R = tb.filter(t => g.includes(t.id)); R.forEach((t, i) => t._p = i + 1); return `<h2>${n}</h2>` + tab(R, cf); }).join(''); }
     else body = tab(tb, zc);
-    if (L.teil != null && !L.sg) body += `<div class="tiny" style="margin:4px">Nach dem ${L.teil}. Spieltag teilt sich die Liga in Gruppen.</div>`; if (F.po) body += `<div class="tiny" style="margin:4px">Die besten ${F.po} spielen in den Play-offs${F.pn ? ` (${esc(F.pn)})` : ''} um den Titel.</div>`;
+    if (L.pa && Object.keys(L.pa).length) body += `<div class="tiny" style="margin:4px">Punktabzug: ${Object.entries(L.pa).filter(([i]) => club(i)).map(([i, n]) => `${esc(club(i).name)} −${n}`).join(', ')}</div>`; if (L.teil != null && !L.sg) body += `<div class="tiny" style="margin:4px">Nach dem ${L.teil}. Spieltag teilt sich die Liga in Gruppen.</div>`; if (F.po) body += `<div class="tiny" style="margin:4px">Die besten ${F.po} spielen in den Play-offs${F.pn ? ` (${esc(F.pn)})` : ''} um den Titel.</div>`;
   } else if (mode === 'plan') {
     let r = UI.round; if (r == null || r >= L.rounds.length) { r = L.rounds.findIndex(x => x.m.some(m => m[2] == null)); if (r < 0) r = L.rounds.length - 1; const pr = r > 0 && L.rounds[r].d > G.day && L.rounds[r - 1].m.every(m => m[2] != null) ? r - 1 : r; r = pr; }
     const R = L.rounds[r];
@@ -444,14 +446,14 @@ function viewClub() {
   app.innerHTML = `<div class="top"><button class="btn sm" id="back">‹</button>${badge(c, 'lg')}<div class="sp col"><h1 style="font-size:19px">${esc(c.name)}${G.settings.editor ? ' <button class="btn sm" id="cedit">✏️</button>' : ''}</h1><span class="small muted">${esc(lgName(c.league))}${pl ? ' · ' + ord(pl) + ' Platz' : ''}</span></div></div>
   <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div>${elfAnzeige(c, xiAvg)}</div><div class="card" style="margin:0"><div class="tiny">Saisonziel</div><b>${expectation(c)}</b></div></div>
   ${c.nt ? '' : `<div class="seg">${[['ueb', 'Verein'], ['sais', 'Saison'], ['kader', 'Kader'], ['verl', 'Verlauf'], ['erf', 'Erfolge']].map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-ct="${k}">${n}</button>`).join('')}</div>`}
-  ${ct === 'ueb' ? `${kopfTeil}${imProfil(c)}` : ct === 'sais' ? imSaisonTab(c) : ct === 'verl' ? imVerlauf(c) : ct === 'erf' ? imErfolge(c) : ''}
+  ${ct === 'ueb' ? notKarte(c) : ''}${ct === 'ueb' ? `${kopfTeil}${imProfil(c)}` : ct === 'sais' ? imSaisonTab(c) : ct === 'verl' ? imVerlauf(c) : ct === 'erf' ? imErfolge(c) : ''}
   <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn" id="ctrans" style="flex:1">💸 Transfers</button>${c.nt ? '' : '<button class="btn" id="cvgl" style="flex:1">⚖️ Vergleichen</button>'}${G.settings.editor ? '<button class="btn" id="cmove" style="flex:1">🔀 Spieler verschieben</button>' : ''}</div>
   ${ct === 'kader' ? squadList(c, c === myClub()) : ''}`;
   bindSquad(); app.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => miniSheet(b.dataset.mr)); app.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { UI.cTab = b.dataset.ct; render(); }); app.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { UI.cvM = b.dataset.cv; render(); });
   if ($('#cedit')) $('#cedit').onclick = () => go(() => { UI.edC = c.id; UI.view = viewEditClub; });
   app.querySelectorAll('[data-cst]').forEach(b => b.onclick = () => { const k = b.dataset.cst; const s = k === 'sd' ? c.sdir : c.coach; if (s && !(k === 'sd' && s.me)) staffSheet(s, k, c.id); });
   if ($('#ccoef')) $('#ccoef').onclick = () => go(() => { UI.cupSel = 'coef'; UI.coefM = 'c5'; UI.view = viewCups; });
-  if ($('#cvgl')) $('#cvgl').onclick = () => go(() => { const my = myClub(); const T = c.league && G.leagues[c.league] ? G.leagues[c.league].teams : []; UI.vgA = my && my !== c ? my.id : c.id; UI.vgB = my && my !== c ? c.id : T.find(i => i !== c.id) || c.id; UI.view = viewVergleich; });
+  notBind(); if ($('#cvgl')) $('#cvgl').onclick = () => go(() => { const my = myClub(); const T = c.league && G.leagues[c.league] ? G.leagues[c.league].teams : []; UI.vgA = my && my !== c ? my.id : c.id; UI.vgB = my && my !== c ? c.id : T.find(i => i !== c.id) || c.id; UI.view = viewVergleich; });
   if ($('#ctrans')) $('#ctrans').onclick = () => go(() => { UI.trT = 'verein'; UI.trC = c.id; UI.trS = G.season; UI.view = viewTrans; });
   if ($('#cmove')) $('#cmove').onclick = () => go(() => { UI.edMC = c.id; UI.edSel = []; UI.view = viewEdMove; });
 }

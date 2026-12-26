@@ -132,7 +132,7 @@ function auJahresende() {
 // 1. Januar: Statistik der Kalenderjahr-Liga abschließen
 function auNeujahr() {
   const id = auWach(); if (!id || !auJ(id, G.day - 1)) return false; auJahresende(); const s = G.season; const set = new Set(G.leagues[id].teams);
-  for (const pid in G.players) { const p = G.players[pid]; if (!set.has(p.club) || p.yt) continue; const st = p.st; if (st.ap || st.mn) { p.hist.unshift({ s, c: G.clubs[p.club].short, ...st, mv: Math.round(marketValue(p) / 1e4) }); const n = p.mh ? 30 : 5; if (p.hist.length > n) p.hist.length = n; const t = p.ct || [0, 0, 0, 0]; p.ct = [t[0] + st.ap, t[1] + (st.g || 0), t[2] + (st.as || 0), t[3] + (st.r || 0)]; } p.st = newStats(); p.yel = 0; p.sus = 0; p.stp = 0; }
+  for (const pid in G.players) { const p = G.players[pid]; if (!set.has(p.club) || p.yt) continue; const st = p.st; if (st.ap || st.mn) { p.hist.unshift({ s, c: G.clubs[p.club].short, ...st, mv: Math.round(marketValue(p) / 1e4) }); kaSpeich(p); const t = p.ct || [0, 0, 0, 0]; p.ct = [t[0] + st.ap, t[1] + (st.g || 0), t[2] + (st.as || 0), t[3] + (st.r || 0)]; } p.st = newStats(); p.yel = 0; p.sus = 0; p.stp = 0; }
   return true;
 }
 // Der 1. Juli liegt für Kalenderjahr-Ligen mitten in der Saison: Statistik und Sperren überstehen den Tag

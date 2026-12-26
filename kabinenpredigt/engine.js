@@ -361,6 +361,7 @@ function table(lid, upTo) {
       else { x.u++; y.u++; x.pk++; y.pk++; x.form.push('U'); y.form.push('U'); }
     }
   }
+  if (L.pa) for (const id in L.pa) if (T[id]) T[id].pk -= L.pa[id];
   if (L.abz) for (const id in L.abz) if (T[id]) T[id].pk -= L.abz[id];
   const gr = L.sg ? id => L.sg.findIndex(g => g.includes(id)) : () => 0; // nach der Teilung bleibt jede Gruppe unter sich
   return Object.values(T).sort((a, b) => gr(a.id) - gr(b.id) || b.pk - a.pk || (b.tf - b.tg) - (a.tf - a.tg) || b.tf - a.tf || G.clubs[a.id].name.localeCompare(G.clubs[b.id].name));
@@ -485,10 +486,11 @@ function advanceDay() {
   G.day++;
   const [y2, m2, d2] = ymd(G.day);
   if (d2 === 1) heileKader();
-  if (d2 === 1) { develop(); if (m2 === 4) youthIntake(); }
+  if (d2 === 1) { try { menMonat(); } catch (e) { console.error(e); } develop(); if (m2 === 4) youthIntake(); }
   if (m2 === 6 && d2 === 1) endSeason(out);
   if (m2 === 7 && d2 === 1) newSeason(out);
   if (d2 === 1) econMonthHook(m2);
+  try { if (d2 === 1) { notMonat(m2); fsMonat(); } notTag(); schTag(); fsTag(); } catch (e) { console.error(e); }
   if (d2 === 12 && G.v4 && typeof jwMonat === 'function') { try { jwMonat(); } catch (e) { console.error(e); } }
   if (typeof feTag === 'function') { try { feTag(); } catch (e) { console.error(e); } }
   G.rs = RS;
@@ -574,7 +576,7 @@ function youthIntake() {
 }
 
 // ---------- Saisonende (1. Juni) ----------
-function finalTable(lid) { return auRang(lid, table(lid).map(t => t.id)); }
+function finalTable(lid) { return notLetzte(lid, auRang(lid, table(lid).map(t => t.id))); }
 function playoff(a, b) { // Hin- und Rückspiel
   const r1 = playMatch(a, b), r2 = playMatch(b, a);
   const ga = r1.hg + r2.ag, gb = r1.ag + r2.hg;
@@ -584,9 +586,10 @@ function playoff(a, b) { // Hin- und Rückspiel
 const eligibleUp = (cid, toTier) => !(G.clubs[cid].ii && toTier <= 2);
 
 function endSeason(out) {
-  const s = G.season; const moves = []; const T = {};
+  const s = G.season; const moves = []; const T = {}; try { notLizenz(); } catch (e) { console.error(e); }
   for (const lid in G.leagues) if (!auJ(lid)) T[lid] = finalTable(lid);
   try { imSaison(T); } catch (e) { console.error(e); }
+  try { kaSaison(T); schRuf(T); schSaison(); kaSommer(); } catch (e) { console.error(e); }
   try { edPraemien(T); } catch (e) { console.error(e); }
   if (typeof cupsEndSeason === 'function') { try { cupsEndSeason(T); } catch (e) { console.error(e); } }
   if (typeof seasonReview === 'function') { try { seasonReview(T); } catch (e) { console.error(e); } }
@@ -768,6 +771,7 @@ function takeFromPool(k) {
 }
 function removeClub(c, pool) {
   if (typeof vtMerk === 'function' && !c.amat) vtMerk(c);
+  if (G.vb) for (const [o, P, a] of [[c.coach, G.vb.cpool, 'Verein nicht mehr dabei'], [c.sdir, G.vb.spool, 'Verein nicht mehr dabei']]) if (o && !o.me && (o.cs || o.ps || o.sch)) { o.out = G.day; if (o.cc) { vtAdd(o, 'E', vtC(c)); o.cc = null; } kaWechsel(o, c.name, '', 0, 'geht'); P.push(o); }
   for (const pid of c.players.slice()) { const p = G.players[pid]; if (p && p.loan) endLoan(p, true); }
   for (const pid of (c.lout || []).slice()) { const p = G.players[pid]; if (p && p.loan) { const b = G.clubs[p.club]; if (b) b.players = b.players.filter(i => i !== pid); delete p.loan; p.club = null; p.freeSince = G.season; G.free.push(pid); } }
   for (const k of ['u19', 'u17']) for (const pid of (c[k] || [])) delete G.players[pid];
@@ -788,7 +792,7 @@ function newSeason(out) {
   for (const id in G.players) {
     const p = G.players[id];
     if (p.st.ap || p.st.mn) p.hist.unshift({ s: s - 1, c: p.club && G.clubs[p.club] ? G.clubs[p.club].short : '–', ...p.st, mv: Math.round(marketValue(p) / 1e4) });
-    if (p.hist.length > (p.mh ? 30 : 5)) p.hist.length = p.mh ? 30 : 5;
+    kaSpeich(p);
     p.st = newStats(); p.yel = 0; p.sus = 0; p.stp = 0;
   }
   const retired = [];
@@ -809,7 +813,7 @@ function newSeason(out) {
   if (G.v3) applyPending();
   auJuliNach();
   // Vereinslose ohne neuen Klub nach einer Saison: Karriereende
-  G.free = G.free.filter(id => { const p = G.players[id]; if (!p) return false; if (p.freeSince != null && p.freeSince < s - 1) { delete G.players[id]; return false; } return true; });
+  G.free = G.free.filter(id => { const p = G.players[id]; if (!p) return false; if (p.freeSince != null && p.freeSince < s - 1) { if (p.um && age(p, s) >= 31 && typeof farewell === 'function') { try { farewell(p); } catch (e) { console.error(e); } } delete G.players[id]; return false; } return true; });
   for (const cid in G.clubs) {
     const c = G.clubs[cid];
     const sq = c.players.map(i => G.players[i]);
@@ -834,6 +838,7 @@ function newSeason(out) {
   anchorWorld();
   if (G.v3 && typeof geldSeason === 'function') { try { geldSeason(); } catch (e) { console.error(e); } }
   if (G.v3) econSeason();
+  try { if (G.v3) notSaison(); menSaison(); } catch (e) { console.error(e); }
   if (typeof persSeason === 'function') { try { persSeason(); } catch (e) { console.error(e); } }
   if (G.v3 && typeof vbSeason === 'function') { try { vbSeason(); } catch (e) { console.error(e); } }
   if (G.v4) { linkII(); youthSeason(); if (typeof jwSaison === 'function') { try { jwSaison(); } catch (e) { console.error(e); } } for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii2 && c !== my) iiShuffle(c); } }

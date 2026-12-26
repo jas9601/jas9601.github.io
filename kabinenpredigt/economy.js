@@ -206,7 +206,7 @@ function interest(p, c) {
   let lg = 0; // Anziehungskraft der Liga
   if (G.lp && typeof lpOf === 'function' && c.league && cur && cur.league && cNat(cur) !== cNat(c)) { const lc = lpOf(c), lu = lpOf(cur); lg = (lc - lu) * 0.07; } // nur beim Wechsel ins Ausland
   if (typeof gdReiz === 'function' && (c.inv || c.money > 5e6)) lg += gdReiz(p, c); // viel Geld lockt auch zu kleineren Vereinen
-  return c.rep - (need - tol) + lg;
+  return c.rep - (need - tol) + lg + schZiehen(p, c);
 }
 const INT_TXT = s => s >= 10 ? ['sehr interessiert', 'acc'] : s >= 4 ? ['interessiert', 'acc'] : s >= 0 ? ['zögerlich', 'amb'] : ['kein Interesse', 'red'];
 function wageDemand(p, c) {
@@ -253,7 +253,7 @@ function askingFee(p, buyer) {
   let f = left >= 3 ? 1.35 : left === 2 ? 1.2 : left === 1 ? 1.0 : inSecondHalf() ? 0.55 : 0.75;
   f *= rank < 3 ? 1.3 : rank < 11 ? 1.12 : rank > 16 ? 0.85 : 1;
   if (ag <= 22 && p.pot - ovr(p) >= 6) f *= 1.15;
-  if (s.money < 0) f *= 0.85;
+  if (s.not && s.not.st < 4) f *= 0.72; else if (s.money < 0) f *= 0.85;
   if (buyer && buyer.league && buyer.league === s.league) f *= 1.1;
   let unsell = false;
   if (buyer && repOf(s) >= repOf(buyer) + 6 && rank < 5 && left >= 2) { f *= 1.6; unsell = true; }
@@ -268,7 +268,7 @@ function askingFee(p, buyer) {
 function addLog(p, from, to, fee, kind) {
   const e = { d: G.day, s: G.season, pid: p.id, n: `${p.fn} ${p.ln}`, pos: p.pos, ag: age(p, G.season), o: ovr(p), f: from ? from.id : null, fn: from ? from.name : 'vereinslos', t: to ? to.id : null, tn: to ? to.name : 'vereinslos', fee, k: kind || '' };
   G.tlog.unshift(e); if (G.tlog.length > 1500) G.tlog.length = 1500;
-  if (kind !== 'frei') { p.trh = p.trh || []; p.trh.unshift([G.season, G.day, from ? from.id : null, from ? from.name : '', to ? to.id : null, to ? to.name : '', fee || 0, kind || '', Math.round(marketValue(p) / 1e4)]); if (p.trh.length > 8) p.trh.length = 8; }
+  if (kind !== 'frei') { p.trh = p.trh || []; p.trh.unshift([G.season, G.day, from ? from.id : null, from ? from.name : '', to ? to.id : null, to ? to.name : '', fee || 0, kind || '', Math.round(marketValue(p) / 1e4)]); if (p.trh.length > 40) p.trh.length = 40; }
   if (typeof vtTransfer === 'function') vtTransfer(p, from, to, fee, kind);
   if (typeof trRecord === 'function') trRecord(e);
   return e;
