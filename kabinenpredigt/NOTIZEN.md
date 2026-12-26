@@ -989,3 +989,12 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - **Ohne Nutzen/verworfen:** steileres Passattribut (PSK 2.2/3), schwächere Kopfballverteidigung (11 → 13 %), stärkere (hd 1.4), Abfang-Radius `CXR`, nur weniger Flanken.
 - **Messung (4 Startwelten, 200 Spiele):** Tore 2,80, xG 3,08, Schüsse 28,0, Ecken 9,9, Netto 61,1 min; Vergleich alt/neu auf denselben zwei Startwelten (501, 777): Netto 60,0 → 62,2, Tore 2,78 → 2,65. 2. Liga 2,88 Tore/81 %, 3. Liga 2,65/82 %. Rauschen je 50 Spiele: ±0,35 Tore, also nie nach nur einer Stichprobe drehen.
 - Werkzeuge: `kp-test/passlab.js` (DIAG=1), `kp-test/lab.sh`, `kp-test/fl_ui.py`.
+
+## Schüsse, Nettospielzeit, Stadion, Camps (26.12. nachts, 1.99.38)
+- **Nettospielzeit** (62 → rund 57–58 min): Tempo unverändert, nur Unterbrechungen näher an Opta (Einwurf ~16 s, Ecke/Abstoß/Freistoß ~30 s, nach Toren ~70 s): `DTX` 1.15, Anstoß nach Tor frühestens `JUB` 28 (vorher 60 = nach 35 s), verzogene Flanken ins Toraus `XOV` 0.12 (mehr Abstöße: 11 → 12,5, echt ~16). `fin` 1.3 gleicht aus. Messung (208 Spiele, fin 1.28/1.32): Tore 2,95, Schüsse 26,5, xG 2,95, Ecken 9,7, Netto 57,3.
+- Werkzeug: `kp-test/blab.sh DATEI` (Zeilen NAME|ENV, zwei Startwelten), `bench.js` druckt Dauer je Unterbrechung und eine KURZ-Zeile.
+- **Stadion ohne Obergrenze:** `stadKosten` (ab 80.000 teurer), `stadUnterhalt` (~230 € je neuem Platz/Jahr, über 80.000 rund 400 €), `nachfrage` (Ansehen + Stimmung) begrenzt die Zuschauer, `c.cap0` = ursprüngliche Größe.
+- **Personal kleiner Vereine:** Ansehen 0–10 in der Oberliga, Kandidaten aber mindestens Qualität 25 → nie Interesse. Untergrenze 34 in `staffCands`.
+- **Camps unbegrenzt**, dafür höchstens `JW_PLATZ` 10 Talente pro Sommer (die besten) und `JW_WARTE` 15 auf der Warteliste, damit Spielstand und NLZ nicht wachsen. Titel mit der eigenen Jugend ist KEIN Spielziel (Jascha), Text, Meldung und Fanbonus entfernt.
+- **Auffällig, offen:** Oberligisten ohne Eintrag in STADIUM bekommen 15.000 Plätze (Rückfallwert in `capOf`).
+- **Nächster Wunsch:** Karriere in allen Auslandsligen starten (Belgien, Niederlande, USA …) und Ligenauswahl nach Kontinent → Land → Liga mit Suche. Technischer Weg: `feStartOl`/`feOlStart`/`G.fe.wach` (Oberliga) auf Auslandsligen verallgemeinern; fehlt: Auf-/Abstieg, nationaler Pokal, Europapokalplätze, Kalenderjahr-Ligen (28 Stück, u. a. MLS mit Play-offs), Finanzen und Transferfenster je Land. Erst besprechen.

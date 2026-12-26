@@ -51,6 +51,12 @@ function capOf(c) {
   if (k === 'RL') return Math.round((3 + Math.max(0, c.str - 45) * 0.8) * 10) / 10;
   return Math.round(15 + Math.max(0, c.str - 68) * 2.8);
 }
+// Nachfrage nach Karten (Tsd.): Ansehen und Stimmung entscheiden, ob ein ausgebautes Stadion auch voll wird. Das ursprüngliche Stadion bleibt so gefüllt wie bisher.
+const cap0Of = c => c.cap0 != null ? c.cap0 : STADIUM[c.name] != null ? Math.min(STADIUM[c.name], capOf(c)) : capOf(c);
+function nachfrage(c) { return 4 * Math.exp(repOf(c) / 26) * (0.7 + 0.5 * (c.fan == null ? 60 : c.fan) / 100); }
+function fuellTsd(c, voll) { const alt = Math.min(voll, cap0Of(c)); if (voll <= alt) return voll; const D = Math.max(alt, nachfrage(c)); return voll <= D ? voll : D + (voll - D) * 0.12; }
+// Unterhalt der zusätzlichen Plätze pro Jahr: rund 230 € je Platz in der 1. Liga, über 80.000 Plätzen steigend
+function stadUnterhalt(c, cap) { cap = cap == null ? capOf(c) : cap; const a = cap0Of(c); if (cap <= a) return 0; const n = cap - a, g = Math.max(0, cap - Math.max(80, a)); return Math.round((n * 230e3 + g * 170e3) * (c.tier === 1 ? 1 : c.tier === 2 ? 0.75 : 0.5)); }
 function popAdj(c) { return c.land === 'DE' ? clamp((capOf(c) - 30) / 12, -3, 4) : 0; }
 function repBase(c, s) { const L = LG_ECO[ecoKey(c)]; return clamp(50 + ((s == null ? c.str : s) - 65) * 1.9 + L.adj + popAdj(c) + (GIANT[c.name] || 0) - (c.ii ? 8 : 0), 1, 99); }
 const repOf = c => c.rep != null ? c.rep : repBase(c);
@@ -79,7 +85,7 @@ function expRev(c, raw) {
   if (G.v5s != null && G.season >= G.v5s) intl = 0; // Europapokal-Geld kommt jetzt aus echten Spielen
   const g = G.leagues[c.league] ? G.leagues[c.league].teams.length : L.games * 2;
   const mod = !raw && G.vb && c === myClub();
-  let att = Math.min(capOf(c), capOf(c) * L.fill * (c.ii ? 0.25 : 1)) * 1000;
+  let att = fuellTsd(c, Math.min(capOf(c), capOf(c) * L.fill * (c.ii ? 0.25 : 1))) * 1000;
   const tp = mod ? (c.tp || 1) : 1;
   if (mod && tp !== 1) att = Math.min(capOf(c) * 1000, att * clamp(1 - (tp - 1) * 0.55 * (1.25 - (c.fan || 60) / 100), 0.35, 1.2));
   const tix = (g - 1) * att * L.price * tp * (0.85 + 0.3 * fr) * (c.fan != null && c === myClub() ? 0.85 + 0.3 * c.fan / 100 : 1);
@@ -103,7 +109,7 @@ const oprBase = (c, R) => clamp(1 - 1.12 * payrollOrg(c) / R - 0.04, 0.25, 0.7);
 const oprOf = c => c.opr != null ? c.opr : LG_ECO[ecoKey(c)].ops;
 function setBudgets(c) {
   const R = expRev(c); const W = payrollOrg(c); const O = oprOf(c) * R.tot;
-  const sur = R.tot - W * 1.12 - O;
+  const sur = R.tot - W * 1.12 - O - stadUnterhalt(c);
   c.erev = Math.round(R.tot);
   c.tb = Math.max(0, roundMoney(0.35 * Math.max(0, c.money) + 0.6 * Math.max(0, sur) + (c.money < 0 ? 0.5 * c.money : 0)));
   c.wb = roundMoney(Math.max(W * 1.02, W + 0.35 * Math.max(0, sur)) + (typeof gdGehalt === 'function' && c !== myClub() ? gdGehalt(c, W) : 0));
@@ -120,6 +126,7 @@ function bookMonth(m) {
     if (tixMonth) add('tix', R.tix / 10);
     const W = payroll(c0);
     add('wag', -W / 12); add('staff', -W * 0.12 / 12); add('ops', -(viaII ? 0.5 : oprOf(c0)) * (G.vb && c0 === myClub() ? expRev(c0, true).tot : R.tot) / 12);
+    { const su = stadUnterhalt(c0); if (su) add('ops', -su / 12); }
     if (!viaII && c.nlz && c.nlz0) { const ex = nlzCost(c.nlz) - nlzCost(c.nlz0); if (ex) { c.money -= ex / 12; book(c, 'nlz', ex / 12); } }
     c.money = Math.round(c.money);
   }

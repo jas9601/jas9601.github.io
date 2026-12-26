@@ -31,7 +31,7 @@ function matchAtmo(M, opt) {
   const L = typeof LG_ECO !== 'undefined' ? LG_ECO[ecoKey(H)] : null;
   let fill = (L ? L.fill : 0.85) * (0.85 + 0.3 * ((H.fan || 60) / 100)) + (big ? 0.15 : 0) + (eu ? 0.06 : 0) + (R && R.test ? -0.6 : 0);
   if (w.k === 'starkregen' || w.k === 'schnee') fill -= 0.05;
-  const att = Math.round(Math.min(cap, cap * clamp(fill, 0.15, 1.05)) / 100) * 100; const sold = att >= cap * 0.995;
+  const att = Math.round(Math.min(cap, (typeof fuellTsd === 'function' ? fuellTsd(H, Math.min(cap, cap * clamp(fill, 0.15, 1.05)) / 1000) * 1000 * (big ? 1.1 : 1) : cap * clamp(fill, 0.15, 1.05))) / 100) * 100; const sold = att >= cap * 0.995;
   const light = (x ? x.m[5] : 930) >= 1110;
   M.wx = { k: w.k, tmp: w.tmp, att, sold, light, big, derby, eu, tod: x ? x.m[5] : 930 };
   // Wirkung auf die Simulation

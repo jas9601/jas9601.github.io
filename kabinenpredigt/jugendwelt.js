@@ -8,12 +8,13 @@ const JW_TAL = { BR: 1, AR: 0.95, FR: 0.95, ES: 0.9, EN: 0.85, PT: 0.9, NL: 0.85
 const jwTal = l => JW_TAL[l] != null ? JW_TAL[l] : 0.3 + (FERN_N[l] ? FERN_N[l][0] : 20) / 200;
 const JW_STUFE = [null, ['Sichtungstage', 1], ['Dauercamp', 2.4], ['Akademie', 6]];
 function jwPreis(l, st) { const K = FERN_N[l][1]; return Math.round((K === 'EU' ? 90e3 : K === 'AF' ? 70e3 : K === 'SA' ? 95e3 : 110e3) * JW_STUFE[st][1] / 1e3) * 1e3; }
+const JW_PLATZ = 10, JW_WARTE = 15; // so viele Camp-Talente zieht das NLZ pro Sommer auf bzw. merkt sich der Verein für später
 const jwNat = l => l === 'SC' ? 'SCO' : l === 'WA' || l === 'NI' ? 'EN' : l;
 
 function jwCamp(c, l, st) {
   c.camps = c.camps || []; const i = c.camps.findIndex(x => x.l === l); const o = orgOf(c);
   if (!st) { if (i >= 0) { c.camps.splice(i, 1); news('jugend', `Unser Camp in ${FERN_N[l][2]} ist geschlossen.`); } return true; }
-  const alt = i >= 0 ? jwPreis(l, c.camps[i].st) : 0; const k = Math.max(0, jwPreis(l, st) - alt); if (o.tb < k) return false; if (i < 0 && c.camps.length >= 4) return false;
+  const alt = i >= 0 ? jwPreis(l, c.camps[i].st) : 0; const k = Math.max(0, jwPreis(l, st) - alt); if (o.tb < k) return false;
   o.tb -= k; o.money -= k; book(o, 'nlz', k); if (i >= 0) c.camps[i].st = st; else c.camps.push({ l, st, s: G.season, d: G.day }); news('jugend', `${i >= 0 ? 'Aus unserem Camp wird mehr' : 'Wir eröffnen ein Jugendcamp'}: ${JW_STUFE[st][0]} in ${FERN_N[l][2]} (${money(jwPreis(l, st))} pro Jahr).`); return true;
 }
 // Ein Talent aus dem Camp
@@ -25,11 +26,14 @@ function jwTalent(c, camp) {
 function jwSaison() { // 1. Juli: Camps bezahlen und liefern
   jwWort(); const my = myClub(); G.jw = G.jw || { v: [], a: [] };
   // Vereinbarte Talente reisen an, sobald sie alt genug sind
+  const da = {}; /* wer schon zugesagt hat, belegt zuerst einen Platz */
   for (const v of G.jw.v.slice()) { const c = G.clubs[v.c]; const ag = G.season - v.born; if (!c || !c.nlz) { G.jw.v = G.jw.v.filter(x => x !== v); continue; } if (ag < jwMin(v.l)) continue; G.jw.v = G.jw.v.filter(x => x !== v); if (rnd() < 0.12) { if (c === my) news('jugend', `${v.fn} ${v.ln} (${FERN_N[v.l][2]}) hat es sich anders überlegt und bleibt in der Heimat.`); continue; }
-    const p = newPlayer({ id: null, land: v.l, tier: 2, league: null, str: 50 }, v.pos, clamp(v.o + (ag - v.ag) * 3.5 + gauss(0, 2), 25, 72), ag); Object.assign(p, { fn: v.fn, ln: v.ln, nat: jwNat(v.l), pot: Math.max(v.pot, Math.round(ovr(p)) + 2) }); jwRein(c, p, v.l); if (c === my) news('jugend', `Endlich da: ${p.fn} ${p.ln} (${ag}, ${p.pos}) aus unserem Camp in ${FERN_N[v.l][2]} ist volljährig genug für den Wechsel und zieht ins Internat.`); }
-  for (const id in G.clubs) { const c = G.clubs[id]; if (!c.camps || !c.camps.length || !c.nlz) continue; const o = orgOf(c); const namen = [];
+    const p = newPlayer({ id: null, land: v.l, tier: 2, league: null, str: 50 }, v.pos, clamp(v.o + (ag - v.ag) * 3.5 + gauss(0, 2), 25, 72), ag); Object.assign(p, { fn: v.fn, ln: v.ln, nat: jwNat(v.l), pot: Math.max(v.pot, Math.round(ovr(p)) + 2) }); jwRein(c, p, v.l); da[c.id] = (da[c.id] || 0) + 1; if (c === my) news('jugend', `Endlich da: ${p.fn} ${p.ln} (${ag}, ${p.pos}) aus unserem Camp in ${FERN_N[v.l][2]} ist volljährig genug für den Wechsel und zieht ins Internat.`); }
+  for (const id in G.clubs) { const c = G.clubs[id]; if (!c.camps || !c.camps.length || !c.nlz) continue; const o = orgOf(c); const namen = [], funde = [];
     for (const k of c.camps.slice()) { const pr = jwPreis(k.l, k.st); if (o.tb < pr && o.money < pr * 3) { c.camps = c.camps.filter(x => x !== k); if (c === my) news('jugend', `Für das Camp in ${FERN_N[k.l][2]} ist kein Geld mehr da. Es schließt.`); continue; } if (k.s < G.season) { o.money -= pr; book(o, 'nlz', pr); }
-      const n = poisson(0.55 * k.st + 0.35) + (k.st === 3 ? 1 : 0); for (let i = 0; i < Math.min(4, n); i++) { const p = jwTalent(c, k); const ag = age(p, G.season); if (ag >= jwMin(k.l)) { jwRein(c, p, k.l); namen.push(`${p.fn} ${p.ln} (${ag}, ${p.pos}, ${FERN_N[k.l][2]})`); } else { G.jw.v.push({ c: c.id, l: k.l, fn: p.fn, ln: p.ln, pos: p.pos, born: p.born, ag, o: Math.round(ovr(p)), pot: p.pot, s: G.season }); delete G.players[p.id]; if (c === my) news('jugend', `Unser Camp in ${FERN_N[k.l][2]} hat ${p.fn} ${p.ln} (${ag}, ${p.pos}) entdeckt. Weil Minderjährige von dort nicht wechseln dürfen, kommt er erst mit ${jwMin(k.l)}.`); } } }
+      const n = poisson(0.55 * k.st + 0.35) + (k.st === 3 ? 1 : 0); for (let i = 0; i < Math.min(4, n); i++) funde.push([jwTalent(c, k), k]); }
+    /* nur die besten bekommen einen Platz */ funde.sort((a, b) => b[0].pot - a[0].pot + (rnd() - 0.5) * 6); let platz = JW_PLATZ - (da[c.id] || 0), warte = JW_WARTE - G.jw.v.filter(v => v.c === c.id).length;
+    for (const [p, k] of funde) { const ag = age(p, G.season), jetzt = ag >= jwMin(k.l); if (jetzt ? platz-- <= 0 : warte-- <= 0) { delete G.players[p.id]; continue; } if (jetzt) { jwRein(c, p, k.l); namen.push(`${p.fn} ${p.ln} (${ag}, ${p.pos}, ${FERN_N[k.l][2]})`); } else { G.jw.v.push({ c: c.id, l: k.l, fn: p.fn, ln: p.ln, pos: p.pos, born: p.born, ag, o: Math.round(ovr(p)), pot: p.pot, s: G.season }); delete G.players[p.id]; if (c === my) news('jugend', `Unser Camp in ${FERN_N[k.l][2]} hat ${p.fn} ${p.ln} (${ag}, ${p.pos}) entdeckt. Weil Minderjährige von dort nicht wechseln dürfen, kommt er erst mit ${jwMin(k.l)}.`); } }
     if (c === my && namen.length) news('jugend', `Neu im NLZ aus unseren Camps: ${namen.join(', ')}.`); }
   // Heimweh: jedes Jahr entscheidet sich, wer ankommt
   for (const id in G.players) { const p = G.players[id]; if (!p.heim) continue; const c = G.clubs[p.club]; if (!p.yt || !c) { delete p.heim; continue; } const P = persOf(p); const n = [...(c.u19 || []), ...(c.u17 || [])].filter(i => i !== p.id && G.players[i] && G.players[i].nat === p.nat).length; const q = clamp(0.2 - (P.soz - 50) * 0.003 - (P.pro - 50) * 0.002 - n * 0.06 - (c.nlz ? c.nlz.fac * 0.008 : 0), 0.02, 0.4); if (rnd() < q) { c[p.yt] = c[p.yt].filter(i => i !== p.id); if (c === my) news('jugend', `${p.fn} ${p.ln} hatte zu viel Heimweh und kehrt nach ${FERN_N[p.heim] ? FERN_N[p.heim][2] : 'Hause'} zurück.`); delete G.players[p.id]; } else if (++p.hj >= 2) { delete p.heim; delete p.hj; } }

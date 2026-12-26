@@ -121,11 +121,11 @@ function staffCands(kind) {
   const my = myClub(); const V = G.vb; const out = [];
   const pool = kind === 'tr' ? V.cpool : V.spool;
   // Genug Kandidaten passend zur Vereinsgröße (auch für Regionalligisten)
-  const lim = repOf(my) + 14; let fit = pool.filter(s => s.rep <= lim).length;
-  while (fit < 10) { pool.push(poolCoach(clamp(repOf(my) + gauss(2, 7), 22, lim), kind === 'sd')); fit++; }
+  const lim = Math.max(repOf(my) + 14, 34); /* kleine Vereine: Leute aus dem Amateurfußball kommen immer */ let fit = pool.filter(s => s.rep <= lim).length;
+  while (fit < 10) { pool.push(poolCoach(clamp(Math.max(repOf(my), 20) + gauss(2, 7), 22, lim - 4), kind === 'sd')); fit++; }
   pool.forEach((s, i) => out.push({ s, free: true, i }));
   for (const id in G.clubs) { const c = G.clubs[id]; if (c === my || !c.league || c.par) continue; const s = kind === 'tr' ? c.coach : c.sdir; if (!s || s.rep < repOf(my) - 20) continue; out.push({ s, free: false, club: c.id }); }
-  for (const x of out) { x.int = x.s.rep <= repOf(my) + (x.free ? 14 : 8); x.fee = x.free ? 0 : Math.round(x.s.wage * (G.clubs[x.club].tier === 1 ? 1.5 : 1) / 1e4) * 1e4; }
+  for (const x of out) { x.int = x.s.rep <= (x.free ? lim : Math.max(repOf(my) + 8, G.clubs[x.club].tier >= my.tier ? 32 : 0)); x.fee = x.free ? 0 : Math.round(x.s.wage * (G.clubs[x.club].tier === 1 ? 1.5 : 1) / 1e4) * 1e4; }
   return out.sort((a, b) => (b.int - a.int) || b.s.rep - a.s.rep).slice(0, 60);
 }
 function severanceStaff(s) { return Math.round(s.wage * clamp(s.ct - G.season + 0.4, 0.3, 4) / 1e4) * 1e4; }
@@ -192,11 +192,13 @@ function inject(amt, target) {
 
 // ---------- Infrastruktur ----------
 const STAD_OPT = [[5, 3.6e6, 8], [10, 3.4e6, 12], [20, 3.2e6, 18]]; // Plätze (Tsd.), Kosten pro Tsd., Monate
+// Je größer, desto teurer: ab 80.000 Plätzen braucht es neue Ränge, Dach und Statik
+const stadKosten = (c, i) => { const [add, k] = STAD_OPT[i]; return Math.round(add * k * (c.tier === 1 ? 1 : 0.7) * (1 + Math.max(0, c.cap + add - 80) / 40) / 1e5) * 1e5; };
 const TZ_COST = l => 3e6 * l * l;
 function startStadium(i) {
-  const my = myClub(); const [add, k, mo] = STAD_OPT[i]; const cost = add * k * (my.tier === 1 ? 1 : 0.7);
+  const my = myClub(); const [add, , mo] = STAD_OPT[i]; const cost = stadKosten(my, i);
   if (G.vb.proj.some(p => p.k === 'stad')) return 'Es läuft schon ein Ausbau';
-  if (my.cap + add > 100) return 'Mehr als 100.000 Plätze genehmigt die Stadt nicht';
+  if (my.cap0 == null) my.cap0 = cap0Of(my);
   my.money -= cost; book(my, 'infra', cost);
   G.vb.proj.push({ k: 'stad', add, until: G.day + mo * 30, cost });
   news('finanzen', `Der Stadionausbau beginnt: +${add}.000 Plätze für ${money(cost)}. Fertigstellung in etwa ${mo} Monaten.`);
@@ -220,7 +222,7 @@ function vbDay() {
   // Transfervorschläge ohne Veto umsetzen
   if (G.vb.props.length) G.vb.props = G.vb.props.filter(pr => { if (G.day < pr.exp) return true; const r = propExec(pr); if (r && r !== 'weg') news('transfer', `Transfer von ${G.players[pr.pid] ? G.players[pr.pid].ln : '?'} geplatzt: ${r}.`); return false; });
   // Bauprojekte
-  if (G.vb.proj.length) G.vb.proj = G.vb.proj.filter(p => { if (G.day < p.until) return true; if (p.k === 'stad') { my.cap += p.add; news('wichtig', `Der Stadionausbau ist fertig! Ab sofort passen ${my.cap}.000 Zuschauer ins Stadion.`); if (typeof mdArticle === 'function') mdArticle('Stadionecho', 'lokal', 'Mehr Platz für die Fans!', `Ausbau abgeschlossen: ${my.cap}.000 Plätze`, [`Nach Monaten der Bauarbeiten ist es geschafft: Das Stadion von ${my.name} bietet nun ${my.cap}.000 Zuschauern Platz.`, 'Die Fans freuen sich auf die erste Partie vor der neuen Tribüne.']); my.fan = clamp(my.fan + 3, 3, 99); } else { my.tz = p.l; news('wichtig', `Das neue Trainingszentrum (Stufe ${p.l}) ist eröffnet. Die Spieler entwickeln sich dort besser.`); } return false; });
+  if (G.vb.proj.length) G.vb.proj = G.vb.proj.filter(p => { if (G.day < p.until) return true; if (p.k === 'stad') { my.cap = Math.round((my.cap + p.add) * 10) / 10; news('wichtig', `Der Stadionausbau ist fertig! Ab sofort passen ${Math.round(my.cap * 1000).toLocaleString('de-DE')} Zuschauer ins Stadion.`); if (typeof mdArticle === 'function') mdArticle('Stadionecho', 'lokal', 'Mehr Platz für die Fans!', `Ausbau abgeschlossen: ${Math.round(my.cap * 1000).toLocaleString('de-DE')} Plätze`, [`Nach Monaten der Bauarbeiten ist es geschafft: Das Stadion von ${my.name} bietet nun ${Math.round(my.cap * 1000).toLocaleString('de-DE')} Zuschauern Platz.`, 'Die Fans freuen sich auf die erste Partie vor der neuen Tribüne.']); my.fan = clamp(my.fan + 3, 3, 99); } else { my.tz = p.l; news('wichtig', `Das neue Trainingszentrum (Stufe ${p.l}) ist eröffnet. Die Spieler entwickeln sich dort besser.`); } return false; });
   // Jobangebote verfallen
   if (G.vb.jobs.length) G.vb.jobs = G.vb.jobs.filter(o => o.exp >= G.day && G.clubs[o.club]);
   // Jahreshauptversammlung: Rede nicht gewählt
