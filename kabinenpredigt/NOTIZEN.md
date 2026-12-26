@@ -1051,3 +1051,5 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - **frist.js**: letzter Tag des Fensters, 15 bis 20 Uhr in Schritten von 10 Minuten, `advance('match')` hält einmal an (`G.frS`). `dlFactor` ist an dem Tag 1, die Wechsel laufen am Abend.
 - **tactics.js**: fremde Position kostet jetzt 14, benachbarte 4.
 - Tests: `kp-test/dr_ui.py`, `kp-test/welt/drama.js VEREIN JAHRE SEED` (12 Jahre: 0 Fehler, Spielstand pendelt sich bei rund 2,0 MB ein), `/tmp/mig.js` alter Spielstand.
+- **fans.js** (1.99.44): `G.fs` Fanszene nur für den eigenen Verein. Themen nur bei echten Anlässen (`fsThema`), Versprechen werden geprüft (`fsPruefe`), Boykott senkt den Heimfaktor auf 1,012, Choreo-Motive aus echter Titelgeschichte, Ruhmeshalle und eigener Welt.
+- **1.99.45**: `XGK` 0,76 → 0,73 (Torschnitt). Je 30 Spiele: 0,76 über sechs Reihen 3,19 Tore (xG 2,9), 0,74 über zwei Reihen 3,37 (xG 2,85), 0,71 über vier Reihen 2,58 (xG 2,6). 0,73 ist dazwischen gewählt, selbst noch nicht lang gemessen.
