@@ -162,7 +162,7 @@ function seasonReview(T) {
   const best = ps.filter(p => p.st.rn >= 10).sort((a, b) => b.st.rt / b.st.rn - a.st.rt / a.st.rn)[0];
   const hist = (G.um && G.um.hist) || []; const w = hist.filter(h => h.pts === 3).length;
   const cupW = G.cupWin ? Object.entries(G.cupWin).filter(([, v]) => v === my.id).map(([k]) => CUPS[k].n) : [];
-  const ss = `${G.season}/${String(G.season + 1).slice(2)}`;
+  const ss = saisonTxt(lid);
   if (pl === 1) {
     news('wichtig', `🏆 ${my.name} ist Meister ${ss}! Die Schale gehört euch!`);
     my.fan = clamp((my.fan || 60) + 8, 3, 99); if (G.um) G.um.boardC = clamp(G.um.boardC + 15, 0, 100); if (G.vb) G.vb.mem = clamp(G.vb.mem + 12, 0, 100);

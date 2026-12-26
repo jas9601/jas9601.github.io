@@ -125,7 +125,7 @@ function vitaText(o, staff) {
     return S;
   };
   const absatz = S => { for (let i = 0; i < S.length; i += 4) P.push(S.slice(i, i + 4).join(' ')); };
-  absatz(erz(sp)); const amt = staff && o.phil ? 'die sportliche Leitung' : 'das Traineramt';
+  absatz((!staff && typeof vvSaetze === 'function' ? vvSaetze(o) : []).concat(erz(sp))); const amt = staff && o.phil ? 'die sportliche Leitung' : 'das Traineramt';
   if (staff) absatz(erz(tr, amt));
   // Bilanz
   const t = staff ? o.ct2 : o.ct; const st = staff ? null : o.st; const T = [(t ? t[0] : 0) + (st ? st.ap : 0), (t ? t[1] : 0) + (st ? st.g : 0), (t ? t[2] : 0) + (st ? st.as : 0), (t ? t[3] : 0) + (st ? st.r : 0)];

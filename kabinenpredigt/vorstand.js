@@ -330,16 +330,17 @@ function vbJobOffers(my) {
   const cands = [];
   for (const o of V.open) { const c = G.clubs[o.club]; if (c && c !== my && G.day - o.d < 60) cands.push(c); }
   for (const id in G.clubs) { const c = G.clubs[id]; if (c === my || !c.league || c.par || c.ii) continue; const r = repOf(c); if (r >= myRep - 4 && r <= myRep + 8 + score * 2 && rnd() < 0.06) cands.push(c); }
+  let lid = null; if (G.fe && !auPause() && rnd() < (my.land === 'DE' ? 0.2 : 0.35)) { const a = auAngebot(my); if (a) { const g = feWecken(a[0], true); lid = a[1]; cands.splice(0, cands.length, g); } }
   if (!cands.length) return;
   const c = pick(cands); if (V.jobs.some(j => j.club === c.id)) return;
   const roles = ['trainer', 'sd', 'both', 'board']; let role = myRole();
   if (rnd() < 0.25) role = pick(roles.filter(r => r !== role));
-  V.jobs.push({ club: c.id, role, d: G.day, exp: G.day + 12 });
-  news('angebot', `Jobangebot: ${c.name} möchte dich als ${ROLES[role].name}. Das Angebot gilt 12 Tage (Büro → Verein & Personal).`);
+  V.jobs.push({ club: c.id, role, d: G.day, exp: G.day + 12 }); if (lid) V.jobs[V.jobs.length - 1].lid = lid;
+  news('angebot', `Jobangebot: ${c.name}${lid ? ` (${auL(FEL[lid].n)}, ${FERN_N[c.land][2]})` : ''} möchte dich als ${ROLES[role].name}. Das Angebot gilt 12 Tage (Büro → Verein & Personal).`);
 }
 function takeJob(i) {
   const V = G.vb; const o = V.jobs[i]; if (!o) return;
-  const old = myClub(); const nc = G.clubs[o.club]; if (!nc) return;
+  if (o.lid && G.clubs[o.club] && !G.clubs[o.club].league) return auWechsel(o.club, o.lid, o.role); const old = myClub(); const nc = G.clubs[o.club]; if (!nc) return;
   const oldRole = myRole();
   if (old) {
     if (oldRole === 'trainer' || oldRole === 'both') { const s = V.cpool.length ? V.cpool.splice(V.cpool.findIndex(x => x.rep >= old.str - 5) >= 0 ? V.cpool.findIndex(x => x.rep >= old.str - 5) : 0, 1)[0] : poolCoach(old.str, false); s.ct = G.season + 2; old.coach = s; old.tc = Object.assign(styleTactic(s.style), { std: (old.tc && old.tc.std) || {} }); }

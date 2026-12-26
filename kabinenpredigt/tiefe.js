@@ -97,7 +97,7 @@ function chronAfterMatch(res) {
 // Anteil der Einsatzminuten von Spielern aus dem eigenen NLZ
 function eigenAnteil(c) { let a = 0, e = 0, n = 0; for (const i of c.players) { const p = G.players[i]; if (!p || !p.st) continue; a += p.st.mn || 0; if (p.eig === 1 || p.eig === c.id) { e += p.st.mn || 0; if (p.st.mn) n++; } } return { q: a ? Math.round(e / a * 100) : 0, n }; }
 function chronSeason(T) {
-  const my = myClub(); if (!my) return; const C = chron();
+  const my = myClub(); if (!my || (T && !T[my.league] && auJ(my.league))) return; const C = chron();
   const t = T && T[my.league]; const pl = t ? t.indexOf(my.id) + 1 : null;
   const cups = G.cupWin ? Object.entries(G.cupWin).filter(([, v]) => v === my.id).map(([k]) => k) : [];
   const ps = my.players.map(id => G.players[id]).filter(Boolean);

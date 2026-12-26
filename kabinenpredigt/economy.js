@@ -46,7 +46,7 @@ function capOf(c) {
   if (c.cap) return c.cap;
   if (STADIUM[c.name] != null) return STADIUM[c.name];
   if (c.ii) return 3;
-  const k = ecoKey(c);
+  const k = ecoKey(c); if (FEL[k] && !FEL[k].ol) return auPlaetze(c); if (k === 'OL') return Math.round((1.5 + Math.max(0, c.str - 41) * 0.25) * 10) / 10;
   if (k === 'BL1') return 28; if (k === 'BL2') return 22; if (k === 'BL3') return 12;
   if (k === 'RL') return Math.round((3 + Math.max(0, c.str - 45) * 0.8) * 10) / 10;
   return Math.round(15 + Math.max(0, c.str - 68) * 2.8);
@@ -60,7 +60,7 @@ function stadUnterhalt(c, cap) { cap = cap == null ? capOf(c) : cap; const a = c
 function popAdj(c) { return c.land === 'DE' ? clamp((capOf(c) - 30) / 12, -3, 4) : 0; }
 function repBase(c, s) { const L = LG_ECO[ecoKey(c)]; return clamp(50 + ((s == null ? c.str : s) - 65) * 1.9 + L.adj + popAdj(c) + (GIANT[c.name] || 0) - (c.ii ? 8 : 0), 1, 99); }
 const repOf = c => c.rep != null ? c.rep : repBase(c);
-const lrepOf = k => (G.lrep && G.lrep[k]) || ({ BL1: 74, BL2: 54, BL3: 40, RL: 18, OL: 10, PL: 82, LL: 76, SA: 76, L1: 72, EU: 70 })[k];
+const lrepOf = k => (G.lrep && G.lrep[k]) || ({ BL1: 74, BL2: 54, BL3: 40, RL: 18, OL: 10, PL: 82, LL: 76, SA: 76, L1: 72, EU: 70 })[k] || clamp(50 + ((LG_ECO[k] ? LG_ECO[k].ref : 65) - 65) * 1.9 + (LG_ECO[k] ? LG_ECO[k].adj : 0), 1, 99);
 function wealthOf(c) { if (!c) return 0.8; const k = ecoKey(c); return clamp(1 + (repOf(c) - lrepOf(k)) / 45, 0.72, 1.5) * (c.ii ? 0.6 : 1); }
 function calcLrep() { const s = {}, n = {}; for (const id in G.clubs) { const c = G.clubs[id]; if (c.ii) continue; const k = ecoKey(c); s[k] = (s[k] || 0) + repOf(c); n[k] = (n[k] || 0) + 1; } G.lrep = {}; for (const k in s) G.lrep[k] = s[k] / n[k]; }
 const roundMoney = v => { const a = Math.abs(v); const m = a >= 1e7 ? 1e5 : a >= 1e6 ? 5e4 : a >= 1e5 ? 5e3 : 1e3; return Math.round(v / m) * m; };
@@ -426,7 +426,7 @@ function econDay() {
   if (!G.v3) return;
   if (!G.ecoFix) { try { ecoFix(); } catch (e) { console.error(e); } }
   const my = myClub(); const role = myRole(); const userSD = role === 'sd' || role === 'both';
-  scoutDay();
+  scoutDay(); if (typeof abTag === 'function') abTag();
   if (typeof vhDay === 'function') { try { vhDay(); } catch (e) { console.error(e); } }
   if (typeof twDay === 'function') { try { twDay(); } catch (e) { console.error(e); } }
   if (typeof spSnap === 'function') { try { spSnap(); } catch (e) { console.error(e); } }

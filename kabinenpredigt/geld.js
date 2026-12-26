@@ -51,8 +51,8 @@ function phNews(c, ende) {
 }
 // Vereinsstärke am Saisonende: Liga plus eigene Möglichkeiten; reiche Vereine rücken schneller nach oben, als andere absinken
 function gdStr(c, base) {
-  const z = clamp(base + gdZiel(c), 40, 90); const k = gdKasse(c); const r = z > c.str ? 0.12 + Math.min(0.38, k * 0.05) + (c.ph && c.ph.v > 0 ? 0.16 : 0) : c.ph && c.ph.v < 0 ? 0.3 : 0.12;
-  return Math.round(clamp(c.str + (z - c.str) * r + gauss(0, 0.8), 40, 90));
+  const z = clamp(base + gdZiel(c), Math.min(40, base - 9), 90); const k = gdKasse(c); const r = z > c.str ? 0.12 + Math.min(0.38, k * 0.05) + (c.ph && c.ph.v > 0 ? 0.16 : 0) : c.ph && c.ph.v < 0 ? 0.3 : 0.12;
+  return Math.round(clamp(c.str + (z - c.str) * r + gauss(0, 0.8), Math.min(40, base - 9), 90));
 }
 // Überschüsse der KI: normales Plus fließt in Infrastruktur, echtes Vermögen bleibt auf dem Konto
 function gdSpar(c, R) {

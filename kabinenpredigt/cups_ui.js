@@ -4,8 +4,8 @@
 function viewCups() {
   const my = myClub(); if (!G.cups) { UI.view = null; return render(); }
   const mine = my ? cupsOf(my.id) : [];
-  const keys = ['DFB', 'UCL', 'UEL', 'UECL', 'IKP', 'KWM', 'FAC', 'CDR', 'CIT', 'CDF'].filter(k => G.cups[k]);
-  let sel = UI.cupSel; if (!sel || (sel !== 'coef' && !G.cups[sel])) sel = mine.find(k => k !== 'DFB' && CUPS[k].eu) || (my && NAT_CUP[my.land] && G.cups[NAT_CUP[my.land]] ? NAT_CUP[my.land] : 'DFB');
+  const fest = ['DFB', 'UCL', 'UEL', 'UECL', 'IKP', 'KWM', 'FAC', 'CDR', 'CIT', 'CDF']; let keys = fest.concat(Object.keys(G.cups).filter(k => CUPS[k] && !fest.includes(k))).filter(k => G.cups[k]); if (my && my.land !== 'DE') keys = keys.filter(k => mine.includes(k) || !fest.includes(k) || k === NAT_CUP[my.land]).concat(keys.filter(k => !(mine.includes(k) || !fest.includes(k) || k === NAT_CUP[my.land])));
+  let sel = UI.cupSel; if (!sel || (sel !== 'coef' && !G.cups[sel])) sel = mine.find(k => k !== 'DFB' && (CUPS[k].eu || CUPS[k].kon || CUPS[k].au)) || (my && NAT_CUP[my.land] && G.cups[NAT_CUP[my.land]] ? NAT_CUP[my.land] : 'DFB');
   let body = '';
   if (sel === 'coef') body = coefHtml();
   else body = cupHtml(sel);
@@ -29,7 +29,7 @@ function cupHtml(k) {
   const C = G.cups[k]; const my = myClub(); const cf = CUPS[k];
   let h = '';
   if (C.win && club(C.win)) h += `<div class="card" style="text-align:center;border-color:var(--acc)"><div class="tiny">Sieger</div><div class="row" style="justify-content:center;gap:8px;margin-top:4px">${badge(club(C.win))}<b>${esc(club(C.win).name)}</b></div></div>`;
-  if (cf.wm) return h + wpHtml(k);
+  if (cf.wm || (C.gr && C.gr.length)) return h + wpHtml(k);
   if (cf.eu) {
     const mode = UI.cupMode || (C.st === 'lp' ? 'tab' : 'ko');
     h += `<div class="seg"><button class="${mode === 'tab' ? 'on' : ''}" data-cm="tab">Ligaphase</button><button class="${mode === 'ko' ? 'on' : ''}" data-cm="ko">K.-o.-Runde</button><button class="${mode === 'sp' ? 'on' : ''}" data-cm="sp">Spiele</button></div>`;
