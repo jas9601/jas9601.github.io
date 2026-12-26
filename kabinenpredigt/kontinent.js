@@ -13,6 +13,7 @@ const KP = {
 };
 AU_KON.AS[1] = 'AFC Champions League Elite'; CUPS.KAS.n = AU_KON.AS[1]; CUPS.KAS.short = 'AFC CL Elite';
 for (const k in KP) { const D = KP[k]; if (D.z) CUPS[k] = { n: D.n, short: D.sh, ic: '🌎', au: 'k', kon: D.kk, f: k === 'KF2' ? 0 : 1 }; CUPS[k].jahr = D.jahr; }
+const kpPlaetze = l => { let n = 0; for (const k in KP) if (!KP[k].z) { n += KP[k].p[l] || 0; for (const [, p] of KP[k].v || []) n += p[l] || 0; } return n || 2; };
 const KP_WEST = new Set(['SA', 'AE', 'QA', 'IR', 'UZ', 'IN', 'IQ', 'JO', 'BH', 'OM', 'KW', 'TM']);
 const kpGeld = k => (KP[k].z ? KP[k].geld : AU_KON[KP[k].kk].slice(3)).map(x => x * pzKon(KP[k].kk)); // Start, Runde, Sieg
 const kpZwei = kk => Object.keys(KP).find(k => KP[k].z && KP[k].kk === kk) || null;

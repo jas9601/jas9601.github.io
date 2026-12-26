@@ -1082,3 +1082,9 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - CAF Champions League 61, Confederation Cup 56 Vereine mit den echten Freilosen und Terminen 2026/27. CONCACAF-Finale Anfang Juni. Interkontinentalpokal startet auch in laufenden Spielständen noch im selben Jahr (August bis November, `G.ikJ`).
 - **erlebnis.js** `prepPlan()`: Testspiele und Trainingslager richten sich nach dem Start der eigenen Liga (Ozeanien ab Juli sieben Termine), Testgegner und Orte aus der eigenen Weltgegend. Test: `prep_ui.py`, Kräfteverhältnis `welt/kraft.js`.
 - 2D: Eckviertelkreise wieder maßstabsgetreu (1 m).
+
+## 1.99.51 15 weitere spielbare Ligen
+- **fern.js** `FE_LIGA`: TZ, AO, CD, IQ, JO, KW, BH, OM, SG, HK, ZM, KE, UG, ML, JM mit den Vereinen 2026/27 (Nummern ab 900500, nur hinten anhängen). Schon vorhandene Klubs aus `FE_EX` werden der Liga zugeordnet. `feNachtrag` ergänzt alte Spielstände.
+- Linafoot: zwei Gruppen zu 13 (`AU_F.CD1.konf`, `kn`, Aufteilung `AU_CDA`), Play-offs der besten vier je Gruppe als K.-o. (vereinfacht). Jamaika drei Runden (39 Spiele) und Play-offs, Singapur drei Runden. Sambia läuft im Kalenderjahr (echt ab 2027, das Übergangshalbjahr 2026 fehlt).
+- `kpPlaetze(land)`: Tabellenzonen und Saisonziele nach den echten Startplätzen in `KP` statt `AU_KPL`.
+- Sudan, Libyen, Guinea bewusst ohne Liga: Vereinsliste oder Format unvollständig. Test: `lig_ui.py`.

@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.50';
+const VERSION = '1.99.51';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -411,7 +411,7 @@ function renderLiga() {
     const tb = table(lid); const tab = (R, f) => `<div class="card" style="padding:6px 8px"><table><tr><th class="zone"></th><th>#</th><th class="l">Verein</th><th>Sp</th><th>Diff</th><th>Pkt</th></tr>${R.map((t, i) => { const c = club(t.id); return `<tr class="${my && t.id === my.id ? 'me' : ''} tap" data-c="${t.id}"><td class="zone" style="background:${f(i, t)}"></td><td>${t._p || i + 1}</td><td class="l"><div class="row" style="gap:7px">${badge(c, 'sm')}<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px">${esc(c.name)}</span></div></td><td>${t.sp}</td><td>${t.tf - t.tg > 0 ? '+' : ''}${t.tf - t.tg}</td><td><b>${t.pk}</b></td></tr>`; }).join('')}</table></div>`;
     tb.forEach((t, i) => t._p = i + 1); const F = typeof AU_F !== 'undefined' && AU_F[lid] || {}; const zc = (i, t) => zoneColor(lid, t._p - 1, tb.length);
     if (L.sg) { const n = L.sg.length; body = L.sg.map((g, k) => `<h2>${k === 0 ? 'Meistergruppe' : k === n - 1 ? 'Abstiegsgruppe' : 'Mittlere Gruppe'}</h2>` + tab(tb.filter(t => g.includes(t.id)), zc)).join('') + (L.abz ? '<div class="tiny" style="margin:4px">Nach der Grundrunde wurden die Punkte halbiert.</div>' : ''); }
-    else if (L.konf) { const [o, w] = auKonf(L.teams); const cf = i => i < Math.min(8, (F.po || 16) / 2) ? '#2ee59d' : 'transparent'; body = [['Eastern Conference', o], ['Western Conference', w]].map(([n, g]) => { const R = tb.filter(t => g.includes(t.id)); R.forEach((t, i) => t._p = i + 1); return `<h2>${n}</h2>` + tab(R, cf); }).join(''); }
+    else if (L.konf) { const [o, w] = auKonf(L.teams); const cf = i => i < Math.min(8, (F.po || 16) / 2) ? '#2ee59d' : 'transparent'; body = [[(F.kn || ['Eastern Conference'])[0], o], [(F.kn || [0, 'Western Conference'])[1], w]].map(([n, g]) => { const R = tb.filter(t => g.includes(t.id)); R.forEach((t, i) => t._p = i + 1); return `<h2>${n}</h2>` + tab(R, cf); }).join(''); }
     else body = tab(tb, zc);
     if (L.pa && Object.keys(L.pa).length) body += `<div class="tiny" style="margin:4px">Punktabzug: ${Object.entries(L.pa).filter(([i]) => club(i)).map(([i, n]) => `${esc(club(i).name)} −${n}`).join(', ')}</div>`; if (L.teil != null && !L.sg) body += `<div class="tiny" style="margin:4px">Nach dem ${L.teil}. Spieltag teilt sich die Liga in Gruppen.</div>`; if (F.po) body += `<div class="tiny" style="margin:4px">Die besten ${F.po} spielen in den Play-offs${F.pn ? ` (${esc(F.pn)})` : ''} um den Titel.</div>`;
   } else if (mode === 'plan') {
