@@ -27,7 +27,7 @@ function mdInit() {
 // Konten: werden aus einem Schlüssel berechnet (spart Speicher)
 function mdAcc(k) {
   const [t, a, b] = String(k).split(':');
-  if (t === 'me') { const my = myClub(); return { n: G.manager.name, h: '@' + mdHandle(G.manager.name.toLowerCase().replace(/\s+/g, '_')), ic: '🎙️', v: true, sub: ROLES[myRole()] ? ROLES[myRole()].name + (my ? ' · ' + my.name : '') : '' }; }
+  if (t === 'me') { const my = myClub(); return { n: G.manager.name, h: '@' + mdHandle(G.manager.name.toLowerCase().replace(/\s+/g, '_')), ic: my ? '🎙️' : '🙂', v: !!my || (G.md && G.md.fol >= 10000), sub: ROLES[myRole()] ? ROLES[myRole()].name + (my ? ' · ' + my.name : '') : '' }; }
   if (t === 'c') { const c = G.clubs[a]; return c ? { n: c.name, h: '@' + mdHandle(c.name.replace(/\s+/g, '')), ic: '🛡️', v: true, club: c } : { n: '?', h: '@?', ic: '❔' }; }
   if (t === 'f') { const c = G.clubs[a]; if (!c) return { n: 'Fan', h: '@fan', ic: '🙂' }; const T = MD_FAN_T[+b % MD_FAN_T.length]; return { n: T.n(c), h: '@' + mdHandle(T.h(c)), ic: T.ic, club: c }; }
   if (t === 'j') { const j = G.um && G.um.js[+a]; return j ? { n: j.n, h: '@' + mdHandle(j.n.replace(/\s+/g, '').slice(0, 16)), ic: J_TYPES[j.t] ? J_TYPES[j.t].ic : '🗞️', v: true, sub: j.o } : { n: 'Reporter', h: '@reporter', ic: '🗞️' }; }
@@ -44,7 +44,7 @@ function mdPost(k, x, o = {}) {
   const P = Object.assign({ id: G.md.nid++, k, d: G.day, x, lk: o.lk != null ? o.lk : mdLikes(c, o.f || 1), rp: 0, r: [] }, o.mine ? { mine: true } : {}, o.art ? { art: o.art } : {});
   P.rp = Math.round(P.lk * (0.05 + rnd() * 0.12));
   if (o.r) P.r = o.r;
-  G.md.feed.unshift(P); if (G.md.feed.length > 90) G.md.feed.length = 90;
+  G.md.feed.unshift(P); if (G.md.feed.length > 120) G.md.feed.length = 120;
   return P;
 }
 function mdArticle(outlet, kind, head, sub, body, extra) {
@@ -156,7 +156,7 @@ function mdMatchFeed(P) {
 // ---------- Tagesgeschäft: Artikel, Gerüchte, Spieltag ----------
 function mdDay() {
   mdInit();
-  const my = myClub(); if (!my) return;
+  const my = myClub(); if (!my) return zmTag();
   G.md.spam = Math.max(0, G.md.spam - 0.25);
   const P = G.md.pend;
   if (P && G.day > P.d) { G.md.pend = null; try { mdMatchArticles(P); } catch (e) { console.error(e); } }
@@ -274,7 +274,7 @@ function mdRoundup(my) {
 // Gerüchteküche
 function mdRumor(my) {
   const lid = my.league; const L = G.leagues[lid]; if (!L) return;
-  const cands = []; for (const cid of L.teams) for (const id of G.clubs[cid].players) { const p = G.players[id]; if (p && !p.loan && p.age <= 31 && ovr(p) >= (G.clubs[cid].str || 60) + 2) cands.push(p); }
+  const cands = []; for (const cid of L.teams) for (const id of G.clubs[cid].players) { const p = G.players[id]; if (p && !p.loan && age(p, G.season) <= 31 && ovr(p) >= (G.clubs[cid].str || 60) + 2) cands.push(p); }
   if (!cands.length) return;
   const p = pick(cands.sort((a, b) => ovr(b) - ovr(a)).slice(0, 12)); const pc = G.clubs[p.club];
   const bigger = Object.values(G.clubs).filter(c => c.league && c.id !== pc.id && (c.str || 0) > (pc.str || 0) + 3 && !c.par).sort(() => rnd() - 0.5)[0];
@@ -283,7 +283,7 @@ function mdRumor(my) {
   const mine = pc.id === my.id;
   const o = pick(['Abseits-Blatt', 'Bolzplatz-Bote', 'Tribünen-Kurier']);
   const h = pick([`${bigger.short || bigger.name} baggert an ${mdLn(p)}!`, `Poker um ${mdLn(p)}?`, `${mdLn(p)} auf dem Zettel von ${bigger.name}`]);
-  mdArticle(o, 'geruecht', h, `Gerüchteküche`, [`Nach Informationen ${MD_OUT[o].st === 'boul' ? 'dieses Blattes' : 'aus gut unterrichteten Kreisen'} beschäftigt sich ${bigger.name} intensiv mit ${mdName(p)} (${p.age}, ${p.pos}) von ${pc.name}.`, fee ? `Im Raum steht eine Ablöse von rund ${typeof money === 'function' ? money(Math.round(fee / 1e5) * 1e5) : Math.round(fee)}.` : '', mine ? `Bei ${my.name} dürfte man die Gerüchte nicht gern lesen. Ein Verkauf sei „kein Thema“, heißt es – noch.` : `${pc.name} wollte sich zu den Spekulationen nicht äußern.`].filter(Boolean), { rum: { p: p.id, c: bigger.id } });
+  mdArticle(o, 'geruecht', h, `Gerüchteküche`, [`Nach Informationen ${MD_OUT[o].st === 'boul' ? 'dieses Blattes' : 'aus gut unterrichteten Kreisen'} beschäftigt sich ${bigger.name} intensiv mit ${mdName(p)} (${age(p, G.season)}, ${p.pos}) von ${pc.name}.`, fee ? `Im Raum steht eine Ablöse von rund ${typeof money === 'function' ? money(Math.round(fee / 1e5) * 1e5) : Math.round(fee)}.` : '', mine ? `Bei ${my.name} dürfte man die Gerüchte nicht gern lesen. Ein Verkauf sei „kein Thema“, heißt es – noch.` : `${pc.name} wollte sich zu den Spekulationen nicht äußern.`].filter(Boolean), { rum: { p: p.id, c: bigger.id } });
   mdPost('trans', `🤫 Hören von ernsthaftem Interesse von ${bigger.name} an ${mdName(p)} (${pc.name}). ${mdTag(pc)} ${mdTag(bigger)}`, { club: pc, f: 0.4 });
   if (mine) { mdPost('f:' + my.id + ':' + ri(0, 3), pick([`Bitte nicht ${mdLn(p)}!! 😩`, `Wenn die Kohle stimmt, lass ihn ziehen.`, `${mdLn(p)} bleibt. Punkt. ${mdTag(my)}`]), { f: 0.15 }); p.hap = clamp(happyOf(p) - (rnd() < 0.3 ? 3 : 0), 1, 99); }
 }

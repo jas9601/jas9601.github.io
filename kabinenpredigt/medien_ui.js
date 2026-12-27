@@ -12,24 +12,24 @@ function bindMediaCard() { if ($('#mdc')) $('#mdc').onclick = () => go(() => { U
 
 function viewMedien() {
   mdInit();
-  const my = myClub(); if (!my) { UI.view = null; return render(); }
+  const my = myClub();
   const tab = UI.mdTab || 'zeitung';
   const tabs = [['zeitung', '📰 Zeitung'], ['feed', '📱 Feed'], ['post', '✏️ Posten']];
   let body = '';
   if (tab === 'zeitung') body = mdZeitungHtml();
   else if (tab === 'feed') body = mdFeedHtml(G.md.feed, UI.mdFilter || 'alle');
-  else body = mdComposeHtml();
+  else body = my ? mdComposeHtml() : zmPostHtml();
   app.innerHTML = `<div class="top"><h1 class="sp">Medien</h1></div>
   <div class="seg">${tabs.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-mt="${k}">${n}</button>`).join('')}</div>${body}`;
   app.querySelectorAll('[data-mt]').forEach(b => b.onclick = () => { UI.mdTab = b.dataset.mt; render(); window.scrollTo(0, 0); });
   if (tab === 'zeitung') { G.md.artSeen = G.md.arts.length ? G.md.arts[0].id : 0; app.querySelectorAll('[data-art]').forEach(b => b.onclick = () => go(() => { UI.art = +b.dataset.art; UI.view = viewArticle; })); }
   if (tab === 'feed') { G.md.feedSeen = G.md.feed.length ? G.md.feed[0].id : 0; app.querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { UI.mdFilter = b.dataset.ff; render(); }); mdBindFeed(); }
-  if (tab === 'post') mdBindCompose();
+  if (tab === 'post') { if (my) mdBindCompose(); else zmPostBind(); }
 }
 const MD_KIND = { analyse: 'Analyse', bericht: 'Spielbericht', lokal: 'Lokales', boul: 'Boulevard', liga: 'Liga', geruecht: 'Gerücht' };
 function mdZeitungHtml() {
   const A = G.md.arts;
-  if (!A.length) return '<div class="card empty">Noch keine Artikel. Nach dem nächsten Spiel schreibt die Presse über euch.</div>';
+  if (!A.length) return `<div class="card empty">Noch keine Artikel. ${myClub() ? 'Nach dem nächsten Spiel schreibt die Presse über euch.' : 'Nach den nächsten Spielen erscheinen hier Berichte und Analysen.'}</div>`;
   return `<div class="list">${A.map(a => { const o = MD_OUT[a.o] || { st: 'lok', ic: '🏠' }; const boul = o.st === 'boul';
     return `<button class="card tap" data-art="${a.id}" style="width:100%;text-align:left;${boul ? 'border-left:4px solid #e53935' : ''}">
       <div class="row tiny"><span class="sp">${o.ic} ${esc(a.o)}</span><span>${MD_KIND[a.kd] || ''} · ${fmtDate(a.d)}</span></div>
@@ -73,11 +73,11 @@ function brBoxHtml(a) {
 // ---------- Feed ----------
 function mdFeedHtml(F, filt) {
   const my = myClub();
-  const fl = [['alle', 'Alle'], ['verein', 'Mein Verein'], ['fans', 'Fans'], ['presse', 'Presse'], ['meine', 'Meine Posts']];
-  const ok = p => filt === 'alle' ? true : filt === 'meine' ? p.mine : filt === 'fans' ? p.k.startsWith('f:') : filt === 'presse' ? /^(j|o|stat|trans|liga):?/.test(p.k) : filt === 'verein' ? (mdAcc(p.k).club === my || p.k === 'me') : true;
+  const fl = [['alle', 'Alle'], ['verein', my ? 'Mein Verein' : '⭐ Gefolgt'], ['fans', 'Fans'], ['presse', 'Presse'], ['meine', 'Meine Posts']];
+  const ok = p => filt === 'alle' ? true : filt === 'meine' ? p.mine : filt === 'fans' ? p.k.startsWith('f:') : filt === 'presse' ? /^(j|o|stat|trans|liga):?/.test(p.k) : filt === 'verein' ? (my ? mdAcc(p.k).club === my || p.k === 'me' : zmF().includes((mdAcc(p.k).club || {}).id) || zmF().some(c => G.clubs[c] && p.x.includes(G.clubs[c].name))) : true;
   const L = F.filter(ok).slice(0, 50);
   return `<div class="chips" style="margin-top:8px">${fl.map(([k, n]) => `<button class="chip ${filt === k ? 'on' : ''}" data-ff="${k}">${n}</button>`).join('')}</div>
-  ${L.length ? L.map(mdPostHtml).join('') : '<div class="card empty">Hier ist es noch still. Nach dem nächsten Spiel geht es rund.</div>'}`;
+  ${L.length ? L.map(mdPostHtml).join('') : `<div class="card empty">${!my && filt === 'verein' ? 'Tippe bei einem Beitrag oder im Vereinsprofil auf „Folgen“, dann findest du hier alles zu deinen Vereinen.' : 'Hier ist es noch still. Nach dem nächsten Spiel geht es rund.'}</div>`}`;
 }
 function mdPostHtml(p) {
   const a = mdAcc(p.k); const open = UI.mdOpen === p.id;
@@ -87,13 +87,13 @@ function mdPostHtml(p) {
     <div class="row" style="align-items:flex-start;gap:10px"><div style="font-size:22px;line-height:1">${a.ic}</div><div class="sp col">
       <div class="small"><b>${esc(a.n)}</b>${a.v ? ' <span style="color:#4fc3f7">✔</span>' : ''} <span class="tiny">${esc(a.h)} · ${fmtDate(p.d)}</span></div>
       <div class="small" style="white-space:pre-line;margin-top:3px;line-height:1.45">${typeof linkify === 'function' ? linkify(p.x) : esc(p.x)}</div>
-      <div class="row tiny" style="margin-top:6px;gap:14px"><span>♥ ${fmt(p.lk)}</span><span>🔁 ${fmt(p.rp)}</span>${reps.length ? `<button class="chip" style="padding:2px 8px;font-size:11px" data-op="${p.id}">💬 ${reps.length}${open ? ' ▴' : ''}</button>` : ''}</div>
+      <div class="row tiny" style="margin-top:6px;gap:14px"><span>♥ ${fmt(p.lk)}</span><span>🔁 ${fmt(p.rp)}</span>${reps.length ? `<button class="chip" style="padding:2px 8px;font-size:11px" data-op="${p.id}">💬 ${reps.length}${open ? ' ▴' : ''}</button>` : ''}${!myClub() && a.club && !a.club.nt ? `<span class="sp"></span><button class="chip ${zmF().includes(a.club.id) ? 'on' : ''}" style="padding:2px 8px;font-size:11px" data-zfo="${a.club.id}">${zmF().includes(a.club.id) ? '⭐ Gefolgt' : '＋ Folgen'}</button>` : ''}</div>
       ${p.art && G.md.arts.some(a => a.id === p.art) ? `<button class="btn sm" data-fart="${p.art}" style="margin-top:6px">📰 Artikel lesen ›</button>` : ''}
       ${p.eff && p.mine ? `<div class="tiny" style="margin-top:6px;color:var(--acc)">${p.eff.map(esc).join(' · ')}</div>` : ''}
       ${show.map(r => { const ra = mdAcc(r.k); return `<div class="row" style="align-items:flex-start;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line,#2a2f36)"><span>${ra.ic}</span><div class="sp"><div class="tiny"><b>${esc(ra.n)}</b>${ra.v ? ' ✔' : ''} ${esc(ra.h)}</div><div class="small">${esc(r.x)}</div><div class="tiny">♥ ${r.lk}</div></div></div>`; }).join('')}
     </div></div></div>`;
 }
-function mdBindFeed() { app.querySelectorAll('[data-fart]').forEach(b => b.onclick = () => go(() => { UI.art = +b.dataset.fart; UI.view = viewArticle; })); app.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { const id = +b.dataset.op; UI.mdOpen = UI.mdOpen === id ? null : id; const y = window.scrollY; render(); window.scrollTo(0, y); }); }
+function mdBindFeed() { app.querySelectorAll('[data-zfo]').forEach(b => b.onclick = () => { zmFolge(b.dataset.zfo); const y = window.scrollY; render(); window.scrollTo(0, y); }); app.querySelectorAll('[data-fart]').forEach(b => b.onclick = () => go(() => { UI.art = +b.dataset.fart; UI.view = viewArticle; })); app.querySelectorAll('[data-op]').forEach(b => b.onclick = () => { const id = +b.dataset.op; UI.mdOpen = UI.mdOpen === id ? null : id; const y = window.scrollY; render(); window.scrollTo(0, y); }); }
 // ---------- Posten ----------
 function mdComposeHtml() {
   const my = myClub(); const C = UI.mdC = UI.mdC || { acc: 'me', topic: null, text: '', pl: null };

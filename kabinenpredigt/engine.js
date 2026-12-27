@@ -428,6 +428,7 @@ function recordResult(lid, rIdx, m, res, out) {
   else if (cup && typeof cupResult === 'function') { const k = cupResult(lid, rIdx, m); if (k && k.x) { res.ko = k; } }
   if (res.koPre && cup) { m[6] = res.koPre; res.ko = res.koPre; } // in der Engine ausgespielt: Verlängerung / Elfmeterschießen
   if (typeof storeMini === 'function') { try { storeMini(lid, rIdx, m, res); } catch (e) { console.error(e); } }
+  if (!myClub()) { try { zmSpiel(lid, m, res); zmTipps(lid, m); } catch (e) { console.error(e); } }
   const my = myClub(); const mine = my && (m[0] === my.id || m[1] === my.id);
   if (mine) { try { chGegner(m, res); } catch (e) { console.error(e); } res.lid = lid; res.round = rIdx + 1; G.last = slimRes(res); afterMyMatch(res); if (out) out.mine = res; }
   if (out) out.matches.push({ lid, round: rIdx + 1, h: m[0], a: m[1], hg: res.hg, ag: res.ag, t: m[5], ev: mine ? null : res.ev.filter(e => e.t === 'goal' || e.t === 'red') });

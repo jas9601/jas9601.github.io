@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.53';
+const VERSION = '1.99.54';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -448,9 +448,10 @@ function viewClub() {
   <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div>${elfAnzeige(c, xiAvg)}</div><div class="card" style="margin:0"><div class="tiny">Saisonziel</div><b>${expectation(c)}</b></div></div>
   ${c.nt ? '' : `<div class="seg">${[['ueb', 'Verein'], ['sais', 'Saison'], ['kader', 'Kader'], ['verl', 'Verlauf'], ['erf', 'Erfolge']].map(([k, n]) => `<button class="${ct === k ? 'on' : ''}" data-ct="${k}">${n}</button>`).join('')}</div>`}
   ${ct === 'ueb' ? notKarte(c) : ''}${ct === 'ueb' ? `${kopfTeil}${imProfil(c)}` : ct === 'sais' ? imSaisonTab(c) : ct === 'verl' ? imVerlauf(c) : ct === 'erf' ? imErfolge(c) : ''}
-  <div class="row" style="gap:8px;margin-bottom:10px"><button class="btn" id="ctrans" style="flex:1">💸 Transfers</button>${c.nt ? '' : '<button class="btn" id="cvgl" style="flex:1">⚖️ Vergleichen</button>'}${G.settings.editor ? '<button class="btn" id="cmove" style="flex:1">🔀 Spieler verschieben</button>' : ''}</div>
+  <div class="row" style="gap:8px;margin-bottom:10px">${!myClub() && !c.nt && G.v3 ? `<button class="btn ${zmKlar(c.id) ? 'acc' : ''}" id="czfo" style="flex:1">${zmKlar(c.id) ? '⭐ Gefolgt' : '＋ Folgen'}</button>` : ''}<button class="btn" id="ctrans" style="flex:1">💸 Transfers</button>${c.nt ? '' : '<button class="btn" id="cvgl" style="flex:1">⚖️ Vergleichen</button>'}${G.settings.editor ? '<button class="btn" id="cmove" style="flex:1">🔀 Spieler verschieben</button>' : ''}</div>
   ${ct === 'kader' ? squadList(c, c === myClub()) : ''}`;
   bindSquad(); app.querySelectorAll('[data-mr]').forEach(b => b.onclick = () => miniSheet(b.dataset.mr)); app.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => { UI.cTab = b.dataset.ct; render(); }); app.querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { UI.cvM = b.dataset.cv; render(); });
+  if ($('#czfo')) $('#czfo').onclick = () => { const an = zmFolge(c.id); toast(an ? `Du folgst ${c.name} ⭐` : 'Nicht mehr gefolgt'); const y = window.scrollY; render(); window.scrollTo(0, y); };
   if ($('#cedit')) $('#cedit').onclick = () => go(() => { UI.edC = c.id; UI.view = viewEditClub; });
   app.querySelectorAll('[data-cst]').forEach(b => b.onclick = () => { const k = b.dataset.cst; const s = k === 'sd' ? c.sdir : c.coach; if (s && !(k === 'sd' && s.me)) staffSheet(s, k, c.id); });
   if ($('#ccoef')) $('#ccoef').onclick = () => go(() => { UI.cupSel = 'coef'; UI.coefM = 'c5'; UI.view = viewCups; });

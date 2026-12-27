@@ -16,7 +16,7 @@ function lkMaps() {
 function linkify(txt) {
   if (!txt || !G) return esc(txt || '');
   const L = lkMaps(), amt = /Trainer|Sportdirektor|Nachfolger/.test(txt); /* gleichnamige Spieler nicht verwechseln */ let s = esc(txt); const ph = [];
-  for (const [n, id] of L.clubs) { if (s.indexOf(n) < 0) continue; s = s.split(n).join(`\u0001${ph.push(`<span class="lk" data-lc="${id}">${n}</span>`) - 1}\u0002`); }
+  for (const [n, id] of L.clubs) { if (s.indexOf(n) < 0) continue; const T = s.split(n); let o = T[0]; for (let j = 1; j < T.length; j++) { const frei = !/[\p{L}\d]$/u.test(o) && !/^(?!s(?![\p{L}\d]))[\p{L}\d]/u.test(T[j]); /* ganze Wörter: „Inter“ steckt auch in „Interesse“ */ o += (frei ? `\u0001${ph.push(`<span class="lk" data-lc="${id}">${n}</span>`) - 1}\u0002` : n) + T[j]; } s = o; }
   const tk = s.split(' '); const out = [];
   for (let i = 0; i < tk.length; i++) {
     let done = false;
@@ -83,8 +83,8 @@ function menuItems() {
     my && my.nlz && G.yl ? ['🌱', 'Nachwuchsligen', view(viewYouthLeague)] : null, my && my.nlz ? ['🧭', 'Nachwuchs weltweit', view(viewJugendWelt)] : null,
   ]]);
   S.push(['Medien & Nachrichten', [
-    ['📰', 'Alle Nachrichten', view(viewNews)], G.md ? ['🗞️', 'Zeitung', view(viewMedien, () => { UI.mdTab = 'zeitung'; })] : null, G.md ? ['📱', 'Social-Media-Feed', view(viewMedien, () => { UI.mdTab = 'feed'; })] : null,
-    G.md ? ['✏️', 'Selbst posten', view(viewMedien, () => { UI.mdTab = 'post'; })] : null,
+    ['📰', 'Alle Nachrichten', view(viewNews)], G.md || zmAn() ? ['🗞️', 'Zeitung', view(viewMedien, () => { UI.mdTab = 'zeitung'; })] : null, G.md || zmAn() ? ['📱', 'Social-Media-Feed', view(viewMedien, () => { UI.mdTab = 'feed'; })] : null,
+    G.md || zmAn() ? ['✏️', 'Selbst posten', view(viewMedien, () => { UI.mdTab = 'post'; })] : null,
     typeof pkPreOpen === 'function' && pkPreOpen() ? ['🎙️', 'Pressekonferenz vor dem Spiel', () => openPK('pre')] : null, typeof pkPostOpen === 'function' && pkPostOpen() ? ['🎙️', 'Pressekonferenz nach dem Spiel', () => openPK('post')] : null,
   ]]);
   if (G.fe) S.push(['Eintauchen', [['🏆', 'Ehrentafel: alle Sieger', view(viewEhren)], ['🥇', 'Beste und teuerste Spieler der Welt', view(viewWeltrang)], ['🌎', 'Kontinentalpokale', view(viewKont)], ['📊', 'Ligen im Vergleich', view(viewLigenV)], ['🆘', 'Vereine in Not', view(viewNot)], frHeute() ? ['🚨', 'Transferschluss live', view(viewFrist)] : null]]);

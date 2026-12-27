@@ -1100,3 +1100,9 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - `miniSheet` (Spielbogen) ist aus nav.js hierher gezogen: Verlauf, Statistik, Aufstellungen mit Noten. `storeMini` speichert dafür `erKurz(res)` (`li`, `xl`, `su`, `vl`, `ref`, volle `st`). Schnell gerechnete Spiele bekommen eine Statistik aus Kräfteverhältnis und Ergebnis (`erStat`).
 - `G.mr` rund 430 kB roh, weiterhin nach etwa 8 Tagen gekürzt (eigene Spiele 60 Tage).
 - Test: `erg_ui.py`. Tests mit `advance('match')` setzen vorher `erS().w='aus'`.
+
+## 1.99.54 Social Media und Presse für Zuschauer
+- **medien_tribuene.js**: Medien ohne eigenen Verein (`zmAn` = kein Klub, auch Nationaltrainer ohne Verein). `zmSpiel` (aus `recordResult`) schreibt Beiträge zu Spielen der verfolgten Wettbewerbe, `zmTag` (aus `mdDay`) Topspiel-Artikel, Spieltagsanalysen, Gerüchte, Transfers, Vorschau und Zahlen. Bei „Saison“ (`KP_EILIG`) still.
+- Folgen: `G.md.fo` (höchstens 12), Knopf im Feed und im Vereinsprofil, Filter „Gefolgt“. Eigenes Fan-Konto `zmPubliziere` mit Followern (`G.md.fol`) und Tippspiel (`G.md.zt`, `zs`, Auswertung `zmTipps`), ohne Wirkung auf die Spielwelt.
+- `mdRumor`: Gerüchte erschienen auch in der Karriere nie (`p.age` gibt es nicht), jetzt `age(p, G.season)`. `linkify` verlinkt Vereine nur noch als ganze Wörter.
+- Test: `zm_ui.py`.
