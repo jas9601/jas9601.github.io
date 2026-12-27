@@ -5,7 +5,7 @@ let _sr = null;
 function sternRef() { const my = typeof G !== 'undefined' && G ? myClub() : null; if (!my) return null; const k = my.id + ':' + G.day + ':' + my.players.length; if (_sr && _sr.k === k) return _sr.v; const L = my.players.map(i => G.players[i]).filter(Boolean).map(ovr).sort((a, b) => b - a).slice(0, 11); const v = L.length ? L.reduce((a, b) => a + b, 0) / L.length : my.str; _sr = { k, v }; return v; }
 const sternN = v => { const r = sternRef(); return clamp(Math.round((r == null ? (v - 35) / 10 : 3 + (v - r) / 5) * 2) / 2, 0.5, 5); };
 const sternV = n => { const r = sternRef(); return r == null ? 35 + n * 10 : r + (n - 3) * 5; }; // Sterne → Stärke (für Filter)
-const sternTxt = n => '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '');
+const sternTxt = n => sternBar(n, 0); // halbe Sterne halb gefüllt; liefert HTML
 const edZahl = () => !!(typeof G !== 'undefined' && G && G.settings && G.settings.editor);
 const abTxt = v => !v ? '–' : edZahl() ? String(v) : sternTxt(sternN(v));
 // Silber = Nachwuchswertung: Wer bei den Profis unter einem Stern läge, wird mit der eigenen Jugend verglichen

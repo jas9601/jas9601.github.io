@@ -3,7 +3,7 @@
 const feSt = i => ({ short: feC(i).sh || feShort(feC(i).n), c1: feC(i).c1, c2: feC(i).c2 });
 const feFl = l => l === 'OZ' ? '🌊' : l === 'QS' ? feFl('SC2') : l === 'QZ' ? feFl('TZ') : l === 'SC' ? '🏴󠁧󠁢󠁳󠁣󠁴󠁿' : l === 'WA' ? '🏴󠁧󠁢󠁷󠁬󠁳󠁿' : l === 'EN' ? '🏴󠁧󠁢󠁥󠁮󠁧󠁿' : l === 'NI' ? '🇬🇧' : String.fromCodePoint(...[...l.slice(0, 2)].map(c => 127397 + c.charCodeAt(0)));
 const FE_GANZ = { DE: ['BL1', 'BL2', 'BL3'], EN: ['PL'], ES: ['LL'], IT: ['SA'], FR: ['L1'] };
-function feStern(r) { const n = clamp(Math.round(r / 10) / 2, 0.5, 5); return '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : ''); }
+function feStern(r) { const n = clamp(Math.round(r / 10) / 2, 0.5, 5); return sternBar(n, 0); }
 function viewWelt() {
   const k = UI.feK || 'EU'; const F = G.fe; const L = Object.keys(FERN_N).filter(l => FERN_N[l][1] === k && F.N[l] != null && (FEL[l + '1'] || FE_GANZ[l])).sort((a, b) => F.N[b] - F.N[a]);
   const lig = l => (FE_GANZ[l] || []).filter(x => G.leagues[x]).map(x => [x, LEAGUES.find(q => q.id === x).name, 1]).concat(Object.keys(FEL).filter(x => FEL[x].land === l && !FEL[x].ol).map(x => [x, FEL[x].n, 0]));
@@ -78,7 +78,7 @@ function viewWeltSuche() {
   <div class="tiny" style="margin:0 4px 6px">${n.toLocaleString('de-DE')} Spieler gefunden${n > 60 ? ', 60 werden gezeigt' : ''}. Die Werte sind Schätzungen.</div>
   <div class="card list">${L.length ? L.map(([i, p]) => feZeile(i, p, `${feFl(feC(i).land)} ${esc(feC(i).n)} · ca. ${money(feMw(p))}`)).join('') : '<div class="empty">Keine Treffer</div>'}</div>`;
   app.querySelectorAll('[data-tp]').forEach(b => b.onclick = () => { t.pos = b.dataset.tp; render(); }); $('#fk').onchange = e => { t.k = e.target.value; render(); }; $('#fsrt').onchange = e => { t.s = e.target.value; render(); }; $('#fmw').onchange = e => { t.mw = +e.target.value; render(); };
-  app.querySelectorAll('[data-fr]').forEach(b => { b.oninput = () => { const s = b.parentNode.querySelector('span'); s.textContent = b.dataset.fr === 'o' ? 'Fähigkeit ab ' + abTxt(+b.value) : s.textContent.replace(/\d+/, b.value); }; b.onchange = () => { t[b.dataset.fr] = +b.value; render(); }; });
+  app.querySelectorAll('[data-fr]').forEach(b => { b.oninput = () => { const s = b.parentNode.querySelector('span'); if (b.dataset.fr === 'o') s.innerHTML = 'Fähigkeit ab ' + abTxt(+b.value); else s.textContent = s.textContent.replace(/\d+/, b.value); }; b.onchange = () => { t[b.dataset.fr] = +b.value; render(); }; });
   feBind();
 }
 

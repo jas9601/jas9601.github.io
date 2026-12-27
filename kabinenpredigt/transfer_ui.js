@@ -84,9 +84,9 @@ function bindSearch() {
   $('#tmv').onchange = e => { t.mv = +e.target.value; render(); };
   $('#tsort').onchange = e => { t.sort = e.target.value; UI.ts = t; render(); };
   $('#tamin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Mindestens ${e.target.value} Jahre`; }; $('#tamin').onchange = e => { t.amin = +e.target.value; UI.ts = t; render(); };
-  $('#tpmin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Potenzial ab ${abTxt(+e.target.value)}`; }; $('#tpmin').onchange = e => { t.pmin = +e.target.value; UI.ts = t; render(); };
+  $('#tpmin').oninput = e => { e.target.parentNode.querySelector('span').innerHTML = `Potenzial ab ${abTxt(+e.target.value)}`; }; $('#tpmin').onchange = e => { t.pmin = +e.target.value; UI.ts = t; render(); };
   $('#tage').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Höchstens ${e.target.value} Jahre`; }; $('#tage').onchange = e => { t.age = +e.target.value; render(); };
-  $('#tomin').oninput = e => { e.target.parentNode.querySelector('span').textContent = `Fähigkeit ab ${abTxt(+e.target.value)}`; }; $('#tomin').onchange = e => { t.omin = +e.target.value; render(); };
+  $('#tomin').oninput = e => { e.target.parentNode.querySelector('span').innerHTML = `Fähigkeit ab ${abTxt(+e.target.value)}`; }; $('#tomin').onchange = e => { t.omin = +e.target.value; render(); };
   $('#twill').onclick = () => { t.will = !t.will; render(); };
   if ($('#tsfs')) $('#tsfs').onclick = () => { const n = ($('#tsfn').value || '').trim() || `Filter ${(G.sflt || []).length + 1}`; G.sflt = G.sflt || []; G.sflt = G.sflt.filter(x => x.n !== n); G.sflt.unshift({ n, f: Object.assign({}, t) }); if (G.sflt.length > 12) G.sflt.length = 12; save(); toast(`Filter „${n}“ gespeichert ⭐`); render(); };
   if ($('#tsfr')) $('#tsfr').onclick = () => { UI.ts = Object.assign({}, TS0); G.tsLast = null; render(); };

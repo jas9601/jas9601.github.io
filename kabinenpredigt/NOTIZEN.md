@@ -1106,3 +1106,6 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - Folgen: `G.md.fo` (höchstens 12), Knopf im Feed und im Vereinsprofil, Filter „Gefolgt“. Eigenes Fan-Konto `zmPubliziere` mit Followern (`G.md.fol`) und Tippspiel (`G.md.zt`, `zs`, Auswertung `zmTipps`), ohne Wirkung auf die Spielwelt.
 - `mdRumor`: Gerüchte erschienen auch in der Karriere nie (`p.age` gibt es nicht), jetzt `age(p, G.season)`. `linkify` verlinkt Vereine nur noch als ganze Wörter.
 - Test: `zm_ui.py`.
+
+## 1.99.55 Halbe Sterne
+- `sternTxt` und `feStern` liefern jetzt die Sternzeile aus `sternBar` (HTML, halb gefüllter Stern) statt „½“. Nicht in `textContent` oder `<option>` verwenden.
