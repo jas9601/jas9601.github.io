@@ -1348,3 +1348,11 @@ Gesehen: Bayern – Bremen (3GE5RCBD0tg), Leverkusen – Frankfurt (wNCsp7JLEUI)
 
 ## Strafraumbesetzung geprüft (28.12., kp-test/box.js)
 Nach Hereingaben stehen im Mittel 3,7–3,8 Angreifer im oder am Strafraum (2,7 drin), einer hält in 51–62 % die Breite, der lange Pfosten ist in 30–39 % besetzt. Das passt zu den Highlights (vier bis fünf, die aber nur die besten Szenen zeigen). Versuch, die Läufe früher zu starten (`BXV` 60 und 52 statt 70), brachte am langen Pfosten nichts und wurde wieder entfernt.
+
+## 28.12.2026 Tagschicht: Arme, Landung, Stoff (PC-Fassung)
+- Wunsch Jascha 10:27/10:29/10:37: Arme und Haende realistischer; nach dem Gegentor sichtbarer Weg vom Hechtsprung ins Liegen/Sitzen; beim Fausten Schwung mit dem freien Arm; Trikot-Buckel beim Korbgriff; Seitvolley: Ball klebte an der Hand, Schussbein ruckelte. Lob: Abwurf (nach Neuer) "mega stark".
+- `gelenk.py` (NEU): Gelenkgrenzen fuer Arme. Ellbogen Scharnier bis 145 Grad, Unterarmdrehung bis 86, Handgelenk 70 beugen / 28 seitlich; Ellbogen wird ueber alle Bilder zugleich passend gesucht (gemessen vorher bis 163 Grad Drehung und 97 Grad Seitknick). `traege` = Arme haben Masse, `finger` = locker statt gespreizt, `boden` = Hand nie im Rasen, `alles` = Kette.
+- `gegentor.py`: `anlanden` (Aufnahme ab der Landung, Schwung rutscht aus), `leben` (atmen, Kopf dreht zum Ball), `haende_ab`. Vorbild Leverkusen - Frankfurt 0:37: Seite, rutschen, rund 1 s liegen, dann aufstuetzen.
+- `alltag2.py`: `dreh_oben` holt mit dem Oberkoerper aus; freier Arm hoch und beim Schlag nach hinten unten.
+- `alltag3.py`: Beinkurven weich (vorher Geradenstuecke = Ruckeln), Ball wird hoeher losgelassen und faellt rund 0,45 m frei, Hand geht weg.
+- `stoffsim.c`: Stoff laesst sich stauchen (0.12 statt 0.6) -> kein stehender Buckel mehr am Ruecken.
