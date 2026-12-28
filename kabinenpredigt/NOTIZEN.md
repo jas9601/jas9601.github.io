@@ -1403,3 +1403,26 @@ Nach Hereingaben stehen im Mittel 3,7–3,8 Angreifer im oder am Strafraum (2,7 
 - **Liegenbleiben nach Fouls (Idee Jascha 17:43, fürs echte Spielgeschehen):** Spieler bleiben manchmal länger liegen, weil sie wirklich verletzt sind oder weil sie eine Karte für den Gegner herausholen wollen, auch bei einem nur angeblichen Foul. Abhängig von Schwere, Charakter (fair oder Schauspieler), Spielstand, Minute und Schiedsrichter. Folgen: Zeitspiel und Nachspielzeit, Kapitän beim Schiri, Pfiffe, Gelb für Schwalbe, Physio auf dem Platz, Spieler muss kurz raus.
 - Faust auf den Rasen (17:42): Nach dem MMA-Vorbild "viel zu extrem". Der Schwung kommt aus dem Arm, die ganze Haltung ist verkrampft und aggressiv, weil Frust raus muss. Neues Vorbild: Guendouzi bei Chelsea gegen Arsenal, DqUY5Myg-58 (66,4 bis 71,3, Zeitlupe): Rumpf bleibt tief gebeugt, Arm holt nur bis auf Schulterhöhe seitlich hinten aus, Schlag senkrecht nach unten, Kopf unten.
 - Knierutscher (17:42): Arme gehören beim Rutschen wieder nach oben. Vorbild q3nuLqU24AQ (39 bis 42 und 43 bis 46).
+
+### 28.12.2026, 18:30 Uhr: Themenfeld Frustgesten (Auftrag Jascha 17:49)
+Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Feldspielern. Der Torwart haut bei Ärger eher mit der flachen Hand auf den Rasen, die Faust ist die seltene Variante (umgesetzt: `wut.py`, P=FRUST, offen=True).
+
+**Torwart (Vorbild z1aD_oob6Hc, Best of Angry Goalkeepers):**
+- T1 sitzt nach dem Gegentor auf der Linie, reißt beide Arme Richtung Abwehr hoch, lässt sie fallen, bleibt fassungslos sitzen (17,8 bis 20,0)
+- T2 springt sofort auf, Hände hoch vors Gesicht, wischt ab, beschimpft die Vorderleute im Gehen (35,3 bis 37,9)
+- T3 Arme breit, Handflächen nach oben, dann Zeigen auf den Schuldigen (48 bis 50)
+- T4 brüllt mit vorgestrecktem Kopf (20,2 und 54)
+- T5 holt den Ball aus dem Netz und drischt ihn weg (44 und 45)
+- T6 flache Hand auf den Rasen, kniend
+
+**Feldspieler (Vorbild FH0JCzjo-ew, vergebene Großchancen):**
+- F1 Knien, Stirn auf den Rasen, Hände flach neben dem Kopf, rund 1,3 s liegen, dann hochdrücken, Hände in die Hüften (88,1 bis 91,3)
+- F2 beide Hände vors Gesicht, sinkt dabei auf die Knie und bleibt so (106,2 bis 110,2); Mitspieler hinten: Hände auf den Kopf
+- F3 Hände auf den Kopf, rutschen übers Gesicht, treffen sich vor dem Mund, dann Zurücklaufen (198,1 bis 200,3)
+- F4 hängt am Pfosten oder im Netz (23, 183, 223 bis 233)
+- F5 Faust auf den Rasen im Halbknien (Guendouzi, DqUY5Myg-58)
+- noch zu suchen: Tritt in die Luft oder gegen die Flasche, abwinken, Trikot hochziehen, auf den Oberschenkel hauen, wütend in die Hände klatschen
+
+**Auslöser im Spiel (Plan):** vergebene Großchance F1 bis F4 (je größer die Chance und je später im Spiel, desto stärker), Mitspieler in der Nähe reagieren mit; Gegentor durch Abwehrfehler T1 bis T3; eigener Torwartfehler T4, T6; Fehlpass kurz abwinken; Schiri-Entscheidung Arme breit. Charakter steuert mit: Hitzkopf, Eisblock, Schauspieler. Selten einsetzen und nie zweimal hintereinander gleich. Frust kann Gelb geben (Ball wegschlagen) und kostet kurz Konzentration.
+
+- PC-Pause: 171.py beendet Wächter und Unreal, damit die Grafikkarte frei ist (18:08). Weiter geht es mit "WAECHTER STARTEN.cmd".
