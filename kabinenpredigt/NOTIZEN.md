@@ -1441,3 +1441,4 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 **Unreal teilen mit "Bügel zu!"** (Regeln in `UNREAL_ABSPRACHE.txt` auf dem PC)
 - Wächter 2 startet Unreal nur bei offenen Aufträgen und schließt es danach. Belegt-Datei `UNREAL_BELEGT.txt`, Wunsch `UNREAL_WUNSCH_BUEGEL.txt`, Pause `UNREAL_PAUSE.txt`, alle in Downloads. "ZOCKEN AN-AUS.cmd" schaltet die Pause um; ein abgebrochener Auftrag wird später wiederholt.
 - Der Ablauf ist nur in der Cloud nachgespielt, auf dem PC noch nicht.
+- **Wärme, Strom, Aufräumen (19:05):** Die Temperaturwache hörte am 28.12. um 14:41 nach 14 Stunden auf, die Renders danach liefen ohne sie. Jetzt misst der Wächter selbst alle 15 s (ab 83 Grad über 60 s: Unreal zu, auf 55 Grad abkühlen, Auftrag wiederholen). Eine Stunde nach der letzten Arbeit darf der PC wieder schlafen. `AUFRAEUMEN.txt` löscht nur eigene Dateien (film_*, rNN). `temperatur.py` nicht mehr starten.
