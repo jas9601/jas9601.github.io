@@ -1426,3 +1426,18 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 **Auslöser im Spiel (Plan):** vergebene Großchance F1 bis F4 (je größer die Chance und je später im Spiel, desto stärker), Mitspieler in der Nähe reagieren mit; Gegentor durch Abwehrfehler T1 bis T3; eigener Torwartfehler T4, T6; Fehlpass kurz abwinken; Schiri-Entscheidung Arme breit. Charakter steuert mit: Hitzkopf, Eisblock, Schauspieler. Selten einsetzen und nie zweimal hintereinander gleich. Frust kann Gelb geben (Ball wegschlagen) und kostet kurz Konzentration.
 
 - PC-Pause: 171.py beendet Wächter und Unreal, damit die Grafikkarte frei ist (18:08). Weiter geht es mit "WAECHTER STARTEN.cmd".
+
+### 28.12.2026, 18:45 Uhr: Nuancen, Ball und Umgebung, Unreal teilen
+- Knierutscher (K50): Arme geben beim Aufprall einmal leicht nach, kommen zurück und stehen dann mit Körperspannung. Kein Nachwippen.
+- Schlag auf den Rasen (U50, `wut.WUCHT`): auf allen Vieren, Schulter und Oberkörper drehen weit auf, die Hand geht hinter den Kopf, dann geht der ganze Oberkörper mit runter. Hand rund 13 m/s.
+- Paraden (P48, `gelenk.mitrutschen`): aufliegende Hände rutschen mit dem Körper und werden gemeinsam mit ihm langsamer. Sie kleben nicht mehr am Boden.
+- Vorbereitet: Paket r67, Aufträge 172 bis 174 (Import) und 175, 176 (Render mc, mb, md). Erst schicken, wenn Jascha die Grafikkarte freigibt.
+
+**Feinschliff ganz zum Schluss (Idee Jascha, 18:29): Ball und Umgebung**
+- Der Ball prallt realistisch von allem im Stadion ab: Bande, Pfosten, Netzstangen, Trainerbank, Kameras, Eckfahne, Fotografen, Zäune, Tribüne. Jedes Material hat eigene Rückprallhärte und Reibung (LED-Bande hart, Werbeplane schluckt, Netz fängt).
+- Fliegt er in die Ränge, fängt ihn ein Zuschauer und wirft ihn zurück. Varianten: abgefälscht, fallen gelassen, Kopfball, kurz hochgehalten, selten behalten. Die Nachbarn ducken sich oder strecken die Arme hoch.
+- Balljungen geben einen neuen Ball, damit die Nettospielzeit gleich bleibt.
+
+**Unreal teilen mit "Bügel zu!"** (Regeln in `UNREAL_ABSPRACHE.txt` auf dem PC)
+- Wächter 2 startet Unreal nur bei offenen Aufträgen und schließt es danach. Belegt-Datei `UNREAL_BELEGT.txt`, Wunsch `UNREAL_WUNSCH_BUEGEL.txt`, Pause `UNREAL_PAUSE.txt`, alle in Downloads. "ZOCKEN AN-AUS.cmd" schaltet die Pause um; ein abgebrochener Auftrag wird später wiederholt.
+- Der Ablauf ist nur in der Cloud nachgespielt, auf dem PC noch nicht.
