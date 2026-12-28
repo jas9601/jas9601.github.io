@@ -1341,3 +1341,10 @@ Gesehen: Bayern – Bremen (3GE5RCBD0tg), Leverkusen – Frankfurt (wNCsp7JLEUI)
 - **Seitvolley:** Ball mit der Hand der Schussbeinseite weit seitlich hinausgeben, Körper kippt 27° weg, Bein schwingt waagerecht, Treffer 0,71 m hoch mit dem Spann.
 - `haft.standfest()`: Ballen bleibt stehen, solange der Fuß Bodenkontakt hat.
 - Aufträge: 104/105 Paraden (P35, Filme aa/az), 106/107 Gegentor (U34, ba/bah), 108/109 Fausten (Y34, ca/caz), 110/111 Wurf und Seitvolley (V35, da/daz).
+- **Serie A (87PxXSF5cxo, Lazio – Rom, DAZN):** Stadion aus der Luft, Choreografie der Kurve, dann Szenen. Videobeweis über 40 s als eigenes Element: links klein der Schiedsrichter am Bildschirm, rechts groß die Szene in Zeitlupe mehrmals, danach steht er da, hört zu, zeichnet das Rechteck und entscheidet. Einmal Bild aus der Körperkamera des Schiedsrichters. Rudel, Bank stürmt aufs Feld, Tribüne mit Einzelgesichtern, zum Schluss wieder Luftbild.
+- **Ligue 1 (xUAJUd33MX8, Lyon – Marseille, DAZN):** Einlauf durch den Tunnel mit Einlaufkindern. Rauch der Fans zieht in den ersten 20 Minuten als Nebel übers Feld und verschwindet dann. Elfmeter aus der Totalen hinter dem Schützen. Jubel auf den Knien.
+- **Idee fürs Spiel:** Rauch und Nebel in Derbys, Choreografie beim Einlaufen, Körperkamera des Schiedsrichters als seltene Wiederholung.
+- **Conference League (tHrohvRL8O0, Kaunas – Freiburg, RTL):** leere Ränge, wenige Kameras, stoppeliger Winterrasen. Nach dem Endstand drei Interviews am Spielfeldrand (Trainer, zwei Spieler) mit Namenseinblendung.
+
+## Strafraumbesetzung geprüft (28.12., kp-test/box.js)
+Nach Hereingaben stehen im Mittel 3,7–3,8 Angreifer im oder am Strafraum (2,7 drin), einer hält in 51–62 % die Breite, der lange Pfosten ist in 30–39 % besetzt. Das passt zu den Highlights (vier bis fünf, die aber nur die besten Szenen zeigen). Versuch, die Läufe früher zu starten (`BXV` 60 und 52 statt 70), brachte am langen Pfosten nichts und wurde wieder entfernt.
