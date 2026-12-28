@@ -1455,3 +1455,6 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
   - 8CJLw9lHWYs: normales Aufstehen 8,3 bis 11,3 und 11,7 bis 12,8 (gestreckt auf der Seite, oberes Bein schwingt vor, unteres Knie unter den Körper, Hand drückt, rund 1 s); Drehtechnik 0 bis 2,6.
   - EMTfiZ1lLew 23,4 bis 28: oberes Bein holt Schwung, dann Knie unter den Körper.
 - TtADOB63naQ ist KI-erzeugt: nicht als Vorbild nehmen. Immer auf das KI-Zeichen achten.
+- **`landung.py` (neu, 22:55):** `paraden(s,TT,TK,neigung,auf,halt,aus)` ersetzt die Zeit vom Ballkontakt bis zum Aufstehen durch eine gestreckte Landung. neigung 17 = hoher Flug (Kopf im Fallen oben, Beine zuerst), 3 = flach (alles zugleich). Unterer Arm lang über den Kopf auf dem ganzen Unterarm (Jascha 22:33), beide Arme in der Luft lang (22:42), oberes Bein schwingt zum Aufstehen vor, Knie unter den Körper. Achtung: `gelenk.gelenke` knickt den liegenden Arm an, deshalb dort mit `zwischen` übersprungen.
+- Neu auf der Merkliste (22:43 bis 22:46): Abrollen, Fangen in allen Lagen, Paraden mit zwei Kontakten, Zeitspiel des Torwarts am Fuß, Rudelbildung, Diskussion mit dem Schiedsrichter.
+- Aufträge 178, 179 (Import U52, P50) und 180 (Render nb, nd) liegen auf dem PC. Sie starten, sobald „Bügel zu!“ Unreal freigibt.
