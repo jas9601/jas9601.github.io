@@ -1367,3 +1367,10 @@ Nach Hereingaben stehen im Mittel 3,7–3,8 Angreifer im oder am Strafraum (2,7 
 - `jubel.py`: Jubel nach Leverkusen - Frankfurt 2:04-2:09: offene Arme, Anspringen, Umarmung mit Drehung, Faust hoch, Abklatschen, zweite Umarmung.
 - Werkzeuge: `streifen.py` (feste Kamera), `feldsicht.py`, `jubelsicht.py`, `volleysicht.py`, `fussmass.py`, `video/sichtung.py`.
 - PC-Wächter: höchstens 8 Neustarts je Stunde, danach 30 Minuten Pause. Aufträge deshalb bündeln (Import + Rendern = 2 Neustarts).
+
+### 28.12.2026, 13 Uhr
+- **Regel Seitvolley (Jascha 12:35 und 12:45): immer diagonal.** Rechte Hand gibt den Ball für den linken Fuß hoch und umgekehrt; geschossen wird immer mit dem starken Fuß des Torwarts. Beleg pO7ceHZvmaA 3:10: Ball vor dem Körper leicht hochgeben, Arm der Schussseite schwingt von hinten unten nach vorn oben, die Ballhand geht zur Gegenseite. Umgesetzt in `alltag3.py`; gilt später auch für die Torwart-Attribute (starker Fuß).
+- Trikot-Buckel, echte Ursache: am Szenenschnitt springt die Figur, der Stoff verknotete sich und blieb so. `stoffsim.c` legt den Stoff jetzt bei jedem Sprung neu an und lässt ihn zur Ruhe kommen. `tuch.py` begrenzt einzelne entartete Punkte. Betraf alle Clips mit mehreren Szenen ab der zweiten Szene. Kontrolle: `/tmp/stoffblick.py`, immer mit dem ganzen Clip prüfen, nicht mit einem Ausschnitt.
+- `jubel2.py`: Knierutscher nach Milan - Parma (iL5L7kDlbXc 4:44): rutschen mit offenen Armen, Fäuste an die Hüfte, zwei Mitspieler umarmen im Knien.
+- Echter Fallrückzieher zum Vergleich: gleiche Folge 4:59 bis 5:02 (Schwungbein zuerst hoch, Treffer über Hüfthöhe, Landung auf der Seite mit Hand).
+- Aufträge gebündelt: Importe laufen ohne Neustart hintereinander (136 bis 139), nur der letzte fordert einen an.
