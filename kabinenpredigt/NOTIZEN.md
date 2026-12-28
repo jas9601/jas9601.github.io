@@ -1109,3 +1109,150 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 
 ## 1.99.55 Halbe Sterne
 - `sternTxt` und `feStern` liefern jetzt die Sternzeile aus `sternBar` (HTML, halb gefüllter Stern) statt „½“. Nicht in `textContent` oder `<option>` verwenden.
+
+## 28.12.2026 – Nacht: Videos und Bewegungen
+**Ablauf (Jascha):** 8 Uhr Zwischengespräch, danach über den Tag weiterrechnen. Freigaben bis 8 Uhr aufheben. Nichts herunterfahren ohne Ansage.
+**Regel Bodenkontakt (Jascha):** Wer sich abstützt oder aufkommt, tut das immer auf dem Rasen. Kein Fuß, Knie oder Arm stützt in der Luft. In der Luft dürfen Beine schwingen, müssen dann aber wieder auf den Boden. Besonders auf das Fallen auf die Seite achten. Jede einzelne Parade der Zusammenschnitte ansehen und nachbauen.
+**Werkzeug:** eingebauter Browser, `__sheet(zeiten,spalten,breite)` zeichnet Kontaktbögen aus dem Video auf eine Zeichenfläche (höchstens ~60 Bilder je Aufruf, 50-s-Grenze), dann `zoom`.
+
+### Links, Innenverteidiger (28.12.)
+- iAlp-YqW3kg Der Innenverteidiger: Stellungsspiel, Absichern, Spielaufbau
+- FInFhcplxF8 Der ultimative Zweikampf-Guide (für Verteidiger)
+- CM7MxQMGDFY Fußball-Taktik: Position Innenverteidiger
+
+### ter Stegen (pEYMXDHl69I), Bildfolgen (Videozeit; Wiederholungen laufen in Zeitlupe)
+- 1:40–1:44 Flugparade einhändig oben: Schritt zur Seite, Absprung vom ballnahen Bein, freies Knie zieht hoch, obere Hand am Ball. Danach dreht der Körper bäuchlings, ballnahe Hand und Unterarm berühren zuerst den Rasen, dann Brust und Bauch, Unterschenkel schwingen nach oben und kommen wieder herunter, Hände drücken hoch, Knie am Boden, Hocke, sofort weiter zum Pfosten.
+- 1:26–1:28 flacher Hechtsprung: Oberkörper kippt zuerst, langes Abdruckbein, beide Hände zum Ball, Landung auf Händen und Unterarm, dann Seite; oberes Bein gestreckt in der Luft, sinkt zuletzt.
+- 4:29–4:32 und 7:45–7:48 hoher Flug: obere Hand lenkt ab, dann fallen beide Arme nach vorn unten, Hände zuerst, Unterarm, Schulterseite, Hüfte, Beine zuletzt (hinten noch oben).
+- 7:11–7:13 flach lang: gestreckt mit beiden Händen, rutscht auf Unterarmen und Rippen, Füße heben sich nach, Kopf bleibt oben.
+- 7:57–7:59 Kreuzschritte rückwärts-seitlich zu hohem Ball, dann einbeiniger Absprung.
+- 1:32–1:36 nach der Landung sofort wieder auf: Knie unter den Körper, in 0,4 s (Zeitlupe) auf den Füßen.
+
+### Links, Außenverteidiger (28.12.)
+- tHILfDGZ-L4 Fußball-Taktik: Position Außenverteidiger
+- X339YBbDQTo Tipps für Außenverteidiger (ab 0:43)
+- nPxdyBNvr4c Außenverteidiger: Dieses Detail entscheidet im Defensivverhalten
+
+### Links, Sechser (28.12.)
+- M0J9NMVnuXM Sechser: Tipps und Tricks (wie Busquets)
+- uHO47NVuIsQ Fußball-Taktik: Position Sechser
+- dOunf7d0Te8 Der abkippende Sechser in der Analyse
+- -ngHuonJQvo Tipps für defensive Mittelfeldspieler
+- Jascha: Der Sechser muss nicht immer abkippen, aber der abkippende Sechser soll im Kern verstanden sein.
+
+### Links, alle Positionen (28.12., laut Jascha wohl Allgemeinwissen)
+- 8l0XEfnPhpE Jede Position erklärt (Torwart bis falsche Neun)
+- cJMpiYnWSHo Alle Positionen in 13 Minuten
+
+### Torwart-Tutorial MRKgjlRiLok (Conor O'Keefe, ausgewertet mit Text)
+1. **Collapse** (Ball knapp neben dem Mann): Schritt vor mit dem ballnahen Bein, Hände voraus, fallen lassen. Landung komplett auf der Seite, nicht Bauch, nicht Rücken. Ball federt mit ab. Oberes Bein hoch, sinkt nach.
+2. **Flach ins Eck:** viele schnelle Trippelschritte, dann Hände und Kopf voraus, Abdruck flach über das vordere Bein (nicht hoch und wieder runter), nach vorn, nie Richtung Tor. Ball gegen den Boden klemmen oder wegdrücken.
+3. **Rotation** (Sicht verdeckt, spät gesehen, flach nah am Fuß): ballnahes Bein nach hinten wegziehen, Hüfte fällt sofort, eine oder beide Hände runter. Zeiten: Bein weg 0,12 s, Hand am Boden 0,35 s. FEHLT NOCH bei uns.
+4. **Extension** (oberes Eck): Trippelschritte, kurzer explosiver Kraftschritt mit dem ballnahen Bein, nicht einsinken. Untere Hand bei flachem oder steigendem Ball (mehr Reichweite), obere Hand bei hohem, fallendem Ball. Landung auf der Seite, vorderes Bein federt vorher ab. Echtzeit: Schritt 0,00, Absprung +0,15, Ball +0,40, Bein am Boden +0,75, liegt +1,0 s und bleibt etwa 1 s auf der Seite.
+
+### Links, Achter und Passspiel (28.12.)
+- kmoJpiq-_hw Guide für zentrale Mittelfeldspieler, 12 Regeln
+- icC33UPBh1o Arsenal: Artetas gestaffelte Achter
+- FQCWRrnWtG4 Fußball-Taktik: Position Achter
+- Fr-PZ1utSBY Toni Kroos „Master of Simplicity“. Jascha: Hybrid aus Sechser und Achter, eher Sechser, linker Halbraum. So müssen Pässe von Weltklassespielern aussehen, wenn die Taktik es zulässt; so müssen Bälle fliegen und freie Räume gesehen und genutzt werden. Braucht sehr viel Qualität (also nur bei Topwerten).
+
+### Flanken CDrI-FvBUZg (Ground Glory, Text ausgewertet) – nützt Simulation UND Bewegung
+- Stellung: Flanke dreht zum Tor = näher an der Linie; dreht vom Tor weg = weiter vorn, aber zurückkommen können. Mittig stehen, Körper offen zum Feld (nicht frontal zum Flankengeber). Angreifer im Strafraum Richtung Tor: an den kurzen Pfosten, Schultern zum Mann.
+- Entscheidung: Flugbahn einen Moment lesen, nicht mit dem Abspiel losrennen. Erreichbar = kommen, sonst zurück auf die Linie. Zu früh raus = Ball fliegt drüber; zu früh zurück = Stürmer köpft.
+- Weg: kleine kontrollierte Schritte, dann ein kräftiger Schritt, einbeinig hoch, äußeres Knie hoch (Schutz + Schwung), höchster Punkt, Hände als W, Landung auf BEIDEN Füßen. Nah am Tor ohne Platz: Absprung mit beiden Beinen.
+- Fausten einhändig: freie Hand schafft Platz und hält Abstand, Ellenbogen strecken, Balltempo nutzen, hoch weglenken (von einer Zone in die andere). Beidhändig: harte Flanke frontal, Hände vor der Brust, Ellenbogen am Körper, Kraft aus dem Rumpf, dahin zurück, wo der Ball herkam. Wenn möglich immer fangen. Ruft laut.
+
+### Links, Zehner (28.12.)
+- elzDBMq0iD4 Richtige Entscheidungen, der Zehner als Spielentscheider
+- YABchDT8EJw Tipps für offensive Mittelfeldspieler
+- hV_PmVhv0LE Fußball-Taktik: Position Zehner
+
+**Regel Füße (Jascha, 28.12.):** Bei Paraden rutschen Füße nie über den Boden. Bewegen sie sich, sind es Schritte (abheben, setzen). Ziel ist Fotorealismus. Werkzeug: `mocap/tragen.py` (`tragen` = Hände stützen auf dem Rasen, `schritte` = Füße stehen oder machen Schritte), Messung `mocap/liegt.py`, `mocap/rutscht.py`.
+
+### Links, Stürmer (28.12.)
+- NWCIXuuaphY Das musst du als heutiger Stürmer können
+- APy3cMDJlcg Schluss mit falschen Laufwegen (Mittelstürmer)
+- 0lJZP-KlKhM Tipps für Stürmer
+- 5sIM5QQhvmg Das Geheimnis des perfekten Abschlusses
+- _Cpr5aU-cF0 Fußball-Taktik: Position Stürmer (Neuner)
+
+### Stellungsspiel 3v-v2NXimhM (Ground Glory, Text ausgewertet)
+- Linien Ball–kurzer Pfosten und Ball–langer Pfosten: Torwart etwa auf der Mitte dieses Winkels, nicht am kurzen Pfosten kleben. Nachrücken mit vielen KLEINEN Schritten (große führen am Platz vorbei).
+- Tiefe: Hat der Stürmer den Ball unter Kontrolle, nicht zu weit heraus. Unter Druck oder schwerer Kontakt = Chance herauszukommen.
+- Kurz vor dem Schuss STEHEN (beide Füße fest), lieber etwas falsch stehen als noch in Bewegung sein.
+- Höhe mit der Abwehrkette: Kette rückt auf = Torwart rückt mit; Ballführender unter Druck/Kopf unten = hoch stehen; hebt er den Kopf = fallen lassen. Ball hoch im Feld = Strafraumkante oder davor, Mitte = Strafraum, Schussposition = nah an der Linie.
+- Sicht: Steht jemand im Weg, einen Schritt zur Seite statt blind stehen.
+
+### Highlight-Marathon (Auftrag 28.12., für die Tagesschicht, mehrere Stunden am Stück)
+- **Kanäle:** DAZN Fußball, Sky Sport Premier League, Sportschau Fußball (Bundesliga, 2. Bundesliga, Premier League, Ligue 1, Serie A, LaLiga) · DAZN UEFA Champions League (CL) · RTL Sport (Europa League, Conference League). Alle Highlightvideos dieser Saison (2026/27).
+- **Achten auf:** alles, was im Plan-Dokument steht, dazu Kamera, Schiedsrichter (Laufwege, Stellung), Jubel, Paraden, Tore, Torursachen, Positionen, Bewegungen ohne Ball.
+- **Nebenbei lernen:** wie Highlightvideos geschnitten sind (für „Die Dritte Halbzeit“ und die anderen Sendungen).
+
+### Eins gegen eins, Courtois CtREw12jk_c (Text ausgewertet) – für Simulation und Bewegung
+- Stürmer läuft allein durch: zuerst ZURÜCK auf etwa 5 m vor dem Tor (kein Lupfer möglich, Verteidiger kann aufholen, Stürmer schießt unter Druck früher). Erst wenn er den Strafraum betritt, schnell und gerade heraus: Er schaut hoch (Torwart weit weg), schaut zum Ball, schaut wieder hoch und der Torwart steht vor ihm.
+- Vor ihm: auf den Vorderfüßen stehen, tief und breit, möglichst lange auf beiden Beinen. Im Moment des Schusses (oder der Finte) stehen.
+- Knie erst runter, wenn der Schuss wirklich kommt: ein Knie schließt die Lücke zwischen den Beinen, das andere Bein geht raus, Hände breit. Rechnet er mit Dribbling, bleibt er stehen und geht mit.
+- Annahme im Strafraum und schussbereit: höchstens einen Meter gewinnen, dann stehen. Pass vorhergesehen: vorher Meter machen.
+- Winger dringt seitlich ein: gibt es einen freien Mitspieler = am Pfosten bleiben und bereit sein für den Rückpass; ist der gedeckt = herauskommen.
+- Zu weit vorgelegt: nur hingehen, wenn der Ball sicher zuerst erreicht wird (Elfmetergefahr, Stürmer fallen gern).
+
+**Aufstehen und Gegentor (Jascha, 28.12.):** Realistische Aufsteh-Bewegungen für Torwart UND Feldspieler, mehrere Varianten. Nach Gegentoren darf der Torwart länger liegen oder sitzen bleiben, sich ärgern (auf den Rasen schlagen, Hände vors Gesicht, Ball aus dem Netz holen, Abwehr anschreien). In den Highlightvideos darauf achten.
+
+### Flanken in Bildern, HpUskyktYbQ (Text und Bildfolgen 5:04–5:18, 6:34–6:58, 7:07–7:16)
+- Ablauf Fangen: Körper halb offen, drei bis vier kurze Schritte (Blick immer am Ball), letzter Schritt lang, Abdruck vom INNEREN Bein (näher zum Tor), äußeres Knie auf Hüfthöhe, beide Arme gleichzeitig von der Hüfte nach oben, Ball vor der Stirn über Kopfhöhe, sofort an die Brust, Landung zuerst Abdruckbein, dann zweites Bein, zwei Auslaufschritte.
+- Einhändig fausten (6:54): einbeinig hoch, Schlagarm fast gestreckt über dem Kopf, freier Arm waagerecht zur Seite, Schwungbein nach hinten gestreckt, Rumpf in Laufrichtung geneigt. Flanke von rechts = rechte Faust, von links = linke. Oft fällt er danach auf die Seite.
+- Beidhändig (7:09): Fäuste vor der Brust nebeneinander, Ellenbogen am Körper, Knie gebeugt, dann Beine, Rumpf und Arme zusammen nach vorn oben strecken, zurück in Flankenrichtung.
+- Verdrängtes Fangen (5:17): nach dem Zusammenprall fallen Torwart und Stürmer, Torwart begräbt den Ball.
+
+### Kobel 6CJNpnidGec (ganzes Video überflogen, Nahaufnahmen einzeln angesehen)
+- 5:51–5:52 und 7:41–7:43 flach zur Seite: nach dem Aufkommen schwingen BEIDE Beine zusammen hoch (fast senkrecht), Körper rollt über die Schulter auf den Rücken/die andere Seite, zieht sich klein zusammen, landet auf Knien und Händen, hockt, ist nach rund 1,3 s wieder auf den Füßen. → neues Ende `beinhoch`.
+- 7:10–7:11 lange Parade am Pfosten: Landung auf der Seite, danach Knie an die Brust, bleibt zusammengerollt liegen (Ball ist im Aus, keine Eile). → neues Ende `einrollen`.
+- 0:35–0:37 vor die Füße werfen: aus dem Lauf auf ein Knie, Hände zuerst flach zum Ball, Körper legt sich quer davor, Ball an die Brust, Beine bleiben hinten; Stürmer springt drüber oder fällt über ihn.
+- 0:21–0:23 über die Latte: kurzer Absprung aus dem Stand, eine Hand lenkt, Landung auf den Füßen, tiefe Hocke.
+- 5:23–5:25 Doppelparade: nach der ersten Abwehr sofort wieder hoch und mit gestrecktem Bein/Arm in den Nachschuss.
+
+### Tiefer Korbgriff I4zbkq4m1j0 (Fängerschmiede, Text ausgewertet)
+- **Variante 1, Knie eingedreht:** ein Bein stellt auf, das andere Knie dreht nach innen ab (kurz über/auf dem Boden, quer hinter dem Ball). Hände und Unterarme bilden eine Rampe, kleine Finger und Ellenbogen eng. Ball rollt die Rampe hoch, Torwart lässt sich nach vorn fallen und landet auf den UNTERARMEN (nicht Ellenbogen, nicht Hände). Vorteil: Knie sperrt dahinter. Nachteil: langsam in der Folgeaktion. Für Bälle leicht links/rechts vom Mann.
+- **Variante 2, Grätschsprung:** kurzer Sprung in die breite Stellung, Rampe, Oberkörper schließt über dem Ball, er bleibt STEHEN. Schneller im Umschalten, aber Tunnelgefahr. Neuer nutzt das bei Bällen genau auf den Mann.
+- Bei Profis kommt beides vor (Mischung).
+
+**Fehler (28.12., Jascha hat ihn gefunden):** Auftrag 088c hat im Level Angriff `Anim_G31_39` gelöscht (Stofftest), danach war der Torschütze im Konter unsichtbar. Regel: Vor jedem Render Figuren im Level zählen und mit der Liste vergleichen, nach dem Render den Ballführenden im Bild prüfen.
+
+### Flach auf den Mann, Kurzvideo CvLH6Cqt1p0 (komplett angesehen)
+- 1) Ball mit beiden Unterarmen umschließen, Oberkörper darüber. 2) Bei harten Bällen nach vorn auf die Unterarme fallen, Ball unter der Brust, Beine lang nach hinten. 3) Beine beim Bücken geschlossen (ein Knie leicht nach innen gedreht), sonst Tunnel. 4) Auftaktbewegung nicht zu spät, nach dem Fallen die Oberschenkel anziehen, damit der Ball nicht hinten herausrutscht.
+
+### Neuer, Abwürfe zSSwQ5KXtpg (Überblick alle 1,9 s, drei Nahaufnahmen Bild für Bild)
+- **Weiter Überkopfwurf (1:21–1:24, 1:57–1:59, 2:02–2:04):** zwei bis drei Anlaufschritte seitlich, Ball in beiden Händen an der Brust. Dann nimmt die Wurfhand den Ball von UNTEN/außen nach hinten (Ball liegt auf Hand und Unterarm), freier Arm zeigt nach vorn oben zum Ziel. Rückenlage, vorderes Bein stemmt. Arm schwingt GESTRECKT im großen Bogen über den Kopf (nicht wie ein Baseballwurf), Loslassen kurz vor dem Scheitel. Oberkörper klappt danach bis fast waagerecht nach vorn, Wurfarm schwingt vor dem Körper durch, hinteres Bein macht einen Ausfallschritt.
+- **Schneller Wurf seitlich (0:39–0:41, 0:42–0:44):** kürzer, Ball geht von der Hüfte halbhoch nach hinten, Körper dreht sich voll auf (Rücken zum Ziel), dann Arm in Schulterhöhe nach vorn, wieder tiefes Durchschwingen.
+- Dauer: Ausholen bis Loslassen etwa 0,45 s, Durchschwung 0,3 s. Flache, harte Bahn, erster Aufsetzer oft erst hinter der Mittellinie. Ziel meist der Flügel im Lauf → Konterauslöser (wichtig für die Simulation: Abwurf sofort nach dem Fangen).
+
+### Seitvolley/Abschlag pO7ceHZvmaA (Text + vier Abschläge Bild für Bild)
+- Mitspieler ansehen, zwei bis drei Schritte Anlauf, Ball mit der Hand auf der Schussbeinseite weit SEITLICH hinausgeben (Arm lang, Ball etwa hüfthoch, kein hoher Wurf). Standbein weit nach außen gespreizt, Fuß zeigt zum Ziel, Oberkörper kippt vom Ball weg. Schussbein schwingt fast waagerecht um die Hüfte, trifft den Ball in Hüfthöhe mit dem Spann, freier Arm weit hoch. Hüfte dreht mit, Schwungbein geht quer vor den Körper, dann zwei Auslaufschritte.
+- Je höher der Treffpunkt, desto flacher und schneller fliegt der Ball. Ziel: Außenspieler auf Höhe der Mittellinie.
+- Dauer: Ball aus der Hand bis Treffer etwa 0,35 s.
+
+### Neuer, Pässe 2021/22 TD6aSPgvnDI (alle 3 s überflogen, sechs Szenen im Detail)
+- Anlaufen lassen: Neuer führt den Ball unter der Sohle/mit kurzen Innenseitkontakten quer vor dem Tor, wartet, bis der Stürmer sich festlegt (Abstand ~3 m), dann erst der Pass vorbei. Täuscht mit dem Körper (0:09–0:12).
+- Passarten: flach und hart mit der Innenseite durch die erste Pressinglinie auf den Sechser; Chip über den anlaufenden Stürmer auf den Außenverteidiger an der Linie (Standbein neben dem Ball, kurzer Schwung, Oberkörper leicht zurück, kaum Durchschwung); Flugball mit dem Spann auf den Flügel/die Spitze (7:21: zwei Schritte Anlauf schräg, langer Hebel, freier Arm weit außen, Durchschwung quer).
+- Nach dem Pass geht er sofort zwei, drei Schritte zurück/seitlich, um wieder anspielbar zu sein und das Tor zu sichern.
+- Stellung im Aufbau: höhe Fünfer bis Strafraumkante, Innenverteidiger breit neben dem Strafraum, Torwart ist der freie Mann in der Mitte (3er-Reihe).
+- Für die Simulation: Torwart mit guten Passwerten spielt unter Druck nicht blind weg, sondern Chip/durch die Linie; mit schlechten Werten langer Ball.
+
+### ter Stegen, Pässe 2018/19 FceWNRXtvNE (alle 4 s überflogen, drei Szenen im Detail)
+- Fast alles Aufbau aus dem Fünfer/Strafraum: Pressing anlocken, dann hoher Chip oder Flugball über die erste UND zweite Linie auf den freien Außenverteidiger oder Achter (0:56–1:02: Ball fliegt etwa 40 m, Annahme an der Mittellinie im Lauf, sechs Gegner überspielt).
+- Mitspieler sind beim Pass schon in Bewegung, keiner wartet stehend auf den Ball. Annahme mit dem ersten Kontakt nach vorn.
+- Alba (2:39): lässt den hohen Ball im Sprint an sich vorbeifallen und nimmt ihn in der Bewegung mit.
+
+### Fängerschmiede: Auftakt, Schritt, Fallen (Texte komplett gelesen)
+- **4fyGFkTr4-Y Videoanalyse Auftakt (Timo Horn):** zwei Gegentore, weil er beim Schuss in der LUFT ist (Auftaktsprung zu spät, zu hoch). Landet erst, wenn der Ball am Fünfer ist, keine Reaktion möglich, schaut hinterher. Weitere Fehler: Hände hinter dem Körper, Füße zu breit. → **Simulation:** Auftakt-Zeitpunkt streut mit Reaktion/Konzentration/Stellungsspiel; schlechte Torwarte sind öfter „in der Luft“, dann wirkt der Schuss wie ansatzlos (Reaktionszeit +0,15 s). → **3D:** Fehlerbild zeigen (Sprung, Landung, nur Kopf dreht dem Ball hinterher).
+- **dsDbj2ky8P4 Auftaktschritt:** kleiner Schritt mit dem ballnahen Bein, Gewicht ganz drauf, Fußspitze, Knie, Schulter senkrecht übereinander. Zu groß = kein Druck, kürzere Reichweite. (So schon in `flug.auftakt`.)
+- **NLqAjate9Yg Fallen beim Abkippen:** kleiner Schritt, LANGE gestreckt bleiben, Ball zuerst weich auf den Boden, mit den Armen „ansaugen“ (abfedern), dann eine Vierteldrehung über den Unterarm auf die Seite hinter den Ball. Unterer Arm wird nie eingeklemmt, unteres Bein leicht angewinkelt (stabile Seitenlage). Nicht auf Knie, Ellenbogen, Rücken. Wenn Strecken reicht, nicht springen.
+
+## 28.12. Nacht: neue Bewegungen und Lieferungen (Unreal)
+- `flug.py`: neue Enden `einrollen` (liegen bleiben, `liegen()` dehnt die Zeit) und `beinhoch` (beide Beine schwingen hoch, Kobel). Auswahl pendel 3 : bauch 1 : einrollen 1 : beinhoch 1.
+- `gegentor.py` + Kontrolle `gegentorb.py` (erst `HUB=0`, dann normal: hebt den Körper, bis die Haut nicht tiefer als 1,2 cm im Rasen ist): sitzen bleiben, auf dem Bauch liegen, knien und auf den Rasen schlagen, drei Feldspieler stehen auf. Level `Gegentor`, Figuren U32, Aufträge 092/093, Schnitt `schnitt60.gegentor`.
+- `alltag2.py` + `alltag2b.py`: Fausten einhändig/beidhändig, tiefer Korbgriff. Level `Alltag2`, Figuren Y32, Aufträge 096/097.
+- Paradenschau 9 (P32, 090/091), neue Haare und Haut (T_HautB mit Haaransatz neu importiert).
+- Stoff: Hose wird je Bild hinter das Trikot geschoben (`tuch.py`), Saumhöhe nur aus benutzten Ecken messen (unbenutzte Punkte lagen bei 21 cm → falsche Messung). Durchstechen 8,5 % → 0,7 %.
+- Konter mit allen 25 Figuren in Stoff und neuen Haaren: G32, Aufträge 094 (zählt die Figuren, bricht bei Fehlern ab) und 095, Sequenzen Ang2_*.
+- `/home/claude/unreal/pack.py` packt Lieferungen in 24-MB-Teile, `video/hol.py PRÄFIX` holt Bilder aus den Zips.
