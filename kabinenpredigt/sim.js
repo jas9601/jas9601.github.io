@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 0.95, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.0, fkd: 1.4 }, lng: 0.016, hd: 1.25, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 4, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 9.6, pass: 0.8, shot: 0.97, drib: 0.85, tack: 0.92, int: 1.7, foul: 0.8, cross: 1.5, xg: 2.7, fin: 1.3, run: 0.66, risk: 1.35, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 0.95, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.0, fkd: 1.4 }, lng: 0.016, hd: 1.25, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 4, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 9.6, pass: 0.8, shot: 0.97, drib: 0.85, tack: 0.92, int: 1.7, foul: 0.8, cross: 1.5, xg: 2.7, fin: 1.45, run: 0.66, risk: 1.35, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -1133,6 +1133,7 @@ function simAgents(M) {
             const c = S.car; const [, mv] = toT(T.side, tx, ty); let kr = null, kd = 11; for (const q of onS(M.T[As])) { if (q === c || q.pos === 'TW') continue; const d = Math.hypot(q.x - tx, q.y - ty); if (d < kd && toT(T.side, q.x, q.y)[1] < mv + 1) { kd = d; kr = q; } }
             if (kr && dist(c, kr) > 7) { const w = 0.15 + (m.ae || m.p.a)[AI.ant] / 400; tx += (c.x + (kr.x - c.x) * 0.72 - tx) * w; ty += (c.y + (kr.y - c.y) * 0.72 - ty) * w; } }
           if (!run && M.clock - S.posAt < 4 && S.lossSide === T.side) { const ahead = toT(T.side, m.x, m.y)[1] > toT(T.side, b.x, b.y)[1] - 3; urg = ahead ? (T.ins.verl === 'gegenpress' ? 0.75 : 0.9) : 0.25; } // Umschalten nach Ballverlust: wer vor dem Ball ist, sprintet zurück
+          if (!run && m.inLine && TUNE('KRU', 1)) { const zv = toT(T.side, m.x, m.y)[1] - toT(T.side, tx, ty)[1]; if (zv > 3) urg = Math.max(urg, clamp(0.3 + (zv - 3) * TUNE('KRUS', 0.05), 0.3, TUNE('KRUM', 0.8))); } /* die Kette läuft zurück auf ihre Höhe, statt zu gehen */
         }
         // Rücklauf: bricht einer durch (z. B. außen), wird neben dem Ball her zurückgesprintet statt getrabt
         if (urg < 1 && b.st !== 'air') { const [, mv] = toT(T.side, m.x, m.y); const [, bvD] = toT(T.side, b.x, b.y); const [, tvD] = toT(T.side, tx, ty);
