@@ -1374,3 +1374,11 @@ Nach Hereingaben stehen im Mittel 3,7–3,8 Angreifer im oder am Strafraum (2,7 
 - `jubel2.py`: Knierutscher nach Milan - Parma (iL5L7kDlbXc 4:44): rutschen mit offenen Armen, Fäuste an die Hüfte, zwei Mitspieler umarmen im Knien.
 - Echter Fallrückzieher zum Vergleich: gleiche Folge 4:59 bis 5:02 (Schwungbein zuerst hoch, Treffer über Hüfthöhe, Landung auf der Seite mit Hand).
 - Aufträge gebündelt: Importe laufen ohne Neustart hintereinander (136 bis 139), nur der letzte fordert einen an.
+
+### 28.12.2026, 14 Uhr
+- **Regel Gewicht (Jascha 13:19, 13:43 und 13:51): In jeder Aktion spürt man das Körpergewicht, bei Torwart und Feldspieler: Sacken und Federn.** Beim Schlag mit der Faust gilt das auch für den Arm: Die Masse kommt nach dem Aufschlag nach, der Arm springt nicht zurück, sondern bleibt schwer liegen.
+- `gewicht.py` neu: `fallen` (nach dem Ballkontakt fällt der Schwerpunkt mit 9,81 m/s², danach bremst der Rasen), `federn` (Hüfte sackt bei festen Füßen, Rumpf, Kopf und Arme kommen später nach), `alles`.
+- Messung vorher/nachher, Aufprall des Schwerpunkts: Hechtsprung -2,7 auf -4,5 m/s, Gegentor-Szenen -1,9 bis -2,8 auf -3,5 bis -4,5 m/s, Kopfball-Landung -1,8 auf -3,0 m/s mit 10 cm Einsinken.
+- Knierutscher: Knie schwebten 7 cm, weil die Figur an den Zehen ausgerichtet war. Jetzt drücken die Knie 1 bis 2 cm in den Rasen und die Unterschenkel liegen auf. Beim Aufkommen sackt die Hüfte Richtung Fersen und federt, beim Rutschen lehnt sich der Körper gegen die Bremsung zurück.
+- Seitvolley: Der Ball hat eine eigene runde Bahn, die Hand folgt ihm (vorher umgekehrt, daher das Zucken). Schussbein schwingt später und rund doppelt so schnell durch.
+- Faustschlag: `gelenk.hieb`: 19 Bilder ausholen, in 5 Bildern bis rund 9 m/s, Faust liegt auf dem Rasen, Schulter und Rumpf sacken nach.
