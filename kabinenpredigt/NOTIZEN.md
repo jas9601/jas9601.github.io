@@ -1256,3 +1256,39 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - Stoff: Hose wird je Bild hinter das Trikot geschoben (`tuch.py`), Saumhöhe nur aus benutzten Ecken messen (unbenutzte Punkte lagen bei 21 cm → falsche Messung). Durchstechen 8,5 % → 0,7 %.
 - Konter mit allen 25 Figuren in Stoff und neuen Haaren: G32, Aufträge 094 (zählt die Figuren, bricht bei Fehlern ab) und 095, Sequenzen Ang2_*.
 - `/home/claude/unreal/pack.py` packt Lieferungen in 24-MB-Teile, `video/hol.py PRÄFIX` holt Bilder aus den Zips.
+
+### Position Innenverteidiger iAlp-YqW3kg (Text gelesen) – für sim.js
+- Pendel: einer rückt heraus, der andere sichert tiefer und schräg dahinter, nie beide. Beim hohen Ball geht nur EINER zum Kopfball.
+- Herausrücken nur, wenn der Gegner mit dem Rücken zum Tor annimmt; ist er schon aufgedreht: stehen bleiben, fallen lassen, verzögern.
+- Offene Stellung: leicht seitlich, zwischen Gegner und Tor, sieht Ball und Mann. Ballführender frei = etwas fallen lassen, unter Druck = näher an den Mann. Kopf hoch zum langen Pass = sofort rückwärts. „Lieber 2 m zu tief als 1 m zu hoch.“
+- Aufbau: bis zu den Strafraumecken auseinander, andribbeln, bis einer kommt, dann Pass zwischen die Linien oder Diagonalball.
+- Restverteidigung im eigenen Angriff: Sechser + ballferner Außenverteidiger + IV kontrollieren die Stürmer schon vorher. Umschalten in Unterzahl: rückwärts laufen, nach außen lenken, warten, bis Hilfe da ist.
+
+### Zweikampf FInFhcplxF8 (Text gelesen)
+- Tief stehen, auf den Vorderfüßen, eine Seite anbieten (schwacher Fuß; außen immer die Linie), Abstand halten, auf den Fehler warten (vorgelegter Ball), beim Vorbeigehen zuerst Körperkontakt. Grätsche nur als letztes Mittel und nur, wenn die Aktion danach beendet ist.
+
+### Außenverteidiger nPxdyBNvr4c (Text gelesen)
+- Der ballferne Außenverteidiger hat als Einziger keine Absicherung: regelmäßig Schulterblick, wenn der Ballführende einen offenen Fuß hat. Körper zur Seite offen, nicht mit dem Rücken zur eigenen Grundlinie. Tiefe bedroht (Kette hoch, IV nicht durchgeschoben) = Blick zum Tor; Gegner weit weg = Blick nach außen.
+- 1 gegen 1: versetzte Linie (zu Gegner UND Ball), Füße/Schultern diagonal, Hüfte nicht aufmachen, zurückweichen aber langsamer als der Gegner kommt (Abstand wird kleiner), mit dem ballnahen Fuß angreifen.
+
+### Arteta, gestaffelte Achter icC33UPBh1o (Text gelesen) – Vorlage für Taktikrollen
+- Aufbau 3-2-5: ein Außenverteidiger rückt neben den Sechser. Achter nie auf einer Höhe: einer tief und verbindend, einer zwischen den Linien. Vorn fünf Spieler: zwei breit, zwei Halbraum, ein Neuner.
+- Überladen einer Seite, dann Verlagerung auf den isolierten Flügel; Abschluss oft über den flachen Rückpass in den Rückraum.
+- Pressing lenkt nach außen (Auslöser: schlechter erster Kontakt, Rücken zum Spiel, hoher Rückpass). Gegenpressing 3 s: zwei auf den Ball, einer sichert diagonal, Doppelsechs schließt die Mitte, Dreierkette hält die erste Kontergasse zu. Genau das fehlt bei uns nach Ballverlust (Jaschas Hinweis im Doc).
+
+### Mittelstürmer-Laufwege APy3cMDJlcg (Text gelesen) – direkt für sim.js umsetzbar
+1. **Gegenbewegung:** den naheliegendsten Raum (kurzer Pfosten/Schnittstelle) antäuschen, der IV macht den Schritt mit, dann Richtungswechsel in den anderen Raum. Vorteil = der Stürmer bestimmt den Zeitpunkt, der Verteidiger reagiert verzögert (~0,3–0,5 s).
+2. **Toter Winkel:** bei Flanke/Konter in den Rücken des IV laufen, mit ABSTAND zu ihm, sodass er nicht Ball und Mann zugleich sieht. Der IV bemerkt ihn erst beim Kopfdrehen (zu spät).
+3. **Abstoppen:** ist die Kette auf dem Weg zum eigenen Tor (Durchbruch zur Grundlinie), nicht mitlaufen, sondern stehen bleiben → frei im Rückraum für den flachen Rückpass. Gut für Stürmer ohne Tempo/Körper.
+4. **Startzeitpunkt „offener Ball“:** Lauf in die Tiefe startet genau dann, wenn der Ballführende ungestört ausholen kann, etwas VOR dem Pass, leicht gebremst wegen Abseits. Kein Druck auf den Ball = Lauf; Druck = nicht starten.
+- **Umsetzung:** Eigenschaft Laufwege/Antizipation steuert, wie oft und wie gut 1–4 kommen; Verteidiger bekommt Sichtfeld (Winkel ~120°, Blick zum Ball), Stellungsspiel/Konzentration steuern den Schulterblick.
+
+### Toni Kroos Fr-PZ1utSBY (überflogen, vier Pässe in 0,4-s-Schritten)
+- Diagonalball von links tief nach rechts vorn: Ball ist rund 2 s in der Luft, fällt dem Außenverteidiger/Stürmer in vollem Lauf VOR den Fuß (0:40–0:46, 3:57–4:01). Empfänger startet kurz vor oder mit dem Pass. Der Pass geht in den Raum hinter der Kette, nicht zum Mann.
+- Nimmt den Ball meist halb offen an (Blick schon vorher über die Schulter), höchstens zwei Kontakte, steht dabei im linken Halbraum neben/zwischen den Innenverteidigern, praktisch immer ohne Gegner im Umkreis von 5 m.
+- Für die Simulation: Passwahl nach „freier Raum hinter der Kette × startender Mitspieler“, nur mit sehr hohen Werten (Passen, Übersicht, Technik ab ~88) zuverlässig.
+
+### Abschluss 5sIM5QQhvmg, Zehner elzDBMq0iD4, Mittelfeld kmoJpiq-_hw (Texte gelesen)
+- **Abschluss:** allein vor dem Torwart flach mit der Innenseite ins Eck (nicht hoch). Spitzer Winkel auf der Seite des starken Fußes: Tunnel oder Vollspann kurzes Eck (langes Eck dreht zum Torwart hin). Andere Seite: langes Eck, Ball dreht vom Torwart weg. Langes Eck antäuschen, kurz schießen. Distanz: Vorwärtsdrall (Dip), von halblinks (Rechtsfuß) Kurve + Dip ins lange Eck. → Schussart in der Simulation nach Winkel und starkem Fuß wählen.
+- **Zehner:** Vororientierung per Schulterblick, Annahme halb offen, sofort den Stürmer sehen, der startet, und in die Lücke spielen, statt erst zu dribbeln. Neuner kreuzt weg, IV geht mit, Außenstürmer stößt in das Fenster.
+- **Zentrales Mittelfeld:** Schulterblick vor jedem Ball, Körper in Richtung der nächsten Aktion öffnen; mit Gegner im Rücken einfach zurück/klatschen; zwischen den Linien anbieten; Tempo- und Richtungswechsel beim Freilaufen; Pass in den richtigen Fuß.
