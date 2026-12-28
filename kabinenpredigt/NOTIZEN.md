@@ -1356,3 +1356,14 @@ Nach Hereingaben stehen im Mittel 3,7–3,8 Angreifer im oder am Strafraum (2,7 
 - `alltag2.py`: `dreh_oben` holt mit dem Oberkoerper aus; freier Arm hoch und beim Schlag nach hinten unten.
 - `alltag3.py`: Beinkurven weich (vorher Geradenstuecke = Ruckeln), Ball wird hoeher losgelassen und faellt rund 0,45 m frei, Hand geht weg.
 - `stoffsim.c`: Stoff laesst sich stauchen (0.12 statt 0.6) -> kein stehender Buckel mehr am Ruecken.
+
+### 28.12.2026, 12 Uhr: zweite Runde nach Jaschas Rückmeldung
+- Lob: Abwurf (nach Neuer) ist die Messlatte. **Regel ab jetzt: erst ein echtes Vorbild suchen, dann Bild für Bild nachbauen, lieber langsamer und dafür richtig.**
+- Kritik 12:00: Übergänge nach dem Gegentor zu hart; Hand ruckelt über den Rasen (Parade flach ins Eck); Arme gehen durch den Körper; Fußgelenk beim Block bewegt sich komisch.
+- Gemessen: hinterer Fuß in den Blöcken drehte sich um bis zu 170 Grad gegen den Unterschenkel (echter Fehler), Arm bis 15 cm im Körper.
+- `gelenk.py` neu: `fuesse` (Sprunggelenk beugen -50..28, kippen 20, drehen 28 Grad), `hindernis`/`durchdringung` (Rumpf, Kopf, Beine als Hindernis für die Arme), `handfest` (Hand bleibt am Boden an ihrem Fleck), `knieauf` (beim Hochkommen drückt die Hand auf dem vorderen Oberschenkel ab), `strecken` (Landearm bleibt gestreckt, wird im Bogen umgesetzt), `ablegen` (Hände vor der Brust auf dem Rasen).
+- `traeg.py`: `sacht` (am Boden laufen Bewegungen weich an und aus, der Aufprall bleibt scharf), `uebergang` (Trägheits-Übergang, gut bei Unterschieden unter rund 70 Grad), `haerte` (Beschleunigung messen).
+- `haft.trittfest`: Körper folgt dem Standfuß; Feldspieler rutschen statt 143/176/282 cm nur noch 0/16/70 cm.
+- `jubel.py`: Jubel nach Leverkusen - Frankfurt 2:04-2:09: offene Arme, Anspringen, Umarmung mit Drehung, Faust hoch, Abklatschen, zweite Umarmung.
+- Werkzeuge: `streifen.py` (feste Kamera), `feldsicht.py`, `jubelsicht.py`, `volleysicht.py`, `fussmass.py`, `video/sichtung.py`.
+- PC-Wächter: höchstens 8 Neustarts je Stunde, danach 30 Minuten Pause. Aufträge deshalb bündeln (Import + Rendern = 2 Neustarts).
