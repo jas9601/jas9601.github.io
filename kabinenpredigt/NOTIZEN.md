@@ -1444,3 +1444,14 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 - **Wärme, Strom, Aufräumen (19:05):** Die Temperaturwache hörte am 28.12. um 14:41 nach 14 Stunden auf, die Renders danach liefen ohne sie. Jetzt misst der Wächter selbst alle 15 s (ab 83 Grad über 60 s: Unreal zu, auf 55 Grad abkühlen, Auftrag wiederholen). Eine Stunde nach der letzten Arbeit darf der PC wieder schlafen. `AUFRAEUMEN.txt` löscht nur eigene Dateien (film_*, rNN). `temperatur.py` nicht mehr starten.
 - **Dauerregel Videovorbilder (Jascha 21:44, bekräftigt 16:45):** Bei allem, was nicht hundertprozentig sicher ist (Animation, Körpersprache, Übergänge, Ball, Umgebung, jedes Detail), zuerst YouTube-Material ansehen, und zwar lieber viel zu viel als zu wenig: mehrere Vorbilder je Bewegung, nicht nur eins. Erst dann bauen, danach Bild für Bild neben das Vorbild legen. Findet sich nichts Brauchbares, Jascha fragen. Ziel: flüssig, realistisch, passende Körpersprache.
 - Wächter 2 läuft auf dem PC seit 21:28 (8,7 GB aufgeräumt, Importe 172 bis 174 fehlerfrei). Reihenfolge: `VORRANG.txt` = Kabinenpredigt zuerst. `DROSSEL.txt` (Prozent) bremst das Rendern, 100 = volle Leistung.
+
+### 28.12.2026, 22:30 Uhr: Landung der Paraden, dreifacher Schlag, Merkliste
+- **Merkliste zum Abhaken** ist ein eigener Tab im Dokument (Tab `319c01ed-b7c6`, Inhalt `42c0e07b-e61c`). Alles, was Jascha auffällt, und jedes Video dort eintragen; Haken erst nach seiner Abnahme.
+- Knierutscher K50: 10 von 10, fertig.
+- **Schlag auf den Rasen (Jascha 22:13):** sofort nach dem Hechtsprung aufrichten, dreimal schnell, sauer aufstehen. Vorbild Pavlović T-DSviLTqZY 9,1 bis 11,4: Abstand der Schläge 0,4 bis 0,5 s, 0,7 s nach dem letzten steht er. Gebaut in gegentor.py Szene 2 (Schläge 103, 115, 128), danach `defeated` ab Bild 34 (Arme runterreißen, stampfen, Kopf in den Nacken).
+- **Landung (Jascha 22:23 und 22:24):** nie zusammengerollt wie ein Embryo. Gestreckt, Körperspannung, kontrolliert. Füße und Beine zuerst oder alles gleichzeitig, selten der Oberkörper. Danach sofort abdrücken und in die Grundstellung.
+  - 7UZYCYP7-6U (0,25-fach, 7,3 bis 11,0): im Fallen kommen die Beine zuerst runter, Körper schräg mit Kopf oben, Arme bleiben lang; dann Hüfte, dann Unterarm und Schulter, gestrecktes Rutschen.
+  - i89-9IlHS6Q (11,3 bis 15,2): Unterarm bremst, dann Beine, dann Hüfte; oberes Bein bleibt gestreckt in der Luft und legt sich zuletzt ab.
+  - 8CJLw9lHWYs: normales Aufstehen 8,3 bis 11,3 und 11,7 bis 12,8 (gestreckt auf der Seite, oberes Bein schwingt vor, unteres Knie unter den Körper, Hand drückt, rund 1 s); Drehtechnik 0 bis 2,6.
+  - EMTfiZ1lLew 23,4 bis 28: oberes Bein holt Schwung, dann Knie unter den Körper.
+- TtADOB63naQ ist KI-erzeugt: nicht als Vorbild nehmen. Immer auf das KI-Zeichen achten.
