@@ -1292,3 +1292,14 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - **Abschluss:** allein vor dem Torwart flach mit der Innenseite ins Eck (nicht hoch). Spitzer Winkel auf der Seite des starken Fußes: Tunnel oder Vollspann kurzes Eck (langes Eck dreht zum Torwart hin). Andere Seite: langes Eck, Ball dreht vom Torwart weg. Langes Eck antäuschen, kurz schießen. Distanz: Vorwärtsdrall (Dip), von halblinks (Rechtsfuß) Kurve + Dip ins lange Eck. → Schussart in der Simulation nach Winkel und starkem Fuß wählen.
 - **Zehner:** Vororientierung per Schulterblick, Annahme halb offen, sofort den Stürmer sehen, der startet, und in die Lücke spielen, statt erst zu dribbeln. Neuner kreuzt weg, IV geht mit, Außenstürmer stößt in das Fenster.
 - **Zentrales Mittelfeld:** Schulterblick vor jedem Ball, Körper in Richtung der nächsten Aktion öffnen; mit Gegner im Rücken einfach zurück/klatschen; zwischen den Linien anbieten; Tempo- und Richtungswechsel beim Freilaufen; Pass in den richtigen Fuß.
+
+### Umschalten nach Ballverlust (28.12. nachts, LOKAL, noch nicht veröffentlicht)
+- Messung `/tmp/luecke.js` (Kopie `kp-test/luecke.js`, Lader `tk/load2.js` mit Dateiliste aus index.html): größtes Loch auf Höhe der letzten Linie 0–8 s nach Ballverlust.
+- **Ursache der Lücken:** Verteidiger GINGEN zurück (Dringlichkeit 0), obwohl ihr Platz 15–25 m entfernt war. Fix `KRU` in simAgents: je weiter vor der eigenen Linie, desto schneller zurück (0,3 bis 0,8, kein Vollsprint). Anteil der Szenen mit Loch über 13 m: nach 4 s 39 → 29 %, nach 6 s 31 → 20 %, nach 8 s 31 → 13 %.
+- Ausprobiert und verworfen: `AUSH` (nächster Mitspieler übernimmt den Platz in der Kette) brachte nichts dazu und erhöhte die Nettozeit um 3 min.
+- Bench 2×25: Tore 2,30 → 2,16 (Rauschen ±0,35), Schüsse 25,9 → 24,9, Netto 57,4 → 59,0. Vor Veröffentlichung `fin` leicht anheben und mit 200 Spielen prüfen.
+
+### Fängerschmiede: flacher Abstoß ZFwUhktsuXQ, Abwurf zZRIbi5gAOM (Texte gelesen)
+- **Abstoß:** 3–5 Schritte gerade zurück, einen Schritt zur Seite (Anlauf leicht schräg), Tempo aufnehmen, Rumpf fest, Becken schwingt nicht. Standbein eine Fußlänge (25–30 cm) neben dem Ball, Spitze zum Ziel. Treffpunkt vorderer Vollspann, unterer Ballbereich. Idealer Winkel: vom Fünfer knapp unter die Latte (= rund 23° Abflug). Abstöße schießt immer der Torwart (sonst hebt der IV das Abseits auf).
+- **Abwurf:** Kreuzschritte, dann Stemmschritt; Führungsarm zeigt zum Ziel; Wurfarm gestreckt wie ein Katapult nah am Kopf über die Schulter (Fehler im Timing ändert nur die Höhe, nicht die Richtung); „Waage“: Führungsarm runter, Wurfarm rüber; hinterer Fuß und Becken ziehen nach.
+- Damit sind alle Torwart-Videos der Liste mindestens einmal komplett gesichtet, die Nahaufnahmen einzeln.
