@@ -1305,3 +1305,39 @@ Umschalter in den Einstellungen: die jetzige 3D-Ansicht bleibt dauerhaft als kla
 - Damit sind alle Torwart-Videos der Liste mindestens einmal komplett gesichtet, die Nahaufnahmen einzeln.
 - **Langer Prüfstand (4 Startwelten, je 160 Spiele):** alt 2,73 Tore, Netto 58,9 · KRU 2,59, Netto 58,9 · KRU mit fin 1,45: 2,85 Tore, Netto 58,6, Schüsse 25,2, xG 2,43. → `fin` 1,45 lokal gesetzt, Tempo und Nettozeit unverändert. Bereit zur Veröffentlichung als 1.99.56, sobald Jascha zustimmt.
 - Paradenschau 10 (P34, Aufträge 102/103): neue Enden `einrollen`, `beinhoch`.
+
+## 28.12. Tagschicht: Bodenhaftung (nach Jaschas Kritik an Fußabwehr, Aufstehen, Fausten)
+- `mocap/haft.py`: misst je Bild die tiefsten Hautpunkte von Gesäß, Rücken, Knien, Füßen, Händen und den Schwerpunkt gegen die Auflagefläche. `haften()` setzt Gesäß, Füße und Hände auf den Rasen, wenn er sonst umfallen würde. Wer unten ist, bleibt unten, bis er wirklich aufsteht. Fund: Das Gesäß schwebte beim Sitzen nach dem Gegentor 13–15 cm, beim Feldspieler bis 21 cm. Jetzt 0.
+- `nachbau.hochkommen()`: Fußabwehr (spagat, block, block2, block3, sprung) neu: Fuß kommt nach dem Ballkontakt binnen 0,13 s auf den Rasen, hinteres Knie und Schienbein liegen fest, Hand stützt flach, Abwehrfuß macht einen Schritt heran, Abdruck übers Knie, hinterer Fuß tritt daneben.
+- `flug.beinhoch`: Oberschenkel bleiben fast liegen, Unterschenkel klappen hoch (Vorbild Leverkusen – Frankfurt, 14. Spieltag, 5:28).
+- `alltag2`: zweite Hand beim Fausten als lockere Faust vor der Brust, Handgelenke gerade. Kamera frei.
+- Torwarttrikot und -hose jetzt mit Stoffsimulation, `stoffsim.c` kennt den Rasen als Boden.
+- Regel für die Zukunft: nach jeder neuen Bewegung `haft.zeig()` laufen lassen. „kippt“ darf nur im Flug und beim Schritt groß sein.
+
+## Highlight-Marathon 28.12. (Bundesliga, Champions League)
+Gesehen: Bayern – Bremen (3GE5RCBD0tg), Leverkusen – Frankfurt (wNCsp7JLEUI), beide Sportschau; Arsenal – Real (fOFNdSoU3qM, DAZN).
+- **Aufbau Sportschau:** Hauptkamera 42–50 % der Zeit, mittlere Einstellungen rund 30 %, Nahaufnahmen 19 %. Eine Szene läuft in der Hauptkamera 8–22 s am Stück (Mitte 15 s) und beginnt 8–12 s vor dem Abschluss. 1–2 s nach dem Abschluss harter Schnitt auf Schütze oder Torwart (3–6 s), dann 1–2 Wiederholungen (je 4–7 s), dann Trainer, Bank oder Tribüne (3–6 s), dann direkt die nächste Szene. Keine Blenden, höchstens ein unscharf vorbeilaufender Spieler.
+- **Tor:** erst 8–12 s Jubel (Namenseinblendung nach rund 3 s unten rechts), dann 2–4 Wiederholungen aus verschiedenen Winkeln, danach der gegnerische Trainer.
+- **Wiederholungskameras:** Tele von der Gegenseite auf Rasenhöhe, tiefe Kamera hinter dem Tor durchs Netz, Fischauge im Tor, Kran hinter dem Tor von oben, Seilkamera über dem Feld (Konter und Ecken), Steadicam an der Eckfahne, Linienkamera am Pfosten.
+- **Strittige Szene:** bis zu 6 Winkel hintereinander, dazu heller Kreis um die Stelle, Rest abgedunkelt; dann Gesicht des Gefoulten, Schiedsrichter, Tribüne.
+- **Champions League (DAZN):** Ball-Logo, Tunnel, Fans, Mannschaftskreis, dann Aufstellung als Grafik: Torwart, Abwehr, Mittelfeld, Angriff je als Porträtreihe, danach die Formation. Erst dann das erste Tor. Beim Jubel viele Umarmungen ganz nah mit Handkamera, mehr Netz- und Tiefkameras als in der Bundesliga.
+- **Torwart nach dem Gegentor:** fällt auf die Seite, bleibt rund 1 s liegen, stützt sich auf den Ellenbogen und schaut dem Ball im Netz nach.
+- **Torwart, hoher Ball an die Latte:** springt fast aufrecht, eine Hand steil hoch, landet auf den Füßen in der Hocke.
+- **Torwart, weiter Flachschuss:** kurzer Seitschritt, Abdruck, waagerecht gestreckt, landet auf der Seite, Unterschenkel klappen hoch und fallen zurück.
+- **Sky, Premier League (r7OTxwa6UOY, Coventry – Chelsea):** Hauptkamera rund zwei Drittel, ruhiger geschnitten. Anstoß beider Halbzeiten mit Spielstand unten in der Mitte. Zwischen Live-Bild und Wiederholung wischt für 0,6 s das weiße Liga-Logo durch. Wiederholungen gern von der hohen Kamera auf Strafraumhöhe. Erzählt Nebengeschichten: Verletzung (setzt sich, Arzt, Mitspieler stützen ihn, Trainer umarmt ihn, Bank), Abseitsfahne, Ansage des Schiedsrichters nach Videobeweis.
+- **Jubel:** Torschütze läuft zur Eckfahne auf die tragbare Kamera zu, macht seine Geste, geht bis dicht an die Linse, lacht hinein, dreht sich um, zwei bis drei Mitspieler kommen und umarmen ihn (rund 8 s). Andere Form: nach 3 s umarmen ihn drei, nach 6 s stehen sechs Spieler als Traube.
+- **Schiedsrichter nach Videobeweis:** hält den Ball unterm Arm, spricht mit den Spielführern, Pfiff, zeichnet das Rechteck, zeigt mit gestrecktem Arm die Richtung, Spieler reden auf ihn ein.
+- **RTL, Europa League (6bOqrO7jNrA, Marseille – Vigo):** Kurzfassung in 3 Minuten: Wettbewerbslogo, Stadion von oben, Trainer mit Paarung unten, dann 7 Szenen mit je einer Wiederholung und einem Gesicht, zum Schluss Abklatschen mit Endstand.
+- **Leipzig – Dortmund (F--TgUPvZow, Sportschau):** Videobeweis als geteiltes Bild: links die wartenden Spieler, rechts klein der Schiedsrichter am Bildschirm, darunter das Bild aus dem Keller, heller Rahmen, rund 6 s. Danach läuft der Schiedsrichter von der Seitenlinie zurück, ein Kapitän läuft mit und redet, er zeigt mit gestrecktem Arm, joggt rückwärts weiter. Torschütze holt nach dem Tor einen Luftballon aus dem Stutzen und pustet ihn auf. Trainerjubel: Handschlag und Umarmung mit dem Stab.
+- **Torwart nach dem Eins gegen Eins:** liegt nach der ersten Abwehr auf der Seite, dreht sich auf Knie und Hände, sitzt beim Nachschuss auf den Unterschenkeln und schaut dem Ball nach. Kein Aufspringen.
+- **2. Liga (A2gOP-y24DM, St. Pauli – Hertha, Sportschau):** weniger Kameras. Wiederholung meist aus der hohen Strafraumkamera, der blassen Torlinienkamera oder durchs Netz, selten zwei Winkel. Jubel vor der eigenen Kurve, Werbebande, Fans im Bild, einmal Rauch. Gelbe Karte: Spieler drängen sich, Karte kurz hoch, zweite Kamera von oben.
+- **Folgerung für unsere Übertragung:** Kameras nach Liga staffeln (4. Liga nur Hauptkamera und Hintertor, 2. Liga dazu Strafraum hoch, Bundesliga dazu Netz, Kran, Steadicam, Champions League dazu Seilkamera und Fischauge).
+- **LaLiga (wHRNNEF_-vE, La Coruña – Barcelona, DAZN):** Hubschrauberbild, Tunnel, dann Szenen mit meist nur einer Wiederholung. Läufe ohne Ball beim Tor zum 1:2: nur vier bis fünf Angreifer im und am Strafraum, einer bleibt frei und breit an der Seitenlinie stehen, einer kommt spät am langen Pfosten an, die übrigen stoppen und schauen. Schiedsrichter läuft auf der Diagonalen 10–15 m hinter dem Ball, nie im Passweg. Hauptkamera schwenkt mit dem Ball und zieht nah am Strafraum leicht auf.
+- **Freiburg – Stuttgart (692QvidaHow, Sportschau):** Siegtor in der Nachspielzeit: Schütze läuft mit ausgebreiteten Armen an der Bande entlang, nach 3 s springen Auswechselspieler in Leibchen und ein Betreuer auf ihn, dann 4 s nur die jubelnde Kurve, erst danach die Wiederholung. Beim Gegentor flach aus 16 m hechtet der Torwart gestreckt, rutscht 0,5 m auf der Seite aus und bleibt liegen. Vergebene Chance: Mitspieler schlägt die Hände vors Gesicht, der andere legt ihm den Arm um.
+- **Schuss von der Strafraumgrenze (Tele):** Ball erreicht das Tor nach rund 0,9 s, der Torwart drückt sich 0,3 s nach dem Schuss ab.
+
+## Neue Torwartbewegungen 28.12. (alltag3.py)
+- **Weiter Überkopfwurf nach Neuer:** Wurfarm gestreckt im großen Bogen, freier Arm zeigt zum Ziel, danach klappt der Oberkörper fast waagerecht nach vorn.
+- **Seitvolley:** Ball mit der Hand der Schussbeinseite weit seitlich hinausgeben, Körper kippt 27° weg, Bein schwingt waagerecht, Treffer 0,71 m hoch mit dem Spann.
+- `haft.standfest()`: Ballen bleibt stehen, solange der Fuß Bodenkontakt hat.
+- Aufträge: 104/105 Paraden (P35, Filme aa/az), 106/107 Gegentor (U34, ba/bah), 108/109 Fausten (Y34, ca/caz), 110/111 Wurf und Seitvolley (V35, da/daz).
