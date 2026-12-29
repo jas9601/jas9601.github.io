@@ -1633,3 +1633,8 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 - **22:09 Jascha fragt nach Gesamtleitfaden, Dauer, PC-Fassung im Querformat mit guter UI, Spielstände kompatibel.** Fahrplan steht im Doc. Kern: sim.js, engine.js, economy.js, data.js, cups.js haben keine DOM-Zugriffe und laufen schon ohne Browser (Node-Tests), Sicherung als .kp gibt es. Also JS-Kern in Unreal einbetten (QuickJS oder V8 über C++), Oberfläche neu in UMG.
 - BZ 21:56: Jascha gibt BZ rund 2 Stunden täglich zum Ausprobieren, PC darf sonst durchlaufen, aber sparsam. Wochenenden, an denen er weg ist: PC aus.
 - **29.12. 22:14 Jascha:** Ja zum Startbildschirm im Querformat als Entwurf. Nachtschicht für KA und BZ bis 8 Uhr, Feedback von ihm nur bis etwa Mitternacht. **Kritik am Torjubel-Film:** sieht noch nicht richtig nach Fußball aus, Torwart verhält sich nicht menschlich; Bild für Bild ruckeln Spieler beim Aufstehen und rennen plötzlich aus dem Nichts los. Also: Übergänge auch in Unreal weich (Mischen), Anlaufen mit echter Beschleunigung (Gehen, Traben, Laufen), Torwart mit Grundstellung, Herauslaufen, Winkel verkürzen.
+
+## PC-Startbildschirm, Entwurf 1 (29.12., 22:20)
+- Design: https://claude.ai/artifact/RxVg6yxaivWMxaFPTmrrMh (1920x1080, Quelle outputs/pcui/project/Main.dc.html)
+- Aufbau: links Menü, oben nächstes Spiel vor eigener Unreal-Grafik, darunter Aufgaben / Tabelle / Zeitung, unten Woche + "Weiter" (Leertaste).
+- Vereinsfarbe färbt die Oberfläche. Noch nicht mit echten Spielständen verbunden. Wartet auf Jaschas Urteil.
