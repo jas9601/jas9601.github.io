@@ -1526,3 +1526,5 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 - **Paket r73:** V54 (Level Fangen, rg00-02, rgz00/01), G54 (Level Paraden2: Winkel, halbhoch, flach, Drehung, Doppelparade, Abwurf flach, Abwurf weit; pq00-06, pqz00/01/03), H54 (Level Fangen3; sg00/01, sgz00/01). Aufträge 189 (Import) und 190 (Filme).
 - **Nächste Besprechung 18 Uhr**, eigene Aufgabe um 17:40.
 - **29.12. 08:51 Stützhand nachgebessert:** Hand muss am Boden bleiben, bis er fast aufrecht kommt. hochball.py: Dreibeinstand (Hand, vorderer Fuß, hinteres Knie, dann Zehen), Hand von Bild 8 bis 46 nach au auf 6 bis 8 cm Gelenkhöhe, Arm streckt sich von 65 auf 98 Prozent, löst sich erst, wenn der Fuß steht und die Hüfte oben ist; ganzes Aufstehen 2,5 s. Paket r74 (V55, Level Fangen), Aufträge 191 und 192 (rh00-02, rhz00/01). 189/190 laufen ohne V54.
+- **29.12. 08:58 abgenommen („Ja, genau so. So sieht super aus"):** Aufstehen mit Stützhand (hochball.py). In der Merkliste abgehakt, ebenso das neue Aufkommen.
+- **wechsel.py:** Trikot und Leibchen verschieden, beide gehen nach der Umarmung aneinander vorbei (`los`). Als Nächstes für Unreal vorbereiten.
