@@ -1,0 +1,3 @@
+// Vergleich Handy-Rechnung (V8) und Mini-Maschine: gleiche Saat, gleiche Tage
+const vm=require('vm');const ERR={};vm.runInThisContext(require('fs').readFileSync('kp-kern.js','utf8'));const ce=console.error;console.error=e=>{const m=(e&&e.message)||String(e);ERR[m]=(ERR[m]||0)+1};
+const N=+(process.argv[2]||60);KERN.neu(JSON.stringify({verein:'VfL Bochum',seed:7}));let t=Date.now();for(let i=0;i<N;i++)KERN.tag();console.log('V8',N,'Tage, ms je Tag',((Date.now()-t)/N).toFixed(1));const s=KERN.sichern();require('fs').writeFileSync('v8.json',s);KERN.laden(s);const a=KERN.sichern();KERN.laden(a);console.log('Stand',(s.length/1e6).toFixed(2),'MB, stabil nach Laden',a===KERN.sichern());KERN.tag();console.log('weiter nach Laden ok, Fehler',ERR);

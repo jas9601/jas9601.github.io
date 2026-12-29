@@ -1638,3 +1638,9 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 - Design: https://claude.ai/artifact/RxVg6yxaivWMxaFPTmrrMh (1920x1080, Quelle outputs/pcui/project/Main.dc.html)
 - Aufbau: links Menü, oben nächstes Spiel vor eigener Unreal-Grafik, darunter Aufgaben / Tabelle / Zeitung, unten Woche + "Weiter" (Leertaste).
 - Vereinsfarbe färbt die Oberfläche. Noch nicht mit echten Spielständen verbunden. Wartet auf Jaschas Urteil.
+
+## Nacht 29./30.12. (laufend)
+- Kaderplaner ist drin (1.99.58): kaderplan.js (Rechnung, ohne DOM), kaderplan_ui.js. Plan je Verein in c.kplan (nur Abweichungen). Tests kp-test/kpl_ui.py, kpl_lang.py.
+- Rechenkern ohne Browser: /kabinenpredigt_pc (bau.py packt, api.js Schnittstelle). In QuickJS getestet: Handystand laden, rechnen, sichern ok. Tag rund 3,7 s in QuickJS gegen 1,6 s in V8 (mit vollen Spielen). Zufall laeuft auseinander, weil Sinus usw. minimal anders runden.
+- Weiche Bewegung: live/weich.py (Traegheit je Gelenk, stufenloses Lauftempo, Jubelarme mit eigener Uhr, stehende Fuesse), live/ruck2.py misst Spruenge. Vorher 1299 Bilder mit Sprung ueber 15 cm, max 175 cm; nachher 216, max 42 cm.
+- Unreal nach PC-Neustart: Materialien werden neu gebaut, vor dem ersten Foto finish_loading_before_screenshot.
