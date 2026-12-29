@@ -1578,3 +1578,7 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
   - 146 bis 166 s: Videobeweis. Schiri schiebt die Spieler mit offener Hand weg, Trainer an der Linie, geteiltes Bild (links Wiederholung, rechts klein der Schiri am Bildschirm), dann Schiri halbnah 8 s allein vor der Bande: Hände vor dem Bauch verschränkt, spricht ins Mikrofon, kleine Kopfbewegungen.
   - 261 bis 266 s: Verteidiger breitet beide Arme aus, Kopf vor, dreht sich weg, winkt ab. Hintergrund völlig unscharf.
   - 39 bis 46 s und 199 s: zwei Männer in dicken Jacken auf der Tribüne reden miteinander, Hand am Kinn. 316 s: Kamera hinter dem Tornetz.
+- **29.12. 15:41 ENTSCHEIDUNG Jascha: nach dem Treffen um 18 Uhr beginnt der LIVE-PROTOTYP in Unreal** (Schwerpunkt vor weiteren Szenen). Anlass: Frage nach dem Gesamtstand (15:38), Antwort grob 15 Prozent (Schätzung), weil bisher alles vorgerenderte Filme sind.
+  - Ziel 1: ein Spiel aus sim.js läuft live in Unreal, 22 Spieler plus Schiri und Ball, Echtzeit, darf hässlich sein.
+  - Ziel 2: Bilder pro Sekunde auf der RTX 3060 messen: erst Platzhalter, dann 22 echte Spieler, dann volles Stadion. Früh klären, ob an der Optik gespart werden muss.
+  - Offen zu prüfen: Weg der Daten (sim.js als Aufzeichnung einspielen, danach live), Bewegungsauswahl zur Laufzeit statt fester Sequenzen, Stoff ohne vorberechnete Formen.
