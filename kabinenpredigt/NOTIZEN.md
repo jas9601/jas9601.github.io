@@ -1644,3 +1644,6 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 - Rechenkern ohne Browser: /kabinenpredigt_pc (bau.py packt, api.js Schnittstelle). In QuickJS getestet: Handystand laden, rechnen, sichern ok. Tag rund 3,7 s in QuickJS gegen 1,6 s in V8 (mit vollen Spielen). Zufall laeuft auseinander, weil Sinus usw. minimal anders runden.
 - Weiche Bewegung: live/weich.py (Traegheit je Gelenk, stufenloses Lauftempo, Jubelarme mit eigener Uhr, stehende Fuesse), live/ruck2.py misst Spruenge. Vorher 1299 Bilder mit Sprung ueber 15 cm, max 175 cm; nachher 216, max 42 cm.
 - Unreal nach PC-Neustart: Materialien werden neu gebaut, vor dem ersten Foto finish_loading_before_screenshot.
+- 23:18: Torjubel_in_Unreal_2 fertig (Auftrag 230, Paket r87/L65, Bewegung vorberechnet je Spieler). Offen: mehrere 6er, nach dem Jubel alle in einer Reihe, zwei fast gleiche Jubler links, Kamera beim ersten Schnitt durch Gegner verdeckt. Visual Studio 14.44 + SDK 26100 sind auf dem PC, als Naechstes weich.py als C++ fuer echtes Live.
+- Wuensche 23:07: Stadion in 3D folgt Platzzahl/Ausbau; Stadion-Editor (kein Muss). stadion.py ist parametrisch (UN/UO Reihen).
+- Startbildschirm: Optik abgenommen, Hintergrund leeres Stadion (Auftrag 229, film_leer_2).
