@@ -1588,3 +1588,9 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
   - Auf dem PC fehlen Visual Studio, .NET und Windows Kits. Für ein eigenständiges Spiel mit C++ braucht es sie, Blueprint und Python im Editor gehen ohne.
   - Lumen ist bei uns an.
 - Haut repariert und geprüft, Torwart und Mannschaftsszenen 16:15 geschickt.
+- **29.12. 16:30 LIVE-PROTOTYP Stufe 2 (Vorschau_Live_Spiel.mp4 geschickt):** echte Laufbewegungen statt Säulen.
+  - mocap/schleifen.py: 18 Schleifen (3x Stehen, Gehen, 2,0 bis 5,8 m/s in 8 Stufen, rückwärts, seitlich), alle im gleichen Schritttakt (Bild 0 = linker Fuß vorn), Tabelle mit Tempo, Dauer, Richtung in live_schleifen.json. Export L60 auf 10 Körper über live_unreal.py (ohne Stoff, 20 MB je Figur, 15 s je Figur).
+  - live/laufen.py: Laufzeit-Kopf in reinem Python (Weg = weiche Bahn aus 5 Hz, Laeufer = Blick, Schleife, Schrittbild). Prüfwert: Fußrutschen im Mittel 0,01 m/s. Dieselbe Datei läuft in Unreal.
+  - live/vorschau.py AB BIS AUS.mp4: Vorschau ohne Unreal mit derselben Logik.
+  - Auftrag 208 mit Paket r81 (liegt schon auf dem PC): misst Echtzeit mit 22 Spielern und nimmt 13 s Film auf (film_live_0 bis 2). Reihenfolge am Nachmittag: 208, 205, 207.
+  - Es fehlen: Schuss, Pass, Kopfball, Zweikampf, Parade als Einzelaktionen im Live-Spiel, weiche Überblendung, Körper laufen noch ineinander, Ball klebt nicht am Fuß.
