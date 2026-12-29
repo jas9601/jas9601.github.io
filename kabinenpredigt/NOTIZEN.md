@@ -1582,3 +1582,9 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
   - Ziel 1: ein Spiel aus sim.js läuft live in Unreal, 22 Spieler plus Schiri und Ball, Echtzeit, darf hässlich sein.
   - Ziel 2: Bilder pro Sekunde auf der RTX 3060 messen: erst Platzhalter, dann 22 echte Spieler, dann volles Stadion. Früh klären, ob an der Optik gespart werden muss.
   - Offen zu prüfen: Weg der Daten (sim.js als Aufzeichnung einspielen, danach live), Bewegungsauswahl zur Laufzeit statt fester Sequenzen, Stoff ohne vorberechnete Formen.
+- **29.12. 16:01 ERSTER LIVE-LAUF in Unreal (Auftrag 206):** 22 Säulen, Schiri und Ball laufen einen Angriff aus sim.js in Echtzeit im vollen Stadion (Editor, Python-Takt). Bilder live_0 bis live_3.
+  - Datenstrom: unreal/live/strom.js SEED AUS.json schreibt ein ganzes Spiel (5 Zustände je Sekunde, rund 10 MB, alle Ereignisse); Quelle ist `M.sf`, dafür `M.live=true`.
+  - Messung ungültig: genau 8 Bilder je Sekunde in allen Stufen, weil kabinenpredigt_helfer3.py nach jedem Auftrag `t.MaxFPS 6` setzt. 207 hebt das auf und misst sechs Stufen (auch ohne Fans, ohne Lumen).
+  - Auf dem PC fehlen Visual Studio, .NET und Windows Kits. Für ein eigenständiges Spiel mit C++ braucht es sie, Blueprint und Python im Editor gehen ohne.
+  - Lumen ist bei uns an.
+- Haut repariert und geprüft, Torwart und Mannschaftsszenen 16:15 geschickt.
