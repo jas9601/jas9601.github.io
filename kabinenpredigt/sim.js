@@ -2014,6 +2014,7 @@ function simShot(M, sh, o) {
   if (!o.pen) pGoal *= KMOD[0];
   if (TUNE('CHD', 1) && o.header && o.via === 'corner' && nearestOpp(M, side, sh.x, sh.y) < 1.5) pGoal *= 0.85; /* bedrängter Kopfball nach Ecke: seltener platziert */
   if (!o.pen && gk && d > 11 && TUNE('SCR', 1)) { let sc = 0; const dx = gk.x - sh.x, dy = gk.y - sh.y, L = Math.hypot(dx, dy) || 1; for (const q of onS(A).concat(onS(D))) { if (q === sh || q === gk || blockers.includes(q)) continue; const t = ((q.x - sh.x) * dx + (q.y - sh.y) * dy) / (L * L); if (t < 0.15 || t > 0.9) continue; if (Math.abs((q.x - sh.x) * dy - (q.y - sh.y) * dx) / L < 1.1) sc++; } if (sc) pGoal *= 1 + Math.min(2, sc) * TUNE('SCRK', 0.1); } /* verdeckter Schuss: der Torwart sieht den Ball spät */
+  if (!o.pen && gk && gk.down > M.clock) pGoal *= 1 + Math.min(1, gk.down - M.clock) * TUNE('TWL', 0.35); /* Nachschuss, während der Torwart noch am Boden ist */
   pGoal = clamp(pGoal, 0.005, 0.96);
   M.st.sh[side]++; M.st.xg[side] += xg; sh.s.sh++; sh.s.xg += xg; if (S.tw) { S.tw.sh[side]++; S.tw.xg[side] += xg; }
   if (M.S.dbg) { let na = 0, nd = 0; for (const q of onS(A)) { const [qu, qv] = toT(side, q.x, q.y); if (qv > 88.5 && Math.abs(qu - 34) < 20.2) na++; } for (const q of onS(D)) { const [qu, qv] = toT(side, q.x, q.y); if (qv > 88.5 && Math.abs(qu - 34) < 20.2) nd++; } M.S.dbg.box = M.S.dbg.box || []; M.S.dbg.box.push(na + 'v' + nd); }
@@ -2039,6 +2040,12 @@ function simShot(M, sh, o) {
     sh, res, blk, xg, o, d, assist, via: viaK, oneOnOne, gk, side, wk };
   if (o.pen && gk && !(gk.saveAt && gk.saveAt.until > M.clock)) gk.saveAt = { x: gk.x, y: gk.y, until: M.clock + 0.9 }; /* Elfmeter: er springt zur Seite, läuft aber nicht heraus */
   S.car = null; S.lastTouch = sh;
+}
+/* Aufstehen nach der Parade (Jascha): Prallt der Ball zum Gegner, springt der Torwart so schnell wie möglich hoch (Kick Push oder Drehung). Kommt ein Mitspieler zuerst dran, steht er in Ruhe auf. */
+function twHoch(M, gk, X, Y) {
+  if (!gk || !TUNE('TWH', 1)) return; const sp = gk.saveAt; if (!sp || Math.hypot(sp.x - gk.x, sp.y - gk.y) < 0.7) return; /* stehend abgewehrt: er liegt gar nicht */
+  let g = 99, f = 99; for (const T of M.T) for (const q of onS(T)) { if (q === gk) continue; const e = Math.hypot(q.x - X, q.y - Y); if (q._side === gk._side) f = Math.min(f, e); else g = Math.min(g, e); }
+  const eilig = g < f + 2; gk.down = M.clock + (eilig ? 1.65 - (attr(gk, 'ref') * 0.6 + attr(gk, 'spr') * 0.4) * 0.007 : 2.5); gk._auf = eilig ? 1 : 2;
 }
 // Nachsetzen: Stürmer, die mitgegangen sind, reagieren auf den Abpraller (Antizipation entscheidet)
 function nachsetzen(M, side, X, Y) {
@@ -2076,7 +2083,7 @@ function shotResolve(M) {
     ev(M, o.pen ? 'pensave' : 'save', side, Object.assign({}, info, { p: sh.id, k: gk ? gk.id : 0, xg, head: !!o.header, d: Math.round(d), oo: b.oneOnOne, fk: !!o.fk }));
     const r = rnd();
     if (gk && r < 0.42 + (attr(gk, 'sbh') - 60) / 200) { b.x = gk.x; b.y = gk.y; controlBall(M, gk); S.nextDec = M.clock + 3 + rnd() * 4; return; }
-    if (r < 0.8) { const lr = rnd() < 0.5 ? -1 : 1; const [X, Y] = frT(side, 34 + lr * (4 + rnd() * 12) * SIM_T.reb, 98 - rnd() * 10); if (!TUNE('PRY', 1)) { b.x = X; b.y = Y; looseBall(M, (rnd() - 0.5) * 3, 0, 'parry'); S.lastTouch = gk; S.reb = { side, t: M.clock }; nachsetzen(M, side, X, Y); return; } const sp0 = gk && gk.saveAt ? [gk.saveAt.x, gk.saveAt.y] : [b.x, b.y]; b.x = sp0[0]; b.y = sp0[1]; const tr = looseTo(M, X, Y, 'parry', 1.2 + rnd() * 2.5); /* abgewehrt: der Ball fliegt sichtbar von den Händen weg dorthin, wo er liegen bleibt – kein Sprung */ S.lastTouch = gk; S.reb = { side, t: M.clock + tr }; /* Ballgucker und Nachsetzen gelten ab der Ankunft am Abprallort */ nachsetzen(M, side, X, Y); return; }
+    if (r < 0.8) { const lr = rnd() < 0.5 ? -1 : 1; const [X, Y] = frT(side, 34 + lr * (4 + rnd() * 12) * SIM_T.reb, 98 - rnd() * 10); if (!TUNE('PRY', 1)) { b.x = X; b.y = Y; looseBall(M, (rnd() - 0.5) * 3, 0, 'parry'); S.lastTouch = gk; S.reb = { side, t: M.clock }; nachsetzen(M, side, X, Y); return; } const sp0 = gk && gk.saveAt ? [gk.saveAt.x, gk.saveAt.y] : [b.x, b.y]; b.x = sp0[0]; b.y = sp0[1]; const tr = looseTo(M, X, Y, 'parry', 1.2 + rnd() * 2.5); /* abgewehrt: der Ball fliegt sichtbar von den Händen weg dorthin, wo er liegen bleibt – kein Sprung */ S.lastTouch = gk; S.reb = { side, t: M.clock + tr }; /* Ballgucker und Nachsetzen gelten ab der Ankunft am Abprallort */ nachsetzen(M, side, X, Y); twHoch(M, gk, X, Y); return; }
     M.st.ec[side]++; const [X, Y] = TUNE('COU', 1) ? cornerOut(M, side, rnd() < 0.5) : frT(side, rnd() < 0.5 ? 0.3 : 67.7, 104.7); deadBall(M, side, X, Y, 'corner', ri(14, 24)); return;
   }
   sh.sc -= xg > 0.3 ? 0.18 : 0.02;
