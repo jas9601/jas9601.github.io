@@ -63,7 +63,7 @@ function menuItems() {
   const view = (v, pre) => () => go(() => { if (pre) pre(); UI.view = v; });
   const S = [];
   if (my) S.push(['Mein Verein', [
-    ['🏠', 'Büro & Aufgaben', tab('buero')], ['👥', 'Kader', () => { UI.ksq = 'pro'; tab('kader')(); }], coach ? ['📋', 'Taktik & Aufstellung', tab('taktik')] : null,
+    ['🏠', 'Büro & Aufgaben', tab('buero')], ['👥', 'Kader', () => { UI.ksq = 'pro'; tab('kader')(); }], canDeal() ? ['🧩', 'Kaderplaner', view(viewKaderplan)] : null, coach ? ['📋', 'Taktik & Aufstellung', tab('taktik')] : null,
     ['📅', 'Trainingswoche & Spielplan', tab('kalender')], ['💶', 'Finanzen', view(viewFinanzen)], ['🎩', 'Verein & Personal', view(viewVerein)],
     r === 'board' ? ['🏟️', 'Infrastruktur', view(viewVerein, () => { UI.vbScroll = 'infra'; })] : null,
     canManage() && (my.nlz || (my.league && my.land === 'DE')) ? ['🌱', my.nlz ? 'Nachwuchs (NLZ)' : 'NLZ gründen', my.nlz ? () => { UI.ksq = 'u19'; tab('kader')(); } : tab('buero')] : null,
@@ -122,6 +122,7 @@ function tasksList() {
   if (my.not && my.not.st < 4) add('🆘', 'Der Verein ist in Not', my.not.st === 2 ? 'Die Lizenz ist in Gefahr' : 'Rettungsaktionen starten', view(viewFinanzen), 2);
   if (coach && typeof viewMentoren === 'function') { const J = my.players.map(id => G.players[id]).filter(p => p && !p.loan && !p.men && persSchuelerOk(p) && p.pot - ovr(p) >= 5); if (J.length && my.players.some(i => G.players[i] && persMentorOk(G.players[i]))) add('🎓', `${J.length} Talent${J.length > 1 ? 'e' : ''} ohne Mentor`, J.slice(0, 3).map(p => p.ln).join(', '), view(viewMentoren), 0); }
   if (coach && typeof prepState === 'function' && prepPlan().offen) { const P = prepState(), nT = prepPlan().d.length; if (!P.camp || P.tests.length < nT) add('🏕️', 'Saisonvorbereitung planen', `${P.camp ? 'Trainingslager gebucht' : 'Kein Trainingslager'} · ${P.tests.length}/${nT} Testspiele`, () => { const el = document.querySelector('[data-camp],[data-test]'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 0); }
+  plAufgabe(add, view(viewKaderplan));
   if (G.cwish) add('🗣️', 'Wunsch des Mannschaftsrats', CWISH[G.cwish.k].n, view(viewKabine), 1);
   if (canManage() && !my.nlz && my.league && my.land === 'DE') add('🌱', 'Kein Nachwuchsleistungszentrum', 'Jetzt gründen', view(viewVerein, () => { UI.vbScroll = 'nlz'; }), 0);
   return T.sort((a, b) => b.urg - a.urg);

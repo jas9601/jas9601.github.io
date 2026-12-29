@@ -1,6 +1,6 @@
 // Kabinenpredigt – Oberfläche (Etappe 1)
 'use strict';
-const VERSION = '1.99.57';
+const VERSION = '1.99.58';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -333,8 +333,9 @@ function renderKader() {
   const xi = pickXI(my).xi; const xiAvg = xi.reduce((s, x) => s + ovrAt(x.p, x.pos), 0) / xi.length;
   app.innerHTML = `<div class="top">${badge(my)}<h1 class="sp">Kader</h1><span class="pill">${ps.length} Spieler</span></div>
   <div class="grid2" style="margin-bottom:10px"><div class="card" style="margin:0"><div class="tiny">Ø Stammelf</div>${elfAnzeige(my, xiAvg)}</div><div class="card" style="margin:0"><div class="tiny">Ø Alter</div><b style="font-size:20px">${avgAge.toFixed(1).replace('.', ',')}</b></div></div>
+  ${canDeal() ? '<button class="btn" id="plan" style="width:100%;margin-bottom:10px">🧩 Kaderplaner</button>' : ''}
   ${squadList(my, true)}`;
-  bindSquad();
+  bindSquad(); if ($('#plan')) $('#plan').onclick = () => go(() => { UI.view = viewKaderplan; });
 }
 function playerSheet(id) {
   const p = G.players[id]; if (!p) return;
