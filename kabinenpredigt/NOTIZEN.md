@@ -1616,3 +1616,5 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
   - Abstand 0,78 m. messen.py prüft Ballabstand, Balltempo, Spielerabstand ohne Bilder.
   - Offen: noch kein Abgleich mit echten Videos (Jascha zockt, kein YouTube auf dem PC), Weg zurück zur Mitte und Anstoß, Netz, Export nach Unreal (L62).
 - **29.12. 19:55 Jascha zum Torjubel:** ganz gut, aber dafür gibt es die eigenen Jubelclips. Bald nach dem Tor schneidet die Kamera auf den Torschützen. Der Live-Jubel in der Totale läuft also nur rund 2 bis 3 s bis zum Schnitt, danach Jubelclip, dann Wiederholung und Rückweg zum Anstoß.
+- **29.12. 20:05 DOPPELTEST KA und BZ:** Zwei Unreal gleichzeitig gehen auf der RTX 3060 (12 GB) nicht zum Rechnen. BZ geladen und wartend: unser Live-Spiel ungebremst 39,5 Bilder je Sekunde, frei 6,9 GB RAM und 3,4 GB Grafik. Sobald BZ seinen Film begann, fiel der freie Grafikspeicher in 4 s auf 0,3 GB, Abbruch durch den Waechter. Regel bleibt: nur ein Unreal. BZ allein: 0,83 s je Bild.
+  - Waechter 3 läuft seit 19:57 echt, Start, Etappe und Notausstieg funktionierten.
