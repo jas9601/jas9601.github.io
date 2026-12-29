@@ -1615,3 +1615,4 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
   - **Nach dem Tor:** laufen.nachtor: Schütze zur Eckfahne, vier Mitspieler hinterher, Gegner machen Platz. Jubelschleifen j… und jsteh.
   - Abstand 0,78 m. messen.py prüft Ballabstand, Balltempo, Spielerabstand ohne Bilder.
   - Offen: noch kein Abgleich mit echten Videos (Jascha zockt, kein YouTube auf dem PC), Weg zurück zur Mitte und Anstoß, Netz, Export nach Unreal (L62).
+- **29.12. 19:55 Jascha zum Torjubel:** ganz gut, aber dafür gibt es die eigenen Jubelclips. Bald nach dem Tor schneidet die Kamera auf den Torschützen. Der Live-Jubel in der Totale läuft also nur rund 2 bis 3 s bis zum Schnitt, danach Jubelclip, dann Wiederholung und Rückweg zum Anstoß.
