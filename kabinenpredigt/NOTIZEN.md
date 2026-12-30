@@ -1659,3 +1659,7 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 - Gegen Kopfbaelle graetscht niemand mehr.
 - ACHTUNG Messprogramme: vor `secondHalf` erst `stepTo(M,1,99999)`, sonst zaehlt nur die erste Halbzeit.
 - Unreal-Laufzeit: Parade beginnt fruehestens nach dem Schuss, Graetsche 0,3 s davor, Drehung beim Graetschen begrenzt, Uebergaenge ohne doppelte Geschwindigkeit, Jubelarme klappen nicht um, Rueckweg nach dem Jubel einzeln. Trikotsaum: `SAUM=1` in r5/beweg.py.
+- **1.99.61**: `SMU` (Schuss trotz Gegenspieler davor), `SBA` (Vollsprint bei Paessen in den Strafraum), `XGK` 0,85, `FINK` 0,94. Messung 120 Spiele: 2,98 Tore, 24,2 Schuesse, 8 aus der Ferne.
+- Filme aus der echten Logik: Auftrag 232 (Tor nach Kopfballverlaengerung), 233 (Eckballtor). Fanlogik in 233: je Gruppe ruhige und jubelnde Fassung, nur die Fans der Tormannschaft springen, 0,25 bis 1,3 s versetzt. Himmelslicht mal 1,7 gegen zu dunkle Schatten.
+- probe.py: Torschuetze aus dem Ereignis, nicht aus der letzten Aktion; ruhende Baelle haben jetzt eine Schussbewegung; gegen Kopfbaelle springt der Verteidiger mit.
+- Offen (BZ): Abklatschen, zur Kurve zeigen, Ball laenger im Netz, Haende in die Hueften beim Gegner.
