@@ -52,11 +52,11 @@ Jubel nachTor(std::vector<std::vector<V2>>& P, int i0, int sch, int ns, int nah,
 void zumAnstoss(std::vector<std::vector<V2>>& P, const std::vector<std::vector<V2>>& roh, std::vector<V2>& ball, std::vector<double>& hoehe, const std::vector<V2>& ballRoh, const std::vector<double>& hRoh, int i0, int kick);   // nach dem Jubel zurueck in die Aufstellung
 double netzBall(std::vector<V2>& ball, std::vector<double>& hoehe, int i0, V3& punkt);
 double beule(double t, double treffer);
-struct Regie { double tor = -1; int sch = -1; int k = -1; bool hat = false; V3 z; double fov = 24; double ky = 15, kz = 61, seitl = 0; struct Nah { double a, b; int f; double ri; int art; }; std::vector<Nah> nah; int wen = -1; V2 bank[2] = { { -8, -36.4 }, { 8, -36.4 } }; void stufe(int n) { ky = n == 1 ? 9.5 : n == 2 ? 9. : 15.; kz = n == 1 ? 55 : n == 2 ? 52 : 61; } void takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& winkel); };
+struct Regie { double tor = -1; int sch = -1; int k = -1; bool hat = false; V3 z; double fov = 24; double ky = 15, kz = 61, seitl = 0; struct Nah { double a, b; int f; double ri; int art; }; std::vector<Nah> nah; int wen = -1; double schluss = -1; std::vector<int> elf; V2 bank[2] = { { -8, -36.4 }, { 8, -36.4 } }; void stufe(int n) { ky = n == 1 ? 9.5 : n == 2 ? 9. : 15.; kz = n == 1 ? 55 : n == 2 ? 52 : 61; } void takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& winkel); };
 class Szene {   // 22 Spieler, Schiedsrichter und Ball
 public:
   Szene(const Lager& g, int ns, int heim, double t0); std::vector<Weg> weg; Weg ball; std::vector<double> hoehe; std::vector<int> besitz; std::vector<char> hand; void besitzer(int b) { hand.push_back(b >= 100); besitz.push_back(b >= 100 ? b - 100 : b); } void plaene(std::vector<std::pair<int, Plan>> akt);
-  void takt(double dt, double t); std::vector<Figur> F; Jubel jubel; std::map<int, Arme> arme; void jubeln(const Jubel& j); void anhaengen(double versatz); V2 ballOrt; double ballHoehe = 0;
+  void takt(double dt, double t); std::vector<Figur> F; Jubel jubel; std::map<int, Arme> arme; void jubeln(const Jubel& j); std::map<int, double> beifall; V2 kurve; void klatschen(const std::vector<int>& wer, double ab, V2 wohin); void anhaengen(double versatz); V2 ballOrt; double ballHoehe = 0;
 private:
   const Lager& G; int ns, nah; std::vector<Laeufer> LA; std::vector<Koerper> KO; std::vector<Folge> FO; V2 fv; double fk = 0; double hw = 0; V3 ho; std::vector<double> hg; std::vector<std::vector<Q4>> halt_; int FM[2] = { -1, -1 }; std::vector<std::vector<Plan>> kontakt; int wer(double u) const { const int i = (int)u; return i >= 0 && i < (int)besitz.size() ? besitz[i] : -1; }
 };

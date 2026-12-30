@@ -9,7 +9,7 @@ UCLASS()
 class AKpPlatz : public AActor {
   GENERATED_BODY()
 public:
-  AKpPlatz(); bool Aufbauen(FString& Fehler); void Spielen(const TSharedPtr<FJsonObject>& Szene); bool Laeuft() const { return bLaeuft; } double Rest() const { return Ende - Zeit; } double Zeit = 0; double SeitTor() const { return Zeit - TorZeit; } bool TorGefallen() const { return TorZeit >= 0 && Zeit > TorZeit; } virtual void Tick(float Dt) override; TFunction<void()> Fertig; float Tempo = 1.f; int32 TafelH = 0, TafelG = 0, TafelMin = 0; FString TafelTor;
+  AKpPlatz(); bool Aufbauen(FString& Fehler); void Spielen(const TSharedPtr<FJsonObject>& Szene); bool Laeuft() const { return bLaeuft; } double Rest() const { return Ende - Zeit; } double Zeit = 0; double Schluss = -1; int32 SchlussSeite = -1; double SeitTor() const { return Zeit - TorZeit; } bool TorGefallen() const { return TorZeit >= 0 && Zeit > TorZeit; } virtual void Tick(float Dt) override; TFunction<void()> Fertig; float Tempo = 1.f; int32 TafelH = 0, TafelG = 0, TafelMin = 0; FString TafelTor;
 private:
   struct FFigurTyp { TArray<FVector> Jp; TArray<uint8> Da; float Huefte = 1, Tiefer = 0; USkeletalMesh* Netz = nullptr; TArray<int32> Knochen; TArray<FTransform> Ruhe; };
   struct FFans { int32 Nr = 0; UInstancedStaticMeshComponent* C; bool bGast, bBleibt; UStaticMesh *Ruhe, *Hoch; TMap<FString, UMaterialInterface*> Mat; float Ab; int32 Z = -1; };
