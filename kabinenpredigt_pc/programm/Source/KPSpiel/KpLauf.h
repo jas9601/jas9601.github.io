@@ -28,7 +28,7 @@ struct Traeg { std::vector<double> x, v; void form(int n) { x.assign(n, 0); v.as
 class Koerper;
 struct Laeufer {   // waehlt Bewegung und Bild aus Ort, Tempo und Plan
   const Lager* G; int nr; double b, ph, zs, vx = 0, vz = 0, seit = 9, bild_ = 0, rate = 1; int cl; bool hatP = false, frisch = false, tw = false; double jubel = 0; V2 p; std::vector<int> vor, jv, st; const Koerper* koerper = nullptr;
-  std::vector<Plan> plan; size_t naechst = 0; struct { int n = -1; double t0 = 0, ri = 0; bool hatRi = false; V2 o; double b0 = 0; } jetzt;
+  std::vector<Plan> plan; size_t naechst = 0; struct { int n = -1; double t0 = 0, ri = 0; bool hatRi = false; V2 o; double b0 = 0; bool hatZ = false; V2 z; } jetzt;
   Laeufer(const Lager& g, int nr, double blick); void takt(double dt, V2 ort, V2 ball, double& blick, double& bild, double& v);
   int name(const std::string& art, double v, const std::vector<double>& w) const; void zeit(double dt, double t, V2 ort, V2 ball, double& blick, double& bild, double& v, V2& o2, int& na); bool steht(int c) const;
 };
@@ -49,14 +49,15 @@ struct Jubel { int schuetze = -1, bild = -1; std::map<int, std::pair<double, dou
 struct Wuerfel { uint32_t x; explicit Wuerfel(uint32_t n) { x = n * 2654435761u + 12345u; for (int i = 0; i < 3; i++) rand(); } double rand() { x = x * 1664525u + 1013904223u; return (x >> 8) / 16777216.; } };
 struct Arme { struct E { double a, b; std::string art; double i; }; std::vector<E> P; bool hatNach = false; E nach, x; bool hatX = false; double w = 0; std::vector<Q4> aus; Arme(const Lager& g, int k, bool erster); bool takt(const Lager& g, double dt, double u, bool an, double& gewicht); };
 Jubel nachTor(std::vector<std::vector<V2>>& P, int i0, int sch, int ns, int nah, const Wege& W, double dauer = 9., bool eile = false);   // eile: noch hinten oder spaeter Ausgleich, dann gibt es keinen langen Jubel
+void zumAnstoss(std::vector<std::vector<V2>>& P, const std::vector<std::vector<V2>>& roh, std::vector<V2>& ball, std::vector<double>& hoehe, const std::vector<V2>& ballRoh, const std::vector<double>& hRoh, int i0, int kick);   // nach dem Jubel zurueck in die Aufstellung
 double netzBall(std::vector<V2>& ball, std::vector<double>& hoehe, int i0, V3& punkt);
 double beule(double t, double treffer);
 struct Regie { double tor = -1; int sch = -1; int k = -1; bool hat = false; V3 z; double fov = 24; void takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& winkel); };
 class Szene {   // 22 Spieler, Schiedsrichter und Ball
 public:
-  Szene(const Lager& g, int ns, int heim, double t0); std::vector<Weg> weg; Weg ball; std::vector<double> hoehe; std::vector<int> besitz; void plaene(std::vector<std::pair<int, Plan>> akt);
-  void takt(double dt, double t); std::vector<Figur> F; Jubel jubel; std::map<int, Arme> arme; void jubeln(const Jubel& j); V2 ballOrt; double ballHoehe = 0;
+  Szene(const Lager& g, int ns, int heim, double t0); std::vector<Weg> weg; Weg ball; std::vector<double> hoehe; std::vector<int> besitz; std::vector<char> hand; void besitzer(int b) { hand.push_back(b >= 100); besitz.push_back(b >= 100 ? b - 100 : b); } void plaene(std::vector<std::pair<int, Plan>> akt);
+  void takt(double dt, double t); std::vector<Figur> F; Jubel jubel; std::map<int, Arme> arme; void jubeln(const Jubel& j); void anhaengen(double versatz); V2 ballOrt; double ballHoehe = 0;
 private:
-  const Lager& G; int ns, nah; std::vector<Laeufer> LA; std::vector<Koerper> KO; std::vector<Folge> FO; V2 fv; double fk = 0; std::vector<std::vector<Plan>> kontakt; int wer(double u) const { const int i = (int)u; return i >= 0 && i < (int)besitz.size() ? besitz[i] : -1; }
+  const Lager& G; int ns, nah; std::vector<Laeufer> LA; std::vector<Koerper> KO; std::vector<Folge> FO; V2 fv; double fk = 0; double hw = 0; V3 ho; std::vector<double> hg; std::vector<std::vector<Q4>> halt_; int FM[2] = { -1, -1 }; std::vector<std::vector<Plan>> kontakt; int wer(double u) const { const int i = (int)u; return i >= 0 && i < (int)besitz.size() ? besitz[i] : -1; }
 };
 }

@@ -11,7 +11,12 @@
 #include "Misc/Parse.h"
 #include "Misc/Compression.h"
 FString FKpKern::Ordner() { return FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Kern")); }
-FString FKpKern::Stand() { return FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / (FParse::Param(FCommandLine::Get(), TEXT("KPTest")) ? TEXT("Staende/pc_test.json") : TEXT("Staende/pc.json"))); }
+FString FKpKern::Stand() {   // ein gemeinsamer Ort fuer beide Startarten: AppData/Local/Kabinenpredigt. Aeltere Staende ziehen einmal um
+  if (FParse::Param(FCommandLine::Get(), TEXT("KPTest"))) return FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Staende/pc_test.json"));
+  static FString Ort; if (!Ort.IsEmpty()) return Ort; const FString Neu = FPaths::ConvertRelativePathToFull(FPaths::Combine(FPlatformProcess::UserSettingsDir(), TEXT("Kabinenpredigt/pc.json"))); IFileManager& M = IFileManager::Get();
+  if (!M.FileExists(*Neu)) for (const FString& Alt : { FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Staende/pc.json")), FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("../../../KPSpiel/Saved/Staende/pc.json")) }) if (M.FileExists(*Alt)) { M.MakeDirectory(*FPaths::GetPath(Neu), true); M.Copy(*Neu, *Alt); break; }
+  Ort = Neu; return Ort;
+}
 FKpKern::FKpKern() { Wecker = FPlatformProcess::GetSynchEventFromPool(); Faden = FRunnableThread::Create(this, TEXT("KpKern"), 64 * 1024 * 1024, TPri_Normal); }
 FKpKern::~FKpKern() { Stop(); if (Faden) { Faden->WaitForCompletion(); delete Faden; } FPlatformProcess::ReturnSynchEventToPool(Wecker); }
 void FKpKern::Stop() { Aus = true; Wecker->Trigger(); }
