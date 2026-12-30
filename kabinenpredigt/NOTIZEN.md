@@ -1856,4 +1856,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Filmtest 321/322 (23:22 bis 23:32)**: gut: Ball ruhig in der Hand, Abstoß neben dem Tor mit Zuwurf aus rund 3 m, Schleudern mit Schwung, Torwart holt den Ball selbst und hebt ihn auf (`o.f = 'fetch'` bei gk). Paket von 23:41 enthält alles davon.
 - **Auftaktsprung** (`auftakt`, `hopp` in Szene): gebaut und im Paket, im Film nicht erkennbar (Torwart lief gerade einer Flanke entgegen). Beim nächsten Film: Schuss aus 16 bis 20 m, Kamera nah auf den stehenden Torwart.
 - **Durch die Beine nach hinten stupsen** (Jascha 23:30; `o.snap`, TUNE SNP, `stups`): Ablauf gerechnet, noch nicht gefilmt und nicht im Paket. Ebenso `umTor` (Weg um das Netz herum). Jascha will viele verschiedene Varianten beim Abstoß.
-- sim.js noch nicht fürs Handy veröffentlicht: Tore prüfen (vor SNP: 34 in 16 Spielen, also 2,1, zu wenige Spiele für ein Urteil).
+- sim.js noch nicht fürs Handy veröffentlicht: Tore prüfen (vor SNP: 39 in 18 Spielen, also 2,2, zu wenige Spiele für ein Urteil).
