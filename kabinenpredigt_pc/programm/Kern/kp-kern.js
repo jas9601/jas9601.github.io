@@ -16840,7 +16840,7 @@ function imFern(i, id) { // Steckbrief eines Vereins der fernen Welt
 ;/* app */
 // Kabinenpredigt – Oberfläche (Etappe 1)
 
-const VERSION = '1.99.62';
+const VERSION = '1.99.63';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -17528,7 +17528,7 @@ return JSON.stringify(paket(st, T, L, ix, tor >= 0 ? tor - von : -1, A));
       bank: T.bench.map(function (id) { return G.players[id]; }).filter(Boolean).map(function (p) { return { id: p.id, nr: p.no || 0, name: p.fn.charAt(0) + '. ' + p.ln, pos: p.pos, st: sternN(ovr(p)), fit: Math.round(p.fit) }; }) }); };
   KERN.bankTu = function (art, a, b) { if (!M) return ''; var T = M.T.find(function (t) { return t.c === myClub(); }); if (!T) return ''; if (art === 'auto') { KAUTO = !KAUTO; return ''; } if (!canCoach()) return ''; if (art === 'form' && FORMATIONS[a]) { liveFormation(M, T, a); if (M.S) T.pl.forEach(function (m) { m.job = null; }); return ''; } if (art === 'wechsel' && T.subs < 5) { var m = T.pl.find(function (x) { return x.on && !x.subOut && x.id === +a; }); if (m && T.bench.indexOf(+b) >= 0) subIn(M, T, m, +b, m.inj ? 'inj' : 'taktisch'); } return ''; };
   // Seiten, die nur aus Text, Zeilen und Knoepfen bestehen: der Kern beschreibt sie, die Oberflaeche malt sie. zeile: [Titel, Unterzeile, rechts, Knopf, Befehl]
-  var PK = null, OPP = null, rein = function (t) { return String(t == null ? '' : t).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, '').trim(); }, voll = function (p) { return p.fn + ' ' + p.ln; };
+  var PK = null, OPP = null, rein = function (t) { return String(t == null ? '' : t).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\u25A0-\u25FF\u23E9-\u23FF\uFE0F\u200D]/gu, '').replace(/\u2192/g, '›').replace(/\u2190/g, '‹').trim(); }, voll = function (p) { return p.fn + ' ' + p.ln; };
   var SEITEN = {
     presse: function () {
       if (!PK) { var ph = pkPreOpen() ? 'pre' : pkPostOpen() ? 'post' : ''; PK = ph ? pkStart(ph) : null; if (PK && !PK.items.length) PK = null; } if (!PK) return { titel: 'Pressekonferenz', unter: 'Gerade wartet niemand auf dich.', bloecke: [] };
