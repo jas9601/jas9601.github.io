@@ -1,0 +1,62 @@
+// Weiche Bewegung der Spieler zur Laufzeit. Port von unreal/live/laufen.py und weich.py, haengt nicht von Unreal ab.
+// Ort in Metern (x laengs, z quer), y hoch. Drehungen als Quaternionen (x,y,z,w).
+#pragma once
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+namespace KP {
+struct V2 { double x = 0, z = 0; };
+struct V3 { double x = 0, y = 0, z = 0; };
+struct Q4 { double x = 0, y = 0, z = 0, w = 1; };
+struct Schleife { std::string n; int a = 0, len = 0; double v = 0, dauer = 1, off = 0; };
+struct Aktion { std::string n; int a = 0, len = 0, k = 0; bool fest = false, kp = false; V3 punkt; };
+struct Haltung { std::vector<Q4> L; V3 P; std::vector<V3> O; };           // gegen den Elternknochen
+struct Figur { bool da = false; V2 ort; double blick = 0, v = 0; int name = -1; std::vector<Q4> Q; std::vector<V3> J; };   // im Koerperraum
+struct Plan { double t; std::string art; bool hatRi; double ri; std::vector<double> w; };
+struct Wege { std::vector<V2> knie; struct { V2 ort; double blick = 0, ab = 0; std::vector<V2> weg; } drauf[2]; };
+struct Lager {
+  Wege wege;
+  int B = 0, N = 0, PEL = 0; std::vector<int> pa, unter; int bei[2][4]; int kf[4]; std::vector<std::string> nm; std::vector<float> L, P, O, JK; std::vector<uint8_t> st[2]; std::vector<Schleife> tab; std::vector<Aktion> akt; std::map<std::string, int> idx; std::vector<int> arm; std::map<std::string, std::vector<float>> arme;
+  bool laden(const uint8_t* d, size_t n); int id(const std::string& n) const { auto i = idx.find(n); return i == idx.end() ? -1 : i->second; }
+  bool istSchleife(int i) const { return i < (int)tab.size(); } const Aktion& A(int i) const { return akt[i - tab.size()]; }
+  void bild(double x, Haltung& h) const; V3 jk(int i, int k) const { const float* q = &JK[(size_t)(i * 4 + k) * 3]; return { q[0], q[1], q[2] }; }
+};
+struct Traeg { std::vector<double> x, v; void form(int n) { x.assign(n, 0); v.assign(n, 0); } void takt(double dt, double halb) { const double y = 4 * .6931 / halb / 2, e = std::exp(-y * dt); for (size_t i = 0; i < x.size(); i++) { const double j = v[i] + x[i] * y; x[i] = e * (x[i] + j * dt); v[i] = e * (v[i] - j * y * dt); } } };
+class Koerper;
+struct Laeufer {   // waehlt Bewegung und Bild aus Ort, Tempo und Plan
+  const Lager* G; int nr; double b, ph, zs, vx = 0, vz = 0, seit = 9, bild_ = 0, rate = 1; int cl; bool hatP = false, frisch = false, tw = false; double jubel = 0; V2 p; std::vector<int> vor, jv, st; const Koerper* koerper = nullptr;
+  std::vector<Plan> plan; size_t naechst = 0; struct { int n = -1; double t0 = 0, ri = 0; bool hatRi = false; V2 o; double b0 = 0; } jetzt;
+  Laeufer(const Lager& g, int nr, double blick); void takt(double dt, V2 ort, V2 ball, double& blick, double& bild, double& v);
+  int name(const std::string& art, double v, const std::vector<double>& w) const; void zeit(double dt, double t, V2 ort, V2 ball, double& blick, double& bild, double& v, V2& o2, int& na); bool steht(int c) const;
+};
+struct Folge { bool da = false, halt = false; V2 p, v, e, pu; std::map<int, V2> wz; V2 takt(double dt, V2 z, V2 vz, V2 aus); };
+class Koerper {
+public:
+  const Lager* G; explicit Koerper(const Lager& g); void takt(double dt, V2 ort, double bl, double bi, int na, bool geh, const double* mitBild, double mitW, const std::vector<Q4>* arm, double armW, Figur& f); void vergiss() { n = -1; a1da = a2da = false; } bool hat() const { return a1da; }
+  double wahl(const Schleife& t) const; V2 huefte() const; double tv = -1; bool hatTv = false;
+  struct Aus { Haltung h; V2 ort; double bl = 0; }; Aus a1, a2; bool a1da = false, a2da = false;
+private:
+  int n = -1; double bi_ = 0; Traeg xq, xp, xo; struct { bool o = false; V3 op; Traeg d; } fest[2]; std::vector<Q4> av0, av1; double avT = -1;
+  void vorwaerts(const Haltung& h, std::vector<Q4>& Q, std::vector<V3>& J) const; void fuesse(double dt, V2 ort, double bl, double bi, std::vector<Q4>& Q, std::vector<V3>& J); void bein(std::vector<Q4>& Q, std::vector<V3>& J, int sd, V3 ziel) const;
+};
+struct Weg { std::vector<V2> P; double sprung = 3; bool ort(double u, V2& o) const; };   // 5 Punkte je Sekunde, NaN = nicht da
+void glatt(std::vector<V2>& P, double sig = .9);
+// Nach dem Tor: Schuetze jubelt, Mitspieler stuerzen sich drauf, Gegner lassen die Koepfe haengen, danach gehen alle einzeln zurueck
+struct Jubel { int schuetze = -1, bild = -1; std::map<int, std::pair<double, double>> wann; std::vector<std::pair<int, Plan>> akt; double treffer = 0; V3 punkt; };
+struct Wuerfel { uint32_t x; explicit Wuerfel(uint32_t n) { x = n * 2654435761u + 12345u; for (int i = 0; i < 3; i++) rand(); } double rand() { x = x * 1664525u + 1013904223u; return (x >> 8) / 16777216.; } };
+struct Arme { struct E { double a, b; std::string art; double i; }; std::vector<E> P; bool hatNach = false; E nach, x; bool hatX = false; double w = 0; std::vector<Q4> aus; Arme(const Lager& g, int k, bool erster); bool takt(const Lager& g, double dt, double u, bool an, double& gewicht); };
+Jubel nachTor(std::vector<std::vector<V2>>& P, int i0, int sch, int ns, int nah, const Wege& W, double dauer = 9.);
+double netzBall(std::vector<V2>& ball, std::vector<double>& hoehe, int i0, V3& punkt);
+double beule(double t, double treffer);
+struct Regie { double tor = -1; int sch = -1; int k = -1; bool hat = false; V3 z; double fov = 24; void takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& winkel); };
+class Szene {   // 22 Spieler, Schiedsrichter und Ball
+public:
+  Szene(const Lager& g, int ns, int heim, double t0); std::vector<Weg> weg; Weg ball; std::vector<double> hoehe; std::vector<int> besitz; void plaene(std::vector<std::pair<int, Plan>> akt);
+  void takt(double dt, double t); std::vector<Figur> F; Jubel jubel; std::map<int, Arme> arme; void jubeln(const Jubel& j); V2 ballOrt; double ballHoehe = 0;
+private:
+  const Lager& G; int ns, nah; std::vector<Laeufer> LA; std::vector<Koerper> KO; std::vector<Folge> FO; V2 fv; double fk = 0; std::vector<std::vector<Plan>> kontakt; int wer(double u) const { const int i = (int)u; return i >= 0 && i < (int)besitz.size() ? besitz[i] : -1; }
+};
+}

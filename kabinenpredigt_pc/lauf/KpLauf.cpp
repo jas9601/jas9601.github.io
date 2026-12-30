@@ -4,8 +4,8 @@
 #include <functional>
 #include <limits>
 namespace KP {
-static const double PI = 3.14159265358979323846;
-static double wink(double a) { a = std::fmod(a + PI, 2 * PI); if (a < 0) a += 2 * PI; return a - PI; }
+static const double KPI = 3.14159265358979323846;
+static double wink(double a) { a = std::fmod(a + KPI, 2 * KPI); if (a < 0) a += 2 * KPI; return a - KPI; }
 static double kl(double x, double a, double b) { return x < a ? a : x > b ? b : x; }
 static double rest(double a, double b) { a = std::fmod(a, b); return a < 0 ? a + b : a; }
 static V3 operator+(V3 a, V3 b) { return { a.x + b.x, a.y + b.y, a.z + b.z }; } static V3 operator-(V3 a, V3 b) { return { a.x - b.x, a.y - b.y, a.z - b.z }; } static V3 operator*(V3 a, double k) { return { a.x * k, a.y * k, a.z * k }; }
@@ -59,7 +59,7 @@ void Laeufer::takt(double dt, V2 ort, V2 ball, double& blick, double& bild, doub
   const double k = 1 - std::exp(-dt / .10); vx += (wx - vx) * k; vz += (wz - vz) * k; const double v = std::hypot(vx, vz); seit += dt; const double lauf = std::atan2(vx, vz); double zb = std::atan2(ball.x - ort.x, ball.z - ort.z);
   if (jubel) zb = std::atan2((ort.x > 0 ? 60 : -60) - ort.x, -60 - ort.z); const double w = kl((v - 1.9) / 1.3, 0, 1); double ziel = w >= 1 ? lauf : w > 0 ? zb + wink(lauf - zb) * w : zb; const int tws = G->id("twsteh"), js = G->id("jsteh"); const double db = lang(ball - ort);
   const bool wach = tw && tws >= 0 && db < 38 && !jubel; if (wach && v < 3.2) ziel = zb; else if (v > .5 && w < 1 && std::fabs(wink(lauf - zb)) < 1.0) ziel = lauf;
-  const double d = wink(ziel - b), mx = (v > 2 ? 6.5 : tw ? 4.5 : 2.7) * dt; b = wink(b + kl(d * std::min(1., dt * 7), -mx, mx)); const double rel = wink(lauf - b), g = std::fabs(rel * 180 / PI); const bool ju = jubel && js >= 0; int n;
+  const double d = wink(ziel - b), mx = (v > 2 ? 6.5 : tw ? 4.5 : 2.7) * dt; b = wink(b + kl(d * std::min(1., dt * 7), -mx, mx)); const double rel = wink(lauf - b), g = std::fabs(rel * 180 / KPI); const bool ju = jubel && js >= 0; int n;
   if (v < (ju ? .95 : !steht(cl) ? .30 : .55)) n = ju ? js : wach ? tws : st[nr % st.size()];
   else if (wach && v < (cl == tws ? 1.5 : 1.15) && db < 22) n = tws;
   else if (g < 62) { double be = 1e9; n = -1; for (int i : ju ? jv : vor) { const double e = std::fabs(std::log(std::max(v, .3) / G->tab[i].v)) - (i == cl ? .10 : 0); if (e < be) { be = e; n = i; } } }
@@ -79,7 +79,7 @@ void Laeufer::zeit(double dt, double t, V2 ort, V2 ball, double& blick, double& 
       const Aktion& A = G->A(jetzt.n); double f = (t - jetzt.t0) * 30; const double r = rate; f = f * r < A.k ? f * r : A.k + (f - A.k / r);
       if (f < A.len - 1.01) {
         na = jetzt.n; bild = A.a + std::max(0., f);
-        if (A.fest) { p = ort; const double zl = jetzt.o.x < 0 ? PI / 2 : -PI / 2; blick = wink(jetzt.b0 + wink(zl - jetzt.b0) * kl(f / 6, 0, 1)); v = 0; o2 = jetzt.o; return; }
+        if (A.fest) { p = ort; const double zl = jetzt.o.x < 0 ? KPI / 2 : -KPI / 2; blick = wink(jetzt.b0 + wink(zl - jetzt.b0) * kl(f / 6, 0, 1)); v = 0; o2 = jetzt.o; return; }
         const bool ta = A.n == "tackle"; if (jetzt.hatRi && f <= A.k + (ta ? 8 : 2)) { const double d = (ta ? 4.2 : 9) * dt; b = wink(b + kl(wink(jetzt.ri - b), -d, d)); } double x, y; o2 = ort; bool h = false; for (auto q : HALT) h = h || A.n == q;
         if (h) { const double q = b; takt(dt, ort, ball, x, y, v); b = wink(q + kl(wink(jetzt.ri - q), -9 * dt, 9 * dt)); blick = b; bild = A.a + std::max(0., f); return; }
         takt(dt, ort, ball, x, y, v); if (jetzt.hatRi && f <= A.k + 6 && !ta) b = wink(x + kl(wink(jetzt.ri - x), -5 * dt, 5 * dt)); blick = b; return;
@@ -182,7 +182,7 @@ Jubel nachTor(std::vector<std::vector<V2>>& P, int i0, int sch, int ns, int nah0
     V2 x = P[k][i0], q = P[k][i0 - 1], v; if (!std::isnan(q.x)) v = (x - q) * 5; size_t j = 0;
     for (int i = i0 + 1; i < n; i++) { const double t = (i - i0) / 5.; V2 p = fn ? fn(t) : pk[std::min(j, pk.size() - 1)]; double d = lang(x - p); if (!fn && d < 2.2 && j < pk.size() - 1) { j++; p = pk[j]; d = lang(x - p); } const double w = t < ab ? 0. : std::min(vmax, std::max(0., d) * 1.5), e = std::max(lang(x - p), 1e-6); const V2 D = (p - x) * (1 / e * w) - v; const double m = lang(D), g = m > 1e-6 ? std::min(1., a * .2 / m) : 0.; v = v + D * g; x = x + v * .2; P[k][i] = x; } };
   std::vector<int> N0 = sortiert(team, s0, i0); bahn(sch, { { sx * 43.5, s0.z * .5 - 7. }, ziel }, nullptr, 6.1, 6., 0); J.wann[sch] = { .5, dauer };
-  for (int m = 0; m < (int)N0.size() && m < 4; m++) { const int k = N0[m]; const double w = m * 1.45 - 2.2 + PI * (sx < 0 ? 0 : 1) + PI / 2; bahn(k, {}, [&, w](double t) { const V2 q = P[sch][std::min(n - 1, i0 + (int)(t * 5))]; return V2{ q.x + .95 * std::cos(w), q.z + .95 * std::sin(w) }; }, 6.4 - .15 * m, 5.5, .25 + .12 * m); J.wann[k] = { .35 + .15 * m, dauer }; }
+  for (int m = 0; m < (int)N0.size() && m < 4; m++) { const int k = N0[m]; const double w = m * 1.45 - 2.2 + KPI * (sx < 0 ? 0 : 1) + KPI / 2; bahn(k, {}, [&, w](double t) { const V2 q = P[sch][std::min(n - 1, i0 + (int)(t * 5))]; return V2{ q.x + .95 * std::cos(w), q.z + .95 * std::sin(w) }; }, 6.4 - .15 * m, 5.5, .25 + .12 * m); J.wann[k] = { .35 + .15 * m, dauer }; }
   for (size_t m = 4; m < N0.size(); m++) { const int k = N0[m]; const V2 q = P[k][i0]; bahn(k, { { q.x + (s0.x - q.x) * .35, q.z * .8 - 4. } }, nullptr, 3.1, 3., .3); J.wann[k] = { .3, 2.6 }; }
   std::vector<int> T3 = sortiert(geg, { sx * 47., 0. }, i0); if (T3.size() > 3) T3.resize(3); std::vector<std::pair<int, Plan>> frust; for (int m = 0; m < (int)T3.size(); m++) frust.push_back({ T3[m], Plan{ i0 * .2 + 1.15 + .55 * m, "frust" + std::to_string(m + 1), false, 0, { 0 } } });
   for (int m = 0; m < (int)geg.size(); m++) { const int k = geg[m]; if (tw(k) || std::isnan(P[k][i0].x)) continue; const V2 q = P[k][i0]; auto it = std::find(T3.begin(), T3.end(), k); if (it != T3.end()) { bahn(k, { { q.x - sx * 12., q.z * .9 } }, nullptr, 1.4, 3.4, 6.6 + .5 * (it - T3.begin())); continue; }
@@ -224,6 +224,6 @@ double netzBall(std::vector<V2>& T, std::vector<double>& H, int i0, V3& pk) {
 double beule(double t, double tt) { const double u = t - tt; return u < 0 ? 0. : u < .12 ? 34. * u / .12 : 7. + 27. * std::exp(-(u - .12) * 4.2) * std::cos((u - .12) * 9.); }
 void Regie::takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& wi) {
   const double u = tor >= 0 ? t - tor : -1.; const bool da = sch >= 0 && sch < (int)F.size() && F[sch].da, na = tor >= 0 && 1.7 < u && u < 11.5 && da; const V2 p = tor >= 0 && u > .9 && da ? F[sch].ort : ball; const bool neu = (int)na != k; k = na; const V3 q{ p.x, na ? .95 : 1., na ? p.z : p.z * .8 }; const double g = neu || !hat ? 1. : std::min(1., dt * (na ? 6. : 2.6)); z = g == 1. ? q : z + (q - z) * g; hat = true;
-  if (na) { von = { (p.x > 0 ? 1 : -1) * 33.5, 1.55, -38.2 }; const double d = std::hypot(von.x - z.x, von.z - z.z), f = 2 * std::atan(2.9 / std::max(d, 3.)) * 180 / PI; fov = neu ? f : fov + (f - fov) * std::min(1., dt * 2.5); } else { von = { kl(z.x, -44, 44) * .55, 15., -61. }; fov = 21.; } nach = z; wi = fov;
+  if (na) { von = { (p.x > 0 ? 1 : -1) * 33.5, 1.55, -38.2 }; const double d = std::hypot(von.x - z.x, von.z - z.z), f = 2 * std::atan(2.9 / std::max(d, 3.)) * 180 / KPI; fov = neu ? f : fov + (f - fov) * std::min(1., dt * 2.5); } else { von = { kl(z.x, -44, 44) * .55, 15., -61. }; fov = 21.; } nach = z; wi = fov;
 }
 }

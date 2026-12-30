@@ -6,10 +6,10 @@
 #include "Fonts/SlateFontInfo.h"
 #include "Dom/JsonObject.h"
 #include "KpKern.h"
-class SBox; class SVerticalBox;
+class SBox; class SVerticalBox; class STextBlock; class SBorder; class AKpPlatz;
 class SKpOberflaeche : public SCompoundWidget {
 public:
-  SLATE_BEGIN_ARGS(SKpOberflaeche) {} SLATE_END_ARGS()
+  SLATE_BEGIN_ARGS(SKpOberflaeche) {} SLATE_ARGUMENT(TWeakObjectPtr<UWorld>, Welt) SLATE_END_ARGS()
   void Construct(const FArguments& A);
   virtual bool SupportsKeyboardFocus() const override { return true; }
   virtual FReply OnKeyDown(const FGeometry& G, const FKeyEvent& E) override;
@@ -23,4 +23,7 @@ private:
   TSharedRef<SWidget> Form(const TArray<TSharedPtr<FJsonValue>>* L); TSharedRef<SWidget> Sterne(double N);
   void Holen(); void Zeichnen(); TSharedRef<SWidget> Menue(); TSharedRef<SWidget> Zentrale(); TSharedRef<SWidget> KaderSeite(); TSharedRef<SWidget> LigaSeite(); TSharedRef<SWidget> Auswahl(); TSharedRef<SWidget> Leer();
   TArray<TSharedPtr<FJsonValue>> Ligen;
+  // laufendes Spiel
+  void Anpfiff(); void HoleSzene(); void ZeigeSzene(); void Abpfiff(); TSharedRef<SWidget> SpielAnsicht(); void Bild3D(bool An);
+  TWeakObjectPtr<UWorld> Welt; TWeakObjectPtr<AKpPlatz> Platz3D; bool bSpiel = false, bHolt = false, bWarteAufSzene = false, bNurTore = false; TSharedPtr<FJsonObject> Paar, Naechste, Jetzt; int32 Stand[2] = { 0, 0 }, StandNeu[2] = { 0, 0 }; FString Zeile; TSharedPtr<SBorder> Schirm; int32 Fotos = 0;
 };
