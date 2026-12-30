@@ -288,6 +288,8 @@ function doRestart(M) {
     const tgt = crossTarget(M, side, tk, vr.k); simPass(M, tk, tgt.m, tgt.x, tgt.y, 'cross', true); S.cornerTk = tk; return; }
 }
 // Einstudierte Ecken: nah, fern, kurz oder flach in den Rückraum
+function eckPlan(M, rs, side) { if (rs.ep) return rs.ep; const cv = cornerVar(M, rs), T = M.T[side], sc = m => ((m.ae || m.p.a)[AI.kop] + (m.ae || m.p.a)[AI.spr]) / 2 + (m.pos === 'IV' ? 14 : m.pos === 'ST' ? 12 : m.pos === 'LV' || m.pos === 'RV' ? -10 : 0);
+  const eil = M.clock > 4500 && M.sc[side] < M.sc[1 - side] ? 1 : 0, L = onS(T).filter(m => m !== rs.taker && m !== cv.m && m.pos !== 'TW').sort((a, c) => sc(c) - sc(a)).slice(0, TUNE('ECN', 5) + eil + (rnd() < 0.35 ? 1 : 0)); return rs.ep = { L, tw: cv.k !== 'kurz' && cv.k !== 'rueck' && L.length >= 5 && rnd() < TUNE('ECT', 0.42) }; }
 function cornerVar(M, rs) {
   if (rs.cv) return rs.cv; const side = rs.side, T = M.T[side], I = T.ins, b = M.S.b; const [bu] = toT(side, b.x, b.y); const sg = bu < 34 ? -1 : 1;
   const k = I.ecke && I.ecke !== 'mix' ? I.ecke : pickW([['nah', 3.2], ['fern', 3.8], ['kurz', I.geduld >= 70 ? 3.6 : 2.0], ['rueck', 0.9]], x => x[1])[0];
@@ -1240,7 +1242,8 @@ function keeperTarget(M, m, T) { const t = keeperTarget0(M, m, T); const S = M.S
 function gkFlanke(M, m, T) {
   const S = M.S, b = S.b, [gu, gv] = toT(1 - T.side, b.x1, b.y1), D = Math.hypot(b.x1 - m.x, b.y1 - m.y), rem = b.T - (M.clock - b.t0), sbh = attr(m, 'sbh'); if (gv < TUNE('GKCV', 92.5) || Math.abs(gu - 34) > 12) return 0;
   const t = Math.max(0, D - 0.9) / (sprintOf(m) * 0.92) + 0.3 - (attr(m, 'her') - 60) / 400; if (t > rem) return 0;
-  return rnd() < (TUNE('GKCP', 0.2) + (sbh - 60) / 200 + clamp((rem - t) * 0.25, 0, 0.15)) * (b.low ? 0.6 : 1) * (S.cornerTk ? 0.75 : 1) ? m : 0;
+  let eng = 0; if (S.cornerTk && TUNE('ECP', 1)) for (const q of onS(M.T[1 - T.side])) if (dist(q, m) < 2) eng++; /* Traube vor dem Torwart: er kommt schwerer heraus */
+  return rnd() < (1 - 0.22 * Math.min(2, eng)) * (TUNE('GKCP', 0.2) + (sbh - 60) / 200 + clamp((rem - t) * 0.25, 0, 0.15)) * (b.low ? 0.6 : 1) * (S.cornerTk ? 0.75 : 1) ? m : 0;
 }
 function keeperTarget0(M, m, T) {
   const S = M.S; const b = S.b;
@@ -1440,6 +1443,9 @@ function deadTarget0(M, m, att) {
     const tl = (S.dead || 0) - M.clock, wig = k => Math.sin(M.clock * 0.6 + m.id * 1.7 + k) * 1.3; /* vor der Ecke: Gedränge, Schieben, Positionskampf statt Stillstand */
     if (att) {
       cornerVar(M, rs);
+      if (TUNE('ECP', 1)) { const P = eckPlan(M, rs, m._side), i = P.L.indexOf(m); /* fuenf bis sechs Angreifer im Strafraum, oft drei davon als Traube um den Torwart (Vorbild Gladbach gegen Dortmund, 309 bis 316 s) */
+        if (i < 0 && m.pos !== 'TW' && !(rs.cv && rs.cv.m === m)) m.cTgt = null; else if (i >= 0) { if (P.tw && i > P.L.length - 4) { const g = onS(M.T[1 - m._side]).find(q => q.pos === 'TW'), [gu, gv] = g ? toT(m._side, g.x, g.y) : [34, 103], w = (P.L.length - 1 - i) * 2.1 + 0.6, r = 0.95 + 0.25 * Math.sin(M.clock * 0.9 + i * 2); m.ebl = M.clock; const [X, Y] = frT(m._side, gu + Math.cos(w) * r * 1.15, Math.min(103.6, gv - Math.abs(Math.sin(w)) * r - 0.1)); m.cTgt = [X, Y]; return [X, Y, tl > 3 ? 0.5 : 0.35]; }
+          if (!m.cTgt || m.cpt !== rs.t0) { m.cpt = rs.t0; const [X, Y] = frT(m._side, 26 + rnd() * 16, 94 + rnd() * 6); m.cTgt = [X, Y]; } } }
       if (m.cTgt && TUNE('CLV', 1)) { const [cu0, cv0] = toT(m._side, m.cTgt[0], m.cTgt[1]); if (cv0 > 88 && tl > 1.0) { const cy = 5.2 + (m.id % 5) * 0.9, q = ((M.clock + m.id * 2.3) % cy) / cy, dt0 = q > 0.72 ? Math.sin((q - 0.72) / 0.28 * Math.PI) : 0, da = m.id * 1.9 + Math.floor((M.clock + m.id * 2.3) / cy) * 2.1; /* kurze Antritte und Finten, um den Gegenspieler abzuschütteln */ const [X, Y] = frT(m._side, 34 + (cu0 - 34) * 0.9 + ((m.id * 7) % 5 - 2) * 1.1 + wig(0) + Math.cos(da) * 2.8 * dt0, 92.6 + ((m.id * 3) % 4) * 1.5 + wig(2) * 0.8 + Math.sin(da) * 2.0 * dt0); return [X, Y, dt0 > 0.1 ? 0.6 : 0.35]; } if (cv0 > 88) return [m.cTgt[0], m.cTgt[1], 1]; } /* Traube am Elfmeterpunkt, erst kurz vor dem Anlauf starten die Läufe an die Pfosten */
       if (m.cTgt) return [m.cTgt[0], m.cTgt[1], 0.5];
       const tall = ((m.ae || m.p.a)[AI.kop] + (m.ae || m.p.a)[AI.spr]) / 2;
@@ -1722,7 +1728,7 @@ function onward(M, side, car, m, X, Y) {
 }
 function crossTarget(M, side, car, vk) {
   const T = M.T[side]; let best = null, bw = 0;
-  for (const m of onS(T)) { if (m === car || m.pos === 'TW') continue; const [u, v] = toT(side, m.tx, m.ty); if (v < 84 || Math.abs(u - 34) > 16) continue; const w = ((m.ae || m.p.a)[AI.kop] + (m.ae || m.p.a)[AI.spr]) * (0.5 + PROLES[m.role].sh) * (0.5 + rnd()) * (TUNE('LWR', 1) ? 1 / (1 + Math.pow(Math.hypot(m.tx - m.x, m.ty - m.y) / 7, 2)) : 1); if (w > bw) { bw = w; best = m; } } /* wer schon in Reichweite ist, wird eher gesucht */
+  for (const m of onS(T)) { if (m === car || m.pos === 'TW') continue; const [u, v] = toT(side, m.tx, m.ty); if (v < 84 || Math.abs(u - 34) > 16) continue; const w = ((m.ae || m.p.a)[AI.kop] + (m.ae || m.p.a)[AI.spr]) * (m.ebl != null && M.clock - m.ebl < 2 ? 0.3 : 1) * (0.5 + PROLES[m.role].sh) * (0.5 + rnd()) * (TUNE('LWR', 1) ? 1 / (1 + Math.pow(Math.hypot(m.tx - m.x, m.ty - m.y) / 7, 2)) : 1); if (w > bw) { bw = w; best = m; } } /* wer schon in Reichweite ist, wird eher gesucht */
   const tgt = best ? toT(side, best.tx, best.ty) : [34 + (rnd() - 0.5) * 14, 95];
   if (vk === 'nah' || vk === 'fern') { const [cu] = toT(side, car.x, car.y); const sg = cu < 34 ? -1 : 1; tgt[0] = vk === 'nah' ? 34 + sg * 3.5 : 34 - sg * 5; tgt[1] = vk === 'nah' ? 100 : 97; }
   const [X, Y] = frT(side, clamp(tgt[0], 22, 46), clamp(tgt[1], 91, 101));
@@ -2010,7 +2016,7 @@ function simShot(M, sh, o) {
   const geo = shotGeo(M, sh, o.header); const { u, v, d, n, blockers } = geo; let xg = geo.xg;
   if (!o.fk && !o.pen && !o.header && TUNE('SHB', 1)) { const sp = Math.hypot(sh.vx || 0, sh.vy || 0); const [gx, gy] = frT(side, 34, 105); const gd = Math.hypot(gx - sh.x, gy - sh.y) || 1; const cosT = sp > 1 ? ((sh.vx || 0) * (gx - sh.x) + (sh.vy || 0) * (gy - sh.y)) / (sp * gd) : 1; xg *= (sp > 6.5 ? clamp(1 - (sp - 6.5) * 0.06, 0.82, 1) : 1) * (sp > 3 && cosT < 0.2 ? clamp(0.8 + attr(sh, 'bal') / 500, 0.8, 0.98) : 1); } /* Schuss aus dem Vollsprint oder aus der Drehung: weniger Balance, weniger Präzision */
   if (!o.fk && !o.pen && S.counter > M.clock && M.half === 2 && M.clock > 78 * 60 && M.sc[side] > M.sc[1 - side] && TUNE('LCX', 1)) xg *= 1.3; /* späte Konter gegen eine aufgemachte Abwehr */
-  if (o.header && o.via === 'corner') xg = Math.min(0.5, xg * TUNE('HDC', 1.4)); /* Ecken: Anlauf und Timing sind einstudiert */
+  if (o.header && o.via === 'corner') xg = Math.min(0.5, xg * TUNE('HDC', 1.28)); /* Ecken: Anlauf und Timing sind einstudiert */
   if (o.fk) xg = 0.055 + rnd() * 0.03; if (o.pen) xg = 0.76;
   const gk = onS(D).find(m => m.pos === 'TW');
   let oneOnOne = false;
