@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 0.95, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.0, fkd: 1.4 }, lng: 0.016, hd: 1.25, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 4, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 9.6, pass: 0.8, shot: 0.97, drib: 0.85, tack: 0.92, int: 1.7, foul: 0.8, cross: 1.5, xg: 2.7, fin: 1.45, run: 0.66, risk: 1.35, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 0.95, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.0, fkd: 1.4 }, lng: 0.016, hd: 1.25, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 4, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 9.6, pass: 0.8, shot: 1.12, drib: 0.85, tack: 0.92, int: 1.7, foul: 0.8, cross: 1.5, xg: 2.7, fin: 1.45, run: 0.66, risk: 1.35, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -2023,7 +2023,7 @@ function simShot(M, sh, o) {
   /* Technik wie im echten Torwarttraining: schräg = K-Block (Knie zu, Brust zum Ball), zentral = Spagat im Moment des Schusses, zu weit weg = stehen und reagieren. Wer beim Schuss noch läuft, reagiert schlechter. */
   if (oneOnOne && gkNear) { const gd = Math.hypot(gk.x - sh.x, gk.y - sh.y), schr = Math.abs(u - 34) > (105 - v) * 0.7, nah = gd < 4.5, lauf = Math.hypot(gk.vx || 0, gk.vy || 0) > 2.6; S.gkT = nah ? (schr ? 'k' : 'spagat') : 'stand';
     if (kind !== 'lupfer') { xg *= 0.92 + (100 - attr(gk, 'her')) / 500; if (nah) { xg *= schr ? TUNE('BLKK', 0.78) : TUNE('BLKX', 0.86); S.gkBlk = M.clock; } else if (lauf) xg *= 1.1; } else xg *= nah ? 0.8 : 1.05; }
-  if (!o.pen) xg *= TUNE('XGK', 0.98); xg = clamp(xg, 0.01, 0.95);
+  if (!o.pen) xg *= TUNE('XGK', 0.96); xg = clamp(xg, 0.01, 0.95);
   const q = o.header ? attr(sh, 'kop') * 0.7 + attr(sh, 'spr') * 0.3 : (o.fk || d > 19) ? attr(sh, 'dis') * 0.7 + attr(sh, 'ner') * 0.3 : attr(sh, 'abs') * 0.75 + attr(sh, 'ner') * 0.25;
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
   let pGoal = xg * (1.037 + (q - 72) * TUNE('FQS', 0.0055)) * (gk ? 0.93 - (gq - 70) * TUNE('GQS', 0.0085) : 1.19) * TUNE('FIN', SIM_T.fin) * TUNE('FINK', 0.94);
@@ -2208,7 +2208,7 @@ function simTackles(M) {
     // Foul?
     const behind = (() => { const [, ov] = toT(car._side, o.x, o.y), [, cv] = toT(car._side, car.x, car.y); return ov > cv + 0.5; })();
     const inBox = (() => { const [u, v] = toT(car._side, car.x, car.y); return v > 88.5 && Math.abs(u - 34) < 20.2; })();
-    const pF = (M.neutral || !TUNE('HADV', 1) ? 1 : o._side === 1 ? 1.03 : 0.97) * (TUNE('FOB', 0.1) + (D.ins.hart - 50) / 420 + ((o.ae || o.p.a)[AI.zwk] < 50 ? 0.04 : 0) + (behind ? TUNE('FOBH', 0.12) : 0) + (shield > 0 ? shield * 0.25 : 0)) * (inBox ? TUNE('FOI', 0.05) : 1) * SIM_T.foul / TUNE('ZWR', 0.25) * (o.yel ? 0.6 : 1) * (1 + Math.max(0, (M.mom ? M.mom[1 - car._side] : 0) - (M.mom ? M.mom[car._side] : 0)) * 0.02); // wer abschirmt, zieht Fouls; wer unter Druck steht, foult eher
+    const pF = (M.neutral || !TUNE('HADV', 1) ? 1 : o._side === 1 ? 1.03 : 0.97) * (TUNE('FOB', 0.095) + (D.ins.hart - 50) / 420 + ((o.ae || o.p.a)[AI.zwk] < 50 ? 0.04 : 0) + (behind ? TUNE('FOBH', 0.12) : 0) + (shield > 0 ? shield * 0.25 : 0)) * (inBox ? TUNE('FOI', 0.05) : 1) * SIM_T.foul / TUNE('ZWR', 0.25) * (o.yel ? 0.6 : 1) * (1 + Math.max(0, (M.mom ? M.mom[1 - car._side] : 0) - (M.mom ? M.mom[car._side] : 0)) * 0.02); // wer abschirmt, zieht Fouls; wer unter Druck steht, foult eher
     const q = M.refQ || 80;
     if (rnd() < pF) {
       const see = inBox ? 0.58 + q * 0.0036 : 0.84 + q * 0.0014; // übersieht der Schiedsrichter das Foul?
