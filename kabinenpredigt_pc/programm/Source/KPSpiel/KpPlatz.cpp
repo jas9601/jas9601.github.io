@@ -367,7 +367,7 @@ void AKpPlatz::Tick(float Dt) {
 // Der alte Ball rollt nach dem Aus bis zur Bande weiter und bleibt dort liegen, waehrend vorn schon der neue bereitliegt
 void AKpPlatz::RestBall(double D, double w) {
   const KP::V2 O = S->ballOrt; const double H = S->ballHoehe; const bool bNeu = AltD > 0 && w > 100 * FMath::Max(1.4, 60 * D);
-  if (bNeu && !bImAus && (FMath::Abs(AltO.x) > 52.6 || FMath::Abs(AltO.z) > 34.1) && !(FMath::Abs(AltO.z) < 3.7 && FMath::Abs(AltO.x) < 55 && AltH < 2.5)) {
+  if (bNeu && !bImAus && (FMath::Abs(AltO.x) > 52.6 || FMath::Abs(AltO.z) > 34.1) && !(FMath::Abs(AltO.z) < 3.6 && FMath::Abs(AltO.x) > 52.6 && FMath::Abs(AltO.x) < 54.35 && AltH < 2.44)) {   // nur was wirklich im Tornetz liegt, bleibt aussen vor; ein Ball hinter dem Netz verschwindet nicht
     Hinlegen(AltO, AltV, AltH, AltHv); }
   if (bNeu) bImAus = false; else if (BallAus(D)) bImAus = true;
   if (bNeu || AltD <= 0) { AltV = KP::V2{ 0, 0 }; AltHv = 0; } else if (D > 1e-4) { AltV = KP::V2{ (O.x - AltO.x) / D, (O.z - AltO.z) / D }; AltHv = (H - AltH) / D; } AltO = O; AltH = H; AltD = D;
