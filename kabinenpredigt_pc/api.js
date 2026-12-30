@@ -1,13 +1,25 @@
 /* Schnittstelle fuer die PC-Fassung: alles geht als Text (JSON) hinein und hinaus */
+(function () { // QuickJS kennt keine Laendereinstellungen: deutsche Zahlen selbst schreiben
+  if ((1234.5).toLocaleString('de-DE') !== '1.234,5') Number.prototype.toLocaleString = function (l, o) { o = o || {}; var mn = o.minimumFractionDigits || 0, mx = o.maximumFractionDigits != null ? Math.max(mn, o.maximumFractionDigits) : Math.max(mn, 3), s = Math.abs(+this).toFixed(mx).split('.'), d = s[1] || ''; while (d.length > mn && d.slice(-1) === '0') d = d.slice(0, -1); return (this < 0 ? '-' : '') + s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d ? ',' + d : ''); };
+})();
 globalThis.KERN = {
-  v: 1,
+  v: 2,
   neu: function (o) { o = JSON.parse(o); ENGINE.newWorld({ slot: 'pc', name: o.name || 'Trainer', role: o.rolle || 'both', club: o.verein, seed: o.seed }); if (o.verein) { for (var id in G.clubs) if (G.clubs[id].name === o.verein) G.jobs[0].club = G.clubs[id].id; } if (o.rolle) G.jobs[0].role = o.rolle; return myClub() ? myClub().name : ''; },
-  laden: function (t) { var g = JSON.parse(t); if (g && g.app === 'kabinenpredigt') g = g.g || g.data || g; ENGINE.setWorld(g); return G.day; },
+  laden: function (t) { var g = JSON.parse(t); if (g && g.app === 'kabinenpredigt') g = g.g || g.data || g; ENGINE.setWorld(g); return myClub() ? myClub().name : ''; },
   sichern: function () { G.rs = RS; return JSON.stringify(G); },
-  tag: function () { var r = ENGINE.advanceDay(); return JSON.stringify({ tag: G.day, spiele: (r.matches || []).length, eigenes: !!r.mine }); },
+  tag: function () { var d = G.day, r = ENGINE.advanceDay(), m = r.mine, o = { tag: G.day, spiele: (r.matches || []).length, spiel: null }; if (m) o.spiel = { h: G.clubs[m.h].name, a: G.clubs[m.a].name, hg: m.hg, ag: m.ag, wir: m.h === (myClub() || {}).id ? 0 : 1, tore: (m.ev || m.goals || []).filter(function (e) { return e.t === 'goal' || m.goals; }).map(function (e) { var p = G.players[e.p]; return [Math.ceil((e.m || (e.c || 0) / 60) || 0), p ? p.ln : '', e.s || e.side || 0]; }) }; return JSON.stringify(o); },
+  form: function (cid) { var c = G.clubs[cid], L = c && G.leagues[c.league], F = []; if (L) L.rounds.forEach(function (r) { r.m.forEach(function (m) { if ((m[0] === cid || m[1] === cid) && m[2] != null) { var a = m[0] === cid ? m[2] - m[3] : m[3] - m[2]; F.push([mDay(r, m), a > 0 ? 'S' : a < 0 ? 'N' : 'U']); } }); }); return F.sort(function (a, b) { return a[0] - b[0]; }).slice(-5).map(function (x) { return x[1]; }); },
   start: function () { // alles, was der Startbildschirm zeigt
-    var c = myClub(), nm = c && ENGINE.nextMatchOf(c.id), L = c && G.leagues[c.league], t = L ? ENGINE.table(c.league).slice(0, 5).map(function (x) { return [G.clubs[x.id].name, x.tf + ':' + x.tg, x.pk]; }) : [];
-    return JSON.stringify({ datum: ENGINE.fmtDate(G.day), verein: c && c.name, farben: c && [c.c1, c.c2], naechstes: nm || null, tabelle: t, nachrichten: (G.news || []).slice(0, 4).map(function (n) { return n.txt; }), budget: c && c.tb });
+    var c = myClub(); if (!c) return JSON.stringify({ datum: ENGINE.fmtDate(G.day, true), verein: '' });
+    var nm = ENGINE.nextMatchOf(c.id, G.day), tb = c.league ? ENGINE.table(c.league) : [], pl = tb.findIndex(function (t) { return t.id === c.id; }), N = null, ab = Math.max(0, Math.min(tb.length - 5, pl - 2));
+    if (nm) { var hm = nm.m[0] === c.id, g = G.clubs[hm ? nm.m[1] : nm.m[0]]; N = { heim: hm, gegner: g.name, farben: [g.c1, g.c2], tage: nm.d - G.day, zeit: timeTxt(nm.t), datum: ENGINE.fmtDate(nm.d), liga: lgName(nm.lid), form: KERN.form(g.id) }; }
+    var A = []; try { A = tasksList().slice(0, 6).map(function (t) { return [t.t, t.sub || '', t.urg]; }); } catch (e) { console.error(e); }
+    var W = []; for (var i = 0; i < 7; i++) { var d = G.day + i, sp = null; if (nm && nm.d === d) sp = nm.m[0] === c.id ? 'Heimspiel' : 'Auswärts'; W.push([ENGINE.fmtDate(d).slice(0, 6), sp || ((G.plan && G.plan[wday(d)]) || 'Frei').replace(/^Spiel$/, 'Abschluss'), sp ? 1 : 0]); }
+    return JSON.stringify({ datum: ENGINE.fmtDate(G.day, true), verein: c.name, kurz: c.short, farben: [c.c1, c.c2], liga: lgName(c.league), platz: pl + 1, budget: money(c.tb), konto: money(c.money), ziel: expectation(c), vorstand: G.um ? Math.round(G.um.boardC) : null, naechstes: N, form: KERN.form(c.id), aufgaben: A, woche: W,
+      tabelle: tb.slice(ab, ab + 5).map(function (x, i) { return [ab + i + 1, G.clubs[x.id].name, x.tf + ':' + x.tg, x.pk, x.id === c.id ? 1 : 0]; }), nachrichten: (G.news || []).filter(function (n) { return n.txt; }).slice(0, 5).map(function (n) { return [n.txt.replace(/^[^\wÄÖÜäöü„]+/, ''), ENGINE.fmtDate(n.d)]; }) });
   },
-  plan: function () { var R = plRechne(myClub()); return JSON.stringify({ pz: R.pz, bedarf: R.bedarf, weg: R.weg, verl: R.verl, str: R.str }); }
+  kader: function () { var c = myClub(); if (!c) return '[]'; if (typeof ensureNumbers === 'function') ensureNumbers(c); return JSON.stringify(c.players.map(function (i) { return G.players[i]; }).filter(Boolean).sort(function (a, b) { return POS.indexOf(a.pos) - POS.indexOf(b.pos) || ovr(b) - ovr(a); }).map(function (p) { var s = sterneVon(p); return { id: p.id, nr: p.no || 0, name: p.fn + ' ' + p.ln, pos: p.pos, alter: age(p, G.season), koennen: sternN(s[0]), pot: sternN(Math.max(s[0], (s[2] + s[3]) / 2)), fit: Math.round(p.fit), form: Math.round(p.form), mw: money(marketValue(p)), bis: p.ctr + 1, aus: p.injD > 0 ? 'verletzt, ' + p.injD + ' Tage' : p.sus > 0 ? 'gesperrt' : '' }; })); },
+  tabelle: function () { var c = myClub(); if (!c || !c.league) return '[]'; return JSON.stringify({ liga: lgName(c.league), z: ENGINE.table(c.league).map(function (x, i) { return [i + 1, G.clubs[x.id].name, x.sp, x.s, x.u, x.n, x.tf + ':' + x.tg, x.pk, x.id === c.id ? 1 : 0]; }) }); },
+  plan: function () { var R = plRechne(myClub()); return JSON.stringify({ pz: R.pz, bedarf: R.bedarf, weg: R.weg, verl: R.verl, str: R.str }); },
+  vereine: function () { return JSON.stringify(LEAGUES.filter(function (l) { return G.leagues[l.id] && /^(BL1|BL2|L3)$/.test(l.id); }).map(function (l) { return [l.n || l.name, G.leagues[l.id].teams.map(function (t) { return G.clubs[t].name; })]; })); }
 };
