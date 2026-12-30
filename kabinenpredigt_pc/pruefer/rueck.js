@@ -1,0 +1,6 @@
+const vm=require('vm'),fs=require('fs');const Q=new vm.Script(fs.readFileSync(process.argv[4]||'/home/claude/kern/kp-kern.js','utf8'));let H=0,B=0;const a0=+process.argv[2],m=+process.argv[3];
+for(let seed=a0;seed<a0+m;seed++){const c=vm.createContext({});c.globalThis=c;c.console={log(){},warn(){},error(){}};Q.runInContext(c);const K=vm.runInContext('KERN',c);K.neu(JSON.stringify({verein:'VfL Bochum',seed}));let k;for(let i=0;i<60&&!(k=K.spielStart());i++)K.tag();
+let akt=[],vor=-1;for(let i=0;i<260;i++){const s=JSON.parse(K.strecke());if(!s.b)break;const u=s.ueber||0;for(const a of s.akt)akt.push([s.uhr+a[0],a[1],a[2]]);akt=akt.filter(a=>a[0]>s.uhr-20).sort((x,y)=>x[0]-y[0]);
+for(let q=Math.max(1,u);q<s.b.length;q++){const h=s.b[q][5]-100;if((h===0||h===11)&&!(s.b[q-1][5]===h+100)){H++;const t=s.uhr+q*.2;const L=akt.filter(a=>a[0]<t+.05&&a[0]>t-12&&!(a[1]===h)&&/pass|flanke|schuss|kopf|brust|annahme|tackle|gleit|bgr|bst|einwurf/.test(a[2]));const l=L[L.length-1];
+ if(l&&(l[1]<11)===(h===0)&&!/kopf|brust|bgr|bst/.test(l[2])){B++;if(1)console.log(seed,Math.floor(t/60)+':'+Math.floor(t%60),'TW',h,'ball',s.b[q].slice(0,2).map(x=>x.toFixed(0)).join(),L.slice(-3).map(a=>(a[0]-t).toFixed(1)+' '+a[1]+a[2]).join(' '), 'TWakt',akt.filter(a=>a[1]===h&&Math.abs(a[0]-t)<2.5).map(a=>a[2]+(a[0]-t).toFixed(1)).join())}}}}}
+console.log('gefangen',H,'nach Mitspieler',B)
