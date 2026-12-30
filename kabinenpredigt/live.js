@@ -436,7 +436,6 @@ function start2D() {
           cols.forEach((c, i) => { g2.save(); g2.translate(rx + 4 + i * 5, ry - 6 - 9 * up); g2.rotate(0.15 + i * 0.2); g2.fillStyle = c; g2.fillRect(-4, -6, 8, 12); g2.strokeStyle = 'rgba(0,0,0,.5)'; g2.lineWidth = 0.6; g2.strokeRect(-4, -6, 8, 12); g2.restore(); }); } }
       const [a1x, a1y] = P(0.4, clamp(rr[2] / 105 * 100, 1, 99)), [a2x, a2y] = P(99.6, clamp(rr[3] / 105 * 100, 1, 99)); dot(a1x, a1y, 3.6); dot(a2x, a2y, 3.6);
     }
-    for (const [cx, cy] of [[-1.4, -0.9], [69.4, -0.9], [-1.4, 105.9], [69.4, 105.9]]) { const [hx, hy] = P(cx / 68 * 100, cy / 105 * 100); g2.fillStyle = '#ff7a1a'; g2.beginPath(); g2.moveTo(hx, hy - 4); g2.lineTo(hx - 3, hy + 2); g2.lineTo(hx + 3, hy + 2); g2.closePath(); g2.fill(); } /* Hütchen mit Ersatzball an den Eckfahnen */
     { const a = f0.b2, c = f1.b2 || f0.b2; if (a) { const x2 = ip(a[0], c[0]) / 68 * 100, y2 = ip(a[1], c[1]) / 105 * 100, z2 = Math.max(0, ip(a[2], c[2])); const [qx, qy] = P(clamp(x2, -6, 106), clamp(y2, -5, 105)); g2.beginPath(); g2.arc(qx, qy - z2 * 2.2, 3.6, 0, 7); g2.fillStyle = 'rgba(255,255,255,.85)'; g2.fill(); g2.strokeStyle = '#333'; g2.lineWidth = 1; g2.stroke(); } } /* zweiter Ball, der ins Aus gespielt wird */
     if (f0.b[2] >= 0 || f1.b[2] >= 0) {
     const [qx, qy] = P(clamp(bx, -6, 106), clamp(by, -5, 105)); d2Ball(g2, qx, qy, bz, L, now); }
