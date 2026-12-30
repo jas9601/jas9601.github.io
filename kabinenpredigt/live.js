@@ -625,7 +625,7 @@ function ckCat(e) {
   if (e.t === 'note') return e.big ? 'sonst' : null;
   if (e.t === 'goal') return 'tore';
   if (e.t === 'pen' || e.t === 'pensave' || e.t === 'penmiss') return 'elfer';
-  if (e.t === 'post' || ((e.t === 'save' || e.t === 'miss' || e.t === 'block') && e.xg >= 0.15)) return 'chancen';
+  if (e.t === 'post' || e.lin || ((e.t === 'save' || e.t === 'miss' || e.t === 'block') && e.xg >= 0.15)) return 'chancen';
   if (e.t === 'yel' || e.t === 'red' || e.t === 'gelbrot') return 'karten';
   if (e.t === 'inj') return 'verl';
   if (e.t === 'sub') return 'wechsel';
