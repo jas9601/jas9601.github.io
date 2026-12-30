@@ -45,10 +45,10 @@ private:
 struct Weg { std::vector<V2> P; double sprung = 3; bool ort(double u, V2& o) const; };   // 5 Punkte je Sekunde, NaN = nicht da
 void glatt(std::vector<V2>& P, double sig = .9);
 // Nach dem Tor: Schuetze jubelt, Mitspieler stuerzen sich drauf, Gegner lassen die Koepfe haengen, danach gehen alle einzeln zurueck
-struct Jubel { int schuetze = -1, bild = -1; std::map<int, std::pair<double, double>> wann; std::vector<std::pair<int, Plan>> akt; double treffer = 0; V3 punkt; };
+struct Jubel { int schuetze = -1, bild = -1; std::map<int, std::pair<double, double>> wann; std::vector<std::pair<int, Plan>> akt; double treffer = 0; V3 punkt; bool hatTreff = false; V2 treff; double treffRi = 0, treffT = 0; };   // treff: dort laufen ihm die Ersatzspieler entgegen
 struct Wuerfel { uint32_t x; explicit Wuerfel(uint32_t n) { x = n * 2654435761u + 12345u; for (int i = 0; i < 3; i++) rand(); } double rand() { x = x * 1664525u + 1013904223u; return (x >> 8) / 16777216.; } };
 struct Arme { struct E { double a, b; std::string art; double i; }; std::vector<E> P; bool hatNach = false; E nach, x; bool hatX = false; double w = 0; std::vector<Q4> aus; Arme(const Lager& g, int k, bool erster); bool takt(const Lager& g, double dt, double u, bool an, double& gewicht); };
-Jubel nachTor(std::vector<std::vector<V2>>& P, int i0, int sch, int ns, int nah, const Wege& W, double dauer = 9., bool eile = false, bool ruhig = false);   // eile: noch hinten oder spaeter Ausgleich, dann gibt es keinen langen Jubel
+Jubel nachTor(std::vector<std::vector<V2>>& P, int i0, int sch, int ns, int nah, const Wege& W, double dauer = 9., bool eile = false, bool ruhig = false, double bankx = 0);   // eile: noch hinten oder spaeter Ausgleich, dann gibt es keinen langen Jubel
 void zumAnstoss(std::vector<std::vector<V2>>& P, const std::vector<std::vector<V2>>& roh, std::vector<V2>& ball, std::vector<double>& hoehe, const std::vector<V2>& ballRoh, const std::vector<double>& hRoh, int i0, int kick);   // nach dem Jubel zurueck in die Aufstellung
 double netzBall(std::vector<V2>& ball, std::vector<double>& hoehe, int i0, V3& punkt);
 double beule(double t, double treffer);
