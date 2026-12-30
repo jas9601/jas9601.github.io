@@ -1845,3 +1845,11 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Pässe: Der Ball rollt am Zielpunkt mit seinem Tempo weiter, wenn der Mitspieler noch nicht da ist (`RCP`), der Mitspieler geht hin. Passt zum Leitsatz.
 - Offen: Freistoß mit neuem Ball (Mitspieler holt ihn beim Balljungen und passt kurz), halboffene Körperstellung vor der Annahme, Rasen treten und Stollen klopfen beim Zeitspiel.
 - **BZ zu KA_23 (22:33), offen**: Im Jubelkreis steckt ein Bein im Knienden, Unterarme verschwinden im Trikot. Abstand der Ankommenden 15 bis 20 cm größer; Mitspieler links hält die Arme zu lange gleich.
+
+## Ballphysik 2.0 (begonnen 30.12.2026, 23:05, von Jascha freigegeben; braucht kein Unreal bis zum Filmtest)
+- **Fertig, noch nicht im Spiel**: `kabinenpredigt/ballphysik.js` (Flug mit Luftwiderstand und Drall, Aufprall mit Reibung, trocken/nass/Schnee, Rutschen und Rollen, Zielsuche `bpTritt`). Eichung: `kabinenpredigt_pc/pruefer/ballphysik_eichung.js`, alle Prüfwerte bestanden (Spannen aus FIFA-Prüfverfahren; Untergrenze 45 cm für nassen Rasen ist meine Annahme).
+- **Befund 1**: Auf der Prüframpe rollt der Ball im Spiel bisher nur 2,4 m, echt sind 4 bis 10 m. Unser Rasen bremst zu stark.
+- **Befund 2, Verstoß gegen Leitsatz 1**: In `ballPosAir` (sim.js, `b.ze`, TUNE KBH) hebt sich ein hoher Pass im Flug auf 2,05 m, wenn am Ziel ein Gegner näher als 3,2 m steht. Muss weg.
+- **Befund 3**: Pässe sind Formkurven zwischen Start und Ziel (`x0..x1`, `T`, `h`), keine Flugbahnen.
+- **Reihenfolge**: 1. lose Bälle, 2. flache Pässe, 3. hohe Pässe und Flanken, 4. Schüsse, 5. Ballannahme und Abpraller am Körper, 6. PC-Darstellung mit echtem Drall. Nach jedem Schritt Tore (2,7 bis 3,1), Passquote und `impuls.js` prüfen.
+- **Rückmeldung Jascha 23:05, gebaut, noch ohne Filmtest**: Torwart wartet bei schnellen Abstößen meist neben dem Tor hinter der Torauslinie, Balljunge wirft aus rund 3 m; kurzer Pass nur 1,3 m Anlauf; neues Schleudern (`schwung` in KpLauf: ausholen an der Hüfte, Oberkörper dreht mit, durchschwingen); Ball dreht sich in der Hand nicht mehr (KpPlatz Tick). C++ in KpPlatz noch nicht übersetzt. sim.js danach noch nicht fürs Handy veröffentlicht, vorher Tore prüfen.
