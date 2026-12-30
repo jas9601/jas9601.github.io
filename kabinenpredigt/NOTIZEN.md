@@ -1844,3 +1844,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Film 316 und 317: Schleudern mit beiden Händen, Ball aufheben, Balljunge über die Bande und Jubel sehen gut aus.
 - Pässe: Der Ball rollt am Zielpunkt mit seinem Tempo weiter, wenn der Mitspieler noch nicht da ist (`RCP`), der Mitspieler geht hin. Passt zum Leitsatz.
 - Offen: Freistoß mit neuem Ball (Mitspieler holt ihn beim Balljungen und passt kurz), halboffene Körperstellung vor der Annahme, Rasen treten und Stollen klopfen beim Zeitspiel.
+- **BZ zu KA_23 (22:33), offen**: Im Jubelkreis steckt ein Bein im Knienden, Unterarme verschwinden im Trikot. Abstand der Ankommenden 15 bis 20 cm größer; Mitspieler links hält die Arme zu lange gleich.
