@@ -1769,3 +1769,11 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Arm in Arm vor der Kurve** (`kette`, außen `kettel` und `ketter` mit nur einem Arm) am Ende der Schlussszene.
 - **Ballannahme:** Der Fuß greift im Moment der Annahme das letzte Stück selbst zum Ball (`Koerper::greifen`). Treffer 74 auf 87 %, mittlerer Abstand 15 cm von Ballmitte zu Fuß, das ist Berührung.
 - **Vor Umarmung und Abklatschen** schaut man sich 1,5 s vorher an, statt steif zur Kamera.
+
+### PC-Programm und Handy, Nachmittag 30.12.2026 (15 bis 16 Uhr)
+- **Keine Sprünge mehr** (`naht`, `raus`, `FRISCH`, `bild` in api.js): Schon gezeigte Bilder bleiben, neue Wege schließen weich an, höchstens 9,5 m/s. Drei Testspiele: Sprünge 29 auf 0, Nähte über 1 m 38 auf 0.
+- **Zweiter Ball nach der Ecke** (`S.zb` in sim.js, Handy 1.99.66): Die Kopfballabwehr fliegt wirklich zum Schützen im Rückraum, vorher sprang der Ball bis 27 m. 24 Spiele: 2,63 Tore (vorher 2,79).
+- **Rettung auf der Linie:** LINP jetzt 0.4, Ballhöhe höchstens 0,5 m.
+- **Alle Szenen und Nur Tore** (`anfang`, `ausklang` in api.js): Mannschaftskreis mit Anstoß (nur Alle Szenen) und Schlussszene kommen jetzt auch dort, vorher nur bei Ganzes Spiel. 10 von 10 Testspielen sauber.
+- **Nebel nach Bengalos:** Faktor .07 statt .20, sonst sieht man das Spiel nicht mehr.
+- **Merke für Aufträge:** Zweite Zeile `# STILL 14` (erlaubte Stille in Minuten), sonst bricht der Wächter lange Filme nach 5 Minuten ab.
