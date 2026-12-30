@@ -1857,3 +1857,13 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Auftaktsprung** (`auftakt`, `hopp` in Szene): gebaut und im Paket, im Film nicht erkennbar (Torwart lief gerade einer Flanke entgegen). Beim nächsten Film: Schuss aus 16 bis 20 m, Kamera nah auf den stehenden Torwart.
 - **Durch die Beine nach hinten stupsen** (Jascha 23:30; `o.snap`, TUNE SNP, `stups`): Ablauf gerechnet, noch nicht gefilmt und nicht im Paket. Ebenso `umTor` (Weg um das Netz herum). Jascha will viele verschiedene Varianten beim Abstoß.
 - sim.js noch nicht fürs Handy veröffentlicht: Tore prüfen (vor SNP: 39 in 18 Spielen, also 2,2, zu wenige Spiele für ein Urteil).
+
+### Nachtschicht 31.12.2026
+- **Handy 1.99.68** enthält Schritt 1 und 2. Danach (noch nicht veröffentlicht):
+- **Schritt 3 fertig** (`bpHoch`, TUNE BP5): hohe Pässe und Flanken sind echte Flugbahnen. Beim Tritt werden Tempo, Winkel und Drall festgelegt (Flanke Seitendrall 42 rad/s, langer Ball Rückdrall 24), danach wirken nur Luft, Drall und Schwerkraft.
+- **Schritt 4 fertig** (BP6): Schüsse ebenso, Drall je Schussart (Schlenzer 48, Freistoß 45, Lupfer Rückdrall 34, Volley Topspin 12). **Verstoß gegen Leitsatz 1 gefunden und behoben**: Fehlschüsse verloren an der Torlinie 38 % Tempo auf einen Schlag. Jetzt behält der Ball genau sein Tempo.
+- **Schritt 5 teilweise** (BP7, `cornerOut`): abgelenkte Bälle zur Ecke fliegen vom Kopf, Bein oder der Hand in einem Stück ins Aus. Vorher lagen sie nach einem Kopfball sofort am Boden. Lose Kopfbälle starten in Kopfhöhe.
+- **Wetter** (BPW, `rasenVon`): nasser Rasen ist schneller und der Ball springt flacher, Schnee bremst.
+- **Neu: Weitschuss über den herausgerückten Torwart** (`hebChance`, `simHeber`, TUNE HEB/HEBP). Vorbild Highlights 64. Treffer, Fehlschuss oder Parade folgen aus Streuung, Flugzeit und Rückweg des Torwarts.
+- **Highlights 64** (m-a2pADfr8I, Dortmund gegen Elversberg, 9. Spieltag): 58 bis 64 s: Fábio Silva sieht den Torwart weit vorn und zieht aus der Mitte ab, der Torwart läuft schräg zurück und hechtet, Ball geht knapp vorbei. Danach Schütze: Hände auf den Kopf (53 s). 130 s: Gästeblock fast nur dunkle Jacken, dazu weiß-schwarze Schals. 170 s: Verletzter sitzt, eine Hand am Boden abgestützt, Mitspieler stehen mit Händen auf den Knien daneben. 225 s: nach Zweikampf liegen beide, der Gegner kniet und reklamiert sofort.
+- **BZ-Kritik 00:27**: Publikum zu gleichmäßig (Lücken, Stehende, Gehende, Fahnen), Regenstriche zu lang und weiß (gekürzt, Deckung gesenkt, Film steht aus), Moment des Loslassens beim Schleudern schlecht lesbar.
