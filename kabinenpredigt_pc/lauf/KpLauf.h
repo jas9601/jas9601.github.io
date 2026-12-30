@@ -16,7 +16,9 @@ struct Aktion { std::string n; int a = 0, len = 0, k = 0; bool fest = false, kp 
 struct Haltung { std::vector<Q4> L; V3 P; std::vector<V3> O; };           // gegen den Elternknochen
 struct Figur { bool da = false; V2 ort; double blick = 0, v = 0; int name = -1; std::vector<Q4> Q; std::vector<V3> J; };   // im Koerperraum
 struct Plan { double t; std::string art; bool hatRi; double ri; std::vector<double> w; };
+struct Wege { std::vector<V2> knie; struct { V2 ort; double blick = 0, ab = 0; std::vector<V2> weg; } drauf[2]; };
 struct Lager {
+  Wege wege;
   int B = 0, N = 0, PEL = 0; std::vector<int> pa, unter; int bei[2][4]; int kf[4]; std::vector<std::string> nm; std::vector<float> L, P, O, JK; std::vector<uint8_t> st[2]; std::vector<Schleife> tab; std::vector<Aktion> akt; std::map<std::string, int> idx; std::vector<int> arm; std::map<std::string, std::vector<float>> arme;
   bool laden(const uint8_t* d, size_t n); int id(const std::string& n) const { auto i = idx.find(n); return i == idx.end() ? -1 : i->second; }
   bool istSchleife(int i) const { return i < (int)tab.size(); } const Aktion& A(int i) const { return akt[i - tab.size()]; }
@@ -42,10 +44,18 @@ private:
 };
 struct Weg { std::vector<V2> P; double sprung = 3; bool ort(double u, V2& o) const; };   // 5 Punkte je Sekunde, NaN = nicht da
 void glatt(std::vector<V2>& P, double sig = .9);
+// Nach dem Tor: Schuetze jubelt, Mitspieler stuerzen sich drauf, Gegner lassen die Koepfe haengen, danach gehen alle einzeln zurueck
+struct Jubel { int schuetze = -1, bild = -1; std::map<int, std::pair<double, double>> wann; std::vector<std::pair<int, Plan>> akt; double treffer = 0; V3 punkt; };
+struct Wuerfel { uint32_t x; explicit Wuerfel(uint32_t n) { x = n * 2654435761u + 12345u; for (int i = 0; i < 3; i++) rand(); } double rand() { x = x * 1664525u + 1013904223u; return (x >> 8) / 16777216.; } };
+struct Arme { struct E { double a, b; std::string art; double i; }; std::vector<E> P; bool hatNach = false; E nach, x; bool hatX = false; double w = 0; std::vector<Q4> aus; Arme(const Lager& g, int k, bool erster); bool takt(const Lager& g, double dt, double u, bool an, double& gewicht); };
+Jubel nachTor(std::vector<std::vector<V2>>& P, int i0, int sch, int ns, int nah, const Wege& W, double dauer = 9.);
+double netzBall(std::vector<V2>& ball, std::vector<double>& hoehe, int i0, V3& punkt);
+double beule(double t, double treffer);
+struct Regie { double tor = -1; int sch = -1; int k = -1; bool hat = false; V3 z; double fov = 24; void takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& winkel); };
 class Szene {   // 22 Spieler, Schiedsrichter und Ball
 public:
   Szene(const Lager& g, int ns, int heim, double t0); std::vector<Weg> weg; Weg ball; std::vector<double> hoehe; std::vector<int> besitz; void plaene(std::vector<std::pair<int, Plan>> akt);
-  void takt(double dt, double t); std::vector<Figur> F; V2 ballOrt; double ballHoehe = 0;
+  void takt(double dt, double t); std::vector<Figur> F; Jubel jubel; std::map<int, Arme> arme; void jubeln(const Jubel& j); V2 ballOrt; double ballHoehe = 0;
 private:
   const Lager& G; int ns, nah; std::vector<Laeufer> LA; std::vector<Koerper> KO; std::vector<Folge> FO; V2 fv; double fk = 0; std::vector<std::vector<Plan>> kontakt; int wer(double u) const { const int i = (int)u; return i >= 0 && i < (int)besitz.size() ? besitz[i] : -1; }
 };

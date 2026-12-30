@@ -13,9 +13,11 @@ for n in ('pass','jpass','schuss','annahme','tackle','pass_l','jpass_l','schuss_
 for n,a in G.AKT.items(): S(n);I(a[0],a[1],a[2],int(a[3]),int(n in KP));F(KP.get(n,[0,0,0]))
 A=[int(x) for x in np.asarray(W.ARM).ravel()];I(len(A),*A);I(len(W.ARME))
 for k,v in W.ARME.items(): S(k);I(len(v));F(v)
+J_=json.load(open('/home/claude/unreal/mocap/live_schleifen5.json'))['wege'];I(len(J_['knie']));F(J_['knie'])
+for k in('drauf1','drauf2'): g_=J_[k];F([*g_['ort'][:2],g_['blick'],g_['ab']]);I(len(g_['weg']));F(g_['weg'])
 f.close();print('Bilder',N,'Knochen',W.B,'Schleifen',len(G.TAB),'Aktionen',len(G.AKT),'Arme',{k:v.shape for k,v in W.ARME.items()})
-def szene(D,AB,BI,aus):
-    D=json.loads(json.dumps(D));D['tor']=None;g=open(aus,'w');n=len(D['t']);g.write('%d %d %r %r\n'%(n,D['n'],AB,BI))
+def szene(D,AB,BI,aus,mt=False):
+    D=json.loads(json.dumps(D));tor=D.get('tor') if mt else None;D['tor']=tor;g=open(aus,'w');n=len(D['t']);g.write('%d %d %r %r %d %d\n'%(n,D['n'],AB,BI,tor or -1,D.get('sch') if tor else -1))
     for q,p in zip(D['t'],D['p']): g.write(' '.join(repr(float(x)) for x in q[1:6])+' %d '%(q[7] if q[6]=='car' else -1)+' '.join('nan' if x is None else repr(float(x)) for x in p[:44])+'\n')
     g.write('%d\n'%len(D['akt']))
     for t,k,a,ri,w in sorted(D['akt']): w=list(w) if isinstance(w,(list,tuple)) else [w];g.write('%r %d %s %r %d %s\n'%(float(t),k,a,float(ri),len(w),' '.join(repr(float(x)) for x in w)))
@@ -25,3 +27,4 @@ def szene(D,AB,BI,aus):
             s=x['sp'].get(k);O.append([x['t'],k,x['ball'][0],x['ball'][1]]+([0]*(3+24) if s is None else [*s[0],s[1],*s[3][ID].ravel()]))
     np.save(aus+'.npy',np.array(O,float));print(len(FE),'Bilder geprueft')
 D=json.load(open('/tmp/probe_95.json'));szene(D,8,17,'/home/claude/cpp/lauf/szene1.txt')
+szene(D,13,32,'/home/claude/cpp/lauf/szene2.txt',True)

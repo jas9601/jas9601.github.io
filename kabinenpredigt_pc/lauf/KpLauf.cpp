@@ -1,6 +1,7 @@
 #include "KpLauf.h"
 #include <algorithm>
 #include <cstring>
+#include <functional>
 #include <limits>
 namespace KP {
 static const double PI = 3.14159265358979323846;
@@ -25,7 +26,8 @@ bool Lager::laden(const uint8_t* d, size_t n) {
   F(L, (size_t)N * B * 4); F(P, (size_t)N * 3); F(O, (size_t)N * B * 3); F(JK, (size_t)N * 12); for (auto& s : st) { s.resize(N); roh(s.data(), N); }
   for (int i = I(); i > 0 && gut; i--) { Schleife s; s.n = S(); s.a = I(); s.len = I(); float f[3]; roh(f, 12); s.v = f[0]; s.dauer = f[1]; s.off = f[2]; idx[s.n] = (int)tab.size(); tab.push_back(s); }
   for (int i = I(); i > 0 && gut; i--) { Aktion a; a.n = S(); a.a = I(); a.len = I(); a.k = I(); a.fest = I() != 0; a.kp = I() != 0; float f[3]; roh(f, 12); a.punkt = { f[0], f[1], f[2] }; idx[a.n] = (int)(tab.size() + akt.size()); akt.push_back(a); }
-  const int na = I(); if (na < 0 || na > B) return false; for (int i = 0; i < na; i++) arm.push_back(I()); for (int i = I(); i > 0 && gut; i--) { const std::string k = S(); const int l = I(); F(arme[k], (size_t)l * na * 4); } return gut;
+  const int na = I(); if (na < 0 || na > B) return false; for (int i = 0; i < na; i++) arm.push_back(I()); for (int i = I(); i > 0 && gut; i--) { const std::string k = S(); const int l = I(); F(arme[k], (size_t)l * na * 4); }
+  auto W = [&](std::vector<V2>& w) { std::vector<float> f; const int l = I(); if (l < 0 || l > 10000) { gut = false; return; } F(f, (size_t)l * 2); for (size_t i = 0; i + 1 < f.size(); i += 2) w.push_back({ f[i], f[i + 1] }); }; W(wege.knie); for (auto& g : wege.drauf) { float f[4]; roh(f, 16); g.ort = { f[0], f[1] }; g.blick = f[2]; g.ab = f[3]; W(g.weg); } return gut;
 }
 void Lager::bild(double x, Haltung& h) const {
   const int i = (int)x, j = std::min(i + 1, N - 1); const double w = x - i; h.L.resize(B); h.O.resize(B); const float *a = &L[(size_t)i * B * 4], *b = &L[(size_t)j * B * 4], *oa = &O[(size_t)i * B * 3], *ob = &O[(size_t)j * B * 3];
@@ -136,7 +138,7 @@ void Koerper::bein(std::vector<Q4>& Q, std::vector<V3>& J, int sd, V3 ziel) cons
 }
 
 // ---------- ganze Szene ----------
-Szene::Szene(const Lager& g, int n, int heim, double) : G(g), ns(n), nah(heim) { weg.resize(n + 1); F.resize(n + 1); KO.reserve(n + 1); LA.reserve(n + 1); FO.resize(n + 1); kontakt.resize(n + 1); ball.sprung = 9; for (int i = 0; i <= n; i++) { KO.emplace_back(g); LA.emplace_back(g, i, i < heim ? 1.57 : -1.57); LA.back().tw = i == 0 || i == heim; } for (int i = 0; i <= n; i++) LA[i].koerper = &KO[i]; }
+Szene::Szene(const Lager& g, int n, int heim, double) : G(g), ns(n), nah(heim) { weg.resize(n + 1); F.resize(n + 1); KO.reserve(n + 1); LA.reserve(n + 1); FO.resize(n + 1); kontakt.resize(n + 1); ball.sprung = 9; for (int i = 0; i <= n; i++) { KO.emplace_back(g); LA.emplace_back(g, i, i < heim ? 1.57 : -1.57); LA.back().tw = i == 0 || i == heim; LA.back().jv = LA.back().vor; } for (int i = 0; i <= n; i++) LA[i].koerper = &KO[i]; }
 void Szene::plaene(std::vector<std::pair<int, Plan>> akt) {   // zu dichte Aktionen fallen weg
   std::stable_sort(akt.begin(), akt.end(), [](auto& a, auto& b) { return a.second.t < b.second.t; }); auto in = [](const std::string& a, std::initializer_list<const char*> L) { for (auto x : L) if (a == x) return true; return false; };
   for (auto& [k, q] : akt) { auto& g = LA[k].plan; if (in(q.art, { "pass", "flanke", "schuss", "annahme" })) kontakt[k].push_back(q); if (!g.empty() && q.t - g.back().t < (in(q.art, { "parade", "bgr", "bst" }) ? 0. : .75)) { if (in(q.art, { "schuss", "pass", "kopf", "flanke" }) && in(g.back().art, { "annahme", "brust" })) g.pop_back(); else continue; } Plan z = q; z.hatRi = in(q.art, { "pass", "schuss", "flanke", "bgr", "bst", "knie", "drauf1", "drauf2" }); g.push_back(z); }
@@ -146,22 +148,82 @@ void Szene::takt(double dt, double t) {
   struct H_ { bool da = false; V2 p, v; double r = 0; }; std::vector<H_> HI(n); auto fest = [&](int i) { return LA[i].jetzt.n >= 0 && G.A(LA[i].jetzt.n).fest; };
   for (int i = 0; i < n; i++) { if (!da[i] || !FO[i].da) continue; HI[i].da = true; if (fest(i) && KO[i].hat()) { HI[i].p = KO[i].huefte(); HI[i].r = 1.15; } else { HI[i].p = FO[i].p; HI[i].v = FO[i].v; HI[i].r = .85; } }
   auto weiche = [&](int i) { V2 a; if (!HI[i].da) return a; for (int j = 0; j < n; j++) { if (j == i || !HI[j].da) continue; const V2 d = HI[i].p - HI[j].p; if (pkt(d, d) > 16) continue; const V2 w = HI[i].v - HI[j].v; const double t_ = kl(-pkt(d, w) / std::max(pkt(w, w), 1e-6), 0, .8); const V2 q = d + w * t_; const double m = lang(q), r = HI[j].r; if (m < r) { const V2 s = m > .05 ? q * (1 / m) : V2{ d.z, -d.x } * ((i > j ? 1. : -1.) / std::max(lang(d), 1e-6)); a = a + s * ((r - m) / r * 7. * (1 - t_ * .6)); } } return a; };
-  for (int i = 0; i < n; i++) { Folge& f = FO[i]; if (!da[i]) { f.da = false; continue; } V2 v; if (dy[i] && lang(Y[i] - Z[i]) < .4) v = (Y[i] - Z[i]) * 50.; if (fest(i)) O[i] = f.da ? f.p : Z[i]; else O[i] = f.takt(dt, Z[i], v, weiche(i)); }
+  for (int i = 0; i < n; i++) { Folge& f = FO[i]; if (!da[i]) { f.da = false; continue; } V2 v; if (dy[i] && lang(Y[i] - Z[i]) < .4) v = (Y[i] - Z[i]) * 50.; const int jn = LA[i].jetzt.n; const bool halt = jn >= 0 && (G.A(jn).n == "knie" || G.A(jn).n.rfind("drauf", 0) == 0); if (halt) { if (!f.halt && f.da) f.e = f.p - Z[i]; f.halt = true; f.e = f.e * std::exp(-dt / .14); f.p = Z[i] + f.e; f.v = v; f.da = true; O[i] = f.p; continue; } f.halt = false;
+    if (fest(i)) O[i] = f.da ? f.p : Z[i]; else O[i] = f.takt(dt, Z[i], v, weiche(i)); }
   std::vector<V2> OA = O; for (int r = 0; r < 3; r++) for (int i = 0; i < n; i++) for (int j = 0; j < i; j++) { if (!da[i] || !da[j]) continue; V2 d = OA[i] - OA[j]; double e = lang(d); if (e >= .62) continue; if (e < 1e-3) { d = { .01, .01 }; e = .014; } const double h = (.62 - e) * .5 / e; OA[i] = OA[i] + d * h; OA[j] = OA[j] - d * h; }
   bool frei = false; for (auto& K : kontakt) for (auto& q : K) if (q.t - t > 0 && q.t - t < .16 && q.art != "annahme") frei = true;
   for (int k = 0; k < n; k++) {
     Figur& fi = F[k]; fi.da = da[k]; Folge& f = FO[k]; if (!da[k]) { KO[k].vergiss(); f.pu = {}; continue; } Laeufer& l = LA[k]; f.pu = f.pu + (OA[k] - O[k] - f.pu) * (1 - std::exp(-dt / .12)); V2 o = O[k] + f.pu, zs; double ws = 0;
     for (int e = 0; e < (int)kontakt[k].size(); e++) { const Plan& pl = kontakt[k][e]; const double q = pl.t - t; if (!(q > -.4 && q < .5) || fest(k)) continue; int nn = l.jetzt.n >= 0 && G.A(l.jetzt.n).kp ? l.jetzt.n : l.name(pl.art, std::hypot(l.vx, l.vz), {}); V2 bk; if (nn < 0 || G.istSchleife(nn) || !G.A(nn).kp || !ball.ort(std::min(pl.t / .2, besitz.size() - 1.01), bk)) continue; const V3 p = G.A(nn).punkt;
       if (q > 0) { const double y = pl.art != "annahme" ? pl.ri : l.b, c = std::cos(y), s = std::sin(y); f.wz[e] = V2{ bk.x - (p.x * c + p.z * s), bk.z - (-p.x * s + p.z * c) } - o - f.v * q; } auto it = f.wz.find(e); if (it == f.wz.end()) continue; double w = q > 0 ? 1 - q / .5 : 1 + q / .4; w = w * w * (3 - 2 * w); const V2 z = it->second; const double m = lang(z); w *= kl(2.4 - m, 0, 1); zs = zs + z * (std::min(1., 1.1 / std::max(m, 1e-6)) * w); ws += w; }
-    if (ws > 0) o = o + zs * (1 / std::max(1., ws)); const bool warFest = fest(k); const int war = l.jetzt.n; double bl, bi, v; V2 o2; int na; l.zeit(dt, t, o, b, bl, bi, v, o2, na);
+    if (ws > 0) o = o + zs * (1 / std::max(1., ws)); const bool warFest = fest(k); const int war = l.jetzt.n; double bl, bi, v; V2 o2, bz = b; int na;
+    if (jubel.bild >= 0) { const double T = jubel.bild * .2; auto w = jubel.wann.find(k); l.jubel = w != jubel.wann.end() && w->second.first < t - T && t - T < w->second.second ? 1. : 0.;
+      if (t > T + 1. && k < ns && !l.jubel) {   // nach dem Tor schaut keiner mehr zum Ball: erst zum Mitspieler, im Gehen dorthin, wo er hinlaeuft
+        if (std::hypot(l.vx, l.vz) > .55) bz = { o.x + l.vx * 12, o.z + l.vz * 12 }; else { int q = -1; double be = 1e9; if (w != jubel.wann.end()) for (auto& [m, x] : jubel.wann) { (void)x; if (m == k || !da[m]) continue; const double e = lang(OA[m] - o); if (e < 3.2 && (m == jubel.schuetze || (q != jubel.schuetze && e < be))) { be = e; q = m; } } bz = q >= 0 ? OA[q] : V2{ 0, o.z * .5 }; } } }
+    l.zeit(dt, t, o, bz, bl, bi, v, o2, na);
     if (warFest && l.jetzt.n != war && KO[k].hat()) { o2 = KO[k].huefte(); f.p = o2; f.v = {}; l.p = o2; l.vx = l.vz = 0; }
     double mb = 0, mw = 0; bool mit = false; const bool schl = G.istSchleife(na); int nk = na; const std::vector<int>& S = l.jubel ? l.jv : l.vor;
     if (schl && std::find(S.begin(), S.end(), na) != S.end()) { std::vector<int> T = S; std::stable_sort(T.begin(), T.end(), [&](int a, int c) { return G.tab[a].v < G.tab[c].v; }); Koerper& K = KO[k]; if (!K.hatTv) { K.tv = v; K.hatTv = true; } K.tv += (v - K.tv) * (1 - std::exp(-dt / .15)); int c = 0; for (int x : T) c += G.tab[x].v <= K.tv; const int i2 = std::max(0, std::min((int)T.size() - 2, c - 1)); const Schleife &x0 = G.tab[T[i2]], &x1 = G.tab[T[i2 + 1]]; mw = kl((K.tv - x0.v) / (x1.v - x0.v), 0, 1); auto g = [&](const Schleife& x) { return x.a + rest(l.ph + x.off, 1) * (x.len - 1); }; bi = g(x0); mb = g(x1); mit = true; nk = 100000; } else { KO[k].tv = v; KO[k].hatTv = true; }
-    KO[k].takt(dt, o2, bl, bi, nk == 100000 ? (int)(G.tab.size() + G.akt.size()) + 7 : nk, schl, mit ? &mb : nullptr, mw, nullptr, 0, fi); fi.ort = o2; fi.blick = bl; fi.v = v; fi.name = na;
+    const std::vector<Q4>* arm = nullptr; double aw = 0; auto ar = arme.find(k); if (ar != arme.end() && ar->second.takt(G, dt, t - jubel.bild * .2, l.jubel && schl && na != G.id("jsteh"), aw)) arm = &ar->second.aus;
+    KO[k].takt(dt, o2, bl, bi, nk == 100000 ? (int)(G.tab.size() + G.akt.size()) + 7 : nk, schl, mit ? &mb : nullptr, mw, arm, aw, fi); fi.ort = o2; fi.blick = bl; fi.v = v; fi.name = na;
   }
   // Ball am Fuss: antippen, vorausrollen, einholen
   int k = wer(t / .2 + .5); if (frei) k = -1; if (k < 0 && wer(t / .2 + 1.7) >= 0 && fk < .05) k = -1; V2 z; bool hz = false;
   if (k >= 0 && k < n && F[k].da) { const Laeufer& l = LA[k]; const double v = std::hypot(l.vx, l.vz), f = rest(l.ph - .46, 1), a = v > .6 ? std::min(.08 + .07 * v, .6) : 0., vo = .30 + std::min(v, 5.) * .035 + a * 4 * f * (1 - f), s = std::sin(l.b), c = std::cos(l.b), q = -.10; z = { F[k].ort.x + s * vo + c * q, F[k].ort.z + c * vo - s * q }; hz = true; }
   const double r = 1 - std::exp(-dt / .09); if (hz) fv = fv + (z - b - fv) * r; else fv = fv * (1 - r); ballOrt = b + fv;
+}
+// ---------- Nach dem Tor ----------
+static V2 dr(V2 p, double y) { const double c = std::cos(y), s = std::sin(y); return { p.x * c + p.z * s, -p.x * s + p.z * c }; }
+static V2 an(const std::vector<V2>& W, double t) { const double u = kl(t * 5, 0, W.size() - 1.001); const int i = (int)u; const double w = u - i; return W[i] * (1 - w) + W[i + 1] * w; }
+Jubel nachTor(std::vector<std::vector<V2>>& P, int i0, int sch, int ns, int nah0, const Wege& W, double dauer) {
+  Jubel J; J.schuetze = sch; J.bild = i0; const int n = (int)P[sch].size(); const V2 s0 = P[sch][i0]; const int sx = s0.x > 0 ? 1 : -1; const V2 ziel{ sx * 45.5, -25. }; std::vector<int> team, geg; for (int k = 0; k < ns; k++) ((k < nah0) == (sch < nah0) ? team : geg).push_back(k); auto tw = [&](int k) { return k == 0 || k == nah0; };
+  auto sortiert = [&](std::vector<int> L, V2 z, int i) { std::vector<int> A; for (int k : L) if (k != sch && !tw(k) && !std::isnan(P[k][i].x)) A.push_back(k); std::stable_sort(A.begin(), A.end(), [&](int a, int b) { return lang(P[a][i] - z) < lang(P[b][i] - z); }); return A; };
+  auto bahn = [&](int k, const std::vector<V2>& pk, const std::function<V2(double)>& fn, double vmax, double a, double ab) {
+    V2 x = P[k][i0], q = P[k][i0 - 1], v; if (!std::isnan(q.x)) v = (x - q) * 5; size_t j = 0;
+    for (int i = i0 + 1; i < n; i++) { const double t = (i - i0) / 5.; V2 p = fn ? fn(t) : pk[std::min(j, pk.size() - 1)]; double d = lang(x - p); if (!fn && d < 2.2 && j < pk.size() - 1) { j++; p = pk[j]; d = lang(x - p); } const double w = t < ab ? 0. : std::min(vmax, std::max(0., d) * 1.5), e = std::max(lang(x - p), 1e-6); const V2 D = (p - x) * (1 / e * w) - v; const double m = lang(D), g = m > 1e-6 ? std::min(1., a * .2 / m) : 0.; v = v + D * g; x = x + v * .2; P[k][i] = x; } };
+  std::vector<int> N0 = sortiert(team, s0, i0); bahn(sch, { { sx * 43.5, s0.z * .5 - 7. }, ziel }, nullptr, 6.1, 6., 0); J.wann[sch] = { .5, dauer };
+  for (int m = 0; m < (int)N0.size() && m < 4; m++) { const int k = N0[m]; const double w = m * 1.45 - 2.2 + PI * (sx < 0 ? 0 : 1) + PI / 2; bahn(k, {}, [&, w](double t) { const V2 q = P[sch][std::min(n - 1, i0 + (int)(t * 5))]; return V2{ q.x + .95 * std::cos(w), q.z + .95 * std::sin(w) }; }, 6.4 - .15 * m, 5.5, .25 + .12 * m); J.wann[k] = { .35 + .15 * m, dauer }; }
+  for (size_t m = 4; m < N0.size(); m++) { const int k = N0[m]; const V2 q = P[k][i0]; bahn(k, { { q.x + (s0.x - q.x) * .35, q.z * .8 - 4. } }, nullptr, 3.1, 3., .3); J.wann[k] = { .3, 2.6 }; }
+  std::vector<int> T3 = sortiert(geg, { sx * 47., 0. }, i0); if (T3.size() > 3) T3.resize(3); std::vector<std::pair<int, Plan>> frust; for (int m = 0; m < (int)T3.size(); m++) frust.push_back({ T3[m], Plan{ i0 * .2 + 1.15 + .55 * m, "frust" + std::to_string(m + 1), false, 0, { 0 } } });
+  for (int m = 0; m < (int)geg.size(); m++) { const int k = geg[m]; if (tw(k) || std::isnan(P[k][i0].x)) continue; const V2 q = P[k][i0]; auto it = std::find(T3.begin(), T3.end(), k); if (it != T3.end()) { bahn(k, { { q.x - sx * 12., q.z * .9 } }, nullptr, 1.4, 3.4, 6.6 + .5 * (it - T3.begin())); continue; }
+    const bool weg = lang(q - ziel) < 16 || q.z < s0.z - 1; bahn(k, { { q.x - sx * (weg ? 14. : 4 + m % 3 * 3), std::max(q.z * .92 + (weg ? 9 : 0), weg ? -4. : -99.) } }, nullptr, weg ? 2.3 : .95 + .1 * (m % 3), 2.6, weg ? .4 : .6 + .2 * (m % 4)); }
+  // Knierutscher, zwei stuerzen sich drauf, der Rest kommt dazu
+  int i1 = i0 + 10; while (i1 < std::min(n - 30, i0 + 24) && !(lang(P[sch][i1] - P[sch][i1 - 1]) * 5 > 5.2 && std::fabs(P[sch][i1].z) > 17)) i1++;
+  const V2 a = P[sch][i1 - 1], b = P[sch][i1]; const double y = std::atan2(b.x - a.x, b.z - a.z), tc = i1 * .2 + .4, dk = (W.knie.size() - 1) * .2; for (int i = i1; i < n; i++) P[sch][i] = b + dr(an(W.knie, (i - i1) * .2), y);
+  J.akt.push_back({ sch, Plan{ tc, "knie", true, y, { 0 } } }); const V2 ruh = P[sch][std::min(n - 1, i1 + 12)]; J.wann[sch] = { .5, (i1 - i0) * .2 + .2 }; std::vector<std::pair<int, int>> frei{ { sch, i1 + (int)(dk * 5) } }; std::vector<int> N1 = sortiert(team, ruh, i1); if (N1.size() > 4) N1.resize(4); std::vector<int> seite;
+  auto dabei = [&](int k) { return std::find(seite.begin(), seite.end(), k) != seite.end(); };
+  for (int m = 0; m < 2 && (int)seite.size() < (int)N1.size(); m++) { const auto& g = W.drauf[m]; const double e_ = std::max(.05, lang(g.ort)); const V2 z = dr(g.ort * (1 + .13 / e_), y); int k = -1; double be = 1e9; for (int q : N1) if (!dabei(q)) { const double e = lang(P[q][i1] - (ruh + z)); if (e < be) { be = e; k = q; } } seite.push_back(k);
+    const double yy = y + g.blick; const V2 end = ruh + z, L = g.weg.back(), st = end + dr(L * -1., yy), x = P[k][i0 + 4]; const double tv = (i0 + 4) * .2, ts = std::max(tc + g.ab - 1 / 3., tv + lang(x - st) / 5.1);
+    for (int i = i0 + 5; i < n; i++) { const double t = i * .2; if (t < ts) { double w = (t - tv) / (ts - tv); w = (w * w * w - 2 * w * w + w) * .8 + 3 * w * w - 2 * w * w * w + (w * w * w - w * w) * .5; P[k][i] = x + (st - x) * w; } else P[k][i] = end + dr(an(g.weg, t - ts) - L, yy); }
+    J.akt.push_back({ k, Plan{ ts + 1 / 3., m ? "drauf2" : "drauf1", true, yy, { 0 } } }); J.wann[k] = { .4 + .2 * m, std::max(.5, ts - i0 * .2) }; frei.push_back({ k, (int)((ts + (g.weg.size() - 1) * .2) * 5) + 1 }); }
+  int m = 0; for (int k : N1) { if (dabei(k)) continue; const int sk = ruh.x > 0 ? 1 : -1; const double w = std::atan2(ruh.x - sk * 33.5, ruh.z + 38.2) + (m ? 1.15 : -1.15); const V2 z{ ruh.x + 1.5 * std::sin(w), ruh.z + 1.5 * std::cos(w) }; V2 x = P[k][i0 + 5], v; for (int i = i0 + 6; i < n; i++) { const double d = lang(x - z), u = std::min(6., std::max(0., d) * 1.4), e = std::max(d, 1e-6); v = v + ((z - x) * (1 / e * u) - v) * .55; x = x + v * .2; P[k][i] = x; } frei.push_back({ k, frei[0].second - 4 + 3 * m }); J.wann[k] = { .4, (frei.back().second - i0) * .2 }; m++; }
+  std::map<int, V2> mitte; for (auto& [k, f] : frei) { (void)f; V2 s; int c = 0; for (int i = 0; i <= i0; i++) if (!std::isnan(P[k][i].x)) { s = s + P[k][i]; c++; } mitte[k] = s * (1. / std::max(1, c)); }
+  std::vector<int> tief; for (auto& q : frei) tief.push_back(q.first); std::stable_sort(tief.begin(), tief.end(), [&](int p, int q) { const double r = ruh.x > 0 ? 1 : -1; return -mitte[p].x * r < -mitte[q].x * r; }); static const double ver[7] = { 0., .9, .3, 1.5, .6, 1.2, .2 }; std::vector<std::pair<int, int>> R = frei; std::stable_sort(R.begin(), R.end(), [](auto& p, auto& q) { return p.second < q.second; });
+  for (m = 0; m < (int)R.size(); m++) { const int k = R[m].first, fr = R[m].second; const int i2 = std::min(n - 1, fr + (int)(ver[m % 7] * 5) - (m % 7 == 0 || m % 7 == 6 ? 3 : 0)); for (int i = fr + 1; i <= i2; i++) P[k][i] = fr < n ? P[k][fr] : P[k][n - 1]; if (i2 >= n - 1) continue; V2 x = P[k][i2], v; const int sq = x.x > 0 ? 1 : -1; const V2 z{ -sq * (2. + 6.5 * (std::find(tief.begin(), tief.end(), k) - tief.begin())), kl(mitte[k].z * 1.1 + 3. * (m % 3 - 1), -26., 26.) };
+    for (int i = i2 + 1; i < n; i++) { const double e = std::max(lang(x - z), 1e-6), tg = (i - i2) * .2 - .5 * (m % 3), u = std::min(e, tg < .2 ? 0. : tg < 2.6 + .5 * (m % 2) ? 1.25 : std::min(2.7, 1.25 + (tg - 2.6) * .7)); v = v + ((z - x) * (1 / e * u) - v) * .16; x = x + v * .2; P[k][i] = x; } }
+  for (auto& f : frust) J.akt.push_back(f); return J;
+}
+Arme::Arme(const Lager& g, int k, bool erster) {
+  if (erster) { P.push_back({ .35, 9., "breit", 0 }); return; } Wuerfel z(77 + k * 13); static const char* A[] = { "faeuste", "winken", "faust", "klatschen", "breit", "faust", "klatschen" }; const size_t m = g.arm.size() * 4;
+  double t = .25 + z.rand() * .5; while (t < 9) { const std::string a = A[((int)(z.rand() * 7) + k) % 7]; const double d = 1.1 + z.rand() * 1.5; auto it = g.arme.find(a); const double l = it == g.arme.end() ? 1. : (double)(it->second.size() / m); P.push_back({ t, t + d, a, z.rand() * l }); t += d + .5 + z.rand() * 1.4; }
+}
+bool Arme::takt(const Lager& g, double dt, double u, bool an, double& gew) {
+  const E* e = nullptr; if (an) for (auto& q : P) if (q.a <= u && u < q.b) { e = &q; break; } if (!e && hatNach && nach.a <= u && u < nach.b) e = &nach; w += ((e ? 1. : 0.) - w) * (1 - std::exp(-dt / .13)); if (e) { x = *e; hatX = true; } if (w < .01 || !hatX) return false;
+  const size_t m = g.arm.size(); aus.resize(m); if (x.art == "breit") { const float* q = &g.L[(size_t)(g.A(g.id("knie")).a + 60) * g.B * 4]; for (size_t i = 0; i < m; i++) { const float* r = q + g.arm[i] * 4; aus[i] = { r[0], r[1], r[2], r[3] }; } gew = w * .92; return true; }
+  auto it = g.arme.find(x.art); if (it == g.arme.end()) return false; const int l = (int)(it->second.size() / (m * 4)); double i = rest(x.i + (u - x.a) * 30, 2 * l - 2); if (!(i < l - 1)) i = 2 * l - 2 - i; const int j = (int)std::min(i, l - 1.01); const double f = i - j; const float* a = &it->second[j * m * 4];
+  for (size_t c = 0; c < m; c++) { const float *p = a + c * 4, *q = p + m * 4; const double s = p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3] < 0 ? -f : f; aus[c] = { p[0] * (1 - f) + q[0] * s, p[1] * (1 - f) + q[1] * s, p[2] * (1 - f) + q[2] * s, p[3] * (1 - f) + q[3] * s }; } gew = w; return true;
+}
+void Szene::jubeln(const Jubel& j) {
+  jubel = j; for (auto& [k, x] : j.wann) { (void)x; arme.emplace(k, Arme(G, k, k == j.schuetze)); } std::vector<int> R; for (auto& q : j.wann) R.push_back(q.first); std::stable_sort(R.begin(), R.end(), [](int a, int b) { return a * 7 % 11 < b * 7 % 11; });
+  for (int m = 0; m < 3 && m < (int)R.size(); m++) { Arme& a = arme.at(R[m]); const double b = j.wann.at(R[m]).second; a.hatNach = true; a.nach = { b + .5 + .6 * m, b + 3.4 + .9 * m, m == 1 ? "faust" : "klatschen", 3. * m }; }
+}
+double netzBall(std::vector<V2>& T, std::vector<double>& H, int i0, V3& pk) {
+  const int n = (int)T.size(); const bool v = T[i0].x > 0; auto f = [v](double y) { return v ? y - 52.5 : 52.5 - y; }; const double dx = kl((T[i0].z - T[i0 - 1].z) * .3, -.25, .25), q0 = T[i0].z, h0 = kl(H[i0 - 1] > .3 ? H[i0 - 1] * .85 : .12, .25, 1.9); const double A[6][3] = { { 106.35, h0, .5 }, { 106.95, h0 * .75, 1. }, { 106.82, 0, 1.1 }, { 106.7, 0, 1.2 }, { 106.62, 0, 1.25 }, { 106.58, 0, 1.3 } };
+  for (int k = 0; k < 6; k++) if (i0 + k < n) { T[i0 + k] = { f(A[k][0]), q0 + dx * A[k][2] }; H[i0 + k] = A[k][1]; } for (int i = i0 + 6; i < n; i++) { T[i] = { f(106.58), q0 + dx * 1.3 }; H[i] = 0; } pk = { f(106.95), h0 * .8 + .11, q0 + dx }; return i0 * .2 + .12;
+}
+double beule(double t, double tt) { const double u = t - tt; return u < 0 ? 0. : u < .12 ? 34. * u / .12 : 7. + 27. * std::exp(-(u - .12) * 4.2) * std::cos((u - .12) * 9.); }
+void Regie::takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& wi) {
+  const double u = tor >= 0 ? t - tor : -1.; const bool da = sch >= 0 && sch < (int)F.size() && F[sch].da, na = tor >= 0 && 1.7 < u && u < 11.5 && da; const V2 p = tor >= 0 && u > .9 && da ? F[sch].ort : ball; const bool neu = (int)na != k; k = na; const V3 q{ p.x, na ? .95 : 1., na ? p.z : p.z * .8 }; const double g = neu || !hat ? 1. : std::min(1., dt * (na ? 6. : 2.6)); z = g == 1. ? q : z + (q - z) * g; hat = true;
+  if (na) { von = { (p.x > 0 ? 1 : -1) * 33.5, 1.55, -38.2 }; const double d = std::hypot(von.x - z.x, von.z - z.z), f = 2 * std::atan(2.9 / std::max(d, 3.)) * 180 / PI; fov = neu ? f : fov + (f - fov) * std::min(1., dt * 2.5); } else { von = { kl(z.x, -44, 44) * .55, 15., -61. }; fov = 21.; } nach = z; wi = fov;
 }
 }
