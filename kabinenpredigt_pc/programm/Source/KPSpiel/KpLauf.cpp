@@ -78,7 +78,8 @@ void Laeufer::zeit(double dt, double t, V2 ort, V2 ball, double& blick, double& 
   for (;;) {
     if (jetzt.n >= 0) {
       const Aktion& A = G->A(jetzt.n); double f = (t - jetzt.t0) * 30; const double r = rate; f = f * r < A.k ? f * r : A.k + (f - A.k / r);
-      if (f < A.len - 1.01) {
+      const bool weiter = (A.n == "annahme" || A.n == "brust") && f > A.k + .5 && naechst < plan.size() && plan[naechst].t - t < .4 || A.n.rfind("frust", 0) == 0 && f > 70 && std::hypot(vx, vz) > .5;
+      if (f < A.len - 1.01 && !weiter) {
         na = jetzt.n; bild = A.a + std::max(0., f);
         if (A.fest) { p = ort; const double zl = jetzt.hatZ ? jetzt.ri : jetzt.o.x < 0 ? KPI / 2 : -KPI / 2; blick = wink(jetzt.b0 + wink(zl - jetzt.b0) * kl(f / (jetzt.hatZ ? 10 : 6), 0, 1)); v = 0; o2 = jetzt.o;
           if (jetzt.hatZ) { const double c = std::cos(zl), s = std::sin(zl); V2 d = V2{ jetzt.z.x - (A.punkt.x * c + A.punkt.z * s), jetzt.z.z - (-A.punkt.x * s + A.punkt.z * c) } - jetzt.o; double e = kl(f / A.k, 0, 1); e = e * e * (3 - 2 * e); o2 = jetzt.o + d * (std::min(1., 2.2 / std::max(lang(d), 1e-6)) * e); } return; }
@@ -143,7 +144,7 @@ void Koerper::bein(std::vector<Q4>& Q, std::vector<V3>& J, int sd, V3 ziel) cons
 Szene::Szene(const Lager& g, int n, int heim, double) : G(g), ns(n), nah(heim) { weg.resize(n + 1); F.resize(n + 1); KO.reserve(n + 1); LA.reserve(n + 1); FO.resize(n + 1); kontakt.resize(n + 1); ball.sprung = 9; for (int i = 0; i <= n; i++) { KO.emplace_back(g); LA.emplace_back(g, i, i < heim ? 1.57 : -1.57); LA.back().tw = i == 0 || i == heim; LA.back().jv = LA.back().vor; } for (int i = 0; i <= n; i++) LA[i].koerper = &KO[i]; }
 void Szene::plaene(std::vector<std::pair<int, Plan>> akt) {   // zu dichte Aktionen fallen weg
   std::stable_sort(akt.begin(), akt.end(), [](auto& a, auto& b) { return a.second.t < b.second.t; }); auto in = [](const std::string& a, std::initializer_list<const char*> L) { for (auto x : L) if (a == x) return true; return false; };
-  for (auto& [k, q] : akt) { auto& g = LA[k].plan; if (in(q.art, { "pass", "flanke", "schuss", "annahme", "brust" }) || (q.art == "kopf" && q.w.size() > 1)) kontakt[k].push_back(q); if (!g.empty() && q.t - g.back().t < (in(q.art, { "parade", "bgr", "bst" }) ? 0. : .75)) { if (in(q.art, { "schuss", "pass", "kopf", "flanke" }) && in(g.back().art, { "annahme", "brust" })) g.pop_back(); else continue; } Plan z = q; z.hatRi = in(q.art, { "pass", "schuss", "flanke", "bgr", "bst", "knie", "drauf1", "drauf2", "kopf" }); g.push_back(z); }
+  for (auto& [k, q] : akt) { auto& g = LA[k].plan; if (in(q.art, { "pass", "flanke", "schuss", "annahme", "brust" }) || (q.art == "kopf" && q.w.size() > 1)) kontakt[k].push_back(q); if (!g.empty() && q.t - g.back().t < (in(q.art, { "parade", "bgr", "bst" }) ? 0. : .75)) { if (in(q.art, { "schuss", "pass", "kopf", "flanke" }) && in(g.back().art, { "annahme", "brust" })) { if (q.t - g.back().t < .4 || q.art == "kopf") g.pop_back(); } else continue; } Plan z = q; z.hatRi = in(q.art, { "pass", "schuss", "flanke", "bgr", "bst", "knie", "drauf1", "drauf2", "kopf" }); g.push_back(z); }
 }
 // naechste Strecke desselben Spiels: Haltung und Ort der Spieler bleiben, nur Wege, Ball und Plaene werden neu gefuellt
 void Szene::anhaengen(double v) {
@@ -246,7 +247,7 @@ double netzBall(std::vector<V2>& T, std::vector<double>& H, int i0, V3& pk) {
 double beule(double t, double tt) { const double u = t - tt; return u < 0 ? 0. : u < .12 ? 34. * u / .12 : 7. + 27. * std::exp(-(u - .12) * 4.2) * std::cos((u - .12) * 9.); }
 void Regie::takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& wi) {
   const double u = tor >= 0 ? t - tor : -1.; const bool da = sch >= 0 && sch < (int)F.size() && F[sch].da, na = tor >= 0 && 1.7 < u && u < 11.5 && da; const V2 p = tor >= 0 && u > .9 && da ? F[sch].ort : ball; const bool neu = (int)na != k; k = na; const V3 q{ p.x, na ? .95 : 1., na ? p.z : p.z * .68 }; const double g = neu || !hat ? 1. : std::min(1., dt * (na ? 6. : 2.6)); z = g == 1. ? q : z + (q - z) * g; hat = true;
-  if (na) { von = { (p.x > 0 ? 1 : -1) * 33.5, 1.55, -38.2 }; const double d = std::hypot(von.x - z.x, von.z - z.z), f = 2 * std::atan(2.9 / std::max(d, 3.)) * 180 / KPI; fov = neu ? f : fov + (f - fov) * std::min(1., dt * 2.5); } else { von = { kl(z.x, -44, 44) * .55, 15., -61. }; const double n = kl((std::fabs(z.x) - 20) / 20, 0, 1), f = 28.5 - 7. * n * n * (3 - 2 * n); fov = neu || fov < 15 ? f : fov + (f - fov) * std::min(1., dt * 1.2); }
+  if (na) { von = { (p.x > 0 ? 1 : -1) * 33.5, 1.55, -38.2 }; const double d = std::hypot(von.x - z.x, von.z - z.z), f = 2 * std::atan(2.9 / std::max(d, 3.)) * 180 / KPI; fov = neu ? f : fov + (f - fov) * std::min(1., dt * 2.5); } else { von = { kl(z.x, -44, 44) * .55, ky, -kz }; const double n = kl((std::fabs(z.x) - 20) / 20, 0, 1), f = (28.5 - 7. * n * n * (3 - 2 * n)) * 61 / kz; fov = neu || fov < 15 ? f : fov + (f - fov) * std::min(1., dt * 1.2); }
   nach = z; wi = fov;   // Kamera im Mittelfeld weit wie im Fernsehen, am Strafraum naeher
 }
 }

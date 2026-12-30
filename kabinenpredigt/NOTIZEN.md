@@ -1713,3 +1713,12 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 
 ### Seitenleser am PC (30.12.2026)
 `kern/dom.js` ist ein Mini-Browser im Rechenkern: Die Handy-Seiten laufen unverändert, `lesen()` in `api.js` übersetzt sie in Blöcke, Zeilen und Knöpfe, `HandySeite()` zeichnet sie. Neue Handy-Seiten erscheinen dadurch automatisch am PC (Menü „Alles weitere“). Aufgaben in „Heute zu tun“ führen jetzt genau dorthin, wo sie am Handy hinführen.
+
+### PC-Programm, Vormittag 30.12.2026
+- **Eigenständiges Programm gepackt** (09:58, 7 Minuten, 1,5 GB): `Kabinenpredigt_Runde3\Kabinenpredigt_PC\Windows\KPSpiel.exe`. Fallen: Akteursnamen gibt es nur im Editor (jetzt als Kennzeichen am Akteur gespeichert, Auftrag 256); `GetAssets` überspringt im fertigen Programm geladene Netze → `bIncludeOnlyOnDiskAssets = true`. Selbsttests schreiben nie in den echten Spielstand (`pc_test.json`).
+- **Stadion nach Platzzahl:** `unreal/stadien/bau.py STUFE` (1 Sportplatz 5.700 mit Flutlichtmasten, 2: 10.800, 3: 22.300, 4: 49.200, 5: 77.000). Netze in `R4/St/N1..5`, Sitze und Fans in `Kern/stadion/*.bin`. `AKpPlatz::Stadion(Plätze, Zuschauer)`, Fernsehkamera rückt bei kleinen Stadien näher heran. Die Ränge sind so voll wie die echte Zuschauerzahl des Spiels.
+- **Tageszeit und Wetter:** `st.wetter = [Minuten bis Sonnenuntergang, Art]`. `AKpPlatz::Licht`: Tag, tiefe Sonne, Dämmerung, Flutlicht (vier Schatten wie im echten Stadion), Regen, Starkregen, Schnee (M_Regen), Nebel, bewölkt.
+- **Anlauf** bei Ecke, Freistoß, Abstoß, Elfmeter (`anlauf` in api.js): 3 bis 3,3 m zurück, Rechtsfuß von links, 1 s, am Ball rund 4 m/s.
+- **Vergebene Chance** (`vergeben`): Schütze bleibt stehen, Hände auf den Kopf oder vors Gesicht. Vorbild **Highlights 39** (JbIKvKiT378, Union gegen Leipzig, 10. Spieltag, 18 bis 29 s, Spieler kniet zusätzlich; noch offen). Dort auch: Kapitän wartet neben dem Schiri auf den Videobeweis (117 bis 124 s).
+- **Zwei Kontakte kurz nacheinander:** Annahme wird jetzt gezeigt und geht direkt in den Pass über (vorher fiel sie weg).
+- **Merksatz C++:** nie einen `//`-Kommentar mitten in eine lange Zeile einfügen (hat heute zweimal Code geschluckt, einmal einen ganzen Film gekostet).
