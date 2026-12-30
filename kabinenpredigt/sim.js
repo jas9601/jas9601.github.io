@@ -1874,6 +1874,7 @@ function simBall(M) {
     else if (best) {
       for (const m of onS(M.T[1 - best._side])) { const d = Math.hypot(m.x - b.x, m.y - b.y); if (d < rd) { rd = d; riv = m; } }
       if (riv && rnd() < 0.45 * (attr(riv, 'zwk') + attr(riv, 'kra')) / (attr(best, 'bal') + attr(best, 'kra') + 1) * (1.8 - rd) / 1.8 * 2) best = riv;
+      if (S.zb && S.zb.q === best && M.clock < S.zb.t) { const z = S.zb; S.zb = null; S.car = best; b.st = 'car'; S.pos = z.side; S.lastTouch = best; return simShot(M, best, { via: 'corner', reb: 1 }); }
       if (toT(best._side, best.x, best.y)[1] < 22 && rnd() < 0.5 && best.pos !== 'TW' && nearestOpp(M, best._side, best.x, best.y) < 4) clearBall(M, best); else controlBall(M, best); // nur unter Druck befreien
     }
   } else if (b.st === 'shot') {
@@ -1959,7 +1960,7 @@ function crossArrive(M) {
   const wasSP = !!S.cornerTk; S.cornerTk = null;
   if (wasSP && rnd() < 0.28) { /* zweiter Ball nach der Ecke: die Klärung fällt dem Mann im Rückraum vor die Füße – Abschluss aus der zweiten Reihe */
     let sb = null, sd = 99; for (const q of onS(A)) { if (q.pos === 'TW') continue; const [qu, qv] = toT(side, q.x, q.y); if (qv < 76 || qv > 90 || Math.abs(qu - 34) > 18) continue; const e = nearestOpp(M, side, q.x, q.y); if (e > 2.5 && Math.abs(qu - 34) < sd) { sd = Math.abs(qu - 34); sb = q; } }
-    if (sb) { b.x = sb.x; b.y = sb.y; S.lastTouch = win; S.car = sb; S.b.st = 'car'; S.pos = side; return simShot(M, sb, { via: 'corner', reb: 1 }); } }
+    if (sb) { b.x = win.x; b.y = win.y; S.lastTouch = win; looseBall(M, (sb.x - win.x) * 1.6, (sb.y - win.y) * 1.6, 'header'); b.z = 2; b.free = M.clock + 0.3; S.zb = { q: sb, side, t: M.clock + 3 }; sb.run = { x: sb.x, y: sb.y, until: M.clock + 1, kind: 'nach' }; return; } } /* der Ball fliegt wirklich dorthin, geschossen wird, wenn er ankommt */
   if (rnd() < TUNE('FLCO', 0.36)) { M.st.ec[side]++; const [X, Y] = TUNE('COU', 1) ? cornerOut(M, side, toT(side, b.x1, b.y1)[0] < 34) : frT(side, b.x1 < 34 ? 0.3 : 67.7, 104.7); deadBall(M, side, X, Y, 'corner', ri(12, 22)); return; }
   const [ux, uy] = (() => { const [gx, gy] = frT(side, 34, 0); const d = Math.hypot(gx - win.x, gy - win.y) || 1; return [(gx - win.x) / d, (gy - win.y) / d]; })();
   looseBall(M, ux * (11 + rnd() * 6) + (rnd() - 0.5) * 8, uy * (11 + rnd() * 6), 'crossclear'); if (hiC) { S.b.z = 2; S.b.free = M.clock + 0.35; } S.lastTouch = win;
@@ -2066,7 +2067,7 @@ function simShot(M, sh, o) {
     zE = rnd() < 0.6 ? rnd() * 0.45 : 0.5 + rnd() * 1.45; if (gk && !o.pen) { const [gu, gv] = toT(side, gk.x, gk.y), t = clamp((gv - v) / Math.max(0.5, 105.3 - v), 0, 1); let bt = tu, bl = -1; if (gv > v + 0.5) for (let i = 0; i < 9; i++) { const c = i ? 34 + (rnd() < 0.5 ? -1 : 1) * 3.35 * Math.sqrt(rnd()) : tu, l = Math.abs(u + (c - u) * t - gu); if (l > bl) { bl = l; bt = c; } if (l >= 0.95 && l < 3.2) { bt = c; break; } } tu = bt; } }
   if (res === 'save' && TUNE('SVH', 1)) { const w = rnd(); zE = w < 0.5 ? rnd() * 0.35 : w < 0.8 ? 0.45 + rnd() * 0.75 : 1.2 + rnd() * 0.95; } /* gehaltene Schüsse kommen nicht nur flach: gut die Hälfte am Boden, der Rest in Hüft- bis Kopfhöhe */
   /* Rettung auf der Linie: Der Torwart ist geschlagen, aber ein Verteidiger steht dahinter oder kommt noch hin (in echt etwa alle vier bis fünf Spiele) */
-  let lin = null; if (res === 'goal' && !o.pen && TUNE('LIN', 1)) { const Tb = Math.hypot(u - tu, v - 104.5) / 22; for (const q of onS(D)) { if (q.pos === 'TW' || q.down > M.clock) continue; const [qu, qv] = toT(side, q.x, q.y), w = Math.hypot(qu - tu, qv - 104.5) - 1.6 - Tb * 6.5; /* so weit reicht ein gestrecktes Bein plus der Lauf während der Flugzeit */ if (qv > 97 && qv > v - 1 && w < 0.3 && (!lin || w < lin.w)) lin = { q, w }; } if (lin && rnd() < TUNE('LINP', 0.3)) { res = 'block'; blk = lin.q; zE = Math.min(zE, 1.5); } else lin = null; }
+  let lin = null; if (res === 'goal' && !o.pen && TUNE('LIN', 1)) { const Tb = Math.hypot(u - tu, v - 104.5) / 22; for (const q of onS(D)) { if (q.pos === 'TW' || q.down > M.clock) continue; const [qu, qv] = toT(side, q.x, q.y), w = Math.hypot(qu - tu, qv - 104.5) - 1.6 - Tb * 6.5; /* so weit reicht ein gestrecktes Bein plus der Lauf während der Flugzeit */ if (qv > 97 && qv > v - 1 && w < 0.3 && (!lin || w < lin.w)) lin = { q, w }; } if (lin && rnd() < TUNE('LINP', 0.4)) { res = 'block'; blk = lin.q; zE = Math.min(zE, 0.5); } else lin = null; }
   let [X1, Y1] = lin ? frT(side, tu, 104.55) : res === 'block' && blk ? [blk.x, blk.y] : frT(side, tu, 105.3);
   if (lin) blk.run = { x: X1, y: Y1, until: M.clock + 1.2, kind: 'nach' };
   if (res === 'save' && gk && TUNE('SVP', 1)) { /* Parade: der Ball endet beim Torwart, und der Torwart geht zum Ball (Hechtsprung höchstens ~2,6 m) */
