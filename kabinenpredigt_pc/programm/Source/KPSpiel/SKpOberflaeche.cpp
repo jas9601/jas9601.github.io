@@ -22,6 +22,9 @@
 #include "Widgets/Text/STextBlock.h"
 #include "UnrealClient.h"
 #include "ImageUtils.h"
+#include "ImageCore.h"
+#include "Misc/App.h"
+#include "Async/Async.h"
 #include "Engine/Texture2D.h"
 #include "Engine/Engine.h"
 #include "KpPlatz.h"
@@ -392,6 +395,20 @@ TSharedRef<SWidget> SKpOberflaeche::SpielAnsicht() {
     + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0, 0, 0, 150)[SNew(STextBlock).Font(F(TEXT("barlow-condensed-700"), 92)).ColorAndOpacity(Fb(GELB)).ShadowOffset(FVector2D(0, 3)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, .6f)).Text_Lambda(TorText)]
     + SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(48, 40)[SNew(SHorizontalBox) + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)[Taste(TEXT("Wechsel"), [this]() { BankTu(FString(), FString(), FString()); })] + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)[Taste(TEXT("Nächste Szene (Leertaste)"), [this]() { ZeigeSzene(); })] + SHorizontalBox::Slot().AutoWidth().Padding(0, 0, 10, 0)[Taste(bNurTore ? TEXT("Alle Szenen zeigen") : TEXT("Nur Tore zeigen"), [this]() { bNurTore = !bNurTore; Zeichnen(); })] + SHorizontalBox::Slot().AutoWidth()[Taste(TEXT("Zum Abpfiff"), [this]() { Abpfiff(); })]]
     + SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)[bBank && Bank.IsValid() ? BankSeite() : TSharedRef<SWidget>(SNullWidget::NullWidget)];
+}
+// Mitschnitt des laufenden Programms: feste 30 Bilder je Sekunde, jedes Bild geht als JPG in Saved/Film
+void SKpOberflaeche::Filmen() {
+  static int32 Sz = 0, Fn = 0, Nr = 0, Ge = 0, Vor = 0; static double S0 = -1; static bool bDa = false; const FString Ziel = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Film"));
+  if (!bDa) { bDa = true; IFileManager::Get().DeleteDirectory(*Ziel, false, true); IFileManager::Get().MakeDirectory(*Ziel, true); FApp::SetFixedDeltaTime(1. / 30.); FApp::SetUseFixedTimeStep(true); if (GEngine) GEngine->SetMaxFPS(0);
+    UGameViewportClient::OnScreenshotCaptured().AddLambda([Ziel](int32 W, int32 H, const TArray<FColor>& P) { const int32 n = Ge++; AsyncTask(ENamedThreads::AnyBackgroundThreadNormalTask, [Ziel, W, H, Q = TArray<FColor>(P), n]() mutable { for (FColor& C : Q) C.A = 255; TArray64<uint8> J; if (FImageUtils::CompressImage(J, TEXT("jpg"), FImageView(Q.GetData(), W, H), 92)) FFileHelper::SaveArrayToFile(J, *(Ziel / FString::Printf(TEXT("%05d.jpg"), n))); }); }); }
+  auto Bild1 = [&]() { FScreenshotRequest::RequestScreenshot(TEXT("KPFilm.png"), true, false); Nr++; Fn++; }; auto Next = [&](int32 V = 6) { Sz++; Fn = 0; Vor = V; };
+  if (Sz == 9) { if (bRechnet || !bVerein) return; const TSharedPtr<FJsonObject>* N = nullptr; const bool Heute = D.IsValid() && D->TryGetObjectField(TEXT("naechstes"), N) && N_(*N, TEXT("tage")) == 0; if (Akt != TEXT("Zentrale")) { Seite(TEXT("Zentrale")); return; } if (!Heute) { Weiter(); return; } if (Fn < 50) Bild1(); else { bNurTore = true; Next(); Weiter(); } return; }
+  if (Sz == 10) { if (!bSpiel) { if (!bRechnet && Ge > 0 && ++Vor > 60) { Sz = 9; Fn = 60; Vor = 0; const TSharedPtr<FJsonObject>* N = nullptr; if (D.IsValid() && D->TryGetObjectField(TEXT("naechstes"), N) && N_(*N, TEXT("tage")) != 0) Weiter(); } return; } Vor = 0; if (!Platz3D.IsValid() || !Platz3D->Laeuft() || N_(Jetzt, TEXT("tor")) < 0) return; S0 = N_(Jetzt, TEXT("tor")) * .2; if (Platz3D->Zeit < S0 - 8.) return; if (Platz3D->Zeit < S0 + 14.5 && Fn < 700) { Bild1(); return; } Next(90); return; }
+  if (Sz > 10) { if (--Vor <= 0) { UE_LOG(LogTemp, Display, TEXT("KP Film: %d Bilder"), Ge); FPlatformMisc::RequestExit(false); Vor = 100000; } return; }
+  if (bRechnet) return; if (Vor > 0) { Vor--; return; }
+  static const int32 Lang[] = { 45, 60, 40, 50, 35, 45, 45, 45, 75 }; if (Fn == 40 && Sz == 8) { if (auto* L = L_(Chat, TEXT("chips"))) if (L->Num() > 2) ChatTu(Z((*L)[1]->AsArray()[1])); }
+  if (Fn < Lang[Sz]) { Bild1(); return; } Next();
+  switch (Sz) { case 1: Neu(TEXT("VfL Bochum")); break; case 2: Seite(TEXT("Kader")); break; case 3: Seite(TEXT("Kaderplaner")); break; case 4: Seite(TEXT("Taktik")); break; case 5: TSlot = 9; TaktikTu(FString(), FString()); break; case 6: TSlot = -1; Seite(TEXT("Transfers")); break; case 7: if (auto* L = L_(Tra, TEXT("liste"))) if (L->Num() > 2) Profil(S_((*L)[2]->AsObject(), TEXT("id"))); break; case 8: Reden(S_(Prof, TEXT("id"))); break; default: break; }
 }
 void SKpOberflaeche::Pruefen(float) {   // Selbsttest: -KPTest klickt sich einmal durch und legt Bilder ab
   const double t = FPlatformTime::Seconds() - T0; auto Foto = [this](const FString& N) { FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Test") / N + TEXT(".png"), true, false); T0 = FPlatformTime::Seconds(); Schritt++; }; auto Tu = [this]() { T0 = FPlatformTime::Seconds(); Schritt++; };

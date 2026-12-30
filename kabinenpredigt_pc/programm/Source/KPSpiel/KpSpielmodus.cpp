@@ -12,5 +12,5 @@ void AKpSpielmodus::BeginPlay() {
   if (APlayerController* P = GetWorld()->GetFirstPlayerController()) { P->bShowMouseCursor = true; FInputModeUIOnly M; M.SetWidgetToFocus(O); P->SetInputMode(M); }
   if (GEngine) GEngine->SetMaxFPS(60);   // Menue: die Grafikkarte darf sich ausruhen
 }
-void AKpSpielmodus::Tick(float Dt) { Super::Tick(Dt); if (bTest && O.IsValid()) O->Pruefen(Dt); }
+void AKpSpielmodus::Tick(float Dt) { Super::Tick(Dt); static const bool bFilm = FParse::Param(FCommandLine::Get(), TEXT("KPFilm")); if (bTest && O.IsValid()) { if (bFilm) O->Filmen(); else O->Pruefen(Dt); } }
 void AKpSpielmodus::EndPlay(const EEndPlayReason::Type R) { if (O.IsValid()) { if (UGameViewportClient* V = GetWorld()->GetGameViewport()) V->RemoveViewportWidgetContent(O.ToSharedRef()); O.Reset(); } Super::EndPlay(R); }

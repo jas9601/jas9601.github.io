@@ -1681,3 +1681,13 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 ## Spiellogik 1.99.62
 - **SBP:** Schussbahn wird schon zugestellt, waehrend der flache Pass noch rollt (vorher erst bei Ballbesitz). Verteidiger im Schussdreieck bei Fussschuessen im Strafraum 0,48 -> 0,60 (32 Spiele, echt etwa 1). Dafuer XGK 0.96, SMU 0.095, FSU 0.021, FOB 0.095, SIM_T.shot 1.12.
 - **Highlights 36** (LAYYToh7yWg, Koeln gegen Elversberg, 11. Spieltag): Tor 4:0 (327 bis 352 s): Bei 0:3 steht der Torwart weit vorn, laeuft einem langen Ball bis etwa 30 m vor das Tor entgegen, grätscht mit dem Fuss (keine Hand, ausserhalb des Strafraums), der Ball bleibt frei und wird aus der Distanz ins leere Tor gehoben, der Verteidiger auf der Linie kommt zu spaet. **Regel:** hoher Rueckstand = Torwart als Libero deutlich hoeher, mit echtem Risiko. Tor 5:0 (411 bis 414 s): Querpass am Torwart vorbei, drei Verteidiger auf Ballhoehe, keiner hinter dem Ball. Jubel (417 s): Huckepack, der Schuetze springt dem Vorlagengeber auf den Ruecken und ballt die Faust; der freie Aussenspieler breitet am Strafraumeck die Arme aus. Bank jubelt nur kurz und klatscht.
+
+### Spiellogik, offen: Verteidiger laufen dem eigenen Torwart ins Bild (30.12.2026, 7:15)
+Gefunden im PC-Mitschnitt (Auftrag 244, Nummer 4 rennt beim Schuss in den Torwart und verdeckt ihm die Sicht).
+Gemessen bei Fußschüssen im Strafraum, 36 Spiele: in 5,2 % steht ein Mitspieler näher als 1,2 m am Torwart, in 12,2 % näher als 2 m.
+Versuch 1 (Umkreis 2,4 m, Eingriff ab 9 m): 2,8 %, aber Verteidiger im Schussdreieck 0,74 -> 0,49 und xG 2,43 -> 2,88. Verworfen.
+Versuch 2 (Umkreis 1,4 m, Eingriff ab 5 m, Blocker ausgenommen): 4,6 bis 5,1 %, zu wenig Wirkung. Verworfen, nicht im Spiel.
+Nächste Idee: nicht das Ziel verschieben, sondern beim Zurücklaufen eine Seite des Tores zuweisen (Torwart eine Ecke, Verteidiger die andere).
+
+### PC-Programm: Spielstand
+Selbsttest 243: Handy-Sicherung am PC geschrieben (863 kB), Format app/v/slots/meta stimmt mit dem Handy überein. Mit einer echten Handy-Datei noch nicht geprüft.
