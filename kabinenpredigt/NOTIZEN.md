@@ -1734,10 +1734,21 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Fernsehregie** (`nahaufnahmen` in api.js, `Regie::nah`): Bei Karte, vergebener Chance und liegendem Gefoulten geht die Kamera nah heran, nur solange der Ball ruht. Kein Schnittbild, dieselbe laufende Simulation.
 - **frust4** (Hocke, Hände vors Gesicht, Vorbild Highlights 39) und **schimpf** (Torwart schimpft nach Gegentor mit der Abwehr, in rund 6 von 10 Fällen): `aktionen13.py`. Echtes Vorbild für den Torwart: Highlights 43, 100 bis 103 s.
 - **Ruhiger Jubel** (`ruhig` in api.js und `nachTor`, `aktionen14.py`, Clips umarm und klatsch): Schütze trabt zur Eckfahne, Umarmung, dann Abklatschen mit dem Nächsten. Bei drei Toren Vorsprung immer, bei zweien 7 von 10, sonst 4 von 10, nie nach dem späten 1-Tor-Vorsprung (ab 80.).
-- **Ausweichregel nach Toren**: niemand läuft durch einen anderen (Überschneidungen unter 45 cm von bis zu 30 auf höchstens 1 Bild).
+- **Ausweichregel nach Toren**: niemand läuft durch einen anderen (drei Testtore, ruhiger Jubel: Überschneidungen unter 45 cm nur noch auf 0 bis 1 Bildern; beim Knierutscher 0 bis 8, das ist der gewollte Haufen).
 - **Anzeigetafel** (`TafelMalen`): echter Stand, Minute, nach Heimtoren TOR und Schütze. Vorher stand dort immer 1:0 und 63:12.
 - **Regen und Schnee**: Tropfen 11 bis 63 m vor der Kamera, 26.000 (Regen), 52.000 (Starkregen), 30.000 (Schnee), dazu blassere Farben und Dunst.
 - **Testfalle:** Szenen aus `strecke` in einer Filmliste brauchen `delete szene.ueber`, sonst hängt sich die Szene an sich selbst und die Uhr läuft rückwärts (Film 259).
 - **Highlights 42** (2n7a7HfNhGU, Elversberg gegen Freiburg): kleines Stadion, Licht wechselt im Spiel von tiefer Sonne zu Dämmerung und Flutlicht, große Schwenkfahnen im Gästeblock, Eckenkamera beginnt weit und zieht dann heran.
 - **Highlights 43** (aOrWZj97pOY, Leverkusen gegen Paderborn, 10. Spieltag): Fünf Tore, kein einziger Knierutscher. 1:0 (153 bis 162 s): zur Eckfahne, Umarmung, dritter Mann kommt dazu. 4:0 (349 bis 354 s) genauso. Nach der Ecke (98 bis 103 s) Nahaufnahme des Torwarts, der mit der Hand seine Abwehr herausschickt. Danach Kamera hinter dem Tor. Wechsel 375 s: Vierter Offizieller hält die Tafel mit Nummern hoch, beide warten an der Linie.
 - **Handy 1.99.64**, Gegenprobe 80 Spiele: 3,27 und 3,05 Tore, xG 2,68 und 2,47, 24 Schüsse, 8,5 Ecken.
+
+### PC-Programm, Mittag 30.12.2026 (12 bis 13 Uhr)
+- **Auswechslung** (`wechselweg`, `st.wechsel`, Clip `tafel`): Spieler läuft raus, Vierter Offizieller zeigt die Tafel, Abklatschen an der Linie, der Neue läuft auf seine Position. Kamera vom Platz auf die Bank (`nah` Art 2). Rot: geht langsam vom Platz. Wer gefoult wurde, bleibt erst liegen.
+- **Fehler behoben:** Nach einem Wechsel der Heimelf waren die Gästepositionen im Überlappungsfenster (6 s) um einen Platz verschoben. `simFrame` merkt sich jetzt `f.ids`.
+- **Trainer** (`r5/trainer.py`, Figur L68_929, `TrainerAnziehen`, `st.bank`, `st.trainer`): Daunenjacke in Vereinsfarbe, Wappen, Initialen von `G.manager.name`. Geht an der Linie mit, `anweis`, `jubelT`, `klageT`, `schimpf`, `frust4`. Kamera Art 3 nach vergebenen Chancen und Toren.
+- **Gesichter** (`gesicht` in api.js, `st.fig`, `Koerper`/`Gesicht` in KpPlatz): 20 Körper statt 8, Hautton (`Ton` in KP_Haut) und Haarfarbe je Spieler nach derselben Regel wie `d2Aus` auf dem Handy. Neue Figuren mit `r5/figur.py` (15 s je Figur).
+- **stern**: Torwart bleibt bei Schüssen unter 6,5 m stehen und macht sich breit. Vorbild **Highlights 44** (iuyh2NEmSCQ, Schalke gegen Stuttgart 0:0, 10. Spieltag, 288 bis 291 s). Dort auch: Fußblock seitlich fallend (264,5 bis 267,5 s), Torwart fängt den Abpraller im Gewühl hoch (319 bis 320 s), Trainer Hände vors Gesicht und in die Hocke (260 bis 264 s).
+- **Highlights 45** (3RVILZBe5gI, Schalke gegen Dortmund, 12. Spieltag): Bengalos in der Kurve (318 bis 322 s, 486 bis 509 s), danach minutenlang milchiges Bild. Gelb aus 0,7 m Abstand, Arm steil über dem Kopf (90 s). Handschuhe und lange Ärmel im Winter. Rudel nach Abpfiff, Trainer geben sich die Hand (625 s).
+- **Pyro** (`pyro` in api.js, `AKpPlatz::Pyro`): Derby 85 %, große Spiele 30 %, sonst 6 %.
+- **Mangel-Knopf** (F8, Idee von Bügel zu!): Bild, Text und Szene in `Saved/Maengel`, die JSON lässt sich direkt als Filmliste abspielen.
+- **Mitspieler stehen nicht mehr ineinander** (`abstand`, ruhender Ball im Mittelfeld): 948 auf 157 Bilder unter 0,5 m in 60 Strecken.

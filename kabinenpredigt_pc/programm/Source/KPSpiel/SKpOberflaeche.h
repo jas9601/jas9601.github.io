@@ -30,5 +30,5 @@ private:
   // laufendes Spiel
   TSharedRef<SWidget> BankSeite(); void BankTu(const FString& Art, const FString& A, const FString& B); TSharedPtr<FJsonObject> Bank; bool bBank = false; FString BRaus;
   void Anpfiff(); void HoleSzene(); void ZeigeSzene(); void Abpfiff(); TSharedRef<SWidget> SpielAnsicht(); void Bild3D(bool An);
-  TWeakObjectPtr<UWorld> Welt; TWeakObjectPtr<AKpPlatz> Platz3D; bool bSpiel = false, bHolt = false, bWarteAufSzene = false, bNurTore = false, bGanz = false; float TempoW = 1; TSharedPtr<FJsonObject> Paar, Naechste, Jetzt; int32 Stand[2] = { 0, 0 }, StandNeu[2] = { 0, 0 }; FString Zeile; TSharedPtr<SBorder> Schirm; int32 Fotos = 0;
+  TWeakObjectPtr<UWorld> Welt; TWeakObjectPtr<AKpPlatz> Platz3D; void Mangel(); double MangelBis = -1; bool bSpiel = false, bHolt = false, bWarteAufSzene = false, bNurTore = false, bGanz = false; float TempoW = 1; TSharedPtr<FJsonObject> Paar, Naechste, Jetzt; int32 Stand[2] = { 0, 0 }, StandNeu[2] = { 0, 0 }; FString Zeile; TSharedPtr<SBorder> Schirm; int32 Fotos = 0;
 };
