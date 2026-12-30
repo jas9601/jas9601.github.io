@@ -1,5 +1,7 @@
 # Kabinenpredigt – Notizen (offene Punkte)
 
+**LEITSATZ NR. 1 (Jascha, 30.12.2026, 22:03): Die Spieler reagieren auf den Ball, nie der Ball auf die Spieler.** Der Ball hat Gewicht, Drall und Luftwiderstand und folgt nur der Physik, bis ihn etwas berührt.
+
 ## Noch umsetzen
 
 ### Torwart lockt das Pressing (Stand 1.48.3)
@@ -1837,3 +1839,8 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Stillstand**: Laufweg 12,0 bis 12,3 km je Spieler, Stehen 7,5 auf 3,1 Prozent (`unruhe` in api.js, nur Bild). Premier League: 5,6 Prozent (PMC8228731).
 - **Torwart hechtet nur so weit wie nötig** (`weite` in KpLauf): Der Clip flog immer bis 3,9 m, auch wenn der Ball 1,2 m neben ihm vorbeiging.
 - BZ-Kritik an KA_19 bis 21 offen: Mitspieler beim Jubel stehen daneben, Ordner starr, ein Drittel dunkle Jacken auf der Tribüne.
+- **Torwart sieht, dass der Ball vorbeigeht** (`sieht` in `aktionen`, api.js): mehr als 1,5 m neben oder 0,8 m über dem Tor, dann kein Hechten, sondern Schritte zur Seite, Blick zum Ball, jedes dritte Mal Hand hoch. **Daueraufgabe von Jascha (22:04): weitere Animationen dafür nach und nach aus den Zusammenfassungen holen** (stehen und nachschauen, abwinken, in die Hocke gehen, Arme ausbreiten, zum Pfosten drehen).
+- **Jubel**: sechs statt vier Mitspieler rennen in den Kreis, die übrigen kommen näher, klatschen und springen (Hinweis von BZ).
+- Film 316 und 317: Schleudern mit beiden Händen, Ball aufheben, Balljunge über die Bande und Jubel sehen gut aus.
+- Pässe: Der Ball rollt am Zielpunkt mit seinem Tempo weiter, wenn der Mitspieler noch nicht da ist (`RCP`), der Mitspieler geht hin. Passt zum Leitsatz.
+- Offen: Freistoß mit neuem Ball (Mitspieler holt ihn beim Balljungen und passt kurz), halboffene Körperstellung vor der Annahme, Rasen treten und Stollen klopfen beim Zeitspiel.
