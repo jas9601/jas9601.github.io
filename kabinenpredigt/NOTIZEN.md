@@ -1650,3 +1650,12 @@ Gesten, um Frust rauszulassen, gehören zum Fußball dazu, bei Torwart und Felds
 - **Jascha 23:19 zum Torjubel 2:** Optik auf gutem Weg, aber sieht noch nicht nach Fussball aus. 1. Schuss: Ball liegt schon hinter/neben dem Fuss, der Spieler wuerde ihn nicht treffen. 2. Torwart steht falsch. 3. Abwehr steht komisch. 4. Jede Nummer je Mannschaft nur einmal. 5. Spruenge nach und nach ganz weg. Gegner, der durchs Bild laeuft, ist ok (Fernsehen).
   Gemessen: Ball 28 cm neben dem Fuss beim Schuss, danach springt er 60 cm ZURUECK, bevor er fliegt (Simulation: Ballbesitz-Ort und Schussstart passen nicht zusammen). Torwart steht 1,7 bis 2,0 m neben der Winkelhalbierenden, bewegt sich nicht, waehrend der Schuetze ihn umlaeuft. Verteidiger 15 (Nr. 7) steht 4 m neben dem Schuetzen im Strafraum und schaut zu. Pruefprogramm live/kontakt.py. Torwart und Abwehr kommen aus sim.js, also Ursache dort beheben und ueber viele Spiele messen (Tore 2,7 bis 3,1 halten).
 - **Jascha 23:35 (geht schlafen):** Nachtschwerpunkt Spiellogik. Animationen reichen vorerst als Baukasten, es zaehlt WANN welche kommt. Spaeter mehr Schuss-, Pass-, Wechsel- und Foulanimationen. BZ-Sachen bewerten, eigene schicken. 8:00 Dreierrunde.
+
+
+## Nacht 30.12., Spiellogik (KA)
+- 1.99.59: Torwart auf der Winkelhalbierenden, Eins gegen Eins, Blockversuche, Ball startet wo er liegt.
+- **Abwehr stand nicht zwischen Ball und Tor.** Messung `kp-test/tk/abwehr.js`, `abw2.js`: Fussschuesse aus dem Strafraum hatten 0,3 Verteidiger im Schussdreieck, echt etwa 1 (StatsBomb, Strafraummitte). Ursache: Absichern lief nur mit 0,56 des Sprinttempos, und die Regel "hoechstens zwei gehen auf den Ball" schickte Helfer zurueck. Neu `SBN` (zwei torseitige Verteidiger stellen die Schussbahn zu, Vollsprint), `KMF` (Kette faellt mit, wenn einer im Tempo kommt), `FSU` (Schuss aus der zweiten Reihe).
+- Tore gingen teils durch den Torwart hindurch: neu `GPL`, Torpunkt mindestens 0,95 m neben ihm, gemessen auf SEINER Hoehe; Tore haben jetzt eine Hoehe (zE).
+- Gegen Kopfbaelle graetscht niemand mehr.
+- ACHTUNG Messprogramme: vor `secondHalf` erst `stepTo(M,1,99999)`, sonst zaehlt nur die erste Halbzeit.
+- Unreal-Laufzeit: Parade beginnt fruehestens nach dem Schuss, Graetsche 0,3 s davor, Drehung beim Graetschen begrenzt, Uebergaenge ohne doppelte Geschwindigkeit, Jubelarme klappen nicht um, Rueckweg nach dem Jubel einzeln. Trikotsaum: `SAUM=1` in r5/beweg.py.
