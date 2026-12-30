@@ -1691,3 +1691,8 @@ Nächste Idee: nicht das Ziel verschieben, sondern beim Zurücklaufen eine Seite
 
 ### PC-Programm: Spielstand
 Selbsttest 243: Handy-Sicherung am PC geschrieben (863 kB), Format app/v/slots/meta stimmt mit dem Handy überein. Mit einer echten Handy-Datei noch nicht geprüft.
+
+Zerlegung (60 Spiele): Die Hälfte der Männer nahe am Torwart (6,6 bis 7,0 % der Schüsse) sind die Blocker aus SBN, knapp die Hälfte aller läuft dabei schneller als 3 m/s. Der Fehler steckt also im Sollpunkt des zweiten Blockers (5,5 m vor dem Ball Richtung Tor): bei Schüssen aus kurzer Distanz liegt er fast auf dem Torwart. Nächster Versuch dort: Sollpunkt nie näher als 2 m an den Torwart, stattdessen seitlich versetzt.
+
+### PC-Programm: letzter Selbsttest 245 (7:31 bis 7:34) komplett durch, Code 0. Rückmeldung von Bügel zu (7:38)
+1. „TOR! Name" bleibt auch in der Totale stehen, nach etwa 4 s ausblenden. 2. Jubeltraube im Schatten: Gesichter zu dunkel, vier Spieler stehen wie beim Mannschaftsfoto. 3. Verhandlung: leere Mitte, Gesicht des Beraters zeigen. 4. Verdacht „Heimkurve jubelt beim Auswärtstor": im Code geprüft, nur die Fans der Torschützen stehen auf (FansStellen), kein Fehler.
