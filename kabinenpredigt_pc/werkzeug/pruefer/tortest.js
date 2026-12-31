@@ -1,0 +1,5 @@
+const fs=require('fs'),s=fs.readFileSync('sim.js','utf8');const g=n=>{const i=s.indexOf('function '+n+'(');return s.slice(i,s.indexOf('\n}',i)<0?undefined:undefined)};
+const i=s.indexOf('const TOR_B'),j=s.indexOf('function steer(');const PW=68,PLEN=105,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const {torWand,torUm}=eval('(()=>{'+s.slice(i,j)+';return{torWand,torUm}})()');
+let bad=0,wall=0,N=200000,mx=0;for(let n=0;n<N;n++){const r=()=>[34+(Math.random()-.5)*16,Math.random()*9-4.5];let [x,y]=r(),[tx,ty]=r();const o=Math.random()<.5;if(o){y=PLEN-y;ty=PLEN-ty}const m={x,y,tx,ty};let k=0,h=0;for(;k<400;k++){const w=torUm(m),z=w||[tx,ty],dx=z[0]-m.x,dy=z[1]-m.y,d=Math.hypot(dx,dy);if(!w&&d<.1)break;const st=Math.min(.12,d*.6+.01)/Math.max(d,1e-6),nx=m.x+dx*st,ny=m.y+dy*st,f=q=>o?PLEN-q:q;if(torWand(m.x-34,f(m.y),nx-34,f(ny))){h++;if(h>8)break;continue}m.x=nx;m.y=ny}
+if(k>=400||h>8){bad++;if(bad<12)console.log([x,y,tx,ty].map(q=>q.toFixed(2)).join(' '),'->',m.x.toFixed(2),m.y.toFixed(2),JSON.stringify(torUm(m)))}mx=Math.max(mx,k)}console.log('haengt',bad,'von',N);

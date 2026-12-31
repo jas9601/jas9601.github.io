@@ -6559,7 +6559,8 @@ function aeTeam(T, k) {
   const feld = T.pl.filter(m => m.pos !== 'TW'); const n = Math.max(1, feld.length); T.am = ATTR.map((_, i) => feld.reduce((s, m) => s + m.p.a[i], 0) / n); T.ak = k; T.pl.forEach(m => aeSet(T, m));
 }
 function aeSet(T, m) { if (!T.am) return; if (m.pos === 'TW') { m.ae = m.p.a.map((v, i) => GK_ATTR.has(ATTR[i][0]) ? clamp(v + (v - 70) * T.ak * 0.6, 5, 99) : v); return; } m.ae = m.p.a.map((v, i) => clamp(v + (v - T.am[i]) * T.ak, 8, 99)); }
-function attr(m, k) { const p = m.p; return (m.ae || p.a)[AI[k]] * (0.74 + 0.26 * m.fit / 100) * (0.97 + 0.06 * p.form / 100) * (1 + m.mor * 0.035) * (m.hb || 1); }
+const FITK = { abs: 0.5, ner: 0.5, dis: 0.6 }; /* der Torwart ermüdet kaum: Müdigkeit kostet Laufwege und Zweikämpfe, den Abschluss nur halb so stark, sonst fallen in der Schlussphase zu wenige Tore */
+function attr(m, k) { const p = m.p; return (m.ae || p.a)[AI[k]] * (1 - 0.26 * (FITK[k] || 1) * (1 - m.fit / 100)) * (0.97 + 0.06 * p.form / 100) * (1 + m.mor * 0.035) * (m.hb || 1); }
 
 // Positionen auf dem Feld (eigenes Koordinatensystem des Teams)
 function shapeG(T, m) {
@@ -6701,7 +6702,7 @@ function autoSub(M, T, out, inj, why) {
   subIn(M, T, out, best.id, inj ? 'inj' : (why || ''));
 }
 /* Wer geht raus? Müde zuerst, aber Innenverteidiger spielen fast immer durch, vorne wird am meisten gewechselt. Gelb zählt mit, ist aber kein automatischer Wechsel. */
-const WBIAS = { IV: 14, LV: 6, RV: 6, ZDM: 2, ZOM: -4, LM: -5, RM: -5, LA: -6, RA: -6, ST: -6 };
+const WBIAS = { IV: 11, LV: 4, RV: 4, ZDM: 1, ZM: -2, ZOM: -4, LM: -5, RM: -5, LA: -5, RA: -5, ST: -4 };
 function auMud(m) { return m.fit + (WBIAS[m.pos] || 0) - (m.yel ? (m.pos === 'IV' || m.pos === 'ZDM' ? 10 : 6) : 0); }
 function aiSubs(M) {
   const minute = minuteOf(M.half, M.clock);
@@ -6794,14 +6795,14 @@ function aiCoach(M) {
     const nOn = onP(T).length, nOpp = onP(M.T[1 - T.side]).length;
     if (!T.base) { T.base = Object.assign({}, T.ins); T.baseF = T.form || T.tc.f; }
     let mode = 'normal';
-    if (d < 0 && mn >= 58) mode = mn >= 77 || d <= -2 ? 'all' : 'off';
+    if (d < 0 && mn >= 50) mode = mn >= 77 || d <= -2 ? 'all' : 'off';
     else if (d >= 3) mode = 'deckel'; /* drei Tore vorn: Ball laufen lassen, nicht mehr nachsetzen */
     else if (d > 0 && mn >= 68) mode = (d === 1 && mn >= 80) ? 'park' : 'hold';
     else if (d >= 2 && mn >= 30) mode = 'verw'; /* zwei Tore vorn: Kräfte sparen, Spiel verwalten */
     else if (nOn < nOpp) mode = 'hold10';
     else if (d === 0 && !koAgg(M) && ((mn >= 80 && T.c.str - M.T[1 - T.side].c.str <= -3) || (mn >= 75 && T.side === 1 && !M.neutral && T.c.str - M.T[1 - T.side].c.str <= 3))) mode = 'punkt';
     else if (d === 0 && mn >= 80 && !koAgg(M) && T.side === 0 && !M.neutral) mode = 'push'; /* Heimteam bei Remis: etwas mehr Risiko, aber die Restverteidigung bleibt */ /* Remis in der Schlussphase: der Außenseiter und das Auswärtsteam nehmen den Punkt mit */
-    else if (mn > 25 && M.st.xg[1 - T.side] - M.st.xg[T.side] > 1.2) mode = 'safer';
+    else if (d >= 0 && mn > 25 && M.st.xg[1 - T.side] - M.st.xg[T.side] > 1.2) mode = 'safer';
     else if ((T.c.str || 0) - (M.T[1 - T.side].c.str || 0) <= -7) mode = 'under'; /* klarer Außenseiter: Ketten enger zusammen */
     if (style === 'mauern' && mode === 'hold') mode = 'park';
     if (mode === (T.mode || 'normal')) continue;
@@ -7951,7 +7952,7 @@ const KI_FIT = {
   ring: { ZDM: 0, ZM: 0.3, LV: 0.7, RV: 0.7, ZOM: 1.2, IV: 1.6, LA: 3, RA: 3, LM: 2, RM: 2, ST: 5 },
 };
 // Reaktionszeit: wie schnell erkennt ein Spieler eine neue Lage (Entscheidungen, Taktikverständnis, Antizipation)
-function kiReact(m) { const a = m.ae || m.p.a; return 0.3 + Math.max(0, 60 - m.fit) * 0.006 + (100 - (m.fam || 70)) * 0.005 + (100 - a[AI.ent]) * 0.006 + (100 - a[AI.tak]) * 0.003 + (100 - a[AI.ant]) * 0.002 + rnd() * 0.25; }
+function kiReact(m) { const a = m.ae || m.p.a; return 0.3 + Math.max(0, TUNE('KRM', 86) - m.fit) * TUNE('KRS', 0.0045) + /* wer müde ist, reagiert später, das reißt in der Schlussphase Lücken */ (100 - (m.fam || 70)) * 0.005 + (100 - a[AI.ent]) * 0.006 + (100 - a[AI.tak]) * 0.003 + (100 - a[AI.ant]) * 0.002 + rnd() * 0.25; }
 // Vorne binden: im geordneten Ballbesitz stehen Spitze und Flügel an der Abseitslinie, der Zehner zwischen den Linien – auch wenn der Ball noch in der eigenen Hälfte ist.
 // Vorbild: PSG-Taktikkamera (Lens 0:2 PSG, 1. HZ): Ball bei v 29–46 → 6–8 Mitspieler vor dem Ball, 3–6 davon mehr als 20 m davor
 function pinFront(M, A, car) {
