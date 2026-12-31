@@ -17,7 +17,7 @@ def zweid(d,sig):
     W=weich(d['w'].astype(float),d['v'],sig)*np.array([1,-1,-1.]);p=np.concatenate([d['p'].astype(float),0*d['p'][:,:,:1]],2);p=weich(p,d['v'],sig)[:,:,:2]*np.array([1,-1.]);n=len(W);le=lambda A,a,b:np.linalg.norm(A[:,a]-A[:,b],axis=1)
     PA=[(11,23),(12,24),(23,25),(24,26),(25,27),(26,28),(11,13),(12,14),(13,15),(14,16)];gr=np.array([np.percentile(le(p,a,b),90)/np.median(le(W,a,b)) for a,b in PA]);m=float(np.median(gr));u=p/m;O=np.zeros_like(W);hm=(u[:,23]+u[:,24])/2;hw=(W[:,23]+W[:,24])/2
     def kn(a,b,O,L=None):   # b haengt an a
-        L=np.percentile(np.linalg.norm(W[:,b]-W[:,a],axis=1),60) if L is None else L;dx=u[:,b]-u[:,a];r=np.linalg.norm(dx,axis=1);dz=W[:,b,2]-W[:,a,2];mg=np.sqrt(np.maximum((.98*L)**2-r*r,0));O[:,b,:2]=O[:,a,:2]+dx;O[:,b,2]=O[:,a,2]+gf(mg*np.tanh(dz/.06)*.75+dz*.25,sig,mode='nearest')
+        L=np.percentile(np.linalg.norm(W[:,b]-W[:,a],axis=1),60) if L is None else L;dx=u[:,b]-u[:,a];r=np.linalg.norm(dx,axis=1);r9=np.percentile(r,96);L=r9 if a in(23,24,25,26) and b in(25,26,27,28) and .82*L<r9<1.3*L else L;dz=W[:,b,2]-W[:,a,2];mg=np.sqrt(np.maximum((.98*L)**2-r*r,0));O[:,b,:2]=O[:,a,:2]+dx;O[:,b,2]=O[:,a,2]+gf(mg*np.tanh(dz/.06) if a in(23,24,25,26) and b in(25,26,27,28) else mg*np.tanh(dz/.06)*.75+dz*.25,sig,mode='nearest')
     for q in(23,24): O[:,q,:2]=u[:,q]-hm;O[:,q,2]=W[:,q,2]-hw[:,2]
     L=np.percentile(np.linalg.norm((W[:,11]+W[:,12])/2-hw,axis=1),60);sm=(u[:,11]+u[:,12])/2;sw=(W[:,11]+W[:,12])/2;dx=sm-hm;r=np.linalg.norm(dx,axis=1);dz=sw[:,2]-hw[:,2];z=gf(np.sqrt(np.maximum((.98*L)**2-r*r,0))*np.tanh(dz/.06)*.6+dz*.4,sig,mode='nearest')
     for q in(11,12): O[:,q,:2]=u[:,q]-hm;O[:,q,2]=z+W[:,q,2]-sw[:,2]
@@ -44,10 +44,10 @@ def sohle(d,an,fu,vorn):
     fps=float(d['fps']);p=weich(d['p'].astype(float)[:,:,:2],d['v'],1.2);W=d['w'].astype(float);m=np.median([np.percentile(np.linalg.norm(p[:,a]-p[:,b],axis=1),90)/np.median(np.linalg.norm(W[:,a]-W[:,b],axis=1)) for a,b in((23,25),(24,26),(25,27),(26,28))])
     h=-p[:,an,1]/m;h=h-pf(h,25,size=int(3*fps)|1,mode='nearest');w=np.clip((.10-h)/.06,0,1);w=gf(w*w*(3-2*w),1.5,mode='nearest')[:,None];e=fu*np.array([1,0,1.])
     e=nz(nz(e)+1.1*nz(vorn*np.array([1,0,1.])));l=np.linalg.norm(fu,axis=1,keepdims=True);flach=nz(e*2.14+np.array([0,-.46,0]))*l;return flach*w+fu*(1-w)
-def aufnahme(d,name='video',sig=1.6,M=None):
+def aufnahme(d,name='video',sig=1.6,M=None,H=None):
     W=zweid(d,sig);n=len(W)
     # Kameraneigung und Vorlehnen herausrechnen: in den aufrechtesten Bildern steht der Koerper senkrecht (deshalb vor und nach jeder Bewegung 2 s ruhig stehen)
-    v_=(W[:,11]+W[:,12]-W[:,27]-W[:,28])/2;gr=v_[:,1]/np.linalg.norm(v_,axis=1);lg=np.linalg.norm(v_,axis=1);auf=lg>np.percentile(lg,92)*.97;kp=np.median(np.arctan2(v_[auf,2],v_[auf,1]))-np.radians(1.5);kp=float(np.clip(kp,-.21,.21));kr=float(np.clip(np.median(np.arctan2(v_[auf,0],v_[auf,1])),-.12,.12));W=W@(Ro.from_euler('x',-kp)*Ro.from_euler('z',kr)).as_matrix().T;print('Neigung herausgerechnet: vor %.1f, seitlich %.1f Grad'%(np.degrees(kp),np.degrees(kr)))
+    v_=(W[:,11]+W[:,12]-W[:,27]-W[:,28])/2;gr=v_[:,1]/np.linalg.norm(v_,axis=1);lg=np.linalg.norm(v_,axis=1);auf=lg>np.percentile(lg,92)*.97;kp=np.median(np.arctan2(v_[auf,2],v_[auf,1]))-np.radians(1.5);kp=float(np.clip(kp,-.38,.38));kr=float(np.clip(np.median(np.arctan2(v_[auf,0],v_[auf,1])),-.12,.12));DR=(Ro.from_euler('x',-kp)*Ro.from_euler('z',kr)).as_matrix().T;W=W@DR;print('Neigung herausgerechnet: vor %.1f, seitlich %.1f Grad'%(np.degrees(kp),np.degrees(kr)))
     p=lambda i:W[:,i];mi=lambda a,b:(W[:,a]+W[:,b])/2
     hu=mi(23,24);sc=mi(11,12);R=np.tile(np.eye(3),(n,22,1,1));Y=[0,1.,0];Z=[0,0,1.];X=[1.,0,0]
     qh=p(23)-p(24);qs=p(11)-p(12);hoch=sc-hu
@@ -55,11 +55,15 @@ def aufnahme(d,name='video',sig=1.6,M=None):
     rv=Ro.from_matrix(brust@np.swapaxes(becken,1,2)).as_rotvec()
     for k,w in(('LowerBack',.33),('Spine',.66),('Spine1',1.)): R[:,ki(k)]=Ro.from_rotvec(rv*w).as_matrix()@becken
     oh=mi(7,8);qk=p(7)-p(8);vor=p(0)-oh;hh=np.cross(vor,nz(qk));kopf=dreh(X,Z,qk,vor);kipp=Ro.from_rotvec(np.array([1,0,0])*np.radians(-8)).as_matrix();kopf=kopf@kipp   # Nase liegt tiefer als die Ohren
+    bl=kopf[:,:,2];ne=np.arcsin(np.clip(bl[:,1],-1,1));kn_=float(np.clip(np.median(ne[auf]),-.6,.6));kopf=kopf@Ro.from_rotvec([kn_,0,0]).as_matrix();print('Kopf im Stand um %.0f Grad geneigt, abgezogen'%np.degrees(kn_))
     R[:,ki('Head')]=kopf;rk=Ro.from_matrix(kopf@np.swapaxes(brust,1,2)).as_rotvec();R[:,ki('Neck1')]=Ro.from_rotvec(rk*.5).as_matrix()@brust
     for q,s,(sh,el,wr,pi,ix,hi,kn,an,fe,ze) in(('Left',1,(11,13,15,17,19,23,25,27,29,31)),('Right',-1,(12,14,16,18,20,24,26,28,30,32))):
         R[:,ki(q+'Shoulder')]=brust;oa=p(el)-p(sh);ua=p(wr)-p(el);b=nz(ua)-(nz(ua)*nz(oa)).sum(1,keepdims=True)*nz(oa);vb=brust[:,:,2]*.7-brust[:,:,1]*.0+brust[:,:,1]*.5
-        h=hinweis(b,vb);R[:,ki(q+'Arm')]=dreh([s,0,0],Z,oa,h);hz=mi(pi,ix)-p(wr);quer=p(ix)-p(pi);a2=nz(oa)-(nz(oa)*nz(ua)).sum(1,keepdims=True)*nz(ua);h2=hinweis(-a2,h)
-        R[:,ki(q+'ForeArm')]=dreh([s,0,0],Z,ua,nz(h2+.25*gf(nz(quer),4,axis=0,mode='nearest')));R[:,ki(q+'Hand')]=dreh([s,0,0],Z,gf(nz(hz)*.7+nz(ua)*.3,2,axis=0,mode='nearest'),nz(h2+.45*gf(nz(quer),4,axis=0,mode='nearest')))
+        h=hinweis(b,vb);R[:,ki(q+'Arm')]=dreh([s,0,0],Z,oa,h);hz=mi(pi,ix)-p(wr);quer=p(ix)-p(pi);gu=np.zeros((n,1))
+        if H is not None:
+            iq=0 if s>0 else 1;hw=weich(H['w'][:,iq].astype(float),np.clip(H['s'][:,iq],0,1)[:,None].repeat(21,1),2.)*np.array([1,-1,-1.])@DR;gu=gf(np.clip((H['s'][:,iq]-.4)*3,0,1),2,mode='nearest')[:,None];hz=nz(hz)*(1-gu)+nz(hw[:,9]-hw[:,0])*gu;quer=nz(quer)*(1-gu)+nz(hw[:,5]-hw[:,17])*gu
+        a2=nz(oa)-(nz(oa)*nz(ua)).sum(1,keepdims=True)*nz(ua);h2=hinweis(-a2,h)
+        R[:,ki(q+'ForeArm')]=dreh([s,0,0],Z,ua,nz(h2+.25*gf(nz(quer),4,axis=0,mode='nearest')));R[:,ki(q+'Hand')]=dreh([s,0,0],Z,gf(nz(hz)*.7+nz(ua)*.3,2,axis=0,mode='nearest'),nz(h2*(1-.75*gu)+(.45+gu)*gf(nz(quer),3,axis=0,mode='nearest')))
         os=p(kn)-p(hi);us=p(an)-p(kn);fu=sohle(d,an,p(ze)-p(an),becken[:,:,2]);fz=fu*np.array([1,.3,1.]);b=-(nz(us)-(nz(us)*nz(os)).sum(1,keepdims=True)*nz(os));h=hinweis(b,nz(becken[:,:,2]+.8*nz(fz)));R[:,ki(q+'UpLeg')]=dreh([s*2.58,-7.09,0],Z,os,h)
         o2=nz(os)-(nz(os)*nz(us)).sum(1,keepdims=True)*nz(us);h2=hinweis(o2,h);R[:,ki(q+'Leg')]=dreh([s*2.64,-7.25,0],Z,us,nz(h2+.5*nz(fz)));hoc=np.cross(fz,becken[:,:,0]);ho=nz(-us+.0*hoc);R[:,ki(q+'Foot')]=dreh([s*.17,-.46,2.13],Y,fu,ho);R[:,ki(q+'ToeBase')]=R[:,ki(q+'Foot')]
     # Orte: Laengen aus den Punkten (Median), Bein = 1
@@ -73,3 +77,12 @@ def aufnahme(d,name='video',sig=1.6,M=None):
     P[:,:,1]+=sprung(d)[:,None]*bein/.9
     ort=gf(ort,2.5,axis=0,mode='nearest');P[:,:,0]+=ort[:,:1];P[:,:,2]+=ort[:,1:]
     return mixamo.fertig(name,R,P/bein,1.,float(d['fps']),False)
+
+def haende(s,TT,H):
+    """Finger nach dem Video: jeder Finger so weit eingerollt wie gesehen"""
+    import gelenk,handlesen;g=handlesen.faustgrad(H);TT=[(R.copy(),T.copy()) for R,T in TT];nm=s.f.m.name;AH=[s._ahn(i,s.f.m.par) for i in range(len(nm))]
+    for q,iq in(('l',0),('r',1)):
+        for t,F in enumerate(TT):
+            w=g[t,iq] if t<len(g) else g[-1,iq];wm=float(w.mean());wm=float(np.clip((wm-.38)/.45,0,1));wm=wm*wm*(3-2*wm)
+            if wm>.02: gelenk.faust(s,F,q,wm)
+    return TT
