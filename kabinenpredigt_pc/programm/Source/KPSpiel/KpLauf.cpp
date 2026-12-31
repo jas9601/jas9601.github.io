@@ -50,6 +50,9 @@ void glatt(std::vector<V2>& P, double sig) {
 }
 
 // ---------- Auswahl der Bewegung ----------
+static double umg(const char*, double d) { return d; }   // zum Messen: getenv
+static const double WV = umg("WV", .07), FAM = umg("FAM", 1), SWZ = umg("SWZ", .18), HLB = umg("HLB", .14);
+static int familie(const std::string& n) { return n == "rgeh" || n == "rjog" ? 1 : n == "sgl" || n == "sjl" || n == "tsl" ? 2 : n == "sgr" || n == "sjr" || n == "tsr" ? 3 : 0; }   // vorwaerts, rueckwaerts, seitlich: nur innerhalb einer Familie laufen die Schritte im selben Takt
 Laeufer::Laeufer(const Lager& g, int nr_, double blick) : G(&g), nr(nr_), b(blick) {
   for (int i = 0; i < (int)g.tab.size(); i++) { const std::string& n = g.tab[i].n; if (n.rfind("geh", 0) == 0 || n[0] == 'v' || n.rfind("sprint", 0) == 0) vor.push_back(i); if (n == "geh" || ((n.rfind("jv", 0) == 0 || n.rfind("js", 0) == 0) && n != "jsteh")) jv.push_back(i); if (n.rfind("steh", 0) == 0) st.push_back(i); }
   std::stable_sort(vor.begin(), vor.end(), [&](int a, int c) { return g.tab[a].v < g.tab[c].v; }); ph = rest(nr * .37, 1); cl = st[nr % st.size()]; zs = rest(nr * 1.7, 5);
@@ -70,7 +73,7 @@ void Laeufer::takt(double dt, V2 ort, V2 ball, double& blick, double& bild, doub
   else if (g < gv) { double be = 1e9; n = -1; for (int i : ju ? jv : vor) { const double e = std::fabs(std::log(std::max(v, .3) / G->tab[i].v)) - (i == cl ? .10 : 0); if (e < be) { be = e; n = i; } } }
   else if (g > gr) n = G->id(v < (cl == G->id("rgeh") ? 1.85 : 1.55) ? "rgeh" : "rjog"); else if (wach) n = G->id(rel > 0 ? "tsl" : "tsr"); else n = v > (cl == G->id("sgl") || cl == G->id("sgr") ? 1.25 : 1.0) ? G->id(rel > 0 ? "sjl" : "sjr") : G->id(rel > 0 ? "sgl" : "sgr");
   auto waehl = [&] { if (koerper && koerper->hat()) ph = rest(koerper->wahl(G->tab[n]), 1); };
-  if (n != cl && (seit > .18 || steht(n))) { if (!steht(n) && (steht(cl) || frisch)) waehl(); cl = n; seit = 0; } else if (frisch && n == cl && !steht(n)) waehl(); frisch = false;
+  if (n != cl && (seit > SWZ || steht(n))) { if (!steht(n) && (steht(cl) || frisch || familie(G->tab[n].n) != familie(cn))) waehl(); cl = n; seit = 0; } else if (frisch && n == cl && !steht(n)) waehl(); frisch = false;
   const Schleife& t = G->tab[cl]; if (steht(cl)) { zs += dt; bild_ = t.a + rest(zs * 30, t.len - 1); } else { const double te = t.v > .3 ? t.v : .9; ph = rest(ph + dt / t.dauer * kl(v / te, .4, 1.6), 1); bild_ = t.a + rest(ph + t.off, 1) * (t.len - 1); } blick = b; bild = bild_; vaus = v;
 }
 int Laeufer::name(const std::string& art, double v, const std::vector<double>& w) const {
@@ -127,7 +130,8 @@ Koerper::Koerper(const Lager& g) : G(&g) { xq.form(g.B * 3); xo.form(g.B * 3); x
 void Koerper::vorwaerts(const Haltung& h, std::vector<Q4>& Q, std::vector<V3>& J) const { Q = h.L; J.assign(G->B, h.P); for (int i : G->unter) { const int p = G->pa[i]; Q[i] = qm(Q[p], h.L[i]); J[i] = J[p] + qd(Q[p], h.O[i]); } }
 double Koerper::wahl(const Schleife& t) const {
   std::vector<Q4> Q; std::vector<V3> J; vorwaerts(a1.h, Q, J); V3 z[4]; for (int k = 0; k < 4; k++) { z[k] = J[G->kf[k]]; z[k].x -= a1.h.P.x; z[k].z -= a1.h.P.z; } double be = 1e9; int bi = 0; static const double g[4] = { 1, 1, .4, .4 };
-  for (int i = 0; i < t.len - 1; i++) { double e = 0; for (int k = 0; k < 4; k++) e += lang(G->jk(t.a + i, k) - z[k]) * g[k]; if (e < be) { be = e; bi = i; } } return bi / (t.len - 1.) - t.off;
+  V3 vz_[2]; const bool hv = a2da && zdt > 1e-4; if (hv) { vorwaerts(a2.h, Q, J); for (int k = 0; k < 2; k++) { V3 y = J[G->kf[k]]; y.x -= a2.h.P.x; y.z -= a2.h.P.z; vz_[k] = (z[k] - y) * (1 / zdt); } } const double fps = (t.len - 1) / t.dauer;   // auch die Richtung der Fuesse muss passen, sonst bremst der Standfuss mitten im Schritt
+  for (int i = 0; i < t.len - 1; i++) { double e = 0; for (int k = 0; k < 4; k++) e += lang(G->jk(t.a + i, k) - z[k]) * g[k]; if (hv) for (int k = 0; k < 2; k++) e += lang((G->jk(t.a + (i + 1) % (t.len - 1), k) - G->jk(t.a + i, k)) * fps - vz_[k]) * WV; if (e < be) { be = e; bi = i; } } return bi / (t.len - 1.) - t.off;
 }
 static V3 welt(V3 p, V2 o, double bl) { const double c = std::cos(bl), s = std::sin(bl); return { p.x * c + p.z * s + o.x, p.y, -p.x * s + p.z * c + o.z }; }
 V2 Koerper::huefte() const { const V3 p = welt(a1.h.P, a1.ort, a1.bl); return { p.x, p.z }; }
@@ -138,6 +142,7 @@ void Koerper::hueftdreh(Haltung& h, double w) const {
   for (size_t i = K.size(); i-- > 0;) { const int j = K[i]; if (j == S[0] || j == S[1] || j == S[2]) h.L[j] = qm(qi(q), qm(gier(-w / 3), qm(q, h.L[j]))); q = qm(q, h.L[j]); }
 }
 void Koerper::takt(double dt, V2 ort, double bl, double bi, int na, bool geh, const double* mit, double mw, const std::vector<Q4>* arm, double armW, Figur& f) {
+  zdt = dt;
   const int B = G->B; Haltung h; G->bild(bi, h); h.P.y -= tief; h.P.x *= weite; if (mit) { Haltung c; G->bild(*mit, c); for (int i = 0; i < B; i++) { h.L[i] = zu(h.L[i], c.L[i], mw); h.O[i] = h.O[i] * (1 - mw) + c.O[i] * mw; } h.P = h.P * (1 - mw) + c.P * mw; }
   hueftdreh(h, wende);
   if (arm || avT >= 0) { const int m = (int)G->arm.size(); if (avT < 0) { av0.resize(m); for (int i = 0; i < m; i++) av0[i] = h.L[G->arm[i]]; av1 = av0; avT = 0; } const double w = 1 - std::exp(-dt / .075); avT = arm ? 0 : avT + dt; const double u = std::max(0., 1 - avT / .4); for (int i = 0; i < m; i++) { Q4& b = h.L[G->arm[i]]; av0[i] = zu(av0[i], arm && armW > .35 ? (*arm)[i] : b, w); av1[i] = zu(av1[i], av0[i], w); b = u < 1 ? zu(b, av1[i], u * u * (3 - 2 * u)) : av1[i]; } if (avT >= .4) avT = -1; }
@@ -147,16 +152,19 @@ void Koerper::takt(double dt, V2 ort, double bl, double bi, int na, bool geh, co
     for (int i = 0; i < B; i++) { V3 q = ql(qm(a1.h.L[i], qi(h.L[i]))), vz{}, vn = ql(qm(h2.L[i], qi(h.L[i]))) * (1 / dt); if (a2da) vz = ql(qm(a1.h.L[i], qi(a2.h.L[i]))) * (1 / dt); const double m = lang(q); q = q * std::min(1., 2.6 / std::max(m, 1e-6)); const double Q[3] = { q.x, q.y, q.z }, Z[3] = { vz.x, vz.y, vz.z }, N[3] = { vn.x, vn.y, vn.z }, A[3] = { a1.h.O[i].x, a1.h.O[i].y, a1.h.O[i].z }, O[3] = { h.O[i].x, h.O[i].y, h.O[i].z }; for (int c = 0; c < 3; c++) { xq.x[i * 3 + c] = Q[c] + kl(N[c], -14, 14) * dt; xq.v[i * 3 + c] = kl(Z[c] - N[c], -9, 9) * .85; xo.x[i * 3 + c] = A[c] - O[c]; xo.v[i * 3 + c] = 0; } }
     const V3 p = a1.h.P - h.P, w = h2.P - h.P; V3 vp{}; if (a2da) vp = a1.h.P - a2.h.P; vp = (vp - w) * (1 / dt); const V3 x = p + w; xp.x = { x.x, x.y, x.z }; xp.v = { kl(vp.x, -4, 4) * .85, kl(vp.y, -4, 4) * .85, kl(vp.z, -4, 4) * .85 };
   }
-  const double halb = geh ? .14 : !G->istSchleife(na) && G->A(na).n == "tackle" || !geh && !G->istSchleife(na) && G->A(na).n == "gleit" ? .24 : .18; xq.takt(dt, halb); xp.takt(dt, halb); xo.takt(dt, halb); n = na; bi_ = bi;
+  const double halb = geh ? HLB : !G->istSchleife(na) && G->A(na).n == "tackle" || !geh && !G->istSchleife(na) && G->A(na).n == "gleit" ? .24 : .18; xq.takt(dt, halb); xp.takt(dt, halb); xo.takt(dt, halb); n = na; bi_ = bi;
   for (int i = 0; i < B; i++) { h.L[i] = qm(qe({ xq.x[i * 3], xq.x[i * 3 + 1], xq.x[i * 3 + 2] }), h.L[i]); h.O[i] = h.O[i] + V3{ xo.x[i * 3], xo.x[i * 3 + 1], xo.x[i * 3 + 2] }; } h.P = h.P + V3{ xp.x[0], xp.x[1], xp.x[2] };
   std::swap(a1, a2); a2da = a1da; a1.h = h; a1.ort = ort; a1.bl = bl; a1da = true; vorwaerts(h, f.Q, f.J); fuesse(dt, ort, bl, bi, f.Q, f.J);
 }
 void Koerper::greifen(Figur& f, int sd, V3 d) const { const int fu = G->bei[sd][2], b = G->bei[sd][3]; d.y = std::max(d.y, .06 - std::min(f.J[fu].y, f.J[b].y + .05)); if (lang(d) > 1e-4) bein(f.Q, f.J, sd, f.J[fu] + d); }
+static const double HEB = umg("HEB", .06), HET = umg("HET", .05), TRV = umg("TRV", 9), TRH = umg("TRH", .05);
 void Koerper::fuesse(double dt, V2 ort, double bl, double bi, std::vector<Q4>& Q, std::vector<V3>& J) {
-  for (int sd = 0; sd < 2; sd++) { const int b = G->bei[sd][3], fu = G->bei[sd][2]; const V3 X = welt(J[b], ort, bl); auto& z = fest[sd]; const double vx_ = z.hv ? std::hypot(X.x - z.vor.x, X.z - z.vor.z) / dt : 9; z.vor = X; z.hv = true; /* Der Fuss steht, wenn er unten ist und sich in der Welt kaum bewegt, nicht nur wenn die Vorlage es sagt */ const bool st = J[b].y < (z.o ? .058 : .048) && (z.o ? vx_ < 2.6 : vx_ < 1.3) || G->st[sd][(int)bi] != 0 && J[b].y < .07; auto D = [&] { return V3{ z.d.x[0], z.d.x[1], z.d.x[2] }; };
+  { const double v = hatO && dt > 1e-4 ? std::min(12., lang(ort - ortV) / dt) : 9; tempo += (v - tempo) * (1 - std::exp(-dt / .08)); ortV = ort; hatO = true; }
+  for (int sd = 0; sd < 2; sd++) { const int b = G->bei[sd][3], fu = G->bei[sd][2]; const V3 X = welt(J[b], ort, bl); auto& z = fest[sd]; const double vx_ = z.hv ? std::hypot(X.x - z.vor.x, X.z - z.vor.z) / dt : 9; z.vor = X; z.hv = true; /* Der Fuss steht, wenn er unten ist und sich in der Welt kaum bewegt, nicht nur wenn die Vorlage es sagt */ const bool st = J[b].y < (z.o ? .058 : .048) && (z.o ? vx_ < 2.6 : vx_ < 1.3) || G->st[sd][(int)bi] != 0 && J[b].y < .07 || tempo < TRV && !fest[1 - sd].o && J[b].y < TRH && J[b].y <= J[G->bei[1 - sd][3]].y + .004;   /* beim Gehen und Traben traegt immer ein Fuss: haelt gerade keiner, uebernimmt der tiefere */ auto D = [&] { return V3{ z.d.x[0], z.d.x[1], z.d.x[2] }; };
     if (st && !z.o) { z.op = X + D(); z.op.y = 0; z.o = true; } if (z.o && (!st || std::hypot(X.x - z.op.x, X.z - z.op.z) > .34)) z.o = false; if (z.o) { const double q = std::hypot(X.x - z.op.x, X.z - z.op.z); if (q > .20) { const double w = (q - .20) / q; z.op.x += (X.x - z.op.x) * w; z.op.z += (X.z - z.op.z) * w; } } const V3 alt = D();
     if (z.o) { V3 n_ = z.op - X; n_.y = 0; const V3 u = n_ - alt; z.d.v = { kl(u.x / dt, -2, 2) * .5, kl(u.y / dt, -2, 2) * .5, kl(u.z / dt, -2, 2) * .5 }; const V3 m = lang(u) < .05 ? n_ : alt + u * .35; z.d.x = { m.x, m.y, m.z }; } else z.d.takt(dt, .07);
-    V3 o = D(); const double u = std::min(J[b].y - .012, J[fu].y - .055); o.y = std::max(0., -u); if (lang(o) > 1e-4) { const double c = std::cos(bl), s = std::sin(bl); bein(Q, J, sd, J[fu] + V3{ o.x * c - o.z * s, o.y, o.x * s + o.z * c }); } }
+    /* Ein Fuss, der sich nach vorn bewegt, waehrend der andere traegt, schleift nicht durchs Gras, er wird ein Stueck angehoben */ const double hz = !z.o && fest[1 - sd].o ? kl((vx_ - 1.) / 1.2, 0, 1) * kl(HEB - J[b].y, 0, HEB) : 0; z.heb += (hz - z.heb) * (1 - std::exp(-dt / HET));
+    V3 o = D(); const double u = std::min(J[b].y - .012, J[fu].y - .055); o.y = std::max(0., -u) + z.heb; if (lang(o) > 1e-4) { const double c = std::cos(bl), s = std::sin(bl); bein(Q, J, sd, J[fu] + V3{ o.x * c - o.z * s, o.y, o.x * s + o.z * c }); } }
 }
 static Q4 dreh(V3 a, V3 b) { a = a * (1 / lang(a)); b = b * (1 / lang(b)); const V3 k = kreuz(a, b); Q4 q{ k.x, k.y, k.z, 1 + pkt(a, b) }; const double n = 1 / std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w); return { q.x * n, q.y * n, q.z * n, q.w * n }; }
 void Koerper::bein(std::vector<Q4>& Q, std::vector<V3>& J, int sd, V3 ziel) const {
