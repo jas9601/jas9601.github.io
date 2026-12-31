@@ -1916,3 +1916,6 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Film 338 (te), tiefe Sonne + LED:** bisher bestes Bild, Totale wirkt wie Fernsehen (KA_40, KA_41). Belichtung bei tiefer Sonne noch 0,25 Blenden heller.
 - **Leistung des fertigen Programms** (Test 337, 04:21): nur 26 bis 44 Bilder je Sekunde mit Tiefenunschärfe, nassem Rasen, Falten. Fürs Spielen deshalb 78 % Auflösung + TSR (Verlauf 100 statt 200) und sparsamere Unschärfe (`KpSpielmodus::BeginPlay`), Filme bleiben voll. Test 340 misst nach.
 - Gegner stehen nicht mehr in der Jubeltraube (1,35 m Abstand), gefunden im Pakettest (7_Tor_09).
+- **Handy (Kino) 1.99.75:** dieselben acht LED-Partner, ganze Seite meist ein Motiv, Wechsel alle 14 bis 24 s als Welle (`ledTakt`). Rasen von 73/116/65 auf 75/108/52 (gemessen am Fernsehbild, vorher zu blau).
+- **Test 340 (04:44):** 78 % Auflösung bringt nichts (29 bis 44 Bilder je Sekunde), Bremse liegt woanders. Pakettest schreibt jetzt `ProfileGPU` ins Protokoll (Auftrag 342).
+- Jubel: Torschütze ballt beim Warten die Fäuste (`jubelT`), statt dazustehen (BZ, 04:37). Regen bei Nacht heller (`Hell` 170).
