@@ -907,12 +907,17 @@ function blockV(M, m) {
   for (const q of M.T[1 - m._side].pl) { if (!q.on || q.pos === 'TW' || q.beat > M.clock || q.down > M.clock) continue; const ax = q.x - m.x, ay = q.y - m.y, f = ax * ux + ay * uy; if (f < 0.25 || f > TUNE('BLF', 2.7)) continue; const l = Math.abs(ax * uy - ay * ux); if (l > TUNE('BLL', 0.75) + f * 0.1) continue; const w = TUNE('BLV', 3) + (f - 0.6) * 1.9 + Math.max(0, q.vx * ux + q.vy * uy) * 0.25; if (!v || w < v) v = Math.max(1.6, w); }
   return v;
 }
+/* Tor mit Netz ist ein Hindernis: niemand geht durch Pfosten oder Maschen, er geht außen herum */
+const TOR_B = 3.8, TOR_T = -2.1;
+function torWand(u, v, tu, tv) { for (const s of [-TOR_B, TOR_B]) if ((u - s) * (tu - s) < 0) { const q = v + (tv - v) * (s - u) / (tu - u); if (q < 0.2 && q > TOR_T) return true; } if ((v - TOR_T) * (tv - TOR_T) < 0) { const q = u + (tu - u) * (TOR_T - v) / (tv - v); if (Math.abs(q) < TOR_B) return true; } return false; }
+function torUm(m) { const o = m.y > PLEN / 2, v = o ? PLEN - m.y : m.y, u = m.x - PW / 2, tv = o ? PLEN - m.ty : m.ty, tu = m.tx - PW / 2; if (v > 0.2 && tv > 0.2 || !torWand(u, v, tu, tv)) return null; const inn = Math.abs(u) < TOR_B; let w; if (v < 0.35 && inn) w = [clamp(u, -3, 3), 0.9]; else if (inn && Math.abs(tu) < TOR_B && tv > TOR_T) w = [clamp(tu, -3, 3), 0.6]; else if (!inn && v < 0.35) w = [Math.sign(u) * 4.7, 0.9]; else w = [(Math.abs(tu) < TOR_B ? Math.sign(u) || 1 : Math.sign(tu)) * (TOR_B + 0.8), Math.abs(tu) < TOR_B && tv > TOR_T ? 0.9 : 0.3]; return [w[0] + PW / 2, o ? PLEN - w[1] : w[1]]; }
 function steer(m, dt) {
   const spr = sprintOf(m);
   const tired = m.fit < 45 ? 0.9 + m.fit / 450 : 1; // müde: der letzte Antritt fehlt
   const allOut = m.recv || m._gkb || m._stl || m.tk === 'Schussbahn' || M_S_all(m); /* Vollsprint nur, wenn es wirklich brennt – sonst zügiges Laufen (echte Profis sprinten 6–12-mal pro Spiel, nicht 40-mal) */
   const vmax = m.urg >= 1 ? spr * tired * (m._cb === 3 ? 0.95 : m._cb === 2 ? TUNE('CB2', 0.87) : m._cb ? 0.78 : allOut ? 1 : m.run ? 0.92 : 0.77) : /* mit Ball am Fuß ist niemand so schnell wie ohne */ m.urg > 0 ? spr * (TUNE('VA', 0.22) + m.urg * TUNE('VB', 0.45)) : spr * TUNE('V0', 0.24); // Gehen/Traben ohne Not, Sprint nur bei Dringlichkeit
-  const ex = m.tx - m.x, ey = m.ty - m.y, d = Math.hypot(ex, ey);
+  let ex = m.tx - m.x, ey = m.ty - m.y, d = Math.hypot(ex, ey); const nahT = (m.y < 9 || m.y > PLEN - 9) && Math.abs(m.x - PW / 2) < 26 && TUNE('TNZ', 1), umT = nahT && (m.ty < 0.3 || m.ty > PLEN - 0.3 || m.y < 0.3 || m.y > PLEN - 0.3) ? torUm(m) : null, x0 = m.x, y0 = m.y;
+  if (umT) { const wx = umT[0] - m.x, wy = umT[1] - m.y, wl = Math.hypot(wx, wy) || 0.01; d = wl + Math.hypot(m.tx - umT[0], m.ty - umT[1]); ex = wx / wl * d; ey = wy / wl * d; }
   const vcp = m._vc; m._vc = 0;
   const vmx = vcp ? Math.min(vmax, vcp) : m.urg >= 1 ? vmax : Math.max(vmax, spr * Math.min(TUNE('FARV', 0.42), TUNE('V0', 0.24) + Math.max(0, d - TUNE('FARD', 16)) * 0.025)); /* weit weg vom eigenen Platz: zügig hin statt gemütlich hinterher */
   const kW = vcp ? 1.2 : m.recv && TUNE('RCP', 1) ? 2.4 : m.urg >= 0.8 ? 1.4 : m._cb || m.recv ? 0.8 : m.urg >= 0.5 ? TUNE('KWM', 0.6) : TUNE('KWL', 0.45); /* Laufökonomie: kleine Stellungskorrekturen werden gegangen, nicht gerannt */
@@ -924,6 +929,7 @@ function steer(m, dt) {
   const amax = (3.2 + (m.ae || m.p.a)[AI.ant] * 0.02) * dt * (want < Math.hypot(m.vx, m.vy) ? 1.6 : 1);
   if (al > amax) { ax *= amax / al; ay *= amax / al; }
   m.vx += ax; m.vy += ay; { const fx = m._fO ? 4.6 : 2; m._fO = 0; m.x = clamp(m.x + m.vx * dt, Math.min(-fx, m.x), Math.max(PW + fx, m.x)); m.y = clamp(m.y + m.vy * dt, Math.min(-fx, m.y), Math.max(PLEN + fx, m.y)); } /* wer den Ball holt, darf bis zur Bande */
+  if (nahT && (m.y < 0.3 || m.y > PLEN - 0.3)) { const o = m.y > PLEN / 2, f = y => o ? PLEN - y : y; if (torWand(x0 - PW / 2, f(y0), m.x - PW / 2, f(m.y))) { m.x = x0; m.y = y0; m.vx *= 0.3; m.vy *= 0.3; } } /* am Netz ist Schluss */
   const sp = Math.hypot(m.vx, m.vy); if (sp > spr * 0.78) m.fit = Math.max(5, m.fit - 0.0035 * dt * (1.25 - (m.ae || m.p.a)[AI.aus] / 200) * 10 * (m.tk === 'Attacke' || m.tk === 'Stellen' || m.tk === 'Jagen' || m.tk === 'Doppeln' || m.tk === 'Anlaufen' ? 1.5 : 1)); /* Pressing kostet Kraft: wer 90 Minuten jagt, bezahlt am Ende */
 }
 
