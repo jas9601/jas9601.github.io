@@ -1940,3 +1940,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Tore nachgezählt:** aktueller Rechenkern, 68 Spiele: 2,75 Tore je Spiel, 25,6 Schüsse. Die 2,22 von vorhin waren Zufall.
 - **Auftrag 349 (06:28), KA_45:** Beton, Blech und dunkle Teile der Tribüne haben gerechnete Platten (2,5 m), Flecken und Fugen (Vorlage: Boden-Code von Bügel zu!, Schalter `Platten`). Vergebene Chance: Schütze Hände auf dem Kopf, Ersatzbank reagiert. Noch schwach: Ersatzspieler auf der Bank wirken steif, einer hockt halb in der Luft vor seinem Hintermann.
 - **Paket 06:33** (1736 MB) enthält alles bis hier. Test 350 läuft.
+- **Test 350 (06:38), Paket 06:33:** Sonne am Tag, 45 bis 57 Bilder je Sekunde (15,9 bis 18,4 ms), kein Absturz, sauber beendet. Abends mit vier Flutern weiterhin ungemessen.
