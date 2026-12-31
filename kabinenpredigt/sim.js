@@ -670,7 +670,7 @@ const KI_FIT = {
   ring: { ZDM: 0, ZM: 0.3, LV: 0.7, RV: 0.7, ZOM: 1.2, IV: 1.6, LA: 3, RA: 3, LM: 2, RM: 2, ST: 5 },
 };
 // Reaktionszeit: wie schnell erkennt ein Spieler eine neue Lage (Entscheidungen, Taktikverständnis, Antizipation)
-function kiReact(m) { const a = m.ae || m.p.a; return 0.3 + Math.max(0, TUNE('KRM', 86) - m.fit) * TUNE('KRS', 0.0015) + /* wer müde ist, reagiert später, das reißt in der Schlussphase Lücken */ (100 - (m.fam || 70)) * 0.005 + (100 - a[AI.ent]) * 0.006 + (100 - a[AI.tak]) * 0.003 + (100 - a[AI.ant]) * 0.002 + rnd() * 0.25; }
+function kiReact(m, M) { const a = m.ae || m.p.a; return 0.3 - (M && M.half === 1 && M.clock < 1200 ? TUNE('ABT', 0) * (1 - M.clock / 1200) : 0) + Math.max(0, TUNE('KRM', 86) - m.fit) * TUNE('KRS', 0.0015) + /* wer müde ist, reagiert später, das reißt in der Schlussphase Lücken */ (100 - (m.fam || 70)) * 0.005 + (100 - a[AI.ent]) * 0.006 + (100 - a[AI.tak]) * 0.003 + (100 - a[AI.ant]) * 0.002 + rnd() * 0.25; }
 // Vorne binden: im geordneten Ballbesitz stehen Spitze und Flügel an der Abseitslinie, der Zehner zwischen den Linien – auch wenn der Ball noch in der eigenen Hälfte ist.
 // Vorbild: PSG-Taktikkamera (Lens 0:2 PSG, 1. HZ): Ball bei v 29–46 → 6–8 Mitspieler vor dem Ball, 3–6 davon mehr als 20 m davor
 function pinFront(M, A, car) {
@@ -832,7 +832,7 @@ function kiAttack(M, A, car) {
     if (m.run && m.run.until > M.clock) continue;
     const j = asg.get(m);
     if (M.clock >= (m.kiNext || 0) || !m.job) {
-      m.kiNext = M.clock + kiReact(m);
+      m.kiNext = M.clock + kiReact(m, M);
       const err = rnd() < (0.02 + (100 - (m.ae || m.p.a)[AI.ent]) * 0.0012 + (100 - (m.fam || 70)) * 0.001) * TUNE('ERRK', 1);
       if (j && !err) { const sp = kiSpot(M, side, car, m, j, chosen, onLim, freeAt); if (TUNE('OMR', 1) && m.pos === 'ZOM' && cv > 40 && (j.k === 'zwischen' || j.k === 'kurz' || j.k === 'sicher') && (m.role === 'sst' || m.role === 'eng')) sp[1] = m.role === 'sst' ? Math.min(onLim, sp[1] + 7) : Math.max(cv - 4, sp[1] - 4); /* Schattenstürmer sucht die Linie, Enganche bleibt etwas tiefer anspielbar */ m.job = { k: j.k, u: sp[0], v: sp[1], au: j.u, av: j.v, mark: j.mark || null, lane: j.lane || 0, t: m.job && m.job.k === j.k ? m.job.t : M.clock }; }
       else if (j && err) m.job = { k: j.k, u: j.u + (rnd() - 0.5) * 12, v: j.v - rnd() * 8, mark: null, t: M.clock };
@@ -862,7 +862,7 @@ function kiAttack(M, A, car) {
       if (deep && fr < 0.8 && v > cv + 5) sc -= (v - cv) * 0.04 * (1 - fr); // Verteidiger bleiben eher hinter dem Ball (außer bei voller Freiheit)
       return sc + (rnd() - 0.5) * (100 - iq) / 60; };
     if (!m.rsp || M.clock >= (m.rpNext || 0)) {
-      m.rpNext = M.clock + kiReact(m) * 1.3; let best = m.rsp && m.rsp.pa === S.posAt ? [m.rsp[0], m.rsp[1]] : [gu, Math.min(gv, vHi)], bs = score(best[0], best[1]) + 0.6; // bei seinem Platz bleiben, wenn nichts klar besser ist
+      m.rpNext = M.clock + kiReact(m, M) * 1.3; let best = m.rsp && m.rsp.pa === S.posAt ? [m.rsp[0], m.rsp[1]] : [gu, Math.min(gv, vHi)], bs = score(best[0], best[1]) + 0.6; // bei seinem Platz bleiben, wenn nichts klar besser ist
       for (const u of LANE_U) for (let v = vLo; v <= vHi + 0.01; v += Math.max(5, (vHi - vLo) / 7)) { const uu = clamp(u + (m.id % 3 - 1) * 1.5, 3, 65); const sc = score(uu, v); if (sc > bs) { bs = sc; best = [uu, v]; } }
       m.rsp = [best[0], Math.min(best[1], vHi)]; m.rsp.pa = S.posAt;
     }
@@ -2127,6 +2127,7 @@ function simShot(M, sh, o) {
   const q = o.header ? attr(sh, 'kop') * 0.7 + attr(sh, 'spr') * 0.3 : (o.fk || d > 19) ? attr(sh, 'dis') * 0.7 + attr(sh, 'ner') * 0.3 : attr(sh, 'abs') * 0.75 + attr(sh, 'ner') * 0.25;
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
   let pGoal = xg * (1.037 + (q - 72) * TUNE('FQS', 0.0055)) * (gk ? 0.93 - (gq - 70) * TUNE('GQS', 0.0085) : 1.19) * TUNE('FIN', SIM_T.fin) * TUNE('FINK', 0.87);
+  { let fs = 0, fn = 0; for (const y of M.T[1 - side].pl) if (y.on && y.pos !== 'TW') { fs += y.fit; fn++; } if (fn) pGoal *= clamp(1 + TUNE('MGT', 1.15) * (TUNE('MGB', 87) - fs / fn) / 100, 0.88, 1.25); } /* eine müde Abwehr steht nicht mehr so eng am Schützen: darum fallen nach der Pause mehr Tore */
   if (o.pen) pGoal = TUNE('PENB', 0.77) + (q - 60) / 300 - (gq - 60) / 450; /* Profi: 76–79 % verwandelt */
   const wk = !o.pen && !o.header && weakFoot(M, sh, ...frT(side, 34, 105), true); /* schwacher Fuß: unsauberer getroffen */
   if (wk) { const wf = wfOf(sh.p); pGoal *= 0.6 + 0.4 * wf / 100; if (kind === 'schlenzer' && wf < 60) kind = 'flach'; M.S.wfId = sh.id; }
