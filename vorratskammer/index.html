@@ -218,7 +218,7 @@ const ago=s=>s?Math.round((pd(today())-pd(s))/864e5):null;
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ds(d)};
 const vor=n=>n<=0?'heute':n===1?'gestern':'vor '+n+' Tagen';
 const fmt=s=>s?pd(s).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'';
-const APP_V=121;
+const APP_V=122;
 const framed=(()=>{try{return self!==top}catch(e){return true}})();
 const ORTE=['Obst & Gemüse','Kühlschrank','Gefrierfach','Vorratsschrank','Gewürze','Getränke','Bad & Drogerie','Putzen & Haushalt'];
 const STAND={da:'Da',wenig:'Fast leer',leer:'Leer'};
@@ -337,6 +337,9 @@ function stkG(name){const c=canon(name),K=kern(name);let base=null,bk='';
 const itemG=it=>stkG(it.name)||(it.ist||[]).map(stkG).find(Boolean)||null;
 /* Menge einer Sache in die Einheit einer anderen umrechnen (für Familien mit unterschiedlicher Einheit) */
 function qConv(v,from,to){if(v==null)return null;if(from===to||from.pu===to.pu)return v;const g=from.pu==='stk'?(itemG(from)?v*itemG(from):null):v;if(g==null)return null;return to.pu==='stk'?(itemG(to)?g/itemG(to):null):g}
+/* Sortier-Schlüssel: Sorten derselben Familie stehen im Vorrat beieinander (Cherrytomaten neben Tomaten) */
+const FAMB=['tomat','paprika','zwiebel','kartoffel','möhr','gurk','salat','pilz','champignon','käs','nudel','reis','mehl','zucker','milch','sahn','joghurt','quark','brot','brötchen','öl','essig','saft','beer','nuss','bohn','lins','erbs','kohl','apfel','äpfel','zitron','lauch','zucchini','aubergin','frischkäs','hackfleisch','wurst','schinken','brüh','tee','kaffee','senf','honig','marmelad','butter','ei'];
+const famBase=it=>{const K=kern(String(it.name).split(/\s+mit\s+/i)[0]);let best='';for(const w of K){const sw=stem(w);for(const b of FAMB)if((sw===b||(b.length>=3&&sw.endsWith(b)&&!(NICHT[b]&&NICHT[b].test(sw))))&&b.length>best.length)best=b}return best||canon(it.name)};
 const famKey=name=>kern(name).map(w=>stem(w.replace(SPICEW,''))).join(' ');
 function wm(w,k){
   const sw=stem(w),sk=stem(k);if(!sw||!sk)return 0;
@@ -1363,7 +1366,7 @@ function vVorrat(){
   if(!its.length)return h+`<div class="card empty">${q?`Kein „${esc(q)}“ im Vorrat. Mit + legst du es an.`:'Mit diesen Filtern ist gerade nichts da.'}${!q&&(vFil||vOrt||vArt)?'<br><button class="btn sm" data-act="vreset" style="margin-top:8px">Filter zurücksetzen</button>':''}</div>`;
   const zu=D.set.vZu||{},dr=i=>{const f=inStock(i)&&fresh(i);return f&&f.left<=3?f.left:99};
   for(const o of grpList()){
-    const g=its.filter(i=>grpOf(i)===o).sort((a,b)=>dr(a)-dr(b)||a.name.localeCompare(b.name,'de'));if(!g.length)continue;
+    const g=its.filter(i=>grpOf(i)===o).sort((a,b)=>dr(a)-dr(b)||famBase(a).localeCompare(famBase(b),'de')||a.name.localeCompare(b.name,'de'));if(!g.length)continue;
     const fa=vFil||vOrt||vArt,cl=!q&&!fa&&zu[o],nb=g.filter(i=>dr(i)<99).length;
     h+=`<div class="grph"><button class="grp grpb" data-act="vzu" data-o="${esc(o)}" aria-expanded="${!cl}">${q||fa?'':cl?'▸ ':'▾ '}${grpIcon(o)}${esc(o)} <small>${g.length}${nb?` · ⏳ ${nb}`:''}</small></button>${cl||q?'':`<button class="lnk" data-act="inventur" data-o="${esc(o)}">📋 Inventur</button>`}</div>`;
     if(!cl)h+=`<div class="card vcard">`+g.map(vRow).join('')+`</div>`;
@@ -3042,14 +3045,14 @@ function bankReview(A,bad,saldo){const g=G(),seen=new Set(g.imp||[]);A=A.filter(
 /* Bon ↔ Tüte: Bon-Zeilen den eingeräumten Sachen zuordnen, nichts dazuerfinden */
 const bonL=()=>{const g=G();g.bonLern=g.bonLern||{};return g.bonLern};
 const bonTok=s=>canon(String(s||'')).replace(/[^a-z0-9äöüß ]/g,' ').split(/\s+/).filter(w=>w.length>=3&&!/^(bio|gut|ggünstig|günst|ja|kg|stk|pck|eur)$/.test(w));
-function bonSim(x,name){const A=[...bonTok(x.name),...bonTok(x.roh)],B=bonTok(name);let sc=0;for(const b of B)if(A.some(a=>a===b||a.length>=4&&b.startsWith(a)||b.length>=4&&a.startsWith(b)||stem(a)===stem(b)))sc++;return sc}
+function bonSim(x,name){const A=[...bonTok(x.name),...bonTok(x.roh)],B=bonTok(name);let sc=0;for(const b of B)if(A.some(a=>a===b||a.length>=4&&b.startsWith(a)||b.length>=4&&a.startsWith(b)||stem(a)===stem(b)||Math.min(stem(a).length,stem(b).length)>=5&&(stem(a).endsWith(stem(b))||stem(b).endsWith(stem(a)))))sc++;return sc}
 function bonMatch(L,T){const BL=bonL();
   for(const x of L){const id=x.roh&&BL[canon(x.roh)],it=id&&D.items.find(i=>i.id===id);if(it){x.iid=it.id;x.name=it.name;x.gelernt=1}}
   if(!T)return L;
   const E=T.L.filter(e=>!e.no).map(e=>({e,ie:e.item&&D.items.find(i=>i.id===e.item)||findItem(e.name)}));
-  const pair=(x,o,how)=>{x.tue=o.e.name;if(o.ie){x.name=o.ie.name;x.iid=o.ie.id}else{x.name=o.e.name;delete x.iid}x.menge=Math.max(x.menge,o.e.q||1);if(o.e.mhd)x.mhd=o.e.mhd;if(o.e.angebot)x.angebot=o.e.angebot;if(!(x.preis>0)&&o.e.preis)x.preis=Math.round(o.e.preis*x.menge*100)/100;x.how=how;o.done=1};
+  const pair=(x,o,how)=>{x.tue=o.e.name;const zs=how!=='sicher'&&x.name?zutatScore({name:x.name,ort:''},ingWords(o.e.name)):0,sorte=zs>=2&&zs<3&&!x.gelernt;if(sorte){const bm=buyMatch(x.name);if(bm){x.name=bm.name;x.iid=bm.id}else delete x.iid}else if(o.ie){x.name=o.ie.name;x.iid=o.ie.id}else{x.name=o.e.name;delete x.iid}if(!sorte)x.menge=Math.max(x.menge,o.e.q||1);if(o.e.mhd)x.mhd=o.e.mhd;if(o.e.angebot)x.angebot=o.e.angebot;if(!(x.preis>0)&&o.e.preis)x.preis=Math.round(o.e.preis*x.menge*100)/100;x.how=how;o.done=1};
   const free=()=>E.filter(o=>!o.done),open=()=>L.filter(x=>!x.tue);
-  for(const x of open()){const ix=x.iid?D.items.find(i=>i.id===x.iid):findItem(x.name)||matchItem(x.name),o=free().find(o=>o.ie&&ix===o.ie);if(o)pair(x,o,'sicher')}
+  for(const x of open()){const ix=x.iid?D.items.find(i=>i.id===x.iid):buyMatch(x.name),o=free().find(o=>o.ie&&ix===o.ie);if(o)pair(x,o,'sicher')}
   for(const x of open()){if(!x.tuete)continue;const t=canon(x.tuete),o=free().find(o=>canon(o.e.name)===t||o.ie&&canon(o.ie.name)===t);if(o)pair(x,o,'ki')}
   const C=[];for(const x of open())for(const o of free()){const sc=Math.max(bonSim(x,o.e.name),o.ie?bonSim(x,o.ie.name):0);if(sc>0)C.push([sc,x,o])}
   C.sort((a,b)=>b[0]-a[0]);for(const[,x,o]of C)if(!x.tue&&!o.done)pair(x,o,'aehnlich');
@@ -3527,7 +3530,7 @@ const HILFE=[
  {g:'Sonstiges',t:'Ohne Netz und Updates',x:'Die App startet auch ohne Internet. Nur KI-Funktionen und der Strichcode-Abruf brauchen Netz. Updates meldet sie mit „Neue Version ist da“. In den Einstellungen siehst du Version, Offline-Status und Speicher.',tab:'home',sel:'#quick'},
  {g:'Sonstiges',t:'Sicherung',x:'In den Einstellungen kannst du alles als Datei sichern oder eine automatische Sicherung einrichten. Verlauf wird nach 2 Jahren gelöscht, Rezepte bleiben.',tab:'home',sel:'#quick'}];
 const NEWS=[
- ['Silvester 2026',[['🍅 Sorten-Familien','Cherry-, Roma- und Rispentomaten sind Tomaten. Mengen werden übers Gewicht umgerechnet, reicht eine Packung nicht, kommt der Rest von der nächsten.'],['🤫 Weniger Fragen beim Kochen','Kein „Tomatenmark oder Tomatenmark?“ mehr. Gefragt wird nur bei echten Unterschieden, und nur einmal. Bei „Pasta“ oder „geriebener Käse“ wählt die App selbst.'],['👯 Ein Ding, ein Eintrag','Doppelte Einträge werden (nach einmaligem Ja) automatisch zusammengeführt.'],['🛒 Zettel denkt mit','Für den Wochenkorb zählt jede Sorte mit, auf den Zettel kommt nur, was wirklich fehlt. Mehrere leere Sachen nach dem Kochen: ein Hinweis statt fünf.'],['🥕 Gemüse mit Stückzahl','Brauchen Rezepte 6 + 2 Tomaten, stehen 8 Tomaten auf dem Zettel und im Vorrat. Kokosmilch und Parmesan haben jetzt passende Packungsgrößen.'],['🍽️ Was übrig bleibt','Nach dem Kochen ist vorausgefüllt, was übrig bleibt (gekocht minus gegessen), nicht mehr alles.'],['🧹 Überfälliges','Mehrere Sachen drüber? Ein Tipp: alle verbraucht oder alle weggeworfen.']]],
+ ['Silvester 2026',[['🍅 Sorten-Familien','Cherry-, Roma- und Rispentomaten sind Tomaten. Mengen werden übers Gewicht umgerechnet, reicht eine Packung nicht, kommt der Rest von der nächsten.'],['🤫 Weniger Fragen beim Kochen','Kein „Tomatenmark oder Tomatenmark?“ mehr. Gefragt wird nur bei echten Unterschieden, und nur einmal. Bei „Pasta“ oder „geriebener Käse“ wählt die App selbst.'],['👯 Ein Ding, ein Eintrag','Doppelte Einträge werden (nach einmaligem Ja) automatisch zusammengeführt.'],['🛒 Zettel denkt mit','Für den Wochenkorb zählt jede Sorte mit, auf den Zettel kommt nur, was wirklich fehlt. Mehrere leere Sachen nach dem Kochen: ein Hinweis statt fünf.'],['🥕 Gemüse mit Stückzahl','Brauchen Rezepte 6 + 2 Tomaten, stehen 8 Tomaten auf dem Zettel und im Vorrat. Kokosmilch und Parmesan haben jetzt passende Packungsgrößen.'],['🍽️ Was übrig bleibt','Nach dem Kochen ist vorausgefüllt, was übrig bleibt (gekocht minus gegessen), nicht mehr alles.'],['🧹 Überfälliges','Mehrere Sachen drüber? Ein Tipp: alle verbraucht oder alle weggeworfen.'],['🧾 Andere Sorte gekauft','Stand „Tomaten“ auf dem Zettel und der Bon sagt „Cherrytomaten“, landen die Cherrytomaten mit der richtigen Menge im Vorrat, nicht doppelt.'],['📦 Sorten beieinander','Im Vorrat stehen Cherrytomaten direkt neben Tomaten, Hafermilch neben Milch.']]],
  ['Dezember 2026',[['🧺 Wochenkorb','Gerichte ohne feste Tage planen. Der Zettel füllt sich von selbst.'],['🥡 Mittag und Fertiges','Reste und Vorbereitetes mit einem Tipp als gegessen eintragen.'],['📦 Vorrat neu','Eine Zeile pro Sache, Filter nach Ort und Art, Schnell-Inventur, Aufräumen.'],['🏠 Meine Küche','Eigene Orte anlegen, Sachen umräumen, Neues räumt sich selbst ein.'],['🛒 Einkaufsmodus','Im Laden nur große Zeilen zum Abhaken, Display bleibt an.'],['🏦 Girokonto','Kontostand, Abgleich mit der Bank, frei bis zum Gehalt, Suche in Umsätzen.'],['🧾 Kassenbon','Ordnet Zeilen der Tüte zu, lernt Abkürzungen, zeigt Rabatte und Preisvergleich.'],['💶 Preise ohne Bon','Beim Abhaken, Einräumen, Schnell eintragen und im Produkt.'],['🧑‍🍳 Grundrezepte','Nudelteig und Co. landen nach dem Kochen im Vorrat.'],['🍳 Kochmodus','Bereitstellen mit Fundort, Verbrauch schreibt sich mit, Ersatz und Fragen mittendrin, zwei Gerichte gleichzeitig, deine Kochzeit.'],['🥯 Abschnitte im Rezept','Teig, Füllung, Topping: dieselbe Zutat darf mehrmals vorkommen.'],['📶 Ohne Netz','Die App startet sofort aus dem Speicher.'],['❓ Hilfe und Tour','Diese Übersicht, eine durchsuchbare Hilfe und eine geführte Tour.']]]];
 function zeig(tabName,sel){goTab(tabName);setTimeout(()=>{const el=sel&&document.querySelector(sel);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('hl');setTimeout(()=>el.classList.remove('hl'),3200)},260)}
 function hilfe(){const draw=q=>{const W=norm(q||'').split(' ').filter(Boolean),L=HILFE.map((h,i)=>({h,i})).filter(({h})=>W.every(w=>norm(h.t+' '+h.x+' '+h.g).includes(w))).sort((a,b)=>W.length?(W.every(w=>norm(b.h.t).includes(w))-W.every(w=>norm(a.h.t).includes(w))):0);if(!L.length)return '<p class="sub">Dazu finde ich nichts. Probier ein anderes Wort.</p>';let g='',o='';
