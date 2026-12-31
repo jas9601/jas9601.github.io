@@ -9418,6 +9418,7 @@ function simShot(M, sh, o) {
   const q = o.header ? attr(sh, 'kop') * 0.7 + attr(sh, 'spr') * 0.3 : (o.fk || d > 19) ? attr(sh, 'dis') * 0.7 + attr(sh, 'ner') * 0.3 : attr(sh, 'abs') * 0.75 + attr(sh, 'ner') * 0.25;
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
   let pGoal = xg * (1.037 + (q - 72) * TUNE('FQS', 0.0055)) * (gk ? 0.93 - (gq - 70) * TUNE('GQS', 0.0085) : 1.19) * TUNE('FIN', SIM_T.fin) * TUNE('FINK', 0.87);
+  { let fs = 0, fn = 0; for (const y of M.T[1 - side].pl) if (y.on && y.pos !== 'TW') { fs += y.fit; fn++; } if (fn) pGoal *= clamp(1 + TUNE('MGT', 1.15) * (TUNE('MGB', 87) - fs / fn) / 100, 0.88, 1.25); } /* eine müde Abwehr steht nicht mehr so eng am Schützen: darum fallen nach der Pause mehr Tore */
   if (o.pen) pGoal = TUNE('PENB', 0.77) + (q - 60) / 300 - (gq - 60) / 450; /* Profi: 76–79 % verwandelt */
   const wk = !o.pen && !o.header && weakFoot(M, sh, ...frT(side, 34, 105), true); /* schwacher Fuß: unsauberer getroffen */
   if (wk) { const wf = wfOf(sh.p); pGoal *= 0.6 + 0.4 * wf / 100; if (kind === 'schlenzer' && wf < 60) kind = 'flach'; M.S.wfId = sh.id; }
@@ -17028,7 +17029,7 @@ function imFern(i, id) { // Steckbrief eines Vereins der fernen Welt
 ;/* app */
 // Kabinenpredigt – Oberfläche (Etappe 1)
 
-const VERSION = '1.99.79';
+const VERSION = '1.99.80';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
