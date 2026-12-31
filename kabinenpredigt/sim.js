@@ -16,7 +16,7 @@ const frT = (s, u, v) => s === 0 ? [u, v] : [PW - u, PLEN - v];
 const onL = T => { const a = []; for (const m of T.pl) if (m.on) a.push(m); return a; };
 const onS = T => T._on || onL(T);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function sprintOf(m) { return (6.3 + (m.ae || m.p.a)[AI.spd] * 0.033) * (0.8 + 0.2 * m.fit / 100) * (m.pos === 'TW' ? 0.85 : 1) * (m.wxs || 1); }
+function sprintOf(m) { return (6.3 + (m.ae || m.p.a)[AI.spd] * 0.033) * (0.8 + 0.2 * m.fit / 100) * (m.pos === 'TW' ? 0.85 : 1) * (m.wxs || 1) * (m.inj ? 0.5 : m.kr ? 0.92 : 1); }
 
 // Eingewöhnung: wie gut ein Spieler im System seiner Mannschaft angekommen ist (0–100)
 function famOf(p) {
@@ -154,7 +154,20 @@ function deadBall(M, side, X, Y, kind, delay, taker, call) {
   if (kind === 'fkd' && (Iv.fkv === 'trick' || (Iv.fkv !== 'direkt' && rnd() < 0.14))) { // einstudiert: kurz ablegen, der Zweite schießt
     let best = null, bd = 99; for (const m of onS(M.T[side])) { if (m === tk || m.pos === 'TW' || m.pos === 'IV') continue; const d = Math.hypot(m.x - X, m.y - Y) - attr(m, 'dis') / 20; if (d < bd) { bd = d; best = m; } } if (best) S.rs.trick = best; }
   for (const T of M.T) for (const m of T.pl) { m.recv = 0; m.run = null; }
+  liegenbleiben(M, side, kind, S.rs.taker);
 }
+// Ohne Foul am Boden: Wer sich verletzt hat, setzt sich bei der nächsten Unterbrechung hin und wird behandelt, erst dann kommt der Wechsel.
+// Spät im Spiel bekommen müde Spieler Krämpfe, ein Mitspieler drückt ihnen das Bein durch (Vorbild Bayern gegen Stuttgart, 1. Spieltag, 438 s).
+function liegenbleiben(M, side, kind, tk) {
+  const S = M.S; if (M.pso || kind === 'pen' || kind === 'ko' || S.treat && M.clock < S.treat.until || S.drink && M.clock < S.drink.until) return;
+  let m = null, dur = 0, kr = 0;
+  for (const T of M.T) for (const q of onS(T)) if (q.inj && !q.beh) { m = q; dur = 40 + rnd() * 35; }
+  if (!m && minuteOf(M.half, M.clock) >= 70) { let s = 0; const L = []; for (const T of M.T) for (const q of onS(T)) { if (q.pos === 'TW' || q.kr || q.inj || q === tk) continue; const w = Math.max(0, TUNE('KRF', 70) - q.fit) * (1.3 - (q.ae || q.p.a)[AI.aus] / 100); if (w > 0) { L.push([q, w]); s += w; } }
+    if (s > 0 && rnd() < Math.min(0.12, s * TUNE('KRK', 0.0004))) { let z = rnd() * s; for (const [q, w] of L) if ((z -= w) <= 0) { m = q; break; } if (m) { kr = 1; dur = 28 + rnd() * 22; } } }
+  if (!m) return; m.beh = 1; if (m === tk) S.rs.taker = takerFor(M, side, kind === 'gk' ? 'gk' : 'near', S.b.x, S.b.y) || tk; if (S.rs.taker === m) { let b = null, bd = 99; for (const q of onS(M.T[side])) if (q !== m && q.pos !== 'TW') { const d = Math.hypot(q.x - S.b.x, q.y - S.b.y); if (d < bd) { bd = d; b = q; } } if (b) S.rs.taker = b; } tk = S.rs.taker; const T = M.T[m._side]; let h = null, hd = 45; for (const q of onS(T)) { if (q === m || q === tk) continue; const d = dist(q, m) + (q.pos === 'TW' ? 6 : 0); if (d < hd) { hd = d; h = q; } }
+  S.treat = { m, h: kr ? h : null, until: M.clock + dur, kr }; m.vx = m.vy = 0; S.dead = Math.max(S.dead, S.treat.until + 4); ev(M, 'treat', m._side, { p: m.id, d: Math.round(dur), kr, hf: kr && h ? h.id : 0, nf: 1 });
+  if (M.half === 1) M.st1 = Math.min(M.st1 + dur * 0.8, 600); else M.st2 = Math.min(M.st2 + dur * 0.8, 720);
+  if (kr) { m.kr = 1; if (T.subs < 5 && (!T.user || !M.live) && !m.subOut && rnd() < 0.6) autoSub(M, T, m, false, 'krampf'); } }
 // Schnell ausgeführte Standards: Ball beim Ausführenden, freie Anspielstation, Gegner unsortiert
 function quickRestart(M) {
   if (M.S.drink && M.clock < M.S.drink.until || M.S.treat && M.clock < M.S.treat.until || M.S.rudel && M.clock < M.S.rudel.until) return false; /* in der Trinkpause, bei Behandlung oder Rudelbildung keine schnelle Ausführung */
@@ -258,6 +271,7 @@ function gapHold(m, Z, ox, oy) { if (!gapIn(Z, m.x, m.y, 0)) return; const [x, y
 function gapBad(M, min) { const Z = gapZone(M); if (!Z) return false; for (const T of M.T) for (const m of onS(T)) { if (gapFree(M, m, Z)) continue; if (min ? Math.hypot(m.x - Z.x, m.y - Z.y) < min : gapIn(Z, m.x, m.y, 0.05)) return true; } return false; }
 function doRestart(M) {
   const S = M.S; const rs = S.rs;
+  if (S.treat && S.treat.m.on && M.clock < S.treat.until && rs.kind !== 'ko') { S.dead = Math.max(S.dead, S.treat.until + 4); return; } /* solange einer behandelt wird, geht es nicht weiter */
   if (S.drink && M.clock < S.drink.until && rs.kind !== 'ko') { S.dead = Math.max(S.dead, S.drink.until + 8); return; } /* Trinkpause: erst weiter, wenn alle wieder da sind */
   if (rs.w0 == null) rs.w0 = M.clock; /* Wartezeit ab dem ersten Versuch – sonst kann ein fehlender Schütze das Spiel einfrieren */
   if (rs.kind === 'ko' && (!koReady(M) || koBallPend(M)) && M.clock < rs.w0 + 20) { S.dead = M.clock + 0.4; return; }
@@ -910,7 +924,14 @@ function blockV(M, m) {
 /* Tor mit Netz ist ein Hindernis: niemand geht durch Pfosten oder Maschen, er geht außen herum */
 const TOR_B = 3.8, TOR_T = -2.1;
 function torWand(u, v, tu, tv) { for (const s of [-TOR_B, TOR_B]) if ((u - s) * (tu - s) < 0) { const q = v + (tv - v) * (s - u) / (tu - u); if (q < 0.2 && q > TOR_T) return true; } if ((v - TOR_T) * (tv - TOR_T) < 0) { const q = u + (tu - u) * (TOR_T - v) / (tv - v); if (Math.abs(q) < TOR_B) return true; } return false; }
-function torUm(m) { const o = m.y > PLEN / 2, v = o ? PLEN - m.y : m.y, u = m.x - PW / 2, tv = o ? PLEN - m.ty : m.ty, tu = m.tx - PW / 2; if (v > 0.2 && tv > 0.2 || !torWand(u, v, tu, tv)) return null; const inn = Math.abs(u) < TOR_B; let w; if (v < 0.35 && inn) w = [clamp(u, -3, 3), 0.9]; else if (inn && Math.abs(tu) < TOR_B && tv > TOR_T) w = [clamp(tu, -3, 3), 0.6]; else if (!inn && v < 0.35) w = [Math.sign(u) * 4.7, 0.9]; else w = [(Math.abs(tu) < TOR_B ? Math.sign(u) || 1 : Math.sign(tu)) * (TOR_B + 0.8), Math.abs(tu) < TOR_B && tv > TOR_T ? 0.9 : 0.3]; return [w[0] + PW / 2, o ? PLEN - w[1] : w[1]]; }
+function torUm(m) { const o = m.y > PLEN / 2, v = o ? PLEN - m.y : m.y, u = m.x - PW / 2, tv = o ? PLEN - m.ty : m.ty, tu = m.tx - PW / 2; if (v > 0.2 && tv > 0.2 || !torWand(u, v, tu, tv)) return null;
+  const inn = Math.abs(u) < TOR_B && v > TOR_T, tin = Math.abs(tu) < TOR_B && tv > TOR_T, su = Math.sign(u) || Math.sign(tu) || 1, B8 = TOR_B + 0.8, HT = TOR_T - 0.5; let w;
+  if (inn && v < 0.35) w = [clamp(u, -3, 3), 0.9]; // aus dem Tor nach vorn heraus
+  else if (v < TOR_T + 0.1 && Math.abs(u) < TOR_B + 0.3) w = [su * B8, HT]; // steht hinter dem Netz: erst seitlich am Tor vorbei
+  else if (tv <= TOR_T) { const s = Math.abs(tu) < TOR_B || !inn && v < 0.35 ? su : Math.sign(tu); w = !inn && Math.abs(u) >= TOR_B + 0.3 && Math.sign(u) === s ? [s * B8, HT] : [s * B8, 0.5]; } // will hinter das Netz: am Pfosten vorbei und außen herum
+  else if (!inn && v < 0.35) w = [su * 4.7, 0.9];
+  else w = tin ? inn ? [clamp(tu, -3, 3), 0.6] : [clamp(tu, -3, 3), 0.9] : [Math.sign(tu) * B8, 0.3];
+  return [w[0] + PW / 2, o ? PLEN - w[1] : w[1]]; }
 function steer(m, dt) {
   const spr = sprintOf(m);
   const tired = m.fit < 45 ? 0.9 + m.fit / 450 : 1; // müde: der letzte Antritt fehlt
@@ -929,7 +950,7 @@ function steer(m, dt) {
   const amax = (3.2 + (m.ae || m.p.a)[AI.ant] * 0.02) * dt * (want < Math.hypot(m.vx, m.vy) ? 1.6 : 1);
   if (al > amax) { ax *= amax / al; ay *= amax / al; }
   m.vx += ax; m.vy += ay; { const fx = m._fO ? 4.6 : 2; m._fO = 0; m.x = clamp(m.x + m.vx * dt, Math.min(-fx, m.x), Math.max(PW + fx, m.x)); m.y = clamp(m.y + m.vy * dt, Math.min(-fx, m.y), Math.max(PLEN + fx, m.y)); } /* wer den Ball holt, darf bis zur Bande */
-  if (nahT && (m.y < 0.3 || m.y > PLEN - 0.3)) { const o = m.y > PLEN / 2, f = y => o ? PLEN - y : y; if (torWand(x0 - PW / 2, f(y0), m.x - PW / 2, f(m.y))) { m.x = x0; m.y = y0; m.vx *= 0.3; m.vy *= 0.3; } } /* am Netz ist Schluss */
+  if (nahT && (m.y < 0.3 || m.y > PLEN - 0.3)) { const o = m.y > PLEN / 2, f = y => o ? PLEN - y : y; if (torWand(x0 - PW / 2, f(y0), m.x - PW / 2, f(m.y))) { m._wz = (m._wz || 0) + dt; if (m._wz < 1.5) { m.x = x0; m.y = y0; m.vx *= 0.3; m.vy *= 0.3; } else m._wz = 0; } else if (m._wz) m._wz = Math.max(0, m._wz - dt * 0.2); } /* am Netz ist Schluss, aber niemand bleibt dort hängen */
   const sp = Math.hypot(m.vx, m.vy); if (sp > spr * 0.78) m.fit = Math.max(5, m.fit - 0.0035 * dt * (1.25 - (m.ae || m.p.a)[AI.aus] / 200) * 10 * (m.tk === 'Attacke' || m.tk === 'Stellen' || m.tk === 'Jagen' || m.tk === 'Doppeln' || m.tk === 'Anlaufen' ? 1.5 : 1)); /* Pressing kostet Kraft: wer 90 Minuten jagt, bezahlt am Ende */
 }
 
@@ -1397,6 +1418,7 @@ function deadTarget0(M, m, att) {
   if (M.S.rs && M.S.rs.kind === 'pen' && m.pos === 'TW' && !att && m._side !== M.S.rs.side) { const near = M.S.dead - M.clock < 5, c = M.clock; const [X, Y] = frT(m._side, 34 + (near ? Math.sin(c * 2.6) * 0.35 : Math.sin(c * 0.8) * 0.9), near ? 0.25 : 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(c * 0.5))); return [X, Y, 0.6]; } /* Elfmeter: der Torwart steht auf der Linie, tänzelt ein wenig – und bleibt dort bis zum Schuss */
   const S = M.S; const rs = S.rs; const b = S.b; const T = M.T[m._side];
   if (S.treat && M.clock < S.treat.until && S.treat.m === m) return [m.x, m.y, 0]; // liegt und wird behandelt
+  if (S.treat && M.clock < S.treat.until && S.treat.h === m && m !== (rs && rs.taker)) return [S.treat.m.x + (S.treat.hx || (S.treat.hx = m.x < S.treat.m.x ? -0.9 : 0.9)), S.treat.m.y, 0.6]; // Mitspieler hilft beim Krampf
   if (S.drink && M.clock < S.drink.until) { const bx = -0.6, by = 52.5 + (m._side === 0 ? -8 : 8) + (m.id % 5 - 2) * 1.6; return [bx + (m.id % 3) * 1.2 + 1.5, by, 0.2]; } // Trinkpause an der Seitenlinie
   if (S.rudel && M.clock < S.rudel.until && m.pos !== 'TW' && m !== (rs && rs.taker)) { const d = Math.hypot(m.x - S.rudel.x, m.y - S.rudel.y); // Diskussionen mit dem Schiedsrichter
     if (d < 24 && (m._side === S.rudel.side ? m.id % 3 !== 0 : m.id % 4 === 0)) { const a = (m.id * 2.39) % 6.28; return [S.rudel.x + Math.cos(a) * 2.4, S.rudel.y + Math.sin(a) * 2.4, 0.3]; } }

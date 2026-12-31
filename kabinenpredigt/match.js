@@ -143,14 +143,17 @@ function tick(M, s) {
   if (M.clock >= M.nextFlow) { M.nextFlow = M.clock + ri(320, 560); ev(M, 'flow', M.att, { y: M.by, snap: { poss: M.st.poss.slice(), sh: M.st.sh.slice(), sc: M.sc.slice() } }); }
 }
 function injure(M, T, m) {
-  m.inj = true; if (T.user && M.live) m.fit = Math.min(m.fit, 25); const sev = rnd(); m.p.injD = sev < 0.55 ? ri(3, 10) : sev < 0.85 ? ri(11, 35) : ri(36, 150); m.p.injT = injName(m.p.injD);
-  ev(M, 'inj', T.side, { p: m.id });
+  if (m.inj) return; m.inj = true; const foul = M.S && M.S.treat && M.S.treat.m === m && M.clock < M.S.treat.until; if (foul) m.beh = 1; if (T.user && M.live) m.fit = Math.min(m.fit, 25); const sev = rnd(); m.p.injD = sev < 0.55 ? ri(3, 10) : sev < 0.85 ? ri(11, 35) : ri(36, 150); m.p.injT = injName(m.p.injD);
+  ev(M, 'inj', T.side, foul || !M.S ? { p: m.id } : { p: m.id, nf: 1 });
   if (T.subs < 5 && (!T.user || !M.live)) autoSub(M, T, m, true);
-  else if (!T.user || !M.live) { m.on = false; m.to = M.clock; }
+  else if (!T.user || !M.live) rausOhne(M, m);
+  if (M.S && M.S.b && M.S.b.st === 'dead' && M.S.rs && typeof liegenbleiben === 'function') liegenbleiben(M, M.S.rs.side, M.S.rs.kind, M.S.rs.taker);
 }
+/* Verletzt und kein Wechsel mehr möglich: er humpelt bis zur nächsten Unterbrechung und geht dann vom Feld, statt einfach zu verschwinden */
+function rausOhne(M, m) { if (M.sim && M.S && M.phase === 'live') m.raus = 1; else { m.on = false; m.to = M.clock; } }
 function subIn(M, T, out, inId, reason, now) {
   const p = G.players[inId]; if (!p) return false;
-  if (!now && M.sim && M.S && M.phase === 'live' && reason !== 'inj' && M.S.b.st !== 'dead') { subQueue(M, T, out, inId, reason); return true; }
+  if (!now && M.sim && M.S && M.phase === 'live' && (reason === 'inj' || M.S.b.st !== 'dead')) { subQueue(M, T, out, inId, reason); return true; }
   const nm = mkMP({ p, pos: out.pos, role: out.role, duty: out.duty, g: out.g, b: out.b }); aeSet(T, nm);
   nm.from = M.clock; nm.half = M.half; nm.hb = out.hb; out.on = false; out.to = M.clock; out.outHalf = M.half;
   T.pl.push(nm); T.bench = T.bench.filter(x => x !== inId); T.subs++;
@@ -160,10 +163,13 @@ function subIn(M, T, out, inId, reason, now) {
 }
 function autoSub(M, T, out, inj, why) {
   const cand = T.bench.map(id => G.players[id]).filter(Boolean);
-  if (!cand.length) { if (inj) { out.on = false; out.to = M.clock; } return; }
+  if (!cand.length) { if (inj) rausOhne(M, out); return; }
   const best = cand.map(p => [p, roleOvr(p, out.pos, out.role) - (p.pos === out.pos ? 0 : (out.pos === 'TW' || p.pos === 'TW') ? 50 : 4)]).sort((a, b) => b[1] - a[1])[0][0];
   subIn(M, T, out, best.id, inj ? 'inj' : (why || ''));
 }
+/* Wer geht raus? Müde zuerst, aber Innenverteidiger spielen fast immer durch, vorne wird am meisten gewechselt. Gelb zählt mit, ist aber kein automatischer Wechsel. */
+const WBIAS = { IV: 14, LV: 6, RV: 6, ZDM: 2, ZOM: -4, LM: -5, RM: -5, LA: -6, RA: -6, ST: -6 };
+function auMud(m) { return m.fit + (WBIAS[m.pos] || 0) - (m.yel ? (m.pos === 'IV' || m.pos === 'ZDM' ? 10 : 6) : 0); }
 function aiSubs(M) {
   const minute = minuteOf(M.half, M.clock);
   for (const T of M.T) {
@@ -184,9 +190,9 @@ function aiSubs(M) {
         const inn = T.bench.map(id => G.players[id]).filter(p => p && wantIn.includes(p.pos)).sort((a, b) => ovr(b) - ovr(a))[0];
         if (out && inn) { subIn(M, T, out, inn.id, T.mode === 'all' ? 'offensiv' : 'sichern'); T.reForm = true; if (!(T.subQ && T.subQ.length)) { liveFormation(M, T, T.form || T.tc.f); T.reForm = false; } continue; }
       }
-      const outs = onP(T).filter(m => m.pos !== 'TW' && !m.subOut).sort((a, b) => (a.fit - (a.yel ? 15 : 0)) - (b.fit - (b.yel ? 15 : 0)));
+      const outs = onP(T).filter(m => m.pos !== 'TW' && !m.subOut).sort((a, b) => auMud(a) - auMud(b));
       const n = Math.min(5 - T.subs, T.win === 1 ? ri(1, 2) : T.win === 2 ? 2 : 1);
-      for (let i = 0; i < n && outs[i]; i++) { if (outs[i].fit > (T.win >= 3 ? 80 : 84) && !outs[i].yel && diff >= 0) continue; autoSub(M, T, outs[i], false, outs[i].yel ? 'gelb' : outs[i].fit < 62 ? 'muede' : diff < 0 ? 'offensiv' : diff > 0 ? 'sichern' : 'taktisch'); }
+      for (let i = 0; i < n && outs[i]; i++) { if (outs[i].fit > (T.win >= 3 ? 80 : 84) && !outs[i].yel && diff >= 0) continue; autoSub(M, T, outs[i], false, outs[i].fit < 68 ? 'muede' : outs[i].yel && rnd() < 0.6 ? 'gelb' : diff < 0 ? 'offensiv' : diff > 0 ? 'sichern' : 'taktisch'); }
     }
   }
 }
@@ -287,16 +293,17 @@ function subQueue(M, T, out, inId, reason) {
   T.subQ = T.subQ || []; T.subQ.push({ out, inId, reason }); out.subOut = true; T.bench = T.bench.filter(x => x !== inId); T.subs++;
 }
 function subFlush(M) {
-  const S = M.S; let n = 0; const txt = [];
+  const S = M.S; let n = 0; const txt = [], liegt = S && S.treat && M.clock < S.treat.until ? S.treat.m : null; /* wer behandelt wird, geht erst danach vom Feld */
   for (const T of M.T) {
+    for (const m of T.pl) if (m.raus && m.on && m !== liegt) { m.on = false; m.to = M.clock; m.outHalf = M.half; m.raus = 0; }
     if (!T.subQ || !T.subQ.length) continue;
-    for (const q of T.subQ) {
-      const out = q.out; out.subOut = false; if (!out.on) { T.bench.push(q.inId); T.subs--; continue; }
+    const rest = []; for (const q of T.subQ) {
+      const out = q.out; if (out === liegt) { rest.push(q); continue; } out.subOut = false; if (!out.on) { T.bench.push(q.inId); T.subs--; continue; }
       T.bench.push(q.inId); T.subs--; subIn(M, T, out, q.inId, q.reason, true); n++;
       const nm = T.pl[T.pl.length - 1]; if (S && out.x != null) { nm.x = out.x < 34 ? -1 : PW + 1; nm.y = 52.5; nm.vx = nm.vy = 0; nm._side = T.side; nm.tx = nm.x; nm.ty = nm.y; nm.urg = 0; nm.run = null; nm.recv = 0; nm.beat = 0; }
       txt.push(`${T.c.short}: ${q.inId && G.players[q.inId] ? (G.players[q.inId].no || '') : ''} ⇄ ${out.p.no || ''}`);
     }
-    T.subQ = [];
+    T.subQ = rest;
     if (T.reForm) { T.reForm = false; liveFormation(M, T, T.form || T.tc.f); for (const m of T.pl) m.job = null; }
   }
   if (n && S) {
