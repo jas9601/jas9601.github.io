@@ -1,0 +1,5 @@
+// Wie weit ist das Ziel weg, wenn ein Angreifer ohne Ball 4-5,5 m/s laeuft? Und wie springt das Ziel?
+const K=require('/home/claude/kp-test/tk/load2.js');K.E.newWorld({slot:'t',name:'x',role:'trainer',seed:5});const G=K.g(),X=K.X,T=G.leagues.BL1.teams;const toT=X('toT');const D={},J=[];const C={};let jn=0,js={};
+for(let i=0;i<2;i++){const M=X('createMatch')(T[(i*3+1)%18],T[(i*5+8)%18],{sim:true});M.live=1;const P=new Map();for(let c=.2;c<2700;c+=.2){X('stepTo')(M,1,c);M.sf&&(M.sf.length=0);const S=M.S;if(S.b.st==='dead'){P.clear();continue}for(const m of M.T[S.pos].pl){if(!m.on||m.pos==='TW'||m===S.car)continue;const v=Math.hypot(m.vx,m.vy),d=Math.hypot(m.tx-m.x,m.ty-m.y),k=(m.run?'run':m.tk);const q=P.get(m.id);
+ const z=C[k]=C[k]||{n:0,f:0,d:0,dj:0,tv:0,jn:0};z.n++;if(v>4&&v<5.5){z.f++;z.d+=d}if(q){const j=Math.hypot(m.tx-q[0],m.ty-q[1]);if(j>4)z.jn++;z.tv+=j/.2}P.set(m.id,[m.tx,m.ty])}}}
+for(const[k,z]of Object.entries(C).sort((a,b)=>b[1].n-a[1].n).slice(0,22))console.log(k.padEnd(12),'n',z.n,'schnell',(100*z.f/z.n).toFixed(0)+'%','Zielweite dabei',(z.d/z.f).toFixed(1),'Zieltempo',(z.tv/z.n).toFixed(1),'Spruenge>4m je min',(z.jn/z.n*300).toFixed(1));

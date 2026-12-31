@@ -1,0 +1,13 @@
+1 {(1, 0): 'Player11', (1, 1): 'Player25', (2, 0): 'Player11', (2, 1): 'Player25'}
+2 {(1, 0): 'Player11', (1, 1): 'Player25', (2, 0): 'Player11', (2, 1): 'Player25'}
+Ballbesitze 1143 Netto 62.8 Laeufe 963 Laenge 16.5 Tempo 17.7 {'zurueck': 184, 'vor': 435, 'quer': 121, 'schraegvor': 223} je Nettominute 15.3
+0-17    n  129 letzte Linie 51.5 vor Ball 8.1 Gegner vor 10.2 Abstand 1.3/2.6/5.5/12.3 | B 36.6 L 36.4 | gegen B 38.8 L 39.5
+17-35   n  180 letzte Linie 46.2 vor Ball 6.2 Gegner vor 9.3 Abstand 1.3/2.9/5.5/9.4 | B 43.4 L 34.2 | gegen B 41.0 L 34.0
+35-52   n  297 letzte Linie 36.5 vor Ball 5.7 Gegner vor 9.1 Abstand 1.4/3.5/6.3/10.1 | B 49.0 L 32.7 | gegen B 39.3 L 28.8
+52-70   n  296 letzte Linie 26.5 vor Ball 4.3 Gegner vor 8.1 Abstand 1.7/3.3/5.2/7.6 | B 49.1 L 32.4 | gegen B 37.3 L 27.8
+70-87   n  182 letzte Linie 17.0 vor Ball 3.2 Gegner vor 7.0 Abstand 1.7/3.0/5.0/7.6 | B 46.6 L 33.9 | gegen B 33.8 L 28.7
+87-105  n   58 letzte Linie 7.9 vor Ball 1.4 Gegner vor 4.3 Abstand 1.2/1.9/3.2/5.7 | B 40.1 L 40.0 | gegen B 30.1 L 32.3
+mit Ball 21.0 / 36.6 / 33.0 / 7.1 / 1.9 / 0.5
+gegen Ball 19.7 / 32.1 / 35.5 / 9.5 / 2.6 / 0.6
+Mittel Tempo laeuft 2.18 ruht 1.13, km je Team 104.3
+ruht [np.float64(24.2), np.float64(24.4), np.float64(40.4), np.float64(6.3), np.float64(3.3), np.float64(1.4)]
