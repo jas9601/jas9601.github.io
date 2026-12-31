@@ -200,6 +200,7 @@ function simKickoff(M, side, goal) {
     const [px, py] = frT(goal.side, su < 34 ? 3.5 : 64.5, 99.5); /* Jubeltraube an der Eckfahne – dort, wo auch die 3D-Choreografie hinläuft */ void cx; void cy;
     S.celeb = { side: goal.side, sc, t0: M.clock, until: M.clock + 17 + rnd() * 10, pt: [px, py] };
     S.outV = { x: b0.x, y: b0.y, vx: 0, vy: 0, t: M.clock - 5, mode: 'goal', p3: null };
+    { const df = M.sc[goal.side] - M.sc[1 - goal.side], mn = minuteOf(M.half, M.clock); if (TUNE('HOL', 1) && (df < 0 && mn > 30 || df === 0 && mn > 60)) { let h = null, hd = 26; for (const q of onS(M.T[goal.side])) { if (q.pos === 'TW') continue; const d = Math.hypot(q.x - b0.x, q.y - b0.y) - (q === sc ? 3 : 0); if (d < hd) { hd = d; h = q; } } if (h) { S.outV.hol = h.id; S.celeb.until = M.clock + 8 + rnd() * 3; } } } /* es eilt: einer rennt ins Netz, schnappt sich den Ball und trägt ihn zum Mittelpunkt (Vorbild Frankfurt gegen HSV, 8. Spieltag, 383 s) */
     S.call = '⚽ TOR ' + G.clubs[goal.side === 0 ? M.h : M.a].short + '!';
   }
 }
@@ -243,7 +244,7 @@ function gapOut(Z, x, y, pad) { /* nächster erlaubter Punkt im Feld */
       if (y < 0.3 || y > PLEN - 0.3) { y = clamp(y, 0.3, PLEN - 0.3); const h = Math.sqrt(Math.max(0, r * r - (y - Z.y) * (y - Z.y))); x = Z.x + (dx < 0 && Z.x - h > 0.3 || Z.x + h > PW - 0.3 ? -h : h); } } }
   return [x, y]; }
 function gapTarget(M, m, Z) {
-  const S = M.S, rs = Z.rs;
+  const S = M.S, rs = Z.rs; if (S.outV && S.outV.hol === m.id && !S.outV.pl) return false; /* trägt den Ball zum Mittelpunkt */
   if (rs.kind === 'ko' && m !== rs.taker && !(S.celeb && M.clock < S.celeb.until) && m.pos !== 'TW') { const [u, v] = toT(m._side, m.tx, m.ty); if (v > 52) { const t = frT(m._side, u, 52); m.tx = t[0]; m.ty = t[1]; } } /* Anstoß: jeder in der eigenen Hälfte */
   if (S.wall && S.wall.t0 === rs.t0 && S.wall.ids.length >= 3 && m._side === rs.side && m !== rs.taker) { for (const o of onS(M.T[1 - rs.side])) { if (!S.wall.ids.includes(o.id)) continue; const dx = m.tx - o.x, dy = m.ty - o.y, d = Math.hypot(dx, dy) || 0.1; if (d < 1.2) { m.tx = o.x + dx / d * 1.2; m.ty = o.y + dy / d * 1.2; } } } /* Angreifer mindestens 1 m neben der Mauer */
   if (gapFree(M, m, Z)) return false;
@@ -1101,7 +1102,7 @@ function simAgents(M) {
           else if (C && m._side === C.side) urg = M.clock < C.until + 4 ? (m.id % 3 === 0 ? 0.42 : 0.28) : 0.4; /* zurück: die meisten gehen, manche traben, abklatschend */
           else if (C) urg = 0; // die anderen trotten zurück
           if (!C || m._side !== C.side || M.clock >= lv) { const ph = m.id * 1.37, c = M.clock; tx += Math.sin(c * 0.31 + ph) * 1.1; ty += Math.cos(c * 0.23 + ph * 1.7) * 0.8; } /* an der Position: nicht starr stehen – ein paar Schritte, Hände in die Hüften, Blick zum Mitspieler */
-          { const g = koGkFetch(M, m) || koTake(M, m); if (g) { tx = g[0]; ty = g[1]; urg = g[2]; } }
+          { const g = holFetch(M, m) || koGkFetch(M, m) || koTake(M, m); if (g) { tx = g[0]; ty = g[1]; urg = g[2]; } }
         } else { let t = deadTarget(M, m, att); t = deadLife(M, m, att, t[0], t[1], t[2] || 0); tx = t[0]; ty = t[1]; urg = t[2]; } }
       else if (m.pos === 'TW') { const t = keeperTarget(M, m, T); tx = t[0]; ty = t[1]; urg = t[2]; m._gkw = 0; if (TUNE('GKF', 1) && (S.car && S.car._side !== T.side && b.st === 'car' || b.st === 'air' && b.from && b.from._side !== T.side && b.to !== m)) { const bv = toT(T.side, b.x, b.y)[1]; if (bv < 40) m._gkw = bv < 25 ? 2 : 1; } /* Gegner in Schussnähe: Stellung mit schnellen kleinen Schritten halten, nicht hinterhertrotten */ tag = urg >= 1 ? 'raus' : m._wk === M.clock ? 'Winkel' : 'Tor'; }
       else if (b.st === 'air' && b.h > 1.4 && !b.low && (b.kind === 'cross' || b.ze) && m.pos !== 'TW' && hiGo(M, m) && TUNE('HGO', 1)) { tx = b.x1; ty = b.y1; urg = 1; tag = 'Kopfball'; }
@@ -1365,10 +1366,14 @@ function deadLife(M, m, att, tx, ty, urg) {
       if (a && fade > 0) { const [gx, gy] = frT(m._side, 34, 0); const L = Math.hypot(gx - a.x, gy - a.y) || 1; const mx = a.x + (gx - a.x) / L * 1.6, my = a.y + (gy - a.y) / L * 1.6; return [tx + (mx - tx) * 0.75 * fade, ty + (my - ty) * 0.75 * fade, Math.hypot(m.x - mx, m.y - my) > 3 ? 0.6 : 0.3]; } } }
   const A = 0.5 * fade; return [tx + Math.sin(c * 0.4 + ph) * A, ty + Math.cos(c * 0.35 + ph) * A, Math.min(urg || 0.15, 0.2)]; // locker auf der Stelle, Arme schütteln, Stutzen hochziehen
 }
-function koGkFetch(M, m) { const S = M.S, rs = S.rs;
+function holFetch(M, m) { const S = M.S, o = S.outV; if (!o || o.mode !== 'goal' || !o.hol || o.hol !== m.id || o.pl) return null; const c = M.clock, t0 = o.t + 5, gx = clamp(o.x, 31, 37), gy = o.y < 52 ? -0.35 : PLEN + 0.35;
+  if (!o.hg) { if (Math.hypot(m.x - gx, m.y - gy) < 0.7) { o.hg = c; S.pk = [gx, o.y < 52 ? -0.9 : PLEN + 0.9, c, m.id]; return [m.x, m.y, 0]; } if (c > t0 + 11) { o.hol = 0; return null; } m._fO = 1; const vor = o.y < 52 ? 1.2 : PLEN - 1.2, drin = Math.abs(m.x - 34) < 3.3 || Math.abs(m.y - vor) < 0.4; return c < t0 + 0.6 ? null : drin ? [gx, gy, 0.95] : [clamp(m.x, 31.2, 36.8), vor, 0.95]; } /* erst vors Tor, dann hinein, nie durchs Seitennetz */
+  if (c < o.hg + 0.95) { m._fO = 1; return [m.x, m.y, 0]; }
+  if (o.hl) { if (c > o.hl + 0.6) { o.pl = 1; } return [m.x, m.y, 0]; } if (Math.hypot(m.x - 34, m.y - 52.5) < 0.6) { o.hl = c; S.pk = [34, 52.5, c, m.id]; return [m.x, m.y, 0]; } return [34, 52.5, 0.9]; }
+function koGkFetch(M, m) { const S = M.S, rs = S.rs; if (S.outV && S.outV.hol) return null;
   if (rs && rs.kind === 'ko' && S.outV && S.outV.mode === 'goal' && !S.outV.late && m.pos === 'TW' && m._side === rs.side) { const o = S.outV; const hurry = M.sc[rs.side] < M.sc[1 - rs.side] && minuteOf(M.half, M.clock) >= 60; if (o.tA == null) o.tA = o.t + 5 + (hurry ? 3 : 6 + rnd() * 6); /* nach ein paar Sekunden holt der Torwart den Ball aus dem Netz – in Rückstand und spät sofort */
     const gx = clamp(o.x, 31, 37), gl = o.y < 52 ? 0 : PLEN, gy = o.y < 52 ? -0.35 : PLEN + 0.35; /* ins Tor hinein, bis direkt an den Ball */
-    if (!o.got) { if (M.clock >= o.tA) { if (Math.hypot(m.x - gx, m.y - gy) < 0.7) { o.got = M.clock; o.kd = 1.6 + rnd() * 1.2 - (hurry ? 0.8 : 0); } else if (M.clock > o.tA + 12) o.late = M.clock; else return [gx, gy, hurry ? 0.8 : 0.5]; } return null; }
+    if (!o.got) { if (M.clock >= o.tA) { if (Math.hypot(m.x - gx, m.y - gy) < 0.7) { o.got = M.clock; S.pk = [gx, o.y < 52 ? -0.9 : PLEN + 0.9, M.clock, m.id]; o.kd = 1.6 + rnd() * 1.2 - (hurry ? 0.8 : 0); } else if (M.clock > o.tA + 12) o.late = M.clock; else return [gx, gy, hurry ? 0.8 : 0.5]; } return null; }
     if (!o.kt) { const sx = gl ? -1 : 1; if (M.clock < o.got + 0.9) return [m.x, m.y, 0]; /* bückt sich und hebt ihn auf */ if (M.clock >= o.got + 0.9 + o.kd) { o.kt = M.clock; o.kx = m.x; o.ky = m.y; const lat = (rnd() - 0.5) * 14, sh = 6 + rnd() * 8; o.L = [clamp(34 + lat, 8, 60), 52.5 - sx * sh]; o.FT = 2.3 + rnd() * 0.5; o.H = 9 + rnd() * 5; const dx = 34 - o.L[0], dy = 52.5 - o.L[1], dl = Math.hypot(dx, dy) || 1, rr = 2 + rnd() * 3; o.R = [o.L[0] + dx / dl * rr, o.L[1] + dy / dl * rr]; return [m.x, m.y, 0]; } return [gx, gl + sx * 6, 0.3]; } /* mit dem Ball in den Händen ein paar Schritte raus, dann weit nach vorn zur Mitte */
   } return null; } /* Torwart holt den Ball aus dem Netz */
 const KO_ROLL = 1.4;
@@ -2089,7 +2094,7 @@ function simShot(M, sh, o) {
   if (!o.pen) xg *= TUNE('XGK', 0.96); xg = clamp(xg, 0.01, 0.95);
   const q = o.header ? attr(sh, 'kop') * 0.7 + attr(sh, 'spr') * 0.3 : (o.fk || d > 19) ? attr(sh, 'dis') * 0.7 + attr(sh, 'ner') * 0.3 : attr(sh, 'abs') * 0.75 + attr(sh, 'ner') * 0.25;
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
-  let pGoal = xg * (1.037 + (q - 72) * TUNE('FQS', 0.0055)) * (gk ? 0.93 - (gq - 70) * TUNE('GQS', 0.0085) : 1.19) * TUNE('FIN', SIM_T.fin) * TUNE('FINK', 0.92);
+  let pGoal = xg * (1.037 + (q - 72) * TUNE('FQS', 0.0055)) * (gk ? 0.93 - (gq - 70) * TUNE('GQS', 0.0085) : 1.19) * TUNE('FIN', SIM_T.fin) * TUNE('FINK', 0.9);
   if (o.pen) pGoal = TUNE('PENB', 0.77) + (q - 60) / 300 - (gq - 60) / 450; /* Profi: 76–79 % verwandelt */
   const wk = !o.pen && !o.header && weakFoot(M, sh, ...frT(side, 34, 105), true); /* schwacher Fuß: unsauberer getroffen */
   if (wk) { const wf = wfOf(sh.p); pGoal *= 0.6 + 0.4 * wf / 100; if (kind === 'schlenzer' && wf < 60) kind = 'flach'; M.S.wfId = sh.id; }
@@ -2137,7 +2142,7 @@ function hebChance(M, car, side, cu, cv) {
   const S = M.S; if (!TUNE('HEB', 1) || car.pos === 'TW' || cv < 45 || cv > 69 || Math.abs(cu - 34) > 25 || S.b.st !== 'car') return false;
   const gk = onS(M.T[1 - side]).find(m => m.pos === 'TW'); if (!gk) return false; const [, kv] = toT(side, gk.x, gk.y), D = Math.hypot(cu - 34, 105 - cv), T = D / 19;
   if (105 - kv < 6 * (T - 0.7) + 4 || nearestOpp(M, side, car.x, car.y) < 2.5) return false; /* er muss mit dem Zurücklaufen zu spät kommen */
-  if (S.heb && M.clock - S.heb < 4) return false; S.heb = M.clock; return rnd() < TUNE('HEBP', 0.1) * clamp(0.5 + (attr(car, 'dis') - 60) / 25, 0.1, 2.2);
+  if (S.heb && M.clock - S.heb < 4) return false; S.heb = M.clock; return rnd() < TUNE('HEBP', 0.035) * clamp(0.5 + (attr(car, 'dis') - 60) / 25, 0.1, 2.2);
 }
 function simHeber(M, car) {
   const S = M.S, side = car._side; simShot(M, car, { heb: 1 }); const b = S.b, gk = b.gk; if (!gk || b.st !== 'shot') return;
@@ -2886,6 +2891,7 @@ function outBallPos(M) {
     const gx = clamp(o.x, 31, 37), gy = o.y < 52 ? -0.9 : PLEN + 0.9;
     const gk = S.rs && onS(M.T[S.rs.side]).find(m => m.pos === 'TW');
     if (o.pl) return [b.x, b.y, 0];
+    if (o.hol) { const q = M.T[0].pl.concat(M.T[1].pl).find(x => x.id === o.hol), h = M.clock - o.hg; if (!q || !o.hg) return [gx, gy, 0]; if (o.hl) { const u = clamp((M.clock - o.hl) / 0.6, 0, 1); return [q.x + (b.x - q.x) * u, q.y + (b.y - q.y) * u, 0.95 * (1 - u)]; } return h < 0.45 ? [gx, gy, 0] : h < 0.9 ? [gx + (q.x - gx) * (h - 0.45) / 0.45, gy + (q.y - gy) * (h - 0.45) / 0.45, 0.95 * (h - 0.45) / 0.45] : [q.x, q.y, 0.95]; }
     if (o.got && gk && !o.kt) { const h = M.clock - o.got; return h < 0.45 ? [gx, gy, 0] : h < 0.9 ? [gx + (gk.x - gx) * (h - 0.45) / 0.45, gy + (gk.y - gy) * (h - 0.45) / 0.45, 0.95 * (h - 0.45) / 0.45] : [gk.x, gk.y, 0.95]; } /* aufheben und in den Händen tragen */
     if (o.kt) { const h = M.clock - o.kt, tk = S.rs && S.rs.taker;
       if (h < o.FT) { const k = h / o.FT; return [o.kx + (o.L[0] - o.kx) * k, o.ky + (o.L[1] - o.ky) * k, 0.95 * (1 - k) + 4 * o.H * k * (1 - k)]; } /* Abschlag: echter Bogen */
@@ -2921,6 +2927,6 @@ function outBallPos(M) {
 function simFrame(M) {
   const S = M.S; const b = S.b; const pl = [];
   for (const T of M.T) for (const m of T.pl) pl.push(m.on ? m.x : NaN, m.on ? m.y : NaN);
-  M.sf.push({ h: M.half, c: M.clock, vl: b.st === 'car' && b.vg ? 1 : 0, tr: S.trk && M.clock - S.trk.t < 0.21 ? S.trk : 0, call: b.st === 'dead' ? S.call : null, gs: b.st === 'dead' && S.rs && S.rs.gsl != null ? S.rs.gsl + 0.2 : 0, gv: S.rs && S.rs.gva || 0, b: b.st === 'dead' && (S.outV || S.rs) ? deadPos(M) : [b.x, b.y, b.z || 0], rt: b.st === 'dead' && S.rs && S.rs.taker ? S.rs.taker.id : 0, hd: b.st === 'dead' && S.rs && S.rs.hd ? 1 : 0, de: b.st === 'dead' && S.rs ? S.dead : 0, rb: b.st === 'dead' && S.rs ? [b.x, b.y] : null, b2: b.st === 'dead' && S.outV ? outBall2(M) : null, t: b.st === 'air' ? [b.x1, b.y1] : null, s: b.st === 'shot' ? [b.x0, b.y0, b.x1, b.y1, b.hz, b.t0, b.T, b.sh ? b.sh.id : 0, b.o && b.o.header ? 1 : 0, b.o && b.o.pen ? 1 : 0, b.zE || 0, b.res || 0, b.bv && b.bv.length ? b.bv : 0, b.lin && b.blk ? b.blk.id : 0] : null, /* Schussbahn für die 3D-Ansicht: Start, Ziel, Bogenhöhe, Zeit – dort muss nichts mehr erraten werden */ car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null, wf: S.wfId || 0, gt: b.st === 'air' && b.gt || 0, df: S.dfL && M.clock >= S.dfL.t && M.clock - S.dfL.t < 0.2 - 1e-6 ? S.dfL.p : 0, bb: b.st === 'dead' && S.bb && S.rs && S.bb[2] >= S.rs.t0 ? S.bb : 0, by: b.st === 'dead' && S.outV && S.outV.f === 'boy' ? boyPos(b) : 0, pk: b.st === 'dead' && S.pk && S.rs && S.pk[2] >= S.rs.t0 ? S.pk : 0, kf: S.hdL && M.clock - S.hdL.t < 0.2 - 1e-6 && M.clock >= S.hdL.t ? [S.hdL.p, S.hdL.o, S.hdL.k] : 0, ih: S.inHand && b.st === 'car' && S.car && S.car.pos === 'TW' ? 1 : 0, tk: S.tkL && M.clock - S.tkL.t < 0.2 + 1e-6 ? [S.tkL.o, S.tkL.v, S.tkL.f] : 0 }); S.wfId = 0;
+  M.sf.push({ h: M.half, c: M.clock, vl: b.st === 'car' && b.vg ? 1 : 0, tr: S.trk && M.clock - S.trk.t < 0.21 ? S.trk : 0, call: b.st === 'dead' ? S.call : null, gs: b.st === 'dead' && S.rs && S.rs.gsl != null ? S.rs.gsl + 0.2 : 0, gv: S.rs && S.rs.gva || 0, b: b.st === 'dead' && (S.outV || S.rs) ? deadPos(M) : [b.x, b.y, b.z || 0], rt: b.st === 'dead' && S.rs && S.rs.taker ? S.rs.taker.id : 0, hd: b.st === 'dead' && S.rs && S.rs.hd ? 1 : 0, de: b.st === 'dead' && S.rs ? S.dead : 0, rb: b.st === 'dead' && S.rs ? [b.x, b.y] : null, b2: b.st === 'dead' && S.outV ? outBall2(M) : null, t: b.st === 'air' ? [b.x1, b.y1] : null, s: b.st === 'shot' ? [b.x0, b.y0, b.x1, b.y1, b.hz, b.t0, b.T, b.sh ? b.sh.id : 0, b.o && b.o.header ? 1 : 0, b.o && b.o.pen ? 1 : 0, b.zE || 0, b.res || 0, b.bv && b.bv.length ? b.bv : 0, b.lin && b.blk ? b.blk.id : 0] : null, /* Schussbahn für die 3D-Ansicht: Start, Ziel, Bogenhöhe, Zeit – dort muss nichts mehr erraten werden */ car: b.st === 'car' && S.car ? S.car.id : 0, n: [M.T[0].pl.length, M.T[1].pl.length], p: Float32Array.from(pl), a: M.ana ? M.T.flatMap(T => T.pl.map(m => [m.tk || '', Math.round(m.tx * 10) / 10, Math.round(m.ty * 10) / 10, Math.round(m.fit)])) : null, r: S.ref && S.ar ? [S.ref.x, S.ref.y, S.ar[0], S.ar[1]] : null, wf: S.wfId || 0, gt: b.st === 'air' && b.gt || 0, df: S.dfL && M.clock >= S.dfL.t && M.clock - S.dfL.t < 0.2 - 1e-6 ? S.dfL.p : 0, bb: b.st === 'dead' && S.bb && S.rs && S.bb[2] >= S.rs.t0 ? S.bb : 0, by: b.st === 'dead' && S.outV && S.outV.f === 'boy' ? boyPos(b) : 0, kh: b.st === 'dead' && S.outV && S.outV.mode === 'goal' && !S.outV.pl ? (S.outV.hol && S.outV.hg ? S.outV.hol : S.outV.got && !S.outV.kt && S.rs ? (onS(M.T[S.rs.side]).find(q => q.pos === 'TW') || {}).id || 0 : 0) : 0, pk: b.st === 'dead' && S.pk && S.rs && S.pk[2] >= S.rs.t0 ? S.pk : 0, kf: S.hdL && M.clock - S.hdL.t < 0.2 - 1e-6 && M.clock >= S.hdL.t ? [S.hdL.p, S.hdL.o, S.hdL.k] : 0, ih: S.inHand && b.st === 'car' && S.car && S.car.pos === 'TW' ? 1 : 0, tk: S.tkL && M.clock - S.tkL.t < 0.2 + 1e-6 ? [S.tkL.o, S.tkL.v, S.tkL.f] : 0 }); S.wfId = 0;
   if (M.sf.length > 1600) M.sf.splice(0, 400);
 }
