@@ -6676,14 +6676,17 @@ function tick(M, s) {
   if (M.clock >= M.nextFlow) { M.nextFlow = M.clock + ri(320, 560); ev(M, 'flow', M.att, { y: M.by, snap: { poss: M.st.poss.slice(), sh: M.st.sh.slice(), sc: M.sc.slice() } }); }
 }
 function injure(M, T, m) {
-  m.inj = true; if (T.user && M.live) m.fit = Math.min(m.fit, 25); const sev = rnd(); m.p.injD = sev < 0.55 ? ri(3, 10) : sev < 0.85 ? ri(11, 35) : ri(36, 150); m.p.injT = injName(m.p.injD);
-  ev(M, 'inj', T.side, { p: m.id });
+  if (m.inj) return; m.inj = true; const foul = M.S && M.S.treat && M.S.treat.m === m && M.clock < M.S.treat.until; if (foul) m.beh = 1; if (T.user && M.live) m.fit = Math.min(m.fit, 25); const sev = rnd(); m.p.injD = sev < 0.55 ? ri(3, 10) : sev < 0.85 ? ri(11, 35) : ri(36, 150); m.p.injT = injName(m.p.injD);
+  ev(M, 'inj', T.side, foul || !M.S ? { p: m.id } : { p: m.id, nf: 1 });
   if (T.subs < 5 && (!T.user || !M.live)) autoSub(M, T, m, true);
-  else if (!T.user || !M.live) { m.on = false; m.to = M.clock; }
+  else if (!T.user || !M.live) rausOhne(M, m);
+  if (M.S && M.S.b && M.S.b.st === 'dead' && M.S.rs && typeof liegenbleiben === 'function') liegenbleiben(M, M.S.rs.side, M.S.rs.kind, M.S.rs.taker);
 }
+/* Verletzt und kein Wechsel mehr möglich: er humpelt bis zur nächsten Unterbrechung und geht dann vom Feld, statt einfach zu verschwinden */
+function rausOhne(M, m) { if (M.sim && M.S && M.phase === 'live') m.raus = 1; else { m.on = false; m.to = M.clock; } }
 function subIn(M, T, out, inId, reason, now) {
   const p = G.players[inId]; if (!p) return false;
-  if (!now && M.sim && M.S && M.phase === 'live' && reason !== 'inj' && M.S.b.st !== 'dead') { subQueue(M, T, out, inId, reason); return true; }
+  if (!now && M.sim && M.S && M.phase === 'live' && (reason === 'inj' || M.S.b.st !== 'dead')) { subQueue(M, T, out, inId, reason); return true; }
   const nm = mkMP({ p, pos: out.pos, role: out.role, duty: out.duty, g: out.g, b: out.b }); aeSet(T, nm);
   nm.from = M.clock; nm.half = M.half; nm.hb = out.hb; out.on = false; out.to = M.clock; out.outHalf = M.half;
   T.pl.push(nm); T.bench = T.bench.filter(x => x !== inId); T.subs++;
@@ -6693,10 +6696,13 @@ function subIn(M, T, out, inId, reason, now) {
 }
 function autoSub(M, T, out, inj, why) {
   const cand = T.bench.map(id => G.players[id]).filter(Boolean);
-  if (!cand.length) { if (inj) { out.on = false; out.to = M.clock; } return; }
+  if (!cand.length) { if (inj) rausOhne(M, out); return; }
   const best = cand.map(p => [p, roleOvr(p, out.pos, out.role) - (p.pos === out.pos ? 0 : (out.pos === 'TW' || p.pos === 'TW') ? 50 : 4)]).sort((a, b) => b[1] - a[1])[0][0];
   subIn(M, T, out, best.id, inj ? 'inj' : (why || ''));
 }
+/* Wer geht raus? Müde zuerst, aber Innenverteidiger spielen fast immer durch, vorne wird am meisten gewechselt. Gelb zählt mit, ist aber kein automatischer Wechsel. */
+const WBIAS = { IV: 14, LV: 6, RV: 6, ZDM: 2, ZOM: -4, LM: -5, RM: -5, LA: -6, RA: -6, ST: -6 };
+function auMud(m) { return m.fit + (WBIAS[m.pos] || 0) - (m.yel ? (m.pos === 'IV' || m.pos === 'ZDM' ? 10 : 6) : 0); }
 function aiSubs(M) {
   const minute = minuteOf(M.half, M.clock);
   for (const T of M.T) {
@@ -6717,9 +6723,9 @@ function aiSubs(M) {
         const inn = T.bench.map(id => G.players[id]).filter(p => p && wantIn.includes(p.pos)).sort((a, b) => ovr(b) - ovr(a))[0];
         if (out && inn) { subIn(M, T, out, inn.id, T.mode === 'all' ? 'offensiv' : 'sichern'); T.reForm = true; if (!(T.subQ && T.subQ.length)) { liveFormation(M, T, T.form || T.tc.f); T.reForm = false; } continue; }
       }
-      const outs = onP(T).filter(m => m.pos !== 'TW' && !m.subOut).sort((a, b) => (a.fit - (a.yel ? 15 : 0)) - (b.fit - (b.yel ? 15 : 0)));
+      const outs = onP(T).filter(m => m.pos !== 'TW' && !m.subOut).sort((a, b) => auMud(a) - auMud(b));
       const n = Math.min(5 - T.subs, T.win === 1 ? ri(1, 2) : T.win === 2 ? 2 : 1);
-      for (let i = 0; i < n && outs[i]; i++) { if (outs[i].fit > (T.win >= 3 ? 80 : 84) && !outs[i].yel && diff >= 0) continue; autoSub(M, T, outs[i], false, outs[i].yel ? 'gelb' : outs[i].fit < 62 ? 'muede' : diff < 0 ? 'offensiv' : diff > 0 ? 'sichern' : 'taktisch'); }
+      for (let i = 0; i < n && outs[i]; i++) { if (outs[i].fit > (T.win >= 3 ? 80 : 84) && !outs[i].yel && diff >= 0) continue; autoSub(M, T, outs[i], false, outs[i].fit < 68 ? 'muede' : outs[i].yel && rnd() < 0.6 ? 'gelb' : diff < 0 ? 'offensiv' : diff > 0 ? 'sichern' : 'taktisch'); }
     }
   }
 }
@@ -6820,16 +6826,17 @@ function subQueue(M, T, out, inId, reason) {
   T.subQ = T.subQ || []; T.subQ.push({ out, inId, reason }); out.subOut = true; T.bench = T.bench.filter(x => x !== inId); T.subs++;
 }
 function subFlush(M) {
-  const S = M.S; let n = 0; const txt = [];
+  const S = M.S; let n = 0; const txt = [], liegt = S && S.treat && M.clock < S.treat.until ? S.treat.m : null; /* wer behandelt wird, geht erst danach vom Feld */
   for (const T of M.T) {
+    for (const m of T.pl) if (m.raus && m.on && m !== liegt) { m.on = false; m.to = M.clock; m.outHalf = M.half; m.raus = 0; }
     if (!T.subQ || !T.subQ.length) continue;
-    for (const q of T.subQ) {
-      const out = q.out; out.subOut = false; if (!out.on) { T.bench.push(q.inId); T.subs--; continue; }
+    const rest = []; for (const q of T.subQ) {
+      const out = q.out; if (out === liegt) { rest.push(q); continue; } out.subOut = false; if (!out.on) { T.bench.push(q.inId); T.subs--; continue; }
       T.bench.push(q.inId); T.subs--; subIn(M, T, out, q.inId, q.reason, true); n++;
       const nm = T.pl[T.pl.length - 1]; if (S && out.x != null) { nm.x = out.x < 34 ? -1 : PW + 1; nm.y = 52.5; nm.vx = nm.vy = 0; nm._side = T.side; nm.tx = nm.x; nm.ty = nm.y; nm.urg = 0; nm.run = null; nm.recv = 0; nm.beat = 0; }
       txt.push(`${T.c.short}: ${q.inId && G.players[q.inId] ? (G.players[q.inId].no || '') : ''} ⇄ ${out.p.no || ''}`);
     }
-    T.subQ = [];
+    T.subQ = rest;
     if (T.reForm) { T.reForm = false; liveFormation(M, T, T.form || T.tc.f); for (const m of T.pl) m.job = null; }
   }
   if (n && S) {
@@ -7290,7 +7297,7 @@ const frT = (s, u, v) => s === 0 ? [u, v] : [PW - u, PLEN - v];
 const onL = T => { const a = []; for (const m of T.pl) if (m.on) a.push(m); return a; };
 const onS = T => T._on || onL(T);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-function sprintOf(m) { return (6.3 + (m.ae || m.p.a)[AI.spd] * 0.033) * (0.8 + 0.2 * m.fit / 100) * (m.pos === 'TW' ? 0.85 : 1) * (m.wxs || 1); }
+function sprintOf(m) { return (6.3 + (m.ae || m.p.a)[AI.spd] * 0.033) * (0.8 + 0.2 * m.fit / 100) * (m.pos === 'TW' ? 0.85 : 1) * (m.wxs || 1) * (m.inj ? 0.5 : m.kr ? 0.92 : 1); }
 
 // Eingewöhnung: wie gut ein Spieler im System seiner Mannschaft angekommen ist (0–100)
 function famOf(p) {
@@ -7428,7 +7435,20 @@ function deadBall(M, side, X, Y, kind, delay, taker, call) {
   if (kind === 'fkd' && (Iv.fkv === 'trick' || (Iv.fkv !== 'direkt' && rnd() < 0.14))) { // einstudiert: kurz ablegen, der Zweite schießt
     let best = null, bd = 99; for (const m of onS(M.T[side])) { if (m === tk || m.pos === 'TW' || m.pos === 'IV') continue; const d = Math.hypot(m.x - X, m.y - Y) - attr(m, 'dis') / 20; if (d < bd) { bd = d; best = m; } } if (best) S.rs.trick = best; }
   for (const T of M.T) for (const m of T.pl) { m.recv = 0; m.run = null; }
+  liegenbleiben(M, side, kind, S.rs.taker);
 }
+// Ohne Foul am Boden: Wer sich verletzt hat, setzt sich bei der nächsten Unterbrechung hin und wird behandelt, erst dann kommt der Wechsel.
+// Spät im Spiel bekommen müde Spieler Krämpfe, ein Mitspieler drückt ihnen das Bein durch (Vorbild Bayern gegen Stuttgart, 1. Spieltag, 438 s).
+function liegenbleiben(M, side, kind, tk) {
+  const S = M.S; if (M.pso || kind === 'pen' || kind === 'ko' || S.treat && M.clock < S.treat.until || S.drink && M.clock < S.drink.until) return;
+  let m = null, dur = 0, kr = 0;
+  for (const T of M.T) for (const q of onS(T)) if (q.inj && !q.beh) { m = q; dur = 40 + rnd() * 35; }
+  if (!m && minuteOf(M.half, M.clock) >= 70) { let s = 0; const L = []; for (const T of M.T) for (const q of onS(T)) { if (q.pos === 'TW' || q.kr || q.inj || q === tk) continue; const w = Math.pow(Math.max(0, TUNE('KRF', 80) - q.fit) / 10, 2) * (1.3 - (q.ae || q.p.a)[AI.aus] / 100); if (w > 0) { L.push([q, w]); s += w; } }
+    if (s > 0 && rnd() < Math.min(0.05, s * TUNE('KRK', 0.007))) { let z = rnd() * s; for (const [q, w] of L) if ((z -= w) <= 0) { m = q; break; } if (m) { kr = 1; dur = 34 + rnd() * 16; } } }
+  if (!m) return; m.beh = 1; if (m === tk) S.rs.taker = takerFor(M, side, kind === 'gk' ? 'gk' : 'near', S.b.x, S.b.y) || tk; if (S.rs.taker === m) { let b = null, bd = 99; for (const q of onS(M.T[side])) if (q !== m && q.pos !== 'TW') { const d = Math.hypot(q.x - S.b.x, q.y - S.b.y); if (d < bd) { bd = d; b = q; } } if (b) S.rs.taker = b; } tk = S.rs.taker; const T = M.T[m._side]; let h = null, hd = 45; for (const q of onS(T)) { if (q === m || q === tk) continue; const d = dist(q, m) + (q.pos === 'TW' ? 6 : 0); if (d < hd) { hd = d; h = q; } }
+  S.treat = { m, h: kr ? h : null, until: M.clock + dur, kr, nf: 1 }; m.vx = m.vy = 0; S.dead = Math.max(S.dead, S.treat.until + 4); ev(M, 'treat', m._side, { p: m.id, d: Math.round(dur), kr, hf: kr && h ? h.id : 0, nf: 1 });
+  if (M.half === 1) M.st1 = Math.min(M.st1 + dur * 0.8, 600); else M.st2 = Math.min(M.st2 + dur * 0.8, 720);
+  if (kr) { m.kr = 1; if (T.subs < 5 && (!T.user || !M.live) && !m.subOut && rnd() < 0.6) autoSub(M, T, m, false, 'krampf'); } }
 // Schnell ausgeführte Standards: Ball beim Ausführenden, freie Anspielstation, Gegner unsortiert
 function quickRestart(M) {
   if (M.S.drink && M.clock < M.S.drink.until || M.S.treat && M.clock < M.S.treat.until || M.S.rudel && M.clock < M.S.rudel.until) return false; /* in der Trinkpause, bei Behandlung oder Rudelbildung keine schnelle Ausführung */
@@ -7532,6 +7552,7 @@ function gapHold(m, Z, ox, oy) { if (!gapIn(Z, m.x, m.y, 0)) return; const [x, y
 function gapBad(M, min) { const Z = gapZone(M); if (!Z) return false; for (const T of M.T) for (const m of onS(T)) { if (gapFree(M, m, Z)) continue; if (min ? Math.hypot(m.x - Z.x, m.y - Z.y) < min : gapIn(Z, m.x, m.y, 0.05)) return true; } return false; }
 function doRestart(M) {
   const S = M.S; const rs = S.rs;
+  if (S.treat && S.treat.m.on && M.clock < S.treat.until && rs.kind !== 'ko') { S.dead = Math.max(S.dead, S.treat.until + 4); return; } /* solange einer behandelt wird, geht es nicht weiter */
   if (S.drink && M.clock < S.drink.until && rs.kind !== 'ko') { S.dead = Math.max(S.dead, S.drink.until + 8); return; } /* Trinkpause: erst weiter, wenn alle wieder da sind */
   if (rs.w0 == null) rs.w0 = M.clock; /* Wartezeit ab dem ersten Versuch – sonst kann ein fehlender Schütze das Spiel einfrieren */
   if (rs.kind === 'ko' && (!koReady(M) || koBallPend(M)) && M.clock < rs.w0 + 20) { S.dead = M.clock + 0.4; return; }
@@ -8184,7 +8205,14 @@ function blockV(M, m) {
 /* Tor mit Netz ist ein Hindernis: niemand geht durch Pfosten oder Maschen, er geht außen herum */
 const TOR_B = 3.8, TOR_T = -2.1;
 function torWand(u, v, tu, tv) { for (const s of [-TOR_B, TOR_B]) if ((u - s) * (tu - s) < 0) { const q = v + (tv - v) * (s - u) / (tu - u); if (q < 0.2 && q > TOR_T) return true; } if ((v - TOR_T) * (tv - TOR_T) < 0) { const q = u + (tu - u) * (TOR_T - v) / (tv - v); if (Math.abs(q) < TOR_B) return true; } return false; }
-function torUm(m) { const o = m.y > PLEN / 2, v = o ? PLEN - m.y : m.y, u = m.x - PW / 2, tv = o ? PLEN - m.ty : m.ty, tu = m.tx - PW / 2; if (v > 0.2 && tv > 0.2 || !torWand(u, v, tu, tv)) return null; const inn = Math.abs(u) < TOR_B; let w; if (v < 0.35 && inn) w = [clamp(u, -3, 3), 0.9]; else if (inn && Math.abs(tu) < TOR_B && tv > TOR_T) w = [clamp(tu, -3, 3), 0.6]; else if (!inn && v < 0.35) w = [Math.sign(u) * 4.7, 0.9]; else w = [(Math.abs(tu) < TOR_B ? Math.sign(u) || 1 : Math.sign(tu)) * (TOR_B + 0.8), Math.abs(tu) < TOR_B && tv > TOR_T ? 0.9 : 0.3]; return [w[0] + PW / 2, o ? PLEN - w[1] : w[1]]; }
+function torUm(m) { const o = m.y > PLEN / 2, v = o ? PLEN - m.y : m.y, u = m.x - PW / 2, tv = o ? PLEN - m.ty : m.ty, tu = m.tx - PW / 2; if (v > 0.2 && tv > 0.2 || !torWand(u, v, tu, tv)) return null;
+  const inn = Math.abs(u) < TOR_B && v > TOR_T, tin = Math.abs(tu) < TOR_B && tv > TOR_T, su = Math.sign(u) || Math.sign(tu) || 1, B8 = TOR_B + 0.8, HT = TOR_T - 0.5; let w;
+  if (inn && v < 0.35) w = [clamp(u, -3, 3), 0.9]; // aus dem Tor nach vorn heraus
+  else if (v < TOR_T + 0.1 && Math.abs(u) < TOR_B + 0.3) w = [su * B8, HT]; // steht hinter dem Netz: erst seitlich am Tor vorbei
+  else if (tv <= TOR_T) { const s = Math.abs(tu) < TOR_B || !inn && v < 0.35 ? su : Math.sign(tu); w = !inn && Math.abs(u) >= TOR_B + 0.3 && Math.sign(u) === s ? [s * B8, HT] : [s * B8, 0.5]; } // will hinter das Netz: am Pfosten vorbei und außen herum
+  else if (!inn && v < 0.35) w = [su * 4.7, 0.9];
+  else w = tin ? inn ? [clamp(tu, -3, 3), 0.6] : [clamp(tu, -3, 3), 0.9] : [Math.sign(tu) * B8, 0.3];
+  return [w[0] + PW / 2, o ? PLEN - w[1] : w[1]]; }
 function steer(m, dt) {
   const spr = sprintOf(m);
   const tired = m.fit < 45 ? 0.9 + m.fit / 450 : 1; // müde: der letzte Antritt fehlt
@@ -8203,7 +8231,7 @@ function steer(m, dt) {
   const amax = (3.2 + (m.ae || m.p.a)[AI.ant] * 0.02) * dt * (want < Math.hypot(m.vx, m.vy) ? 1.6 : 1);
   if (al > amax) { ax *= amax / al; ay *= amax / al; }
   m.vx += ax; m.vy += ay; { const fx = m._fO ? 4.6 : 2; m._fO = 0; m.x = clamp(m.x + m.vx * dt, Math.min(-fx, m.x), Math.max(PW + fx, m.x)); m.y = clamp(m.y + m.vy * dt, Math.min(-fx, m.y), Math.max(PLEN + fx, m.y)); } /* wer den Ball holt, darf bis zur Bande */
-  if (nahT && (m.y < 0.3 || m.y > PLEN - 0.3)) { const o = m.y > PLEN / 2, f = y => o ? PLEN - y : y; if (torWand(x0 - PW / 2, f(y0), m.x - PW / 2, f(m.y))) { m.x = x0; m.y = y0; m.vx *= 0.3; m.vy *= 0.3; } } /* am Netz ist Schluss */
+  if (nahT && (m.y < 0.3 || m.y > PLEN - 0.3)) { const o = m.y > PLEN / 2, f = y => o ? PLEN - y : y; if (torWand(x0 - PW / 2, f(y0), m.x - PW / 2, f(m.y))) { m._wz = (m._wz || 0) + dt; if (m._wz < 1.5) { m.x = x0; m.y = y0; m.vx *= 0.3; m.vy *= 0.3; } else m._wz = 0; } else if (m._wz) m._wz = Math.max(0, m._wz - dt * 0.2); } /* am Netz ist Schluss, aber niemand bleibt dort hängen */
   const sp = Math.hypot(m.vx, m.vy); if (sp > spr * 0.78) m.fit = Math.max(5, m.fit - 0.0035 * dt * (1.25 - (m.ae || m.p.a)[AI.aus] / 200) * 10 * (m.tk === 'Attacke' || m.tk === 'Stellen' || m.tk === 'Jagen' || m.tk === 'Doppeln' || m.tk === 'Anlaufen' ? 1.5 : 1)); /* Pressing kostet Kraft: wer 90 Minuten jagt, bezahlt am Ende */
 }
 
@@ -8671,6 +8699,7 @@ function deadTarget0(M, m, att) {
   if (M.S.rs && M.S.rs.kind === 'pen' && m.pos === 'TW' && !att && m._side !== M.S.rs.side) { const near = M.S.dead - M.clock < 5, c = M.clock; const [X, Y] = frT(m._side, 34 + (near ? Math.sin(c * 2.6) * 0.35 : Math.sin(c * 0.8) * 0.9), near ? 0.25 : 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(c * 0.5))); return [X, Y, 0.6]; } /* Elfmeter: der Torwart steht auf der Linie, tänzelt ein wenig – und bleibt dort bis zum Schuss */
   const S = M.S; const rs = S.rs; const b = S.b; const T = M.T[m._side];
   if (S.treat && M.clock < S.treat.until && S.treat.m === m) return [m.x, m.y, 0]; // liegt und wird behandelt
+  if (S.treat && M.clock < S.treat.until && S.treat.h === m && m !== (rs && rs.taker)) return [S.treat.m.x + (S.treat.hx || (S.treat.hx = m.x < S.treat.m.x ? -0.9 : 0.9)), S.treat.m.y, 0.6]; // Mitspieler hilft beim Krampf
   if (S.drink && M.clock < S.drink.until) { const bx = -0.6, by = 52.5 + (m._side === 0 ? -8 : 8) + (m.id % 5 - 2) * 1.6; return [bx + (m.id % 3) * 1.2 + 1.5, by, 0.2]; } // Trinkpause an der Seitenlinie
   if (S.rudel && M.clock < S.rudel.until && m.pos !== 'TW' && m !== (rs && rs.taker)) { const d = Math.hypot(m.x - S.rudel.x, m.y - S.rudel.y); // Diskussionen mit dem Schiedsrichter
     if (d < 24 && (m._side === S.rudel.side ? m.id % 3 !== 0 : m.id % 4 === 0)) { const a = (m.id * 2.39) % 6.28; return [S.rudel.x + Math.cos(a) * 2.4, S.rudel.y + Math.sin(a) * 2.4, 0.3]; } }
@@ -10349,6 +10378,7 @@ const TB = {
     tac: ['Gelb für {S}, der {V} am Trikot festhält und so einen gefährlichen Konter unterbindet. Taktisches Foul.', '{S} holt {V} {ZONE} von den Beinen, um den Gegenstoß zu stoppen. Dafür gibt es Gelb.'],
   },
   subWhy: {
+    krampf: ['{OUT} kann mit Krämpfen nicht weitermachen.', 'Die Waden machen zu, {OUT} muss runter.', 'Nach der Krampfpause ist für {OUT} Schluss.'],
     muede: ['{OUT} wirkte zuletzt platt.', 'Für {OUT} ist der Tank leer.'],
     schonen: ['Das Spiel ist gelaufen – {OUT} wird für die nächsten Aufgaben geschont.', 'Der Trainer nimmt {OUT} raus und schont seinen Leistungsträger.'],
     zeit: ['Ein Wechsel, der vor allem Zeit von der Uhr nimmt.', '{OUT} lässt sich beim Verlassen des Platzes viel Zeit.'],
@@ -10520,7 +10550,7 @@ function tickerLine(M, e) {
     case 'flag': return out('⏳', tsub(tpick(['{S} trägt den Ball an die Eckfahne und schirmt ihn ab, jede Sekunde zählt.', 'Clever von {S}: ab in die Ecke, Körper rein, Ball behaupten.', 'Zeit von der Uhr nehmen: {S} verschanzt sich mit dem Ball an der Eckfahne.'], e), M, e));
     case 'mis': if (hsh(e) % 2) return null; return out('🤷', tsub(tpick(['Missverständnis: {S} spielt in den Lauf, aber {M2} kommt entgegen. Der Ball ist weg.', '{S} und {M2} sind sich nicht einig, der Pass geht ins Leere.', 'Da stimmt die Abstimmung nicht: {S} spielt dorthin, wo {M2} gerade nicht hinläuft.'], e).replace(/\{M2\}/g, LN(e.m)), M, e));
     case 'rudel': return out('🗣️', tsub(tpick(e.red ? ['Rudelbildung! Die Spieler von {T} umringen den Schiedsrichter, der bleibt aber bei seiner Entscheidung.', 'Riesige Aufregung bei {T}, mehrere Spieler reden auf den Unparteiischen ein.'] : ['Diskussionen: {S} und seine Mitspieler beschweren sich lautstark beim Schiedsrichter.', '{T} ist mit der Karte nicht einverstanden, es wird lange diskutiert.'], e), M, e));
-    case 'treat': return out('🩹', tsub(tpick(['{S} bleibt nach dem Foul liegen, die Betreuer kommen aufs Feld. Behandlungspause.', 'Unterbrechung: {S} muss nach dem Zweikampf behandelt werden.', '{S} hält sich das Bein, der Physio eilt herbei.'], e), M, e));
+    case 'treat': if (e.nf) return out('🩹', tsub(tpick(e.kr ? (e.hf ? ['Krampf bei {S}! Ein Mitspieler drückt ihm das Bein durch.', '{S} sitzt auf dem Rasen, die Wade macht zu. Ein Kollege hilft beim Dehnen.', 'Die Beine werden schwer: {S} hat einen Krampf und wird gedehnt.'] : ['Krampf bei {S}, die Beine wollen nicht mehr.']) : ['{S} hat sich hingesetzt, die Betreuer kommen aufs Feld.', 'Unterbrechung: {S} wird behandelt, ohne dass ein Gegner in der Nähe war.'], e), M, e)); return out('🩹', tsub(tpick(['{S} bleibt nach dem Foul liegen, die Betreuer kommen aufs Feld. Behandlungspause.', 'Unterbrechung: {S} muss nach dem Zweikampf behandelt werden.', '{S} hält sich das Bein, der Physio eilt herbei.'], e), M, e));
     case 'drink': return out('🥤', tpick(['Trinkpause! Bei der Hitze schickt der Schiedsrichter beide Teams an die Seitenlinie.', 'Hitze-Pause: Die Spieler versorgen sich an der Seitenlinie mit Wasser, die Trainer nutzen die Zeit für Anweisungen.'], e));
     case 'svar': { const t = { trick: ['Einstudierte Variante! {S} legt den Freistoß nur kurz quer auf {M2}.', 'Trickfreistoß: {S} täuscht an und tippt den Ball zu {M2}.'], lang: ['Langer Einwurf von {S}, der Ball fliegt wie eine Flanke in den Strafraum.', '{S} holt weit aus, Einwurf direkt vor das Tor.'] }[e.k]; if (!t) return null; return out(e.k === 'lang' ? '🙌' : '🎯', tsub(tpick(t, e).replace(/\{M2\}/g, e.m ? LN(e.m) : ''), M, e)); }
     case 'corner': if (e.k === 'kurz' && hsh(e) % 2 === 0) return out('🚩', tsub(tpick(['Ecke {T}, aber kurz ausgeführt.', '{S} spielt die Ecke kurz, die Kopfballspieler müssen sich neu sortieren.'], e), M, e));
@@ -10548,7 +10578,7 @@ function tickerLine(M, e) {
     case 'red': return out('🟥', tsub(tpick(!G.players[e.v] ? ['Rote Karte für {S}! {T} spielt ab jetzt in Unterzahl.', 'Platzverweis für {S}. {T} nur noch zu zehnt.'] : ['ROT! {S} grätscht {V} mit gestrecktem Bein um, der Schiedsrichter zögert keine Sekunde.', 'Glatt Rot für {S} nach einer Notbremse gegen {V}! {T} nur noch zu zehnt.'], e), M, e), true);
     case 'form': return out('📋', tpick([`${T} stellt um: Ab sofort im ${e.f}.`, `Taktische Umstellung bei ${T} – jetzt ${e.f}.`, `${T} reagiert und wechselt das System auf ${e.f}.`], e));
     case 'sub': { const base = tsub(tpick(['Wechsel bei {T}: {IN} kommt für {OUT}.', '{T} wechselt: Für {OUT} ist Feierabend, {IN} ist neu im Spiel.'], e), M, e); const w = TB.subWhy[e.why]; return out('🔄', base + (w ? ' ' + tsub(tpick(w, e, 23), M, e) : '')); }
-    case 'inj': return out('🚑', tsub(tpick(['{S} bleibt nach einem Zweikampf liegen und hält sich das Knie. Die Betreuer eilen aufs Feld.', '{S} greift sich an den Oberschenkel und signalisiert, dass es nicht weitergeht.', 'Verletzungssorgen bei {T}: {S} muss behandelt werden.'], e), M, e));
+    case 'inj': return out('🚑', tsub(tpick(e.nf ? ['{S} greift sich an den Oberschenkel und humpelt nur noch.', '{S} bleibt mitten im Lauf stehen und fasst sich an den Oberschenkel. Das sieht nach einem Muskel aus.', 'Sorgen bei {T}: {S} kann nur noch traben und winkt Richtung Bank.'] : ['{S} bleibt nach einem Zweikampf liegen und hält sich das Knie. Die Betreuer eilen aufs Feld.', '{S} greift sich an den Oberschenkel und signalisiert, dass es nicht weitergeht.', 'Verletzungssorgen bei {T}: {S} muss behandelt werden.'], e), M, e));
     case 'counter': if (hsh(e) % 3) return null; return out('⚡', tsub(tpick(['{T} schaltet nach einem Ballgewinn blitzschnell um, {S} treibt den Ball nach vorne.', 'Ballgewinn {T}, und jetzt muss es schnell gehen!'], e), M, e));
     case 'gegenpress': if (hsh(e) % 5) return null; return out('💪', tsub(tpick(['{T} jagt den Ball direkt nach dem Verlust und holt ihn sich durch {S} zurück. Gegenpressing pur.', 'Sofortiges Nachsetzen von {T}, {S} erobert den Ball tief in der gegnerischen Hälfte.'], e), M, e));
     case 'ko': {
@@ -16976,7 +17006,7 @@ function imFern(i, id) { // Steckbrief eines Vereins der fernen Welt
 ;/* app */
 // Kabinenpredigt – Oberfläche (Etappe 1)
 
-const VERSION = '1.99.75';
+const VERSION = '1.99.76';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -17635,7 +17665,7 @@ plan: function () { var c = myClub(), R = plRechne(c), P = R.P, nm = function (i
           else A.push([t + s[6] * f, n, 'parade', lx - g[0], [((s[10] || 0) * f), dist(g, p.b), t, s[11] === 'goal' || s[13] ? 1 : 0, kopf ? 1 : 0, s[11] === 'save' ? 1 : 0, vd]]); }
         if (s[13] && ix[s[13]] != null) { var ho = (s[10] || 0) > .85; A.push([t + s[6], ix[s[13]], ho ? 'kopf' : 'schuss', Math.atan2(s[3] < 52 ? 1 : -1, s[2] < 34 ? -.6 : .6), [s[10] || 0, 1]]); } } }
     ballgesetz(T); aufheben(T, A, ix); wuerfe(T, A); abstoss(T, A); unruhe(T, A);
-    A = eckzeichen(T, protest(T, stuerze(T, A, ix), ix));
+    A = bodenpause(T, eckzeichen(T, protest(T, stuerze(T, A, ix), ix)), ix);
     A = karten(T, A, ix);
     A = vergeben(T, A, ix);
     A = paradejubel(T, A, ix);
@@ -17678,6 +17708,15 @@ plan: function () { var c = myClub(), R = plRechne(c), P = R.P, nm = function (i
   function stuerze(T, A, ix) { for (var k = 2; k < T.length; k++) { var fo = T[k].fo; if (!fo) continue; var n = ix[fo[0]], o = ix[fo[1]]; if (n == null || !T[k].P[n]) continue; var zf = (k * 7 + n * 5 + o * 3) % 10; if (!fo[2] && zf > 7) continue; var P = T[k].P[n], Q = T[k - 2].P[n] || P, dx = P[0] - Q[0], dy = P[1] - Q[1], v = Math.hypot(dx, dy) / .4; for (var q0 = k - 1; q0 > Math.max(0, k - 5); q0--) { var a1 = T[q0].P[n], a0 = T[q0 - 1].P[n]; if (a1 && a0) { var v1 = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) * 5; if (v1 > v) { v = v1; dx = a1[0] - a0[0]; dy = a1[1] - a0[1]; } } } var art = T[k].tr && ix[T[k].tr] === n && k + 150 < T.length ? 'sturz4' : v < 1.6 || zf % 2 && !fo[2] ? 'sturz1' : fo[2] ? 'sturz3' : 'sturz2', W = SWEG[art], th = v > .3 ? Math.atan2(dy, dx) : Math.atan2(P[1] - (T[k].P[o] || P)[1], P[0] - (T[k].P[o] || P)[0]), m = Math.max(.3, Math.min(1.1, v / 4.2)), t = k * .2, i;
       A = A.filter(function (a) { return !(a[1] === n && a[0] > t - .3 && a[0] < t + W.length * .2); }); A.push([t, n, art, th, [0]]); if (fo[2] || zf < 4) { A = A.filter(function (a) { return !(a[1] === o && Math.abs(a[0] - t) < .8); }); var fz = zweikampf(T, k, o, n, 1); hin(T, k, o, T[k].P[n], fz === 'blockst' ? .6 : .9); A.push([t - .08, o, fz, rib({ P: T[k].P, b: T[k].P[n] }, o, 0), [0]]); } if (T[k].fg) continue; T[k].fg = 1; var z = P;
       for (i = k + 1; i < T.length; i++) { var j = i - k, w = T[i].P[n]; if (!w) break; if (j < W.length) { var x = W[j][0] * m, y = W[j][1] * m; z = [P[0] + Math.cos(th) * y - Math.sin(th) * x, P[1] + Math.sin(th) * y + Math.cos(th) * x]; T[i].P[n] = z; continue; } var r = [w[0] - z[0], w[1] - z[1]], l = Math.hypot(r[0], r[1]), g = Math.min(1, Math.min(2.8, .35 * (j - W.length + 1)) * .2 / Math.max(l, 1e-6)); z = [z[0] + r[0] * g, z[1] + r[1] * g]; T[i].P[n] = z; if (g >= 1) break; } } return A; }
+  // Ohne Foul am Boden: beim Krampf legt er sich hin und ein Mitspieler drueckt ihm das Bein durch (Clips krampf und dehnen, gleiche Uhr), bei einer Verletzung sitzt er, haelt sich das Bein und die Betreuer kommen (wehtun)
+  // Masse aus aktionen26.py: Helfer steht im Koerpersystem des Liegenden bei x .131, z .375, schaut 236,9 Grad gedreht und beginnt 4,23 s nach ihm
+  function bodenpause(T, A, ix) { for (var k = 1; k < T.length; k++) { var tb = T[k].tb; if (!tb || T[k - 1].tb) continue; var n = ix[tb[0]], h = tb[1] ? ix[tb[1]] : null, P = n != null && T[k].P[n], i, len = tb[2] ? 132 : 122; if (!P || k + len + 8 > T.length) continue; P = P.slice();
+      var frei = function (m, a, b) { A = A.filter(function (x) { return !(x[1] === m && x[0] > a - .8 && x[0] < b + .3); }); }, halt = function (m, a, b, Q) { for (var i = a; i < T.length; i++) { var o = T[i].P[m]; if (!o) break; if (i < b) { T[i].P[m] = Q.slice(); continue; } var z = T[i - 1].P[m], r = [o[0] - z[0], o[1] - z[1]], l = Math.hypot(r[0], r[1]), g = Math.min(1, Math.min(3, .35 * (i - b + 1)) * .2 / Math.max(l, 1e-6)); if (g >= 1) break; T[i].P[m] = [z[0] + r[0] * g, z[1] + r[1] * g]; } };
+      var H = h != null && T[k].P[h], ri = H ? Math.atan2(H[1] - P[1], H[0] - P[0]) : Math.atan2(52.5 - P[1], 34 - P[0]), t = k * .2 + .3;
+      if (tb[2] && H) { var c = Math.cos(ri), s = Math.sin(ri), Q = [P[0] - .131 * s + .375 * c, P[1] + .131 * c + .375 * s], W = [P[0] + c * 1.5, P[1] + s * 1.5], weg = dist(H, Q), da = Math.max(21, Math.ceil(weg / 3.6 * 5) + 4), sp = da - 21; if (k + sp + len + 8 > T.length || sp > 45) continue; t += sp * .2; var e = k + da, e2 = e + 84;
+        for (i = k; i < e; i++) { var u = (i - k + 1) / (e - k), v = u * u * (3 - 2 * u); T[i].P[h] = [H[0] + (Q[0] - H[0]) * v, H[1] + (Q[1] - H[1]) * v]; } halt(h, e, e2, Q); frei(h, k * .2, e2 * .2); A.push([t + 4.23, h, 'dehnen', Math.atan2(Math.sin(ri + 4.1347), Math.cos(ri + 4.1347)), [0]]); halt(n, k, k + sp + len, P); frei(n, k * .2, (k + sp + len) * .2); A.push([t, n, 'krampf', ri, [0]]); }
+      else { halt(n, k, k + len, P); frei(n, k * .2, (k + len) * .2); A.push([t, n, 'wehtun', ri, [0]]); } }
+    return A; }
   // Einwurf, Abwurf, Abrollen und Abschlag aus der Hand: Ball bis zum Loslassen in den Haenden, kurzer Anlauf, Flug beginnt auf Handhoehe
   var WWEG = {"einwurf": [0.0, 0.35, 0.85, 1.35, 1.9, 2.16], "abwurf": [0.0, 0.29, 0.71, 1.16, 1.76, 2.17, 2.48], "rollen": [0.0, 0.2, 0.53, 0.81, 1.03, 1.28], "abschlag": [0.0, 0.35, 0.95, 1.33, 1.62, 1.79, 1.92, 2.03]}, WHOCH = { einwurf: 2.05, abwurf: 1.85, rollen: .12, abschlag: .45 };
   // Unterbrechung: niemand steht wie angewurzelt. Wer laenger wartet, geht ein paar Schritte, tritt auf der Stelle oder sucht sich neu, im Gedraenge kleiner. Nur Bild, die Simulation bleibt unberuehrt (Jascha, 30.12.)
@@ -17712,7 +17751,7 @@ plan: function () { var c = myClub(), R = plRechne(c), P = R.P, nm = function (i
   function laenge(fl) { return fl ? dist([fl[1], fl[2]], [fl[3], fl[4]]) : 99; } // kurzer Pass: zwei Schritte Anlauf reichen
   function ruhte(T, k, id) { for (var i = k - 1; i >= Math.max(0, k - 5); i--) { if (T[i].st === 'dead') return i; if (T[i].st !== 'car' || T[i].car !== id) return -1; } return -1; } // kurz nach einer Unterbrechung: der Ausfuehrende hat den Ball ein Bild lang schon am Fuss
   // Fernsehregie: bei Karte, vergebener Chance und am Boden liegendem Spieler geht die Kamera nah heran, aber nur solange der Ball ruht
-  function nahaufnahmen(T, A) { var N = []; A.forEach(function (a) { var k = a[2], z = /^karte/.test(k) ? [-1.1, 1.9] : k === 'jubelT' ? [-.2, 3.6] : k === 'frust5' ? [.15, 4.4] : k === 'frust6' ? [1., 5.4] : /^frust/.test(k) ? [.5, 3.3] : k === 'sturz3' ? [1.7, 4.3] : k === 'sturz4' ? [9.6, 16.4] : null; if (!z) return; var v = a[0] + z[0], b = a[0] + z[1], i; if (v < 0 || b > (T.length - 4) * .2) return; for (i = Math.floor(v / .2); i <= Math.ceil(b / .2) + 2; i++) { var g = T[i]; if (!g || !(g.st === 'dead' || g.st === 'car' && g.ih)) return; } N.push([v, b, a[1], a[3], /^karte/.test(k) ? 1 : 0]); });
+  function nahaufnahmen(T, A) { var N = []; A.forEach(function (a) { var k = a[2], z = /^karte/.test(k) ? [-1.1, 1.9] : k === 'jubelT' ? [-.2, 3.6] : k === 'frust5' ? [.15, 4.4] : k === 'frust6' ? [1., 5.4] : /^frust/.test(k) ? [.5, 3.3] : k === 'sturz3' ? [1.7, 4.3] : k === 'sturz4' ? [9.6, 16.4] : k === 'krampf' ? [6.5, 12.5] : k === 'wehtun' ? [3.2, 6.8] : null; if (!z) return; var v = a[0] + z[0], b = a[0] + z[1], i; if (v < 0 || b > (T.length - 4) * .2) return; for (i = Math.floor(v / .2); i <= Math.ceil(b / .2) + 2; i++) { var g = T[i]; if (!g || !(g.st === 'dead' || g.st === 'car' && g.ih)) return; } N.push([v, b, a[1], a[3], /^karte/.test(k) ? 1 : 0]); });
     N.sort(function (a, b) { return a[0] - b[0]; }); for (var q = N.length - 1; q > 0; q--) if (N[q - 1][1] > N[q][0] - 1.2) { if (N[q][4] || !N[q - 1][4]) N[q - 1][1] = N[q][0] - 1.2; else { N.splice(q, 1); } } return N.filter(function (x) { return x[1] - x[0] > 1.4; }).map(function (x) { return x.map(function (y) { return Math.round(y * 100) / 100; }); }); }
   // Bengalos: im Derby fast immer, bei grossen Spielen manchmal, sonst selten; kurz nach Anpfiff einer Haelfte oder mitten im Spiel. Zurueck: [Seite, Fackeln 0..1, Rauch 0..1]
   function pyro(h, c) { var w = M.wx || {}; if (!M.pyr) { var z = (M.h * 31 + M.a * 17 + G.day) % 100, p = w.derby ? 85 : w.big ? 30 : 6; M.pyr = []; if (z < p) { M.pyr.push([z % 2 || !w.derby ? 1 : 0, z % 3 ? 60 : 45 * 60 + 60]); if (w.derby) M.pyr.push([z % 2 ? 0 : 1, (62 + z % 20) * 60]); } }
@@ -17741,7 +17780,7 @@ plan: function () { var c = myClub(), R = plRechne(c), P = R.P, nm = function (i
     for (var t = 9; t < dauer - 6; t += 21) { var s = Math.round(t) % 2; if (!X.some(function (x) { return x[1] === s && Math.abs(x[0] - t) < 7; })) X.push([t, s, 'anweis']); }
     st.bank = X.sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return [Math.round(x[0] * 100) / 100, x[1], x[2]]; }); st.nah = N.sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x.map(function (y) { return Math.round(y * 100) / 100; }); });
     st.nah = freistoss(T, A).concat(st.nah);
-    A.forEach(function (a) { if (a[2] !== 'sturz4') return; var q = T[Math.min(T.length - 1, Math.round(a[0] * 5) + 20)].P[a[1]]; if (q) st.arzt = [Math.round(a[0] * 100) / 100, q[0], q[1], a[1] < 11 ? 0 : 1]; });
+    A.forEach(function (a) { if (a[2] !== 'sturz4' && a[2] !== 'wehtun') return; var q = T[Math.min(T.length - 1, Math.round(a[0] * 5) + 20)].P[a[1]]; if (q) st.arzt = [Math.round(a[0] * 100) / 100, q[0], q[1], a[1] < 11 ? 0 : 1]; });
     /* Fahnenzeichen: 0 Abseits, 1 Einwurf, 2 Ecke, 3 Abstoss; Assistent 0 steht bei x 68 in der Haelfte y ueber 52,5, Assistent 1 gegenueber */
     st.fahne = []; for (var kf = 1; kf < T.length; kf++) { var cf = T[kf].call && String(T[kf].call), bf = T[kf].b; if (!cf || T[kf].st !== 'dead' || String(T[kf - 1].call || '') === cf || !bf) continue; var wf = bf[1] > 52.5 ? 0 : 1, P0f = T[kf].P[0], P1f = T[kf].P[11], heimPlus = !P0f || !P1f || P0f[1] < P1f[1], heimF = cf.slice(-KZF(0).length) === KZF(0), rf = heimF === heimPlus ? 1 : -1, zr = kf * .2 + (/Abseits/.test(cf) ? .9 : .55), zs = bf[1] > 52.5 ? 1 : -1; if (/Freistoß|Einwurf/.test(cf)) st.fahne.push([Math.round(zr * 100) / 100, 2, 4, rf]); else if (/Ecke/.test(cf)) st.fahne.push([Math.round(zr * 100) / 100, 2, 5, 1, zs * 52.5, bf[0] > 34 ? 34 : -34]); else if (/Abstoß/.test(cf)) st.fahne.push([Math.round(zr * 100) / 100, 2, 5, 1, zs * 48, bf[0] > 34 ? 5 : -5]); else if (/Elfmeter/.test(cf)) st.fahne.push([Math.round((zr - .3) * 100) / 100, 2, 5, 1, zs * 41.5, 0]); var af = /Abseits/.test(cf) ? 0 : /Einwurf/.test(cf) ? 1 : /Ecke/.test(cf) ? 2 : /Abstoß/.test(cf) ? 3 : -1; if (af < 0 || af === 1 && (bf[0] > 34) !== (wf === 0)) continue; if (af > 1) rf = wf ? -1 : 1; st.fahne.push([Math.max(0, Math.round((kf * .2 + (af ? .35 : -.25)) * 100) / 100), wf, af, rf]); }
     st.wurf = []; for (kf = 0; kf < T.length; kf++) { var bw = T[kf].bb; if (bw && (!kf || !T[kf - 1].bb || T[kf - 1].bb[2] !== bw[2])) st.wurf.push([Math.round((kf * .2 + bw[2] - T[kf].c) * 100) / 100, Math.round(bw[0] * 10) / 10, Math.round(bw[1] * 10) / 10, Math.round(bw[3] * 100) / 100]); } /* Wuerfe der Balljungen: Zeit, Ort, Dauer */
@@ -17828,7 +17867,7 @@ plan: function () { var c = myClub(), R = plRechne(c), P = R.P, nm = function (i
   KERN.strecke = function () {
     if (!M) return ''; if (ENDE && letzte >= B.length - 1) return JSON.stringify({ stand: M.sc.slice(), minute: Math.ceil(M.clock / 60), ende: 1, ereignisse: [] }); var a = letzte + 1; while (a >= B.length) if (!weiter()) break; if (a >= B.length) return JSON.stringify({ stand: M.sc.slice(), minute: Math.ceil(M.clock / 60), ende: 1, ereignisse: [] });
     var L = platz().slice(); if (KERN.altL && a > 0 && B[a - 1].h === B[a].h) L = L.map(function (id, n) { var o = KERN.altL[n]; return o === id || KERN.altL.indexOf(id) >= 0 || WG.geht[o] && (WG.geht[o].weg || WG.rot[o] || WG.geht[o].satt) ? id : o; }); /* der Kern rechnet voraus: wer im Bild noch nicht rausgegangen ist, spielt noch */ if (a === 0 && B[0].c < 5) WG = { alt: {}, geht: {}, kommt: {}, rot: {} }; var FRISCH = {}; if (KERN.altL) L.forEach(function (id, n) { if (KERN.altL[n] !== id && KERN.altL.indexOf(id) < 0 && WG.alt[KERN.altL[n]]) WG.kommt[id] = { p: [-1.64, (WG.ab && WG.ab[n] || (n < 11 ? 49.4 : 55)) + .24], v: 0 }, FRISCH[id] = WG.kommt[id].p.slice(); }); KERN.altL = L; var key = L.join(), tor = -1, sch = -1, ruhe = 0, kick = 0, wl = 0, h = B[a].h, neu = a === 0 || B[a - 1].h !== h, j = a;
-    for (var vz = -99, VT = -1; ; j++) { while (j >= B.length) if (!weiter()) break; if (j >= B.length || B[j].h !== h) { j--; break; } var f = B[j]; if (f.call && String(f.call).indexOf('VAR') >= 0 && j - a < 900) vz = j; f.ku = f.ku || M.S.b && M.S.b.kind || ''; if (f.fo && f.tr && j - a < 1200) VT = j + 205; if (j < VT) vz = j; M.T.forEach(function (T) { T.pl.forEach(function (m) { if (m.red) WG.rot[m.id] = 1; }); }); bild(f, L); wechselweg(f, L); abstand(f, L); if (f.st === 'shot') ruhe = 0; else ruhe++; if (f.st === 'shot' && f.s[11] === 'goal' && tor === -1) { tor = -2; sch = f.s[7]; } if (tor === -2 && f.st === 'dead' && B[j - 1] && B[j - 1].st === 'shot') tor = j; if (tor >= 0) { if (f.st !== 'dead' && j > tor + 5 && !kick) kick = j; if (kick && j >= kick + 9 || j > tor + 600) break; } else if (tor === -1 && j - a > 12 && raus(L).some(function (id) { return WG.geht[id]; })) { wl++; if (wl > 115) raus(L).forEach(function (id) { if (WG.geht[id]) WG.geht[id].satt = 1; }); if (f.st !== 'dead' && wl > 45 || wl > 115 || wl > 2 && raus(L).every(function (id) { var g = WG.geht[id]; return g && (g.weg || WG.rot[id]) || !g && wl > 60; })) break; } else if (tor === -1 && j - a >= 240 && ruhe > 40 && j - vz > 45) break; }
+    for (var vz = -99, VT = -1; ; j++) { while (j >= B.length) if (!weiter()) break; if (j >= B.length || B[j].h !== h) { j--; break; } var f = B[j]; if (f.call && String(f.call).indexOf('VAR') >= 0 && j - a < 900) vz = j; f.ku = f.ku || M.S.b && M.S.b.kind || ''; if (f.fo && f.tr && j - a < 1200) VT = j + 205; if (f.tb && !(j && B[j - 1].tb) && j - a < 1200) VT = j + Math.max(160, Math.ceil(f.tb[3] * 5) + 20); if (j < VT) vz = j; M.T.forEach(function (T) { T.pl.forEach(function (m) { if (m.red) WG.rot[m.id] = 1; }); }); bild(f, L); wechselweg(f, L); abstand(f, L); if (f.st === 'shot') ruhe = 0; else ruhe++; if (f.st === 'shot' && f.s[11] === 'goal' && tor === -1) { tor = -2; sch = f.s[7]; } if (tor === -2 && f.st === 'dead' && B[j - 1] && B[j - 1].st === 'shot') tor = j; if (tor >= 0) { if (f.st !== 'dead' && j > tor + 5 && !kick) kick = j; if (kick && j >= kick + 9 || j > tor + 600) break; } else if (tor === -1 && j - a > 12 && raus(L).some(function (id) { return WG.geht[id]; })) { wl++; if (wl > 115) raus(L).forEach(function (id) { if (WG.geht[id]) WG.geht[id].satt = 1; }); if (f.st !== 'dead' && wl > 45 || wl > 115 || wl > 2 && raus(L).every(function (id) { var g = WG.geht[id]; return g && (g.weg || WG.rot[id]) || !g && wl > 60; })) break; } else if (tor === -1 && j - a >= 240 && ruhe > 40 && j - vz > 45) break; }
     var von = neu ? a : Math.max(0, a - 30); while (von < a && B[von].h !== h) von++; for (var q = von; q < a; q++) { bild(B[q], L); L.forEach(function (id, n) { if (FRISCH[id]) B[q].P[n] = FRISCH[id].slice(); }); } /* der Neue wartet an der Linie */ var SN = B.slice(von, a).map(function (f) { return f.P.map(function (p) { return p && p.slice(); }); }); var T = B.slice(von, j + 1), st = { stand: M.sc.slice(), minute: Math.ceil(B[j].c / 60), ende: ENDE && j >= B.length - 1 ? 1 : 0, ereignisse: ereig(), strecke: 1, ueber: a - von, uhr: Math.round(T[0].c * 10) / 10 };
     var A = aktionen(T, L), wk = T.findIndex(function (f) { return f.wx; }), Lw = platz(); if (wk > 24 && wk < T.length - 6) { var wx = T[wk].wx, wt = wk * .2 + .75, pr = G.players[wx[1]], pn = G.players[Lw[wx[0]]]; if (pn && pn !== pr && T[wk + 3].P[wx[0]] && Math.abs(T[wk + 3].P[wx[0]][0] + .9) < .3 && Math.abs(T[wk + 3].P[wx[0]][1] - wx[2]) < .4) { st.wechsel = [wt, wx[0], 0, pr.no || 0, pn.no || 0, pn.ln.toUpperCase(), wx[2], gesicht(Lw[wx[0]], wx[0]).concat(winter(Lw[wx[0]], wx[0], kleid()))]; A = A.filter(function (a) { return a[1] !== wx[0] || a[0] < wt - 3; }); A.push([wt, wx[0], 'klatsch', Math.PI, [0]]); T.nah = (T.nah || []).filter(function (x) { return x[1] < wt - 4 || x[0] > wt + 2.5; }).concat([[wt - 3.2, Math.min(wt + 1.3, T.length * .2 - .9), wx[0], 0, 2]]); } }
     var AN = a === 0 && B[0].c < 5 && T[0].h === 1 && wk < 0 && tor === -1 ? anpfiff(T, A, st) : 0; if (AN) st.uhr = Math.round((st.uhr - AN * .2) * 10) / 10;
@@ -17853,7 +17892,7 @@ return JSON.stringify(trainer(paket(st, T, L, ix, tor >= 0 ? tor - von : -1, A),
   // Wechsel: der Co-Trainer wechselt von selbst (auch bei Verletzungen), solange du es nicht abstellst
   // Der Strom bekommt den genauen Augenblick und Ort des Ballkontakts mit: [Zeit, x, y, Ziel x, Ziel y, Flugzeit, Hoehe, wer]
   var evAlt = ev; ev = function (M, t, si, o) { if ((t === 'foul' || t === 'yel' || t === 'red' || t === 'gelbrot') && o && o.v && o.p && !o.dis) M.foF = [o.v, o.p, t === 'foul' ? 0 : t === 'yel' ? 1 : 2, M.clock]; return evAlt.apply(this, arguments); };
-  var bildAlt = simFrame; simFrame = function (M) { bildAlt(M); var b = M.S.b, f = M.sf[M.sf.length - 1]; if (f) { var ng = M.T[0].pl.length * 100 + M.T[1].pl.length; if (M.idG !== ng) { M.idG = ng; M.idL = M.T[0].pl.concat(M.T[1].pl).map(function (m) { return m.id; }); } f.ids = M.idL; } if (f && (b.st === 'air' || b.st === 'shot')) f.fl = [b.t0, b.x0, b.y0, b.x1, b.y1, b.T, b.h || b.hz || 0, b.from ? b.from.id : b.sh ? b.sh.id : 0]; var g = M.S.gkF; if (f && g && M.clock >= g.t && M.clock - g.t < .19) f.gf = [g.p, g.k]; if (f && M.foF && M.clock - M.foF[3] < .3) { f.fo = M.foF; M.foF = null; } if (f && M.S.treat && M.S.treat.until > M.clock + (f.fo ? 30 : 0) && M.S.treat.m) f.tr = M.S.treat.m.id; };
+  var bildAlt = simFrame; simFrame = function (M) { bildAlt(M); var b = M.S.b, f = M.sf[M.sf.length - 1]; if (f) { var ng = M.T[0].pl.length * 100 + M.T[1].pl.length; if (M.idG !== ng) { M.idG = ng; M.idL = M.T[0].pl.concat(M.T[1].pl).map(function (m) { return m.id; }); } f.ids = M.idL; } if (f && (b.st === 'air' || b.st === 'shot')) f.fl = [b.t0, b.x0, b.y0, b.x1, b.y1, b.T, b.h || b.hz || 0, b.from ? b.from.id : b.sh ? b.sh.id : 0]; var g = M.S.gkF; if (f && g && M.clock >= g.t && M.clock - g.t < .19) f.gf = [g.p, g.k]; if (f && M.foF && M.clock - M.foF[3] < .3) { f.fo = M.foF; M.foF = null; } if (f && M.S.treat && M.S.treat.until > M.clock + (f.fo ? 30 : 0) && M.S.treat.m) f.tr = M.S.treat.m.id; if (f && M.S.treat && M.S.treat.nf && M.S.treat.until > M.clock) f.tb = [M.S.treat.m.id, M.S.treat.h ? M.S.treat.h.id : 0, M.S.treat.kr ? 1 : 0, M.S.treat.until - M.clock]; };
   var KAUTO = true, wechselAlt = aiSubs; aiSubs = function (M) { var U = M.live && KAUTO ? M.T.filter(function (T) { return T.user; }) : []; U.forEach(function (T) { T.pl.filter(function (m) { return m.on && m.inj && !m.subOut; }).forEach(function (m) { if (T.subs < 5 && T.bench.length) autoSub(M, T, m, true); }); T.user = false; }); try { return wechselAlt(M); } finally { U.forEach(function (T) { T.user = true; }); } };
   KERN.bank = function () { if (!M) return ''; var T = M.T.find(function (t) { return t.c === myClub(); }); if (!T) return ''; return JSON.stringify({ auto: KAUTO ? 1 : 0, darf: canCoach() ? 1 : 0, subs: T.subs, f: T.form || T.tc.f, formen: Object.keys(FORMATIONS), minute: Math.ceil(M.clock / 60), elf: T.pl.filter(function (m) { return m.on; }).sort(function (a, b) { return POS.indexOf(a.pos) - POS.indexOf(b.pos); }).map(function (m) { return { id: m.id, nr: m.p.no || 0, name: m.p.fn.charAt(0) + '. ' + m.p.ln, pos: m.pos, fit: Math.round(m.fit), gelb: m.yel ? 1 : 0, inj: m.inj ? 1 : 0, raus: m.subOut ? 1 : 0 }; }),
       bank: T.bench.map(function (id) { return G.players[id]; }).filter(Boolean).map(function (p) { return { id: p.id, nr: p.no || 0, name: p.fn.charAt(0) + '. ' + p.ln, pos: p.pos, st: sternN(ovr(p)), fit: Math.round(p.fit) }; }) }); };
