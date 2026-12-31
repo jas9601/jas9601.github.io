@@ -72,6 +72,15 @@ function dskOf(m) { m._dskT = M_TICK; return m._dsk = attr(m, 'zwk') * 0.4 + att
 // Trikots: Heim in Vereinsfarbe, Gäste wählen das Trikot mit dem größten Farbabstand; Torhüter und Schiedsrichter weichen allen aus
 function hexRgb(h) { const n = parseInt((h || '#888888').slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
 function colDist(a, b) { const [r1, g1, b1] = hexRgb(a), [r2, g2, b2] = hexRgb(b); const rm = (r1 + r2) / 2; const dr = r1 - r2, dg = g1 - g2, db = b1 - b2; return Math.sqrt((2 + rm / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rm) / 256) * db * db); }
+// Tornetz: ab der 3. Liga in Vereinsfarben, darunter weiss. Muster 0 einfarbig, 1 Brustring, 2 Streifen, 3 zwei Haelften. c.nz nur, wenn selbst gewaehlt
+const NETZ_ART = ['Einfarbig', 'Brustring', 'Streifen', 'Hälften'];
+function netzVon(c) {
+  if (c.nz) { const q = c.nz.split(','); return [q[0], q[1], +q[2]]; }
+  if (/^VfB Stuttgart/.test(c.name)) return ['#ffffff', '#e32219', 1];
+  const a = c.c1 || '#ffffff', b = c.c2 || '#ffffff'; if (!c.nt && (c.land || 'DE') === 'DE' && (c.tier || 9) > 3) return ['#ffffff', '#ffffff', 0];
+  let q = 0; for (const z of c.name) q = (q * 31 + z.charCodeAt(0)) % 9973; q %= 10; const w = colDist(a, b) < 120 ? '#ffffff' : b;
+  return q < 4 ? [a, w, 0] : q < 7 ? [a, w, 2] : q < 9 ? [colDist(a, '#ffffff') < 120 ? a : '#ffffff', colDist(a, '#ffffff') < 120 ? w : a, 1] : [a, w, 3];
+}
 function kitSetup(M) {
   const H = G.clubs[M.h], A = G.clubs[M.a]; const lumH = h => { const [r, g, b] = hexRgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
   const home = H.c1 || '#ffffff';
