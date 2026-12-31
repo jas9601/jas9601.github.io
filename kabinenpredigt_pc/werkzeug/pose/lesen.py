@@ -15,7 +15,14 @@ class Netz:
             if s.roi is None: s.roi=(w/2,h/2,max(h,w)*1.0,0.);
             if abs(war[2]-neu[2])/war[2]<.15 and np.hypot(war[0]-neu[0],war[1]-neu[1])<.12*war[2]: break
         return p[:33],W[:33],v[:33],f
+def gerade(pf,fps):
+    """Handyvideo in Form bringen: Drehung aus den Metadaten, schwankende Bildrate, HEVC, HDR und 4K. Danach gleichmaessig fps Bilder, kurze Kante hoechstens 1080"""
+    import subprocess,json,os
+    j=json.loads(subprocess.run(['ffprobe','-v','error','-select_streams','v:0','-show_streams','-of','json',pf],capture_output=True,text=True).stdout)['streams'][0];w,h=j['width'],j['height'];a=os.path.join('/tmp','gerade_%d.mp4'%os.getpid());f=['fps=%g'%fps]
+    if min(w,h)>1080: f.append("scale='if(gt(iw,ih),-2,1080)':'if(gt(iw,ih),1080,-2)'")
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-i',pf,'-an','-vf',','.join(f+['format=yuv420p']),'-c:v','libx264','-preset','veryfast','-crf','14',a],check=True);print('Video %dx%d %s, Bildrate %s im Mittel %s'%(w,h,j.get('codec_name'),j.get('r_frame_rate'),j.get('avg_frame_rate')));return a
 def video(pf,fps=30.):
+    pf=gerade(pf,fps)
     c=cv2.VideoCapture(pf);q=c.get(cv2.CAP_PROP_FPS) or 30.;N=Netz();P=[];W=[];V=[];F=[];T=[];i=0
     while True:
         ok,im=c.read()
