@@ -7445,7 +7445,7 @@ function liegenbleiben(M, side, kind, tk) {
   let m = null, dur = 0, kr = 0;
   for (const T of M.T) for (const q of onS(T)) if (q.inj && !q.beh) { m = q; dur = 40 + rnd() * 35; }
   if (!m && minuteOf(M.half, M.clock) >= 70) { let s = 0; const L = []; for (const T of M.T) for (const q of onS(T)) { if (q.pos === 'TW' || q.kr || q.inj || q === tk) continue; const w = Math.pow(Math.max(0, TUNE('KRF', 80) - q.fit) / 10, 2) * (1.3 - (q.ae || q.p.a)[AI.aus] / 100); if (w > 0) { L.push([q, w]); s += w; } }
-    if (s > 0 && rnd() < Math.min(0.05, s * TUNE('KRK', 0.007))) { let z = rnd() * s; for (const [q, w] of L) if ((z -= w) <= 0) { m = q; break; } if (m) { kr = 1; dur = 34 + rnd() * 16; } } }
+    if (s > 0 && rnd() < Math.min(0.05, s * TUNE('KRK', 0.002))) { let z = rnd() * s; for (const [q, w] of L) if ((z -= w) <= 0) { m = q; break; } if (m) { kr = 1; dur = 34 + rnd() * 16; } } }
   if (!m) return; m.beh = 1; if (m === tk) S.rs.taker = takerFor(M, side, kind === 'gk' ? 'gk' : 'near', S.b.x, S.b.y) || tk; if (S.rs.taker === m) { let b = null, bd = 99; for (const q of onS(M.T[side])) if (q !== m && q.pos !== 'TW') { const d = Math.hypot(q.x - S.b.x, q.y - S.b.y); if (d < bd) { bd = d; b = q; } } if (b) S.rs.taker = b; } tk = S.rs.taker; const T = M.T[m._side]; let h = null, hd = 45; for (const q of onS(T)) { if (q === m || q === tk) continue; const d = dist(q, m) + (q.pos === 'TW' ? 6 : 0); if (d < hd) { hd = d; h = q; } }
   S.treat = { m, h: kr ? h : null, until: M.clock + dur, kr, nf: 1 }; m.vx = m.vy = 0; S.dead = Math.max(S.dead, S.treat.until + 4); ev(M, 'treat', m._side, { p: m.id, d: Math.round(dur), kr, hf: kr && h ? h.id : 0, nf: 1 });
   if (M.half === 1) M.st1 = Math.min(M.st1 + dur * 0.8, 600); else M.st2 = Math.min(M.st2 + dur * 0.8, 720);
@@ -7952,7 +7952,7 @@ const KI_FIT = {
   ring: { ZDM: 0, ZM: 0.3, LV: 0.7, RV: 0.7, ZOM: 1.2, IV: 1.6, LA: 3, RA: 3, LM: 2, RM: 2, ST: 5 },
 };
 // Reaktionszeit: wie schnell erkennt ein Spieler eine neue Lage (Entscheidungen, Taktikverständnis, Antizipation)
-function kiReact(m) { const a = m.ae || m.p.a; return 0.3 + Math.max(0, TUNE('KRM', 86) - m.fit) * TUNE('KRS', 0.0045) + /* wer müde ist, reagiert später, das reißt in der Schlussphase Lücken */ (100 - (m.fam || 70)) * 0.005 + (100 - a[AI.ent]) * 0.006 + (100 - a[AI.tak]) * 0.003 + (100 - a[AI.ant]) * 0.002 + rnd() * 0.25; }
+function kiReact(m) { const a = m.ae || m.p.a; return 0.3 + Math.max(0, TUNE('KRM', 86) - m.fit) * TUNE('KRS', 0.0015) + /* wer müde ist, reagiert später, das reißt in der Schlussphase Lücken */ (100 - (m.fam || 70)) * 0.005 + (100 - a[AI.ent]) * 0.006 + (100 - a[AI.tak]) * 0.003 + (100 - a[AI.ant]) * 0.002 + rnd() * 0.25; }
 // Vorne binden: im geordneten Ballbesitz stehen Spitze und Flügel an der Abseitslinie, der Zehner zwischen den Linien – auch wenn der Ball noch in der eigenen Hälfte ist.
 // Vorbild: PSG-Taktikkamera (Lens 0:2 PSG, 1. HZ): Ball bei v 29–46 → 6–8 Mitspieler vor dem Ball, 3–6 davon mehr als 20 m davor
 function pinFront(M, A, car) {
@@ -9408,7 +9408,7 @@ function simShot(M, sh, o) {
   if (!o.pen) xg *= TUNE('XGK', 0.96); xg = clamp(xg, 0.01, 0.95);
   const q = o.header ? attr(sh, 'kop') * 0.7 + attr(sh, 'spr') * 0.3 : (o.fk || d > 19) ? attr(sh, 'dis') * 0.7 + attr(sh, 'ner') * 0.3 : attr(sh, 'abs') * 0.75 + attr(sh, 'ner') * 0.25;
   const gq = gk ? attr(gk, 'ref') * 0.55 + attr(gk, 'sbh') * 0.25 + attr(gk, 'her') * 0.2 : 20;
-  let pGoal = xg * (1.037 + (q - 72) * TUNE('FQS', 0.0055)) * (gk ? 0.93 - (gq - 70) * TUNE('GQS', 0.0085) : 1.19) * TUNE('FIN', SIM_T.fin) * TUNE('FINK', 0.9);
+  let pGoal = xg * (1.037 + (q - 72) * TUNE('FQS', 0.0055)) * (gk ? 0.93 - (gq - 70) * TUNE('GQS', 0.0085) : 1.19) * TUNE('FIN', SIM_T.fin) * TUNE('FINK', 0.87);
   if (o.pen) pGoal = TUNE('PENB', 0.77) + (q - 60) / 300 - (gq - 60) / 450; /* Profi: 76–79 % verwandelt */
   const wk = !o.pen && !o.header && weakFoot(M, sh, ...frT(side, 34, 105), true); /* schwacher Fuß: unsauberer getroffen */
   if (wk) { const wf = wfOf(sh.p); pGoal *= 0.6 + 0.4 * wf / 100; if (kind === 'schlenzer' && wf < 60) kind = 'flach'; M.S.wfId = sh.id; }
