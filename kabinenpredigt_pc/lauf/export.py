@@ -2,9 +2,9 @@
 import sys,struct,json,numpy as np;sys.path.insert(0,'/home/claude/unreal/live');import weich as W
 G=W.laden();f=open(sys.argv[1],'wb');I=lambda *a:f.write(struct.pack('<%di'%len(a),*a));F=lambda a:f.write(np.asarray(a,np.float32).tobytes())
 def S(s): b=s.encode();I(len(b));f.write(b)
-N=len(G.L);f.write(b'KPB1');I(W.B,N,W.PEL);I(*W.PA);I(len(W.UNTER),*W.UNTER);I(*W.BEI['l'],*W.BEI['r']);KF=[W.IX[x] for x in('foot_l','foot_r','hand_l','hand_r')];I(*KF)
+N=len(G.L);f.write(b'KPB2');I(W.B,N,W.PEL);I(*W.PA);I(len(W.UNTER),*W.UNTER);I(*W.BEI['l'],*W.BEI['r']);KF=[W.IX[x] for x in('foot_l','foot_r','hand_l','hand_r')];I(*KF)
 for n in W.NM: S(n or '')
-F(G.L);F(G.P);F(G.O);F(G.J[:,KF]-G.P[:,None]*[1,0,1]);f.write(np.asarray(G.steht['l'],np.uint8).tobytes());f.write(np.asarray(G.steht['r'],np.uint8).tobytes())
+K=lambda a,z:f.write(np.clip(np.round(np.asarray(a,np.float64)*z),-32767,32767).astype(np.int16).tobytes());OM=float(np.abs(G.O).max());K(G.L,32767);F(G.P);F([OM/32767]);K(G.O,32767/OM);F(G.J[:,KF]-G.P[:,None]*[1,0,1]);f.write(np.asarray(G.steht['l'],np.uint8).tobytes());f.write(np.asarray(G.steht['r'],np.uint8).tobytes())
 I(len(G.TAB))
 for t in G.TAB: S(t[0]);I(t[1],t[2]);F([t[3],t[4],G.off.get(t[0],0.)])
 I(len(G.AKT));KP={}

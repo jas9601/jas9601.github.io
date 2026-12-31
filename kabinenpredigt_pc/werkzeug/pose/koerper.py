@@ -4,12 +4,16 @@ from scipy.ndimage import gaussian_filter1d as gf,median_filter
 from scipy.spatial.transform import Rotation as Ro
 from db import KN
 import mixamo
+RUHIG=True
 ki=KN.index;nz=lambda a:a/(np.linalg.norm(a,axis=-1,keepdims=True)+1e-9)
 def rahmen(d,h):  # erste Achse d, zweite senkrecht nahe h
     d=nz(d);h=nz(h-(h*d).sum(-1,keepdims=True)*d);return np.stack([d,h,np.cross(d,h)],-1)
 def dreh(d0,h0,d,h): d0=np.array(d0,float);h0=np.array(h0,float);return rahmen(d,h)@rahmen(d0[None],h0[None])[0].T
 def weich(W,v,sig):
-    W=median_filter(W,(3,1,1),mode='nearest');g=np.clip(v,.05,1)[...,None]**2;return gf(W*g,sig,axis=0,mode='nearest')/gf(g,sig,axis=0,mode='nearest')
+    W=median_filter(W,(3,1,1),mode='nearest');g=np.clip(v,.05,1)[...,None]**2;f=lambda q:gf(W*g,q,axis=0,mode='nearest')/gf(g,q,axis=0,mode='nearest');A=f(sig)
+    if not RUHIG or len(W)<60: return A
+    # wer sich kaum bewegt, zittert nicht: langsame Punkte staerker glaetten, schnelle bleiben scharf. Mass ist die Rumpflaenge
+    B=f(sig*3.4);l=np.median(np.linalg.norm(B[:,11]+B[:,12]-B[:,23]-B[:,24],axis=1))/2 if W.shape[1]>24 else np.median(np.linalg.norm(B[:,9]-B[:,0],axis=1))*5;v=np.linalg.norm(np.gradient(f(sig*1.6),axis=0),axis=2)*30/(l+1e-6);w=np.clip((v-.25)/.75,0,1);w=gf(w,3,axis=0,mode='nearest')[...,None];return A*w+B*(1-w)
 def hinweis(h,ref,sig=4):  # Beugeebene: bei fast gestrecktem Gelenk den verlaesslichen Hinweis (ref) nehmen
     s=np.linalg.norm(h,axis=1,keepdims=True);w=np.clip((s-.12)/.25,0,1);x=nz(h)*w+nz(ref)*(1-w)*.6;return nz(gf(x,sig,axis=0,mode='nearest'))
 def zweid(d,sig):
@@ -19,7 +23,7 @@ def zweid(d,sig):
     def kn(a,b,O,L=None):   # b haengt an a
         L=np.percentile(np.linalg.norm(W[:,b]-W[:,a],axis=1),60) if L is None else L;dx=u[:,b]-u[:,a];r=np.linalg.norm(dx,axis=1);r9=np.percentile(r,96);L=r9 if a in(23,24,25,26) and b in(25,26,27,28) and .82*L<r9<1.3*L else L;dz=W[:,b,2]-W[:,a,2];mg=np.sqrt(np.maximum((.98*L)**2-r*r,0));O[:,b,:2]=O[:,a,:2]+dx;O[:,b,2]=O[:,a,2]+gf(mg*np.tanh(dz/.06) if a in(23,24,25,26) and b in(25,26,27,28) else mg*np.tanh(dz/.06)*.75+dz*.25,sig,mode='nearest')
     for q in(23,24): O[:,q,:2]=u[:,q]-hm;O[:,q,2]=W[:,q,2]-hw[:,2]
-    L=np.percentile(np.linalg.norm((W[:,11]+W[:,12])/2-hw,axis=1),60);sm=(u[:,11]+u[:,12])/2;sw=(W[:,11]+W[:,12])/2;dx=sm-hm;r=np.linalg.norm(dx,axis=1);dz=sw[:,2]-hw[:,2];z=gf(np.sqrt(np.maximum((.98*L)**2-r*r,0))*np.tanh(dz/.06)*.6+dz*.4,sig,mode='nearest')
+    L=np.percentile(np.linalg.norm((W[:,11]+W[:,12])/2-hw,axis=1),60);sm=(u[:,11]+u[:,12])/2;sw=(W[:,11]+W[:,12])/2;dx=sm-hm;r=np.linalg.norm(dx,axis=1);dz=sw[:,2]-hw[:,2];r9=np.percentile(r,94);L=r9 if .82*L<r9<1.3*L else L;z=gf(np.sqrt(np.maximum((.98*L)**2-r*r,0))*np.tanh(dz/.06)*.6+dz*.4,sig,mode='nearest')
     for q in(11,12): O[:,q,:2]=u[:,q]-hm;O[:,q,2]=z+W[:,q,2]-sw[:,2]
     for a,b in((23,25),(24,26),(25,27),(26,28),(27,29),(27,31),(28,30),(28,32),(11,13),(12,14),(13,15),(14,16),(15,17),(15,19),(16,18),(16,20)): kn(a,b,O)
     for q in range(11): O[:,q]=(O[:,11]+O[:,12])/2+W[:,q]-sw
@@ -36,6 +40,10 @@ def sprung(d):
         while j<len(h) and ab[j]: j+=1
         if j-i<.75*fps: a=max(0,i-2);b=min(len(h),j+2);z[a:b]=np.maximum(z[a:b],np.maximum(h[a:b],0))   # laenger fliegt niemand
         i=j
+    if 'sprung' in d:   # nur in den angegebenen Zeitfenstern (Bildnummern) wird wirklich gesprungen
+        m=np.zeros(len(z),bool)
+        for a_,b_ in d['sprung']: m[max(0,int(a_)):int(b_)]=True
+        z[~m]=0
     if z.max()>0: print('Spruenge: hoechster %.0f cm'%(z.max()*100))
     return gf(z,.8,mode='nearest')
 def sohle(d,an,fu,vorn):
@@ -47,7 +55,13 @@ def sohle(d,an,fu,vorn):
 def aufnahme(d,name='video',sig=1.6,M=None,H=None):
     W=zweid(d,sig);n=len(W)
     # Kameraneigung und Vorlehnen herausrechnen: in den aufrechtesten Bildern steht der Koerper senkrecht (deshalb vor und nach jeder Bewegung 2 s ruhig stehen)
-    v_=(W[:,11]+W[:,12]-W[:,27]-W[:,28])/2;gr=v_[:,1]/np.linalg.norm(v_,axis=1);lg=np.linalg.norm(v_,axis=1);auf=lg>np.percentile(lg,92)*.97;kp=np.median(np.arctan2(v_[auf,2],v_[auf,1]))-np.radians(1.5);kp=float(np.clip(kp,-.38,.38));kr=float(np.clip(np.median(np.arctan2(v_[auf,0],v_[auf,1])),-.12,.12));DR=(Ro.from_euler('x',-kp)*Ro.from_euler('z',kr)).as_matrix().T;W=W@DR;print('Neigung herausgerechnet: vor %.1f, seitlich %.1f Grad'%(np.degrees(kp),np.degrees(kr)))
+    gut=d['f']>.5;v_=(W[:,11]+W[:,12]-W[:,27]-W[:,28])/2;lg=np.where(gut,np.linalg.norm(v_,axis=1),0);auf=lg>np.percentile(lg[gut],88)*.96
+    # Kamera: Schulter- und Hueftlinie sind im Stand waagrecht. y = a z + b x ergibt Neigung a und Rollen b. Der Rest der Vorlage ist ein Fehler der geschaetzten Tiefe und wird geschert, nicht gedreht (sonst kippt der Rumpf seitlich weg)
+    L_=np.concatenate([W[auf,11]-W[auf,12],W[auf,23]-W[auf,24]]);w_=np.ones(len(L_));
+    for _ in range(8): A_=np.stack([L_[:,2],L_[:,0]],1);M_=(A_*w_[:,None]).T@A_+np.diag([.004,.06])*len(L_);ko=np.linalg.solve(M_,(A_*w_[:,None]).T@L_[:,1]);w_=1/(1+((L_[:,1]-A_@ko)/.02)**2)
+    kp=float(np.clip(np.arctan(ko[0]),-.3,.3));kr=float(np.clip(np.arctan(ko[1]),-.04,.04));DR=(Ro.from_euler('z',-kr)*Ro.from_euler('x',kp)).as_matrix().T;W=W@DR
+    v_=(W[:,11]+W[:,12]-W[:,27]-W[:,28])/2;sx=float(np.clip(np.median(v_[auf,0]/v_[auf,1]),-.1,.1));sz=float(np.clip(np.median(v_[auf,2]/v_[auf,1])-np.tan(np.radians(1.5)),-.35,.35));W=W.copy();W[:,:,2]-=sz*W[:,:,1];W[:,:,0]-=sx*W[:,:,1]*.5
+    print('Kamera geneigt %.1f, gerollt %.1f Grad, Tiefe geschert %.1f'%(np.degrees(kp),np.degrees(kr),np.degrees(np.arctan(sz))))
     p=lambda i:W[:,i];mi=lambda a,b:(W[:,a]+W[:,b])/2
     hu=mi(23,24);sc=mi(11,12);R=np.tile(np.eye(3),(n,22,1,1));Y=[0,1.,0];Z=[0,0,1.];X=[1.,0,0]
     qh=p(23)-p(24);qs=p(11)-p(12);hoch=sc-hu
