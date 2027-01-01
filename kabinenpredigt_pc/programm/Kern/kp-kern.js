@@ -5044,7 +5044,7 @@ const feTv = l => 0.3e6 * Math.exp(((G.fe.N[l] || 20) - 20) * 0.12); // Fernsehg
 function feMarkt() { // läuft im Transferfenster ein paarmal pro Monat
   const my = myClub(); const Ls = Object.keys(FEL).filter(id => FEL[id].tier <= 2 && !FEL[id].ol); const n = ri(1, 3);
   for (let q = 0; q < n; q++) {
-    const id = pick(Ls); const i = pick(G.fe.L[id]); if (feVoll(i)) continue; const K = feKader(i).filter(p => !p.alt && p.g < 1000 && p.ag >= 18 && p.ag <= 27).sort((a, b) => (b.o + (b.pot - b.o) * 0.5) - (a.o + (a.pot - a.o) * 0.5)); const x = K[Math.floor(rnd() * 2)]; if (!x) continue;
+    const id = pick(Ls); const Z = G.fe.L[id]; if (!Z || !Z.length) continue; const i = pick(Z); if (i == null || !feC(i) || feVoll(i)) continue; const K = feKader(i).filter(p => !p.alt && p.g < 1000 && p.ag >= 18 && p.ag <= 27).sort((a, b) => (b.o + (b.pot - b.o) * 0.5) - (a.o + (a.pot - a.o) * 0.5)); const x = K[Math.floor(rnd() * 2)]; if (!x) continue;
     const kl = Object.values(G.clubs).filter(c => c !== my && !c.ii && !c.nt && !c.amat && c.players.length < 28 && x.o >= c.str - 7 && x.o <= c.str + 3 && x.pot >= c.str - 3 && c.str > feStr(i) - 1); if (!kl.length) continue; const c = pick(kl);
     const p = feKauf(i, x, c); if (p && my && c.league === my.league) news('transfer', `${c.name} holt ${p.fn} ${p.ln} (${age(p, G.season)}, ${p.pos}) von ${feC(i).n} (${FERN_N[feC(i).land][2]}).`);
   }
@@ -17046,7 +17046,7 @@ function imFern(i, id) { // Steckbrief eines Vereins der fernen Welt
 ;/* app */
 // Kabinenpredigt – Oberfläche (Etappe 1)
 
-const VERSION = '1.99.84';
+const VERSION = '1.99.85';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');

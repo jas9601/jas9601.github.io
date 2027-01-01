@@ -1,0 +1,5 @@
+// wer schrumpft unter 16 Spieler und wodurch? (Schritt fuer Schritt je Tag)
+global.lgName=x=>x;console.error=()=>{};
+const M=require('/tmp/kp_au.js'),X=M.X;X('playAuto=(h,a,l,n)=>playQuick(h,a,n)');const G=M.E.newWorld({slot:'t',name:'x',role:'both',seed:+process.argv[3]||33,club:process.argv[2]||'Celtic'});G.settings.noFire=true;if(M.umInit)M.umInit();X('vbInit')();let prev={},seit={};
+for(let d=0;d<1280;d++){const b={};for(const c of Object.values(G.clubs))b[c.id]=c.players.slice();X('advanceDay')();for(const c of Object.values(G.clubs)){if(!c.league||!b[c.id])continue;const n=c.players.length,o=b[c.id].length;if(n<16&&o>=16){const w=b[c.id].filter(x=>!c.players.includes(x)).map(x=>{const p=G.players[x];return p?(p.loan?'Leihe>':'')+(p.club==null?'frei':G.clubs[p.club]?G.clubs[p.club].name:p.club)+' '+p.pos:'weg'});seit[c.id]=d;console.log(X('fmtDate')(G.day),G.season,c.name,o,'->',n,'| '+w.slice(0,8).join(', '))}if(n>=16&&seit[c.id]!=null){console.log('   wieder voll:',c.name,'nach',d-seit[c.id],'Tagen');delete seit[c.id]}}}
+console.log('offen',Object.keys(seit).map(i=>G.clubs[i]&&G.clubs[i].name+' '+G.clubs[i].players.length));
