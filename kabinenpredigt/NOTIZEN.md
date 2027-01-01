@@ -2072,3 +2072,9 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Filmaufnahme: Schritt 1/60 statt 1/30, weil nur jedes zweite Bild gespeichert wurde. Nächster Auftrag 357, nächster Film `film_tl_`.
 - **Offen:** Jubel steif (Torschütze klatscht im Stehen), Zuschauer, 352 Figuren.
 - **Tornetz, Entscheidung Jascha (16:09):** so fein lassen, höchstens einen Hauch sichtbarer. Nie wieder so weiß und dick wie früher. BZs Note dazu zählt nicht. Jetzt `Duenner` -.145 (vorher -.18), `Schleierkraft` .17 (vorher .12), kommt mit dem übernächsten Bau.
+
+### PC, 1.1., 16:30: Jubelhaufen und echter Sprint
+- **Jubelhaufen** (BZ-Note Jubel 3, Vorbild RWE gegen Viktoria Köln, JzLiFG2iy58, 1:21 bis 1:27): `nachTor`, Zweig `traube` neu: Paar `umarm` in der Mitte, bis 7 Mann im Ring mit der Bewegung `kreis` (Radius .84 bis .98), alle rennen hin. `kreis`/`umarm` enden, sobald der Mann losgeht. `st.ruhig` 3 jetzt bei 7 von 10 Toren mit Abstand unter 3 (vor den anderen Ausschlüssen). Ansehen ohne Unreal: `pruefer/haufen.cpp` + `haufen.py`. Film Auftrag 358 (`film_tm_`).
+- **Echter Sprint** im Film 357 angesehen: gut, aufrecht. Clip KA_50.
+- **Offen aus BZ-Noten:** zweiter Verteidiger hält 1,5 m Abstand, Kamera ruhiger und weiter weg (im Strafraum 10 Spieler im Bild), Aufbau zu eng (KA_46: 14 Mann auf 25 x 20 m), Rasen fleckig und im Strafraum abgewetzt, dunkle Lücken/Banner/Fahnen bei Zuschauern, Zuschauer jubeln zu wenig.
+- Nächster Auftrag 359, nächster Film `film_tn_`.
