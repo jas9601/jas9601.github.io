@@ -2113,3 +2113,5 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Jascha 17:48 (PC):** Unreal eng verzahnt nutzen, Abkühlpausen, wenn die GPU lange belastet war.
 - Auftrag 366 (Film `film_tr_`, Ecken/Freistöße, Generator /tmp/esz.js) liegt auf dem PC, Ergebnis ansehen, Clip KA_55. Nächster Auftrag 367, Film `film_ts_`.
 - KA_55_Ecken geprüft: Paare stehen sauber nebeneinander. Als Nächstes: Dreck an Stutzen/Hosen, Falten quer, BZ-Fahrgeschäftsfilme prüfen.
+- **Jascha 20:24 bis 20:26:** Fotorealismus ist der Maßstab in beiden Spielen, bis ins kleinste Detail, immer mit echten Bildern und YouTube vergleichen. BZ und ich prüfen uns gegenseitig auch auf Animationen (BZ: Ein-/Aussteigen, Rucksack ablegen/aufheben). Großes Animationen-Rework kommt später. Befunde zu BZ_39/54/57/61 am 1.1. 20:35 geschickt.
+- YouTube: vor dem Spulen immer auf `.ad-showing` prüfen, Werbung normal laufen lassen oder mit YouTubes eigenem Knopf überspringen.
