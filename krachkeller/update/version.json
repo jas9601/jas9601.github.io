@@ -1,12 +1,12 @@
 {
- "version": "1.41.0",
+ "version": "1.42.0",
  "shell": "1.9.0",
- "notes": "🎛 Mehrspur-Import mit automatischer Zuordnung · 🚪 Gate & Ø Phase · ⚡ schnellerer Export",
+ "notes": "✨ Song aufpolieren (Remaster) – mit oder ohne KI",
  "files": [
   {
    "name": "index.html",
-   "size": 29694,
-   "sha256": "274a0e79432a12ed86737eed42e2c7235d6a92b91a4d4744930ed34eb7eb221c"
+   "size": 29739,
+   "sha256": "c6986058854252bdb6efe2b99ffb8263af4e1c9845b2cb3aa981c1f2722cee7a"
   },
   {
    "name": "logo.svg",
@@ -15,8 +15,8 @@
   },
   {
    "name": "app.js",
-   "size": 276999,
-   "sha256": "cea83e2f3678f9fc4e86f10be712a5add05b37ccfc5a4ed9197f2ad013af06b2"
+   "size": 277364,
+   "sha256": "eaf045cbaf77249605d70ecf733caaef4fd768a5fb04025496ba6d8c4f6515a9"
   },
   {
    "name": "engine.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 117151,
-   "sha256": "5363980af0e2d73a54c21b8459e9963b6899f5f807ffbe639d9a6ddcb3ea2acf"
+   "size": 118816,
+   "sha256": "0f17d83ff91c27641171064babd67b224036c24535763e71b0805f994186b76c"
   },
   {
    "name": "drummer.js",
@@ -52,6 +52,11 @@
    "name": "separate.js",
    "size": 22537,
    "sha256": "63aeefcb5bef72546b182fdd19d3264ae770e9c03137fb8d342e1363eb4751bf"
+  },
+  {
+   "name": "remaster.js",
+   "size": 18792,
+   "sha256": "bcc5719d3bcc0eb9bf1f200a1c12f7afb69ff3da6b0a7dce4d2044d41ec81fee"
   },
   {
    "name": "select.js",

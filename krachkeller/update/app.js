@@ -742,7 +742,7 @@ function clipAction(a){
   if(a==='louder') mut(()=>{c.gain=(c.gain??1)*1.26;}); if(a==='quieter') mut(()=>{c.gain=(c.gain??1)/1.26;});
   renderTracks(); if(UI.tab==='editor') renderPanel();
 }
-function clipMenu(x,y){ const f=findClip(UI.selClip); showMenu(x,y,[...(f?takeMenuItems(f.t,f.c):[]),['⏱ Tempo ändern, Tonhöhe bleibt (Time-Stretch)…',openStretch],['🚪 Rauschen zwischen Tönen entfernen (Gate)',clipGate],['🎛 In Instrumente aufteilen (KI)…',openSeparate],['🎤 Gesang rausrechnen (Karaoke, schnell)',clipKaraoke],['🥁 Tempo dieses Songs übernehmen',clipTempo],['🎯 Tonkorrektur (Gesang)',()=>openTuner(UI.selClip)],['🎼 Akkorde erkennen',()=>{ const f=findClip(UI.selClip); if(f) openChordDetect(BUF.get(f.c.bufId),f.c.name); }],['✂ Am Abspielpunkt teilen (S)',()=>clipAction('split')],['⧉ Duplizieren (Strg+D)',()=>clipAction('dup')],['📈 Normalisieren (optimale Lautstärke)',()=>clipAction('norm')],['＋ Lauter (+2 dB)',()=>clipAction('louder')],['－ Leiser (−2 dB)',()=>clipAction('quieter')],['🗑 Löschen (Entf)',()=>clipAction('del')]]); }
+function clipMenu(x,y){ const f=findClip(UI.selClip); showMenu(x,y,[...(f?takeMenuItems(f.t,f.c):[]),['⏱ Tempo ändern, Tonhöhe bleibt (Time-Stretch)…',openStretch],['🚪 Rauschen zwischen Tönen entfernen (Gate)',clipGate],['✨ Song aufpolieren (Remaster)…',openRemaster],['🎛 In Instrumente aufteilen (KI)…',openSeparate],['🎤 Gesang rausrechnen (Karaoke, schnell)',clipKaraoke],['🥁 Tempo dieses Songs übernehmen',clipTempo],['🎯 Tonkorrektur (Gesang)',()=>openTuner(UI.selClip)],['🎼 Akkorde erkennen',()=>{ const f=findClip(UI.selClip); if(f) openChordDetect(BUF.get(f.c.bufId),f.c.name); }],['✂ Am Abspielpunkt teilen (S)',()=>clipAction('split')],['⧉ Duplizieren (Strg+D)',()=>clipAction('dup')],['📈 Normalisieren (optimale Lautstärke)',()=>clipAction('norm')],['＋ Lauter (+2 dB)',()=>clipAction('louder')],['－ Leiser (−2 dB)',()=>clipAction('quieter')],['🗑 Löschen (Entf)',()=>clipAction('del')]]); }
 function drawRuler(){
   const cv=$('#ruler'), W=tlWidth(); cv.width=W; cv.style.width=W+'px'; const x=cv.getContext('2d'), B=ppb();
   x.fillStyle='#1b1d24'; x.fillRect(0,0,W,30); x.font='11px Segoe UI';
@@ -1262,6 +1262,7 @@ function renderAudioEditor(body,tr){
     const sel=el('button','mini','wählen'); sel.onclick=()=>{UI.selClip=c.id; renderClipsSel(); setPos(c.start);}; d.appendChild(sel);
     const n=el('button','mini','📈 Normalisieren'); n.onclick=()=>{UI.selClip=c.id; clipAction('norm');}; d.appendChild(n);
     const tpb=el('button','mini','🥁 Tempo übernehmen'); tpb.dataset.help='Erkennt das Tempo dieses Songs, stellt das Projekt-Tempo darauf ein und legt den Song aufs Raster – dann passen Klick, Schlagzeug und Bausteine.'; tpb.onclick=()=>{ UI.selClip=c.id; clipTempo(); }; d.appendChild(tpb);
+    const rmb=el('button','mini','✨ Aufpolieren'); rmb.dataset.help='Fertigen Song (MP3/WAV) verbessern: Übersteuerung reparieren, nervige Frequenzen weg, Klangbalance, gleichmäßig laut.'; rmb.onclick=()=>{ UI.selClip=c.id; openRemaster(); }; d.appendChild(rmb);
     const spb=el('button','mini','🎛 Aufteilen'); spb.dataset.help='Song mit KI in Schlagzeug, Bass, Gitarre, Gesang und Rest aufteilen – jedes auf eine eigene Spur.'; spb.onclick=()=>{ UI.selClip=c.id; openSeparate(); }; d.appendChild(spb);
     const tb=el('button','mini',c.tune?'🎯 Tonkorrektur ✔':'🎯 Tonkorrektur'); tb.dataset.help='Schiefe Töne im Gesang natürlich geraderücken – man hört es nicht.'; tb.onclick=()=>openTuner(c.id); d.appendChild(tb);
     const ck=el('button','mini','🎼 Akkorde'); ck.dataset.help='Akkorde dieser Aufnahme erkennen und ausschreiben.'; ck.onclick=()=>openChordDetect(BUF.get(c.bufId),c.name); d.appendChild(ck);
@@ -2093,7 +2094,7 @@ function exportMidi(){ if(!S.tracks.some(t=>t.type!=='audio')) return toast('MID
    Modals: Willkommen/Vorlagen, Hilfe, Eingang, Menüs
    ============================================================ */
 function openModal(html){ $('#modalBody').innerHTML=html; $('#modal').hidden=false; }
-function closeModal(){ $('#modal').hidden=true; if(IO_TIMER){clearInterval(IO_TIMER);IO_TIMER=null;} }
+function closeModal(){ $('#modal').hidden=true; if(IO_TIMER){clearInterval(IO_TIMER);IO_TIMER=null;} if(typeof rmStopAB==='function') rmStopAB(); }
 
 /* Akustik-Vorlagen: Aufnehmen, Ballade, Piano-Song */
 function buildAcoustic(kind){
