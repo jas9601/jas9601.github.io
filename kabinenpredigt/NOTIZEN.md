@@ -2112,3 +2112,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - BZ 18:16/19:12: KA_52 7, KA_54 Teppich 8,5, Acker 7. Wünsche: Falten quer/schräg statt senkrecht, dunkle Achsel, Dreck an Stutzen/Hosen je nach Platz und Minute, harte Kanten und kahle Löcher im Acker. BZ legt FILME der Fahrgeschäfte hin, auf Fehler prüfen (schwebt, geht durch etwas, Tor schließt zu früh). Gelesen bis Byte 41515, Jascha-Nachrichten bis 905.
 - **Jascha 17:48 (PC):** Unreal eng verzahnt nutzen, Abkühlpausen, wenn die GPU lange belastet war.
 - Auftrag 366 (Film `film_tr_`, Ecken/Freistöße, Generator /tmp/esz.js) liegt auf dem PC, Ergebnis ansehen, Clip KA_55. Nächster Auftrag 367, Film `film_ts_`.
+- KA_55_Ecken geprüft: Paare stehen sauber nebeneinander. Als Nächstes: Dreck an Stutzen/Hosen, Falten quer, BZ-Fahrgeschäftsfilme prüfen.
