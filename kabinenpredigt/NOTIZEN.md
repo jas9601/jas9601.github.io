@@ -2071,3 +2071,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Wächter:** übernimmt eigenes Unreal nach Neustart (Startzeile), `AMPEL`-Ordner, `BRIEF_NEU.txt` hängt sich selbst an FEEDBACK_AN_BUEGEL.txt an (Jascha will nicht jedes Mal das ganze Dokument im Chat).
 - Filmaufnahme: Schritt 1/60 statt 1/30, weil nur jedes zweite Bild gespeichert wurde. Nächster Auftrag 357, nächster Film `film_tl_`.
 - **Offen:** Jubel steif (Torschütze klatscht im Stehen), Zuschauer, 352 Figuren.
+- **Tornetz, Entscheidung Jascha (16:09):** so fein lassen, höchstens einen Hauch sichtbarer. Nie wieder so weiß und dick wie früher. BZs Note dazu zählt nicht. Jetzt `Duenner` -.145 (vorher -.18), `Schleierkraft` .17 (vorher .12), kommt mit dem übernächsten Bau.
