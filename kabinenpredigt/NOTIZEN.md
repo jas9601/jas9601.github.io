@@ -2047,3 +2047,8 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Vorlagen: Kette Mauern 23,8 bis Walter 40,7 m (Abstand 16,9 statt 15,1 am 31.12.), Breite mit Ball 39,2 bis 47,3 m (8,1 statt 3,5).
 - PC-Kern 79 Spiele: 2,82 Tore, 56 % nach der Pause, 939 Pässe, 20,3 Fouls, 26 Schüsse, H/U/A 48/28/24.
 - **Noch schwach:** Sechser (Höhe F 1,8) und Stürmer (2,1), kleine Stichprobe (20 bis 26).
+
+### 1.99.88 (1.1., 13:30): Sechser-Rollen
+- Abräumer machte 23 % der Zeit Achter-Läufe. `DM_ROLLE`/`DMR` in der Aufgabenverteilung: Absichern, Anbieten, Vorstoßen je Rolle. F-Wert Höhe 1,1 → 16,1 (54 Messungen): ksh 39 m, abr 41, reg 42, bgw 44, tsp 45, dm 46, sev 57. Passzahl tsp 60, abr/bgw 31.
+- Größere Messung (1.99.87): OM 4,2 (Strafraum 13,3), FL Breite 41,8, ST 7,6 (f9 59 m, zsp 73 m). Auffällig: Knipser nur 2,4 Schüsse bei 8 Messungen, mit mehr Spielen nachprüfen.
+- PC-Kern 97 Spiele: 2,62 Tore, 57 % nach der Pause, 924 Pässe, 20,7 Fouls, H/U/A 54/20/27; mit Lauf davor 2,71 (176 Spiele). `SIM_T.fin` danach 1,44→1,48, neuer Wert noch nicht über viele Spiele gemessen.
