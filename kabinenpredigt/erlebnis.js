@@ -17,6 +17,15 @@ function wxGen(c, day, t) {
   else if (r < wet + 0.5) k = 'sonne';
   return { k, tmp };
 }
+/* Zustand des Rasens, 0 = Teppich, 1 = Acker (Jascha 1.1.27): Sommerpause heilt alles, ab Herbst wächst kaum etwas nach. Geld entscheidet über Pflege, Licht und Hybridrasen und darüber, wie oft neu verlegt wird
+   (Leipzig tauschte früher zweimal je Saison, Hannover im November und wieder im Februar, Magdeburg zehn Jahre gar nicht). Im Winter verlegter Rasen wächst nicht immer an, dann ist er im März wieder hin (Magdeburg 2019). */
+function rasenPlan(c) { let k = 11; for (const z of String(c.name)) k = (k * 31 + z.charCodeAt(0)) % 9973; const pfl = (k * 37 % 997) / 997, q = Math.max(clamp((repOf(c) - 30) / 45, 0, 1), / II$/.test(c.name) ? 0.55 : 0); /* der Platzwart zählt auch: Dortmund II hatte den besten Rasen der 3. Liga */ let h = 7; for (const z of String(c.id) + 'r' + G.season) h = (h * 31 + z.charCodeAt(0)) % 9973; const z = n => ((h * (n * 2 + 3) * 17 + n * 131) % 997) / 997; const T = [];
+  if (z(1) < 0.05 + 0.35 * q) T.push([4.3 + z(2) * 0.9, 0]); if (z(3) < 0.12 + 0.6 * q) T.push([5.9 + z(4) * 1.2, z(5) < 0.35 - 0.25 * q ? 1 : 0]); return { q, T, pfl, eig: z(6) }; }
+function rasenStand(c, day) { if (!c) return 0.1; const [, mo, da] = ymd(day == null ? G.day : day), t = (mo - 7 + 12) % 12 + (da - 1) / 31, P = rasenPlan(c); /* Monate seit dem 1. Juli */
+  const J = [0.04, 0.06, 0.12, 0.22, 0.36, 0.54, 0.72, 0.86, 0.74, 0.56, 0.48, 0.2, 0.04], u = Math.floor(t), K = x => { const i = Math.floor(x); return J[i] + (J[i + 1] - J[i]) * (x - i); }; let w = K(t);
+  for (const [tv, schlecht] of P.T) if (t >= tv) { const d = t - tv; w = schlecht ? K(t) * clamp(0.15 + d * 0.55, 0.15, 1.05) : Math.min(w, K(t) * clamp(0.15 + d * 0.2, 0.15, 0.8)); }
+  w *= (0.98 - 0.76 * P.q) * (0.45 + 0.85 * P.pfl) + 0.2 * (P.eig - 0.5) * (1 - 0.6 * P.q); if (P.q > 0.82) w = Math.min(w, 0.12 + 0.12 * P.eig); return Math.round(clamp(w, 0.02, 0.95) * 100) / 100; }
+const rasenWort = r => r < 0.16 ? 'Teppich' : r < 0.35 ? 'guter Rasen' : r < 0.55 ? 'bespielter Rasen' : r < 0.72 ? 'holpriger Rasen' : 'Acker';
 function wxOf(x) { if (!x) return null; if (!x.m[8]) { const H = G.clubs[x.m[0]]; x.m[8] = wxGen(H, G.day, x.m[5]); } return x.m[8]; }
 const CHOREO = ['Die Kurve zeigt eine riesige Blockfahne mit dem Vereinswappen – Gänsehaut!', 'Zehntausende Fahnen färben die Tribüne in den Vereinsfarben.', 'Eine Choreo über die gesamte Hintertortribüne: „Gemeinsam bis zum Ende“.', 'Pyro-freie Lichtshow: Das ganze Stadion leuchtet mit Handylichtern.', 'Ein riesiges Banner rollt sich über die Kurve: „Diese Stadt, dieser Verein!“'];
 function matchAtmo(M, opt) {
@@ -35,6 +44,7 @@ function matchAtmo(M, opt) {
   const light = (x ? x.m[5] : 930) >= 1110;
   M.wx = { k: w.k, tmp: w.tmp, att, sold, light, big, derby, eu, tod: x ? x.m[5] : 930 };
   // Wirkung auf die Simulation
+  M.ras = M.neutral ? 0.05 : rasenStand(H);
   M.wxP = { regen: 1.06, starkregen: 1.14, schnee: 1.12, nebel: 1.03, wind: 1.08, hitze: 1.02 }[w.k] || 1;
   const sp = { starkregen: 0.97, schnee: 0.95, hitze: 0.97 }[w.k] || 1;
   for (const T of M.T) for (const m of T.pl) m.wxs = sp;
@@ -53,6 +63,7 @@ function atmoText(M) {
   const fst = typeof fsText === 'function' ? fsText(M) : ''; if (fst) s += fst;
   else if (w.big && !M.neutral && rnd() < 0.85) s += ' ' + pick(CHOREO);
   else if (w.eu && w.light) s += ' Die Hymne verklingt, Europapokal-Atmosphäre pur.';
+  if (M.ras > 0.55) s += M.ras > 0.72 ? ' Der Platz ist ein Acker, da verspringt heute mancher Ball.' : ' Der Rasen hat schon bessere Tage gesehen.';
   if (M.preTalkRes) s += ' ' + preTalkText(M.preTalkRes);
   return s;
 }

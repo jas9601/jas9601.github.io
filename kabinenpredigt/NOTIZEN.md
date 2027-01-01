@@ -2093,3 +2093,12 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Rasen (Jascha 17:15):** Spitzenstadien haben fast immer perfekten Rasen, auch nach Neuverlegung; BZ hatte ein Drittligaspiel als Vorbild. `rasenStand(c)` in api.js (0 Teppich bis 1 Acker, aus Ansehen, Jahreszeit, Neuverlegung im Winter), `st.rasen` → Materialwert `Abnutzung`. Bilder: `r3/platz7.py` (frisch, T_Platz4) und `r3/platz6.py` (alt, T_Platz_Alt). Auftrag 360 baut die Überblendung in K4_Platz und K4_Halm ein (r162, r163.zip). Film 361 (`film_to_`): gleiche Szene mit .02 und .92.
 - Der erste 360 (nur Bildtausch) lief um 17:21 schon, deshalb ist die Überblendung jetzt Auftrag 362 (Vorrang A). Nächster Auftrag 363, Film `film_tp_`. Auf dem Handy ist der Rasen noch überall gleich.
 - **Achtung:** Film 361 lief noch mit altem Programm und altem Rasen, zählt nicht. `outputs/auftraege/363.py` liegt bereit: erst hinlegen, wenn 362 fertig, Unreal zu und KPSpiel_neu.zip gebaut ist (bau_log).
+- **Jascha 17:46:** BZ-Briefe nicht in den Chat. BRIEF_NEU.txt und Aufträge per `stagedPath` (/mnt/user-data/outputs/…) hochladen, NICHT mit SendUserFile.
+
+### Rasen hängt am Verein und wirkt aufs Spiel (1.1., 18:50)
+- `erlebnis.js`: `rasenPlan(c)` (Tauschtermine je Verein und Saison, Platzwart `pfl`, zweite Mannschaften besser), `rasenStand(c, day)` 0..1, `rasenWort`, `M.ras` in `matchAtmo` (neutral .05). Kern nutzt dieselbe Funktion (`st.rasen`).
+- Vorbilder: Leipzig vor Hybridrasen 2 Tausche je Saison (rblive), Hannover Nov + Feb, Magdeburg 10 Jahre keiner, Winterrasen wuchs 2019 nicht an (volksstimme), BVB II bester Platz der 3. Liga (DFB). Ergebnis: Tausche je Saison 1. Liga 1,4, 2. Liga 0,7, darunter 0,2.
+- `sim.js`: `RASP` .018 (Streuung je Meter, für alle gleich), `RASA` .05 (Annahme), Rollwiderstand +.3*ras. NUR in der vollen Simulation, nicht in playQuick/playMatch.
+- Gemessen Teppich .03 gegen Acker .9, je 45 Spiele: Köln in Essen S/U/N 69/22/9 -> 64/22/13, xG 2,27 -> 2,00. Bayern in Essen 96/4/0 -> 98/2/0 (xG 3,93 alt -> 4,16, Rauschen). Verspringer vor dem Umbau Bayern 6,5 -> 15,1, Essen 17,2 -> 27,4.
+- Messwerkzeug: /tmp/hz/rb.js (createMatch braucht sim:true, brain:true, sonst läuft die einfache Rechnung!).
+- Bild: T_Platz_Alt neu (r164, platz8.py), Film 365, Clip KA_54. Nächster Auftrag 366, Film `film_tr_`, Clip KA_55.
