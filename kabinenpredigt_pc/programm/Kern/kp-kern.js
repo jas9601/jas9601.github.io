@@ -4203,11 +4203,11 @@ function storageGuard() {
       let sc = null;
       if (!c) sc = 100 + Math.max(0, ag - 32) * 3 - o * 0.5 - Math.max(0, (p.pot || o) - o) * 0.3; // Vereinslose zuerst (schwach, sehr alt)
       else if (p.yt && c.u19 && (c.u19.length + c.u17.length) > 30) sc = 40 - (p.pot || o) * 0.4; // überzählige Jugend ohne Perspektive
-      else if (c.players.length > 24 && !p.yt) { const gap = (c.str || 60) - o; if (gap >= 5) sc = 50 + gap * 1.5 + Math.max(0, ag - 29) * 3 - Math.max(0, Math.min((p.pot || o), (c.str || 60) + 4) - o) * 0.9; } // schwächste Reservisten, egal welchen Alters
+      else if (c.players.length > 22 && !p.yt) { const gap = (c.str || 60) - o; if (gap >= 5) sc = 50 + gap * 1.5 + Math.max(0, ag - 29) * 3 - Math.max(0, Math.min((p.pot || o), (c.str || 60) + 4) - o) * 0.9; } // schwächste Reservisten, egal welchen Alters
       if (sc != null) cand.push([p, sc]);
     }
     cand.sort((a, b) => b[1] - a[1]);
-    for (const [p] of cand) { if (excess <= 0) break; retireQuiet(p); excess--; }
+    for (const [p] of cand) { if (excess <= 0) break; const c = p.club ? G.clubs[p.club] : null; if (c && (p.yt ? (c.u19 || []).length + (c.u17 || []).length <= 26 : c.players.length <= 22)) continue; /* bei jedem Streichen neu prüfen, sonst verliert ein einzelner Verein ein Dutzend Spieler */ retireQuiet(p); excess--; }
   }
   // Verweise auf nicht mehr existierende Spieler aufräumen
   const has = id => !!G.players[id];
@@ -6287,7 +6287,7 @@ function buildLineup(c, opts) {
 function pickXI(c) { const own = typeof myClub === 'function' && c === myClub(); const tc = ensureTactic(c); const lu = buildLineup(c, own ? { fixed: tc.xi, bench: tc.bench } : null); return { xi: lu.xi, bench: lu.bench }; }
 
 ;/* movement */
-const TUNE = (k, d) => (typeof process !== 'undefined' && process.env && process.env[k] != null ? +process.env[k] : d); /* nur für Messläufe in Node */
+const TUNE = typeof process !== 'undefined' && process.env ? (k, d) => (process.env[k] != null ? +process.env[k] : d) : (k, d) => d; /* Messschalter nur in Node, im Spiel kostet die Abfrage so keine Zeit */
 // Kabinenpredigt – Laufwege: Wo steht jeder Spieler, abhängig von Rolle, Auftrag, Spielphase und Ball?
 // Die Spielsimulation und die 2D-Ansicht benutzen dieselben Positionen.
 // Koordinaten im Bezugssystem des jeweiligen Teams: x 0–100 (links → rechts), y 0 = eigenes Tor, 100 = gegnerisches Tor.
@@ -17046,7 +17046,7 @@ function imFern(i, id) { // Steckbrief eines Vereins der fernen Welt
 ;/* app */
 // Kabinenpredigt – Oberfläche (Etappe 1)
 
-const VERSION = '1.99.83';
+const VERSION = '1.99.84';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
