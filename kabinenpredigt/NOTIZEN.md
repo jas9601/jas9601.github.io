@@ -2102,3 +2102,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Gemessen Teppich .03 gegen Acker .9, je 45 Spiele: Köln in Essen S/U/N 69/22/9 -> 64/22/13, xG 2,27 -> 2,00. Bayern in Essen 96/4/0 -> 98/2/0 (xG 3,93 alt -> 4,16, Rauschen). Verspringer vor dem Umbau Bayern 6,5 -> 15,1, Essen 17,2 -> 27,4.
 - Messwerkzeug: /tmp/hz/rb.js (createMatch braucht sim:true, brain:true, sonst läuft die einfache Rechnung!).
 - Bild: T_Platz_Alt neu (r164, platz8.py), Film 365, Clip KA_54. Nächster Auftrag 366, Film `film_tr_`, Clip KA_55.
+- **Jascha 19:02:** Rasen neu verlegen regelt NUR der Platzwart, kein Knopf und keine Entscheidung für den Manager.
