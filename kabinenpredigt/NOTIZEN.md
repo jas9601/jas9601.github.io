@@ -2103,3 +2103,11 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Messwerkzeug: /tmp/hz/rb.js (createMatch braucht sim:true, brain:true, sonst läuft die einfache Rechnung!).
 - Bild: T_Platz_Alt neu (r164, platz8.py), Film 365, Clip KA_54. Nächster Auftrag 366, Film `film_tr_`, Clip KA_55.
 - **Jascha 19:02:** Rasen neu verlegen regelt NUR der Platzwart, kein Knopf und keine Entscheidung für den Manager.
+
+### Körper sind auch bei ruhendem Ball keine Geister (1.1., 20:05)
+- Ursache: `koerper()` lief nur bei laufendem Ball. Neu `stehplaetze()` (Ziele mind. .66 m auseinander, Schütze hat Vorrang) + `koerper()` auch bei `dead` (.58 m, halbe Kraft).
+- Paarsekunden je Spiel (4 Spiele, hz/kn3.js): unter 25 cm 616 -> 115, unter 50 cm (25 bis 50) 906 -> 772. Zappeln 1,97 -> 2,14 %.
+- Tore 2,76 (90 Spiele, xG 2,18, mit fin 1,51). Rollen (52 Spiele) und Aufgaben (26) trennen, Voreinstellungen: Abwehrlinie Mauern 21,4, Konter 24,7, Flügel 32,6, Walter/Pressing 38,8; Besitz 39 bis 64 %.
+- Offen: 25 bis 50 cm Gegner bei laufendem Ball (Manndeckung im Gehen), Ecken.
+- BZ 18:16/19:12: KA_52 7, KA_54 Teppich 8,5, Acker 7. Wünsche: Falten quer/schräg statt senkrecht, dunkle Achsel, Dreck an Stutzen/Hosen je nach Platz und Minute, harte Kanten und kahle Löcher im Acker. BZ legt FILME der Fahrgeschäfte hin, auf Fehler prüfen (schwebt, geht durch etwas, Tor schließt zu früh). Gelesen bis Byte 41515, Jascha-Nachrichten bis 905.
+- **Jascha 17:48 (PC):** Unreal eng verzahnt nutzen, Abkühlpausen, wenn die GPU lange belastet war.

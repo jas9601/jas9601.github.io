@@ -2825,12 +2825,18 @@ function simDanger(M) {
 }
 /* Körper sind keine Geister: zwei Spieler laufen nicht durcheinander hindurch, sie drücken sich Schulter an Schulter zur Seite. Der Stärkere gibt weniger nach */
 function koerper(M) {
-  const L = onS(M.T[0]).concat(onS(M.T[1])), R = TUNE('KOLR', 0.62), c = M.clock;
+  const L = onS(M.T[0]).concat(onS(M.T[1])), ruht = M.S.b.st === 'dead', tk = ruht && M.S.rs ? M.S.rs.taker : null, R = ruht ? 0.58 : TUNE('KOLR', 0.62), c = M.clock;
   for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) {
     const a = L[i], q = L[j], dx = a.x - q.x, dy = a.y - q.y; if (dx > R || dx < -R || dy > R || dy < -R || a.down > c || q.down > c) continue; const d = Math.hypot(dx, dy); if (d >= R || d < 1e-3) continue;
-    const ka = attr(a, 'bal') + attr(a, 'zwk'), kq = attr(q, 'bal') + attr(q, 'zwk'), w = kq / (ka + kq), h = (R - d) / d; a.x += dx * h * w; a.y += dy * h * w; q.x -= dx * h * (1 - w); q.y -= dy * h * (1 - w);
+    const ka = attr(a, 'bal') + attr(a, 'zwk'), kq = attr(q, 'bal') + attr(q, 'zwk'), w = a === tk ? 0 : q === tk ? 1 : kq / (ka + kq), h = (R - d) / d * (ruht ? 0.5 : 1); a.x += dx * h * w; a.y += dy * h * w; q.x -= dx * h * (1 - w); q.y -= dy * h * (1 - w);
     const vn = ((a.vx - q.vx) * dx + (a.vy - q.vy) * dy) / d; if (vn < 0) { const e = vn / d * 0.8; a.vx -= dx * e * w; a.vy -= dy * e * w; q.vx += dx * e * (1 - w); q.vy += dy * e * (1 - w); }
   }
+}
+/* Bei ruhendem Ball sucht sich jeder seinen eigenen Stehplatz: zwei Ziele liegen nie im selben Körper. Der Schütze hat Vorrang. Feste Reihenfolge, damit keiner zappelt */
+function stehplaetze(M) {
+  const L = onS(M.T[0]).concat(onS(M.T[1])), tk = M.S.rs && M.S.rs.taker, R = 0.66;
+  for (let n = 0; n < 4; n++) { let was = 0; for (let i = 1; i < L.length; i++) for (let j = 0; j < i; j++) { const a = L[i], q = L[j]; if (a.tx == null || q.tx == null) continue; let dx = a.tx - q.tx, dy = a.ty - q.ty; if (dx > R || dx < -R || dy > R || dy < -R) continue; let d = Math.hypot(dx, dy); if (d >= R) continue; was = 1;
+    if (d < 0.05) { const w = i * 2.4 + j; dx = Math.cos(w) * 0.05; dy = Math.sin(w) * 0.05; d = 0.05; } const h = (R - d) / d, w = a === tk ? 0 : q === tk ? 1 : 0.5; a.tx += dx * h * w; a.ty += dy * h * w; q.tx -= dx * h * (1 - w); q.ty -= dy * h * (1 - w); } if (!was) break; }
 }
 /* Ball abschirmen: ist ein Gegner auf Tuchfühlung, führt man den Ball am gegnerfernen Fuß */
 function abschirmen(M, m, fx, fy) {
@@ -2854,8 +2860,9 @@ function simStep(M) { BPR = rasenVon(M);
   M.by = toT(S.pos, b.x, b.y)[1] / 1.05;
   if (S.k % 2 === 1 || b.st === 'dead') simTargets(M);
   if (b.st === 'car' && S.k % 2 === 0) startRuns(M);
+  if (b.st === 'dead') stehplaetze(M);
   simAgents(M);
-  if (TUNE('KOL', 1) && b.st !== 'dead') koerper(M);
+  if (TUNE('KOL', 1)) koerper(M);
   if (M.an === undefined) M.an = M.T.some(T => T.user) ? { p: {}, pass: {} } : null;
   if (M.an && S.k % 2 === 0) anStep(M);
   // Ballführender
