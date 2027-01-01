@@ -43,7 +43,7 @@ const START_N = { TW: 1, IV: 2, LV: 1, RV: 1, ZDM: 1, ZM: 2, ZOM: 1, LA: 1, RA: 
 
 function ecoKey(c) { if (!c) return 'EU'; if (c.league) { if (LG_ECO[c.league]) return c.league; return c.tier === 5 ? 'OL' : 'RL'; } return 'EU'; }
 function capOf(c) {
-  if (c.cap) return c.cap;
+  if (c.cap) return c.stSp ? Math.max(0.5, c.cap - c.stSp) : c.cap; // beim Umbau sind Plätze gesperrt
   if (STADIUM[c.name] != null) return STADIUM[c.name];
   if (c.ii) return 3;
   const k = ecoKey(c); if (FEL[k] && !FEL[k].ol) return auPlaetze(c); if (k === 'OL') return Math.round((1.5 + Math.max(0, c.str - 41) * 0.25) * 10) / 10;
@@ -134,7 +134,7 @@ function bookMonth(m) {
 
 // ---------- Welt einrichten / alte Spielstände umstellen ----------
 function econClub(c) {
-  c.cap = capOf(c); c.rep = Math.round(repBase(c) * 10) / 10;
+  c.cap = c.cap || capOf(c); c.rep = Math.round(repBase(c) * 10) / 10;
   if (G.v3 && c.players.length) c.opr = oprBase(c, expRev(c).tot);
 }
 function econInit(migrate) {

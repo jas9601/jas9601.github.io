@@ -2032,3 +2032,10 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 
 ### Stadion-Editor: Entscheidung Jascha (1.1., 10:49)
 - **Gehört auf den PC (Unreal), nicht aufs Handy** („mein Handy ist da eh zu schlecht für“). Die Stufen im Plan oben drehen sich also um: zuerst Bausteine je Tribüne in Unreal. Die Daten je Tribüne (Plätze, Stehanteil, Dach, Logen) bleiben im gemeinsamen Kern, das Handy zeigt höchstens das Ergebnis. Bauweise (freies Bauen oder Bausteine je Tribüne) ist noch bei Jascha erfragt.
+- **Jascha 10:51: Baukasten je Tribüne** (kein freies Bauen).
+
+### Stadion-Baukasten, Fundament (1.1., vormittags, ohne PC)
+- **Teile:** `unreal/stadien/teilen.py` schneidet die fünf Stadien in 4 Tribünen (0 Hauptseite/Kamera, 2 rechts, 4 Gegenseite, 6 links) und 4 Ecken, dazu Giebelwände `G_`, Außenwand `A_`, Dachteile `D_`. Vorschau ohne PC: `blick_teile.py AUS.jpg 4242:1111`.
+- **Regeln** (vorstand.js, gilt auch im PC-Kern): Plan `my.stp = {t: Stufe 0 bis 5, d: Dach, s: Steh, e: offene Ecke}`, `stAngebot` (Plätze, Kosten, Monate, gesperrte Plätze), `startUmbau`; während des Umbaus senkt `my.stSp` die `capOf`. Beispiel Freiburg, Gegenseite auf Stufe 5: +12.300 Plätze, 74 Mio. €, 14 Monate, 7.400 gesperrt.
+- **PC:** Kern-Aufrufe `stadion(plan)` und `stadionTu(plan)`, Spieldaten `st.baukasten`; `AKpPlatz::Baukasten/Stapel/Teilstueck`. **Noch nicht kompiliert.** Zum Einlesen: `stadionteile_1..3.zip` nach Runde3, dann Auftrag 354 (Ziel `R4/Bk/T{Stufe}_{Teil}`).
+- **Fehlt:** Bedienseite am PC mit freier Kamera und Anklicken, Sitzfarben/Schriftzug, Logen, Fassaden, Flutlichtmasten ohne Dach, Kräne beim Umbau, Wirkung der Stehplätze auf die Stimmung. Nächster freier Auftrag 355.
