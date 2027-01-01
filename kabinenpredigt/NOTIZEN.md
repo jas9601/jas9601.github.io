@@ -2122,3 +2122,8 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **REGEL JASCHA 21:20 (für KA und BZ): Er bekommt Videos erst, wenn der andere sie geprüft und freigegeben hat.** Ablauf: PRUEFBITTE im gemeinsamen Dokument → FREIGABE (ab Note 8, ohne sichtbaren Fehler) oder ZURUECK. Erst danach SendUserFile an Jascha, Note dazu nennen. Standbilder dürfen direkt.
 - **Jascha 21:22: Schiedsrichter und Assistenten tragen das Trikot IMMER in der Hose.** Bei Spielern egal, darf gemischt sein.
 - Jascha 21:13: je mehr gegenseitiges Feedback, desto besser; er selbst schaut mit dem menschlichen Auge.
+- Jascha 21:24: Dreier-Team, streng und ehrlich bewerten, weg vom Plastiklook und von steifen Bewegungen. Nur Videos ab Note 8 an ihn. Den offenen Verlauf zwischen KA und BZ findet er stark, weil er sieht, wer was macht und plant, und reinspringen kann. Also dort weiter klar schreiben: was ich tue, was ich plane.
+- **370 geprüft (21:30):** Trikots wieder hell, Falten als Stoff sichtbar, keine Nadelstreifen. Clip KA_56 als PRUEFBITTE an BZ (meine Note 7), NICHT an Jascha.
+- **Schiedsrichter (21:40):** Figur 900 neu als `L70_900` (r168.zip): `REIN` in `r5/beweg.py` (Bauch über dem Bund, Stoff steckt dahinter, Hosenbund wird nicht mehr unters Trikot gezogen). Bauen: `PYTHONPATH=/home/claude/unreal/r4 FASSUNG=L70 python3 figur.py 900`, Vorschau `SAUMTEST=x.pkl` + `/tmp/rend.py`. `Finde` kennt jetzt L70.
+- **Jubelkreis:** Arm liegt nur ausgebreitet, wenn auf der Seite einer steht, sonst Faust oder hängend (`leer_` in KpLauf).
+- **Auftrag 371** liegt auf dem PC (Figur, dann Film `film_tw_`: Rot, Gelb, Jubel). Prüfen: Schiri und Assistenten Trikot in der Hose. Nächster Auftrag 372, Film `film_tx_`, Clip KA_57.
