@@ -2052,3 +2052,11 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Abräumer machte 23 % der Zeit Achter-Läufe. `DM_ROLLE`/`DMR` in der Aufgabenverteilung: Absichern, Anbieten, Vorstoßen je Rolle. F-Wert Höhe 1,1 → 16,1 (54 Messungen): ksh 39 m, abr 41, reg 42, bgw 44, tsp 45, dm 46, sev 57. Passzahl tsp 60, abr/bgw 31.
 - Größere Messung (1.99.87): OM 4,2 (Strafraum 13,3), FL Breite 41,8, ST 7,6 (f9 59 m, zsp 73 m). Auffällig: Knipser nur 2,4 Schüsse bei 8 Messungen, mit mehr Spielen nachprüfen.
 - PC-Kern 97 Spiele: 2,62 Tore, 57 % nach der Pause, 924 Pässe, 20,7 Fouls, H/U/A 54/20/27; mit Lauf davor 2,71 (176 Spiele). `SIM_T.fin` danach 1,44→1,48, neuer Wert noch nicht über viele Spiele gemessen.
+
+### 1.99.89 (1.1., 14:35): Aufträge wirken bei allen Mannschaftsteilen
+- **Knipser geprüft:** 4,3 Schüsse bei 13 Messungen, die 2,4 waren Zufall (8 Messungen).
+- **Aufträge (Verteidigen/Unterstützen/Angreifen)** waren bei Sechs, Zehn und Sturm wirkungslos. Neu `AUD_B` (mit Ball) und `AUD_G` (gegen den Ball) in sim.js, 0 = üblicher Auftrag. F-Wert Höhe alt → neu: DM 0,1 → 18,4; OM 0,5 → 9,9; FL 4,6 → 17,4; ST 0,1 → 9,7; ZM 6,2 → 20,0. Messen mit `AUF=1 node tk/rollen2.js`.
+- Vorlagen: Kette Mauern 22,4, Walter 37,6 m; Breite 39,9 bis 50,5 m. Form gegen echte Daten: letzte Linie 33,6/26,7/16,3 m (echt 36,4/26,6/17,0), 983 Läufe (963).
+- PC-Kern 32 Spiele mit `fin` 1,48: 2,75 Tore, 58 % nach der Pause.
+- **PC, Bedienseite Stadion-Baukasten geschrieben, NICHT kompiliert:** Verein → „Stadion umbauen". `SKpOberflaeche::StadAuf/StadHolen/StadSchau/StadZu/StadionSeite`, `AKpPlatz::Ansehen/TeilAm`. Ziehen dreht, Rad zoomt, Klick wählt Tribüne. Feldabgleich mit `KERN.stadion` geprüft. Selbsttest legt `Test/4o_Stadion.png` und `4p_Stadion_Plan.png` ab. Braucht Auftrag 354 für die Teile.
+- **Fehlt am Baukasten:** Sitzfarben/Schriftzug, Logen, Fassaden, Masten ohne Dach, Kräne, Wirkung der Stehplätze.
