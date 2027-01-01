@@ -2009,3 +2009,8 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Befund 1:** unsere Läufer lehnten beim Traben 28 bis 37 Grad vor, echte rund 10. **Befund 2:** Doppelschritt 12 bis 16 % zu kurz (3,6 m/s: 0,61 statt 0,72 s).
 - Neue Schleifen v2.0 bis v5.3 (je 10 Zyklen, 4 bis 7 Spieler, mit Spiegelbild gemittelt) und rjog (nur 4 Zyklen). Rutschen 0,235 → 0,197 m/s, Ruck kleiner. Liegt als `kp_bewegung.bin` im PC-Paket. **In Unreal noch nicht gesehen.**
 - **Mit den vollen Spielen nachholen:** sprint (alter Sprint vorerst nur aufgerichtet, `aufrecht`), geh, rgeh, rjog, sgl/sgr/sjl/sjr, dann Bremsen, Antritte und Drehungen als Übergänge. Armschwung prüfen (18 bis 30 cm, wirkt etwas sparsam).
+
+### 1.99.83 (Neujahrsmorgen): Absicherung, Torwart, Balance
+- Nebenwirkung aus 1.99.81/82 behoben: Konterschüsse im Strafraum 1,0 → 3,5, jetzt rund 1,8 je Spiel. `RSP` (überspielte Verteidiger sprinten zurück), `ORU`, `SSB` (keine Schrecksekunde vor dem eigenen Tor), `SBL` (zwei Nächste in die Linie Ball–Tor), `ATV` ohne Restverteidiger. Verteidiger im Schussdreieck 0,58 (echt etwa 1, **weiter offen**). Echt: 5,1 von 26 Schüssen aus Kontern und Umschalten (SkillCorner), wir rund 2.
+- `twEile`: Torwart hält den Ball bei Rückstand 2,8 statt 4,4 s, bei knapper Führung kurz vor Schluss bis rund 7 s; nimmt ihn dann erst mit dem Fuß an und mit der Hand auf, wenn ein Stürmer anläuft (Idee Jascha). Starker Fuß gilt auch für Torhüter (war schon so, `weakFoot`).
+- `MGT` 1,15→1,8, `MGB` 86, Grenzen 0,82 bis 1,35, `SIM_T.fin` 1,44. PC-Kern 94 Spiele: 2,81 Tore, 53 % nach der Pause, 946 Pässe, 21,1 Fouls, 26,1 Schüsse, 9,2 Ecken, H/U/A 40/26/34.
