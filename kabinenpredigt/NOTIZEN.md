@@ -2060,3 +2060,14 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - PC-Kern 32 Spiele mit `fin` 1,48: 2,75 Tore, 58 % nach der Pause.
 - **PC, Bedienseite Stadion-Baukasten geschrieben, NICHT kompiliert:** Verein → „Stadion umbauen". `SKpOberflaeche::StadAuf/StadHolen/StadSchau/StadZu/StadionSeite`, `AKpPlatz::Ansehen/TeilAm`. Ziehen dreht, Rad zoomt, Klick wählt Tribüne. Feldabgleich mit `KERN.stadion` geprüft. Selbsttest legt `Test/4o_Stadion.png` und `4p_Stadion_Plan.png` ab. Braucht Auftrag 354 für die Teile.
 - **Fehlt am Baukasten:** Sitzfarben/Schriftzug, Logen, Fassaden, Masten ohne Dach, Kräne, Wirkung der Stehplätze.
+
+### 1.99.90 (1.1., 16:15): Schüsse wie echt, Durchsacken nach dem Schuss, PC läuft
+- **Auftrag Jascha 15:46/15:59:** durcharbeiten mindestens bis 2.1. 12 Uhr; Ziel bis 4.1. möglichst spielfertig und fotorealistisch, immer mit Bildern und Videos vergleichen. BZ bewertet unsere Clips gegen echten Fußball, wir bewerten BZ fotorealistisch.
+- **Echte Schussdaten:** StatsBomb Bundesliga 2023/24 (34 Spiele, `skc/sb_schuss.py`, `sb_zeit.py`), 350 Fußschüsse aus dem Strafraum: 0,81 Verteidiger im Schussdreieck (nicht „etwa 1"), nach Entfernung 0,36/0,67/0,80/0,98. Unsere alte Regel `SH2BK` 0,25 bremste Schüsse aus dem Gewühl. Jetzt `SH2BK` 1, `SMU` .14, `SM2` .9, `SMZ` 1,6, `SMN` 2. Schüsse je Spiel bis 7/10/13/16 m: 0,8/2,1/3,3/3,5 (echt 0,8/2,2/3,2/4,1), Dreieck 0,67, geblockt 27 % (echt 25). **Offen:** Konterschüsse noch zu frei (Dreieck 0,2).
+- **Nach dem Schuss** (583 echte Messungen Metrica, `nach_echt.py`, `nach.js`): 2,3 m/s, nach 2 s 1,4, 18 % stehen. Neu `NSC/NSA/NSL`: 1,5 m/s, 25 % stehen (vorher 2,7 und 4 %).
+- PC-Kern: 50 Spiele 2,66 Tore (Schussregel), 30 Spiele 2,77 mit Durchsacken.
+- **3D-Körperhaltungen geladen:** Spiel 1925299 liegt hier, 1996435 nur am PC (`Pose3D`). 8.886 Zyklen aus drei Dateien. Übernommen: **echter Sprint** (6,4 m/s, aufrecht) und rjog. Neues Gehen und v5.3 rutschen mehr, deshalb Nachtfassung behalten. Jubeltrauben sind im Spiel 1925299 nicht zu finden.
+- **Stadion-Baukasten läuft in Unreal** (808 Netze, Bau beim ersten Mal ok). Nachgebessert, noch nicht gebaut: Sitzfarbe im Editor, Vorplatz, Knöpfe. Offen: Dach zu glatt, Umgebung.
+- **Wächter:** übernimmt eigenes Unreal nach Neustart (Startzeile), `AMPEL`-Ordner, `BRIEF_NEU.txt` hängt sich selbst an FEEDBACK_AN_BUEGEL.txt an (Jascha will nicht jedes Mal das ganze Dokument im Chat).
+- Filmaufnahme: Schritt 1/60 statt 1/30, weil nur jedes zweite Bild gespeichert wurde. Nächster Auftrag 357, nächster Film `film_tl_`.
+- **Offen:** Jubel steif (Torschütze klatscht im Stehen), Zuschauer, 352 Figuren.
