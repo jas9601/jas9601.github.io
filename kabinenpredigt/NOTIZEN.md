@@ -2014,3 +2014,12 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Nebenwirkung aus 1.99.81/82 behoben: Konterschüsse im Strafraum 1,0 → 3,5, jetzt rund 1,8 je Spiel. `RSP` (überspielte Verteidiger sprinten zurück), `ORU`, `SSB` (keine Schrecksekunde vor dem eigenen Tor), `SBL` (zwei Nächste in die Linie Ball–Tor), `ATV` ohne Restverteidiger. Verteidiger im Schussdreieck 0,58 (echt etwa 1, **weiter offen**). Echt: 5,1 von 26 Schüssen aus Kontern und Umschalten (SkillCorner), wir rund 2.
 - `twEile`: Torwart hält den Ball bei Rückstand 2,8 statt 4,4 s, bei knapper Führung kurz vor Schluss bis rund 7 s; nimmt ihn dann erst mit dem Fuß an und mit der Hand auf, wenn ein Stürmer anläuft (Idee Jascha). Starker Fuß gilt auch für Torhüter (war schon so, `weakFoot`).
 - `MGT` 1,15→1,8, `MGB` 86, Grenzen 0,82 bis 1,35, `SIM_T.fin` 1,44. PC-Kern 94 Spiele: 2,81 Tore, 53 % nach der Pause, 946 Pässe, 21,1 Fouls, 26,1 Schüsse, 9,2 Ecken, H/U/A 40/26/34.
+
+### Langzeittest 1.99.83 (1.1., 06:00 bis 06:40)
+- `welt/au.js`: VfB 8 Saisons, Offenbach 7 Saisons, keine Fehler; Spielstand gepackt 1,4 → rund 1,9 MB, danach gleichbleibend. `welt/affe.py` (auf neue Vereinsauswahl umgestellt): 2 Karrieren, 25.900 Zufallsklicks, rund 57 Saisons, 0 Fehler.
+- Attribute nach der Laufökonomie (je 32 Spiele, ein Team +12): Tempo +0,53 Tore je Spiel (19/8/5), Passspiel und Übersicht +0,69 (16/8/8).
+
+### Plan Stadion-Editor (Wunsch aus dem Dokument, noch NICHT gebaut, erst Jascha fragen)
+- Heute: `stadBauen` in vorstand.js kennt nur „+x Tausend Plätze“ (Kosten, Monate), `c.cap` ist eine Zahl; PC wählt danach ein Stadion (`AKpPlatz::Stadion`).
+- Stufe 1 (Handy, Daten): `my.st = {h,g,n,s}` je Tribüne: Plätze, Stehanteil, Dach, Logen; `capOf` = Summe. Alte Spielstände: aus `cap` aufteilen. Umbau je Tribüne: gesperrte Plätze während der Bauzeit, Wirkung auf Einnahmen (Logen), Stimmung (Stehplätze), Europapokal (Sitzplatzpflicht).
+- Stufe 2 (Handy): Draufsicht zum Antippen, Sitzfarben, Anzeigetafeln. Stufe 3 (PC): Bausteine je Tribüne, Gerüste und Kräne beim Umbau.
