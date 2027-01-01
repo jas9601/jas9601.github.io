@@ -2127,3 +2127,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Schiedsrichter (21:40):** Figur 900 neu als `L70_900` (r168.zip): `REIN` in `r5/beweg.py` (Bauch über dem Bund, Stoff steckt dahinter, Hosenbund wird nicht mehr unters Trikot gezogen). Bauen: `PYTHONPATH=/home/claude/unreal/r4 FASSUNG=L70 python3 figur.py 900`, Vorschau `SAUMTEST=x.pkl` + `/tmp/rend.py`. `Finde` kennt jetzt L70.
 - **Jubelkreis:** Arm liegt nur ausgebreitet, wenn auf der Seite einer steht, sonst Faust oder hängend (`leer_` in KpLauf).
 - **Auftrag 371** liegt auf dem PC (Figur, dann Film `film_tw_`: Rot, Gelb, Jubel). Prüfen: Schiri und Assistenten Trikot in der Hose. Nächster Auftrag 372, Film `film_tx_`, Clip KA_57.
+- Jascha 21:31 (für BZ gedacht): im Kettenkarussell laufen Leute beim Aussteigen durch Sitze. Mit Stellen aus BZ_39 an BZ gegeben, von mir vorher übersehen → jeden BZ-Film gezielt auf Durchlaufen prüfen (Sitze, Ketten, Zäune, Leute).
