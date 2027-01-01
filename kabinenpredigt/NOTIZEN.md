@@ -2091,4 +2091,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 ### 1.1., 17:25: Neue Figuren im Spiel, Rasen nach Verein und Jahreszeit
 - **352 fertig:** 21 Figuren L69 in Unreal, Film 359 angesehen: Trikots gerade, Kragen und Haare sauber, Kamera gut. Clip KA_52.
 - **Rasen (Jascha 17:15):** Spitzenstadien haben fast immer perfekten Rasen, auch nach Neuverlegung; BZ hatte ein Drittligaspiel als Vorbild. `rasenStand(c)` in api.js (0 Teppich bis 1 Acker, aus Ansehen, Jahreszeit, Neuverlegung im Winter), `st.rasen` → Materialwert `Abnutzung`. Bilder: `r3/platz7.py` (frisch, T_Platz4) und `r3/platz6.py` (alt, T_Platz_Alt). Auftrag 360 baut die Überblendung in K4_Platz und K4_Halm ein (r162, r163.zip). Film 361 (`film_to_`): gleiche Szene mit .02 und .92.
-- Nächster Auftrag 362, Film `film_tp_`. Auf dem Handy ist der Rasen noch überall gleich.
+- Der erste 360 (nur Bildtausch) lief um 17:21 schon, deshalb ist die Überblendung jetzt Auftrag 362 (Vorrang A). Nächster Auftrag 363, Film `film_tp_`. Auf dem Handy ist der Rasen noch überall gleich.
