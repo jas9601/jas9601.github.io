@@ -1994,3 +1994,11 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Vorher → nachher (echt):** schnelle Läufe ohne Ball je Spiel rund 1820 → 940 (Metrica 963); Ballbesitz-Team 4–5,5 m/s 18 → 7 % (7,1); letzte Linie bei Ball 35–52 / 52–70 / 70–87 m: 31,7/23,2/15,7 → 36/27/16,4 (36,4/26,6/17,0); Blocklänge 52–70 m 32,7 → 30 (27,8); Stillstand in Unterbrechungen 53 → 39 % (24).
 - **Balance, PC-Kern:** 95 Spiele, 3,02 Tore, 56 % nach der Pause, H/U/A 52/28/20. `fest.js` 6 Spiele ohne Hänger, Browserspiel ohne Fehler.
 - **Noch nicht echt:** vor dem Ball 3,6 statt 4,3 bis 4,8 Mann (52–70 m); Verteidiger 4–5,5 m/s 13 statt 9,5 %; Pässe rund 740 bis 760 statt 930; km je Team rund 105 statt 117; Fouls rund 16 statt 21.
+
+### >>> VORGEMERKT FÜR DEN 1.1., SOBALD DER PC AN IST (Jascha, 03:56: „unbedingt“) <<<
+- **3D-Körperhaltungen echter Spiele laden:** https://huggingface.co/datasets/SkillCorner/opendata-bodypose , MIT-Lizenz, SkillCorner als Quelle nennen. `raw/1925299.jsonl.zip` (595 MB), `raw/1996435.jsonl.zip` (614 MB). Nur über den PC (hier gesperrt). 29 Gelenke, 25 Bilder/s, nur etwa ein Drittel der Spielerbilder hat Haltungen. Probe (12 s) liegt in `/home/claude/skc/o/data/bodypose`.
+- Nutzen: Übergänge, seitwärts/rückwärts, Drehungen, Zweikämpfe; Gelenkwinkel und Schrittlängen gegen unsere Bewegungen messen.
+
+### Neujahrsnacht, 1.99.82: Passrhythmus und Fouls
+- `HLT` 0,01 (`decide`): je länger einer den Ball führt, desto eher spielt er ab (echt im Mittel 1,6 s, wir vorher 2,3, jetzt rund 2,0). `SIM_T.foul` 0,8→0,96.
+- PC-Kern 98 Spiele: 2,83 Tore, 939 Pässe (echt 930), 20,3 Fouls (21,5), 27 Schüsse, 47 % der Tore nach der Pause (Lauf davor 56 %, zusammen rund 51; echt 55). bench 90 Spiele (noch ohne mehr Fouls): Netto 53 min, H/U/A 47/25/28.
