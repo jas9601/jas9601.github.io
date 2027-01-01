@@ -2002,3 +2002,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 ### Neujahrsnacht, 1.99.82: Passrhythmus und Fouls
 - `HLT` 0,01 (`decide`): je länger einer den Ball führt, desto eher spielt er ab (echt im Mittel 1,6 s, wir vorher 2,3, jetzt rund 2,0). `SIM_T.foul` 0,8→0,96.
 - PC-Kern 98 Spiele: 2,83 Tore, 939 Pässe (echt 930), 20,3 Fouls (21,5), 27 Schüsse, 47 % der Tore nach der Pause (Lauf davor 56 %, zusammen rund 51; echt 55). bench 90 Spiele (noch ohne mehr Fouls): Netto 53 min, H/U/A 47/25/28.
+- **Auftrag 353 liegt fertig** (`outputs/auftraege/353.py`): lädt beide Dateien nach `Kabinenpredigt_Runde3\Pose3D`, prüft sie, verkleinert sie zu `pose_*.bin` (je unter 20 MB, dann abholen). An der Probe getestet. Braucht rund 1,3 GB Platz. Nächster freier Auftrag 354.
