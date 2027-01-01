@@ -15,6 +15,7 @@ public:
   virtual FReply OnKeyDown(const FGeometry& G, const FKeyEvent& E) override;
   void Seite(const FString& Name); void Weiter(); void Neu(const FString& Verein); bool Rechnet() const { return bRechnet; } bool HatVerein() const { return bVerein; }
   void Pruefen(float Zeit); void Filmen();
+  virtual FReply OnMouseButtonDown(const FGeometry& G, const FPointerEvent& E) override; virtual FReply OnMouseButtonUp(const FGeometry& G, const FPointerEvent& E) override; virtual FReply OnMouseMove(const FGeometry& G, const FPointerEvent& E) override; virtual FReply OnMouseWheel(const FGeometry& G, const FPointerEvent& E) override;
 private:
   TUniquePtr<FKpKern> Kern; TSharedPtr<FJsonObject> D; TArray<TSharedPtr<FJsonValue>> Spieler; TSharedPtr<FJsonObject> Tab; FString Akt = TEXT("Zentrale"), Meldung; bool bRechnet = false, bVerein = false; TSharedPtr<SBox> Platz;
   TMap<FString, TSharedPtr<FSlateBrush>> Pinsel; TMap<FString, TSharedPtr<const FCompositeFont>> Schriften; TMap<FString, TSharedPtr<FButtonStyle>> Knoepfe; int32 Schritt = 0; double T0 = 0;
@@ -27,6 +28,8 @@ private:
   void HZeigen(const FString& J); void HHolen(const char* Was, TArray<FString> A); TSharedRef<SWidget> HandySeite(); TSharedPtr<FJsonObject> Handy, HandyAlt; int32 HNr = 0;
   TSharedRef<SScrollBox> Rolle(const FString& Name); TSharedPtr<SScrollBox> Rollen[2]; FString RolleN[2]; // merkt sich beim Neuzeichnen, wie weit gescrollt war
   TArray<TSharedPtr<FJsonValue>> Ligen;
+  // Stadion-Baukasten
+  void StadAuf(); void StadHolen(bool bNeu); void StadZu(); void StadSchau(); TSharedRef<SWidget> StadionSeite(); TSharedPtr<FJsonObject> Stad; TArray<int32> SP; int32 SWahl = -1; bool bStad = false, bZieht = false; double SW = -62, SH = 30, SD = 210, SWeg = 0; FString SText;
   // laufendes Spiel
   TSharedRef<SWidget> BankSeite(); void BankTu(const FString& Art, const FString& A, const FString& B); TSharedPtr<FJsonObject> Bank; bool bBank = false; FString BRaus;
   void Anpfiff(); void HoleSzene(); void ZeigeSzene(); void Abpfiff(); TSharedRef<SWidget> SpielAnsicht(); void Bild3D(bool An);

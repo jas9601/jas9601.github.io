@@ -288,7 +288,20 @@ void AKpPlatz::Anziehen(const TSharedPtr<FJsonObject>& J) {
   }
   if (Neu && Nachmalen == 0) Nachmalen = 12; Kleid = J; if (Neu) UE_LOG(LogTemp, Display, TEXT("KP Trikots gemalt: %d in %.0f ms"), Neu, (FPlatformTime::Seconds() - T0) * 1000);
 }
+// Stadion-Baukasten ansehen: leeres Stadion, Kamera kreist darum
+void AKpPlatz::Ansehen(const TArray<int32>& P, int32 Plaetze, double Winkel, double Hoehe, double Weite, int32 Wahl) {
+  if (!bSchau) { bSchau = true; bLaeuft = false; for (auto& C : Leute) if (C) C->SetHiddenInGame(true); if (Ball) Ball->SetHiddenInGame(true); }
+  Plan = P; if (Stufe < 0 || LichtArt.IsEmpty()) Licht(400, TEXT("sonne")); Stadion(FMath::Max(Plaetze, 1), 0);
+  const double w = FMath::DegreesToRadians(Winkel), h = FMath::DegreesToRadians(Hoehe); FVector Mi(0, 0, 400); if (Wahl == 0) Mi.Y = -3000; else if (Wahl == 1) Mi.X = 3500; else if (Wahl == 2) Mi.Y = 3000; else if (Wahl == 3) Mi.X = -3500; Mi *= .5;
+  const FVector Vo = Mi + FVector(FMath::Cos(w) * FMath::Cos(h), FMath::Sin(w) * FMath::Cos(h), FMath::Sin(h)) * Weite * 100; Kamera->SetWorldLocationAndRotation(Vo, (Mi - Vo).Rotation()); Kamera->SetFieldOfView(46.f);
+  FPostProcessSettings& Pp = Kamera->PostProcessSettings; Pp.bOverride_DepthOfFieldFocalDistance = Pp.bOverride_DepthOfFieldFstop = true; Pp.DepthOfFieldFocalDistance = Weite * 100; Pp.DepthOfFieldFstop = 22.f;   // beim Bauen alles scharf
+}
+// Welche Tribuene liegt unter der Maus? Strahl gegen zwei Ebenen (oben zuerst), Ergebnis 0 bis 3 oder -1
+int32 AKpPlatz::TeilAm(const FVector& Von, const FVector& Ri) {
+  if (Ri.Z > -1e-3) return -1; for (const double z : { 1500., 300. }) { const double t = (z - Von.Z) / Ri.Z; if (t < 0) continue; const FVector P = Von + Ri * t; if (FMath::Abs(P.X) > 13000 || FMath::Abs(P.Y) > 11500) continue; const double ux = FMath::Abs(P.X) - 6050, uy = FMath::Abs(P.Y) - 4150; if (ux < 0 && uy < 0) continue; return uy > ux ? (P.Y < 0 ? 0 : 2) : (P.X > 0 ? 1 : 3); } return -1;
+}
 void AKpPlatz::Spielen(const TSharedPtr<FJsonObject>& J) {
+  if (bSchau) { bSchau = false; PlanAlt = TEXT("-"); for (auto& C : Leute) if (C) C->SetHiddenInGame(false); if (Ball) Ball->SetHiddenInGame(false); }
   const TArray<TSharedPtr<FJsonValue>>*L = nullptr, *A = nullptr; if (!J.IsValid() || !J->TryGetArrayField(TEXT("b"), L) || L->Num() < 12) { if (Fertig) Fertig(); return; } { const TArray<TSharedPtr<FJsonValue>>* St = nullptr; if (J->TryGetArrayField(TEXT("stadion"), St) && St->Num() > 1) { const TArray<TSharedPtr<FJsonValue>>* Bk = nullptr; TArray<int32> Pl; if (J->TryGetArrayField(TEXT("baukasten"), Bk) && Bk->Num() == 16) for (auto& X : *Bk) Pl.Add((int32)X->AsNumber()); Plan = Pl; Stadion((int32)(*St)[0]->AsNumber(), (int32)(*St)[1]->AsNumber()); } } { const TArray<TSharedPtr<FJsonValue>>* We = nullptr; if (J->TryGetArrayField(TEXT("wetter"), We) && We->Num() > 1) Licht((int32)(*We)[0]->AsNumber(), (*We)[1]->AsString()); } Anziehen(J); int32 Ueber = 0; J->TryGetNumberField(TEXT("ueber"), Ueber); const bool bAn = Ueber >= 5 && S.IsValid() && AltN > 0; const double Vers = (Ueber - AltN) * .2; if (bAn) S->anhaengen(Vers); else S = MakeUnique<KP::Szene>(Lager, 22, 11, 0.); AltN = J->HasField(TEXT("strecke")) ? L->Num() : 0; std::vector<std::vector<KP::V2>> P(23); const double NaN = std::numeric_limits<double>::quiet_NaN();
   for (auto& V : *L) { auto& Z = V->AsArray(); auto N = [&Z, NaN](int32 i) { return Z[i]->IsNull() ? NaN : Z[i]->AsNumber(); }; S->ball.P.push_back({ N(1) - 52.5, N(0) - 34 }); S->hoehe.push_back(N(2)); S->besitzer((int)N(5)); P[22].push_back({ N(4) - 52.5, N(3) - 34 }); for (int32 k = 0; k < 22; k++) P[k].push_back({ N(7 + 2 * k) - 52.5, N(6 + 2 * k) - 34 }); }
   int32 Tor = -1, Sch = -1; J->TryGetNumberField(TEXT("tor"), Tor); J->TryGetNumberField(TEXT("sch"), Sch); int32 Ei = 0; J->TryGetNumberField(TEXT("eile"), Ei); const bool N_eile = Ei > 0; KP::Jubel Ju; const bool bTor = Tor > 5 && Sch >= 0 && !std::isnan(P[Sch][Tor].x) && L->Num() > Tor + 40; std::vector<std::pair<int, KP::Plan>> Ak;
