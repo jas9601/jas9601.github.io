@@ -1,4 +1,4 @@
-const TUNE = (k, d) => (typeof process !== 'undefined' && process.env && process.env[k] != null ? +process.env[k] : d); /* nur für Messläufe in Node */
+const TUNE = typeof process !== 'undefined' && process.env ? (k, d) => (process.env[k] != null ? +process.env[k] : d) : (k, d) => d; /* Messschalter nur in Node, im Spiel kostet die Abfrage so keine Zeit */
 // Kabinenpredigt – Laufwege: Wo steht jeder Spieler, abhängig von Rolle, Auftrag, Spielphase und Ball?
 // Die Spielsimulation und die 2D-Ansicht benutzen dieselben Positionen.
 // Koordinaten im Bezugssystem des jeweiligen Teams: x 0–100 (links → rechts), y 0 = eigenes Tor, 100 = gegnerisches Tor.

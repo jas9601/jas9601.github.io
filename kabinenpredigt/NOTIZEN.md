@@ -2023,3 +2023,8 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Heute: `stadBauen` in vorstand.js kennt nur „+x Tausend Plätze“ (Kosten, Monate), `c.cap` ist eine Zahl; PC wählt danach ein Stadion (`AKpPlatz::Stadion`).
 - Stufe 1 (Handy, Daten): `my.st = {h,g,n,s}` je Tribüne: Plätze, Stehanteil, Dach, Logen; `capOf` = Summe. Alte Spielstände: aus `cap` aufteilen. Umbau je Tribüne: gesperrte Plätze während der Bauzeit, Wirkung auf Einnahmen (Logen), Stimmung (Stehplätze), Europapokal (Sitzplatzpflicht).
 - Stufe 2 (Handy): Draufsicht zum Antippen, Sitzfarben, Anzeigetafeln. Stufe 3 (PC): Bausteine je Tribüne, Gerüste und Kräne beim Umbau.
+
+### 1.99.84 (1.1., Block 6): Fehler aus dem Dauertest
+- `storageGuard` (tiefe.js) strich beim Saisonwechsel bis zu 15 Spieler desselben KI-Vereins (Liverpool, Real Betis mit 14 Mann in die Saison). Prüft die Kadergröße jetzt bei jedem Streichen (nie unter 22). Prüfer: `kp-test/welt/klein.js VEREIN SEED`. Spielstand bleibt bei rund 1,9 MB gepackt.
+- `TUNE` fragt im Spiel keine Messschalter mehr ab: Simulation rund 9 % schneller (Chrome: 7,6 → 6,9 s je voll berechnetes Spiel).
+- Zusätzlich gelaufen: Arsenal, Ajax, Celtic, Ulm je 4 bis 6 Saisons; Sportdirektor Arsenal 13.300 Klicks, 29 Saisons; Zuschauer BL1. Keine Fehler. Zuschauer-Zufallsklicker wird langsam, wenn er „volle 2D-Simulation“ einstellt, das ist Absicht.
