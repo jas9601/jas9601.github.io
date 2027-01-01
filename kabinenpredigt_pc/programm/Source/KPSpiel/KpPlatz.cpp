@@ -171,6 +171,8 @@ void AKpPlatz::Baukasten(const TArray<int32>& P) {
     for (auto& X : StueckNetz) { if (!X.Key.StartsWith(V)) continue; const FString T = X.Key.Mid(V.Len()); if (T.StartsWith(TEXT("D_")) && !bDach[r]) continue; if (T.StartsWith(TEXT("G_")) && !(r % 2 == 0 && bGiebel[r][T.EndsWith(TEXT("1")) ? 1 : 0])) continue;
       if (k >= Stuecke.Num()) { UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetLightingChannels(false, true, false); C->RegisterComponent(); C->SetWorldTransform(FTransform::Identity); Stuecke.Add(C); }
       UStaticMeshComponent* C = Stuecke[k++]; C->EmptyOverrideMaterials(); C->SetStaticMesh(X.Value); C->SetVisibility(true); C->SetHiddenInGame(false); } }
+  if (!Umfeld) if (UStaticMesh* Eb = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Plane"))) {   // Vorplatz aus Betonplatten: sonst steht das Stadion im Blauen, sobald eine Ecke offen ist
+    Umfeld = NewObject<UStaticMeshComponent>(this); Umfeld->SetMobility(EComponentMobility::Movable); Umfeld->SetStaticMesh(Eb); if (UMaterialInterface* M = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Kabinenpredigt/R4/Mat/S_Raenge"), nullptr, LOAD_NoWarn | LOAD_Quiet)) Umfeld->SetMaterial(0, M); Umfeld->SetCastShadow(false); Umfeld->SetLightingChannels(true, true, false); Umfeld->RegisterComponent(); Umfeld->SetWorldTransform(FTransform(FRotator::ZeroRotator, FVector(0, 0, -12), FVector(1400, 1400, 1))); }
   for (int32 i = k; i < Stuecke.Num(); i++) { Stuecke[i]->SetVisibility(false); Stuecke[i]->SetHiddenInGame(true); } TafelAlt.Empty();
   UE_LOG(LogTemp, Display, TEXT("KP Baukasten: %d %d %d %d, %d Teile"), t[0], t[1], t[2], t[3], k);
 }
@@ -237,6 +239,11 @@ void AKpPlatz::TrainerAnziehen(int32 i, const TSharedPtr<FJsonObject>& J, const 
     if (bHa) X_->SetVectorParameterValue(TEXT("Farbe"), FLinearColor(.105f, .098f, .09f)); else if (bSch || bSo) { X_->SetVectorParameterValue(TEXT("Farbe"), bWeiss || bSo ? FLinearColor(.62f, .62f, .60f) : FLinearColor(.012f, .012f, .014f)); X_->SetScalarParameterValue(TEXT("Rau"), .48f); } else if (bJ) X_->SetTextureParameterValue(TEXT("Bild"), Hemden[i]); else { X_->SetVectorParameterValue(TEXT("Farbe"), bK ? D : bR ? FLinearColor(.35f, .36f, .38f) : bS ? FLinearColor(.01f, .01f, .01f) : FLinearColor(.014f, .015f, .018f)); X_->SetScalarParameterValue(TEXT("Rau"), bK ? .5f : bR ? .35f : .85f); } }
 }
 // Fans, Schals und Zaunfahnen in den Farben der beiden Vereine
+void AKpPlatz::Sitzfarbe(const FString& H) {
+  if (UMaterialInterface* Si = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Kabinenpredigt/R4/Mat/S_SitzF"), nullptr, LOAD_NoWarn | LOAD_Quiet)) {   // Sitze in der Farbe der Heimmannschaft
+    if (!SitzStoff) { SitzStoff = UMaterialInstanceDynamic::Create(Si, this); int32 Ns = 0; for (TActorIterator<AActor> It(GetWorld()); It; ++It) { TArray<UInstancedStaticMeshComponent*> L; It->GetComponents(L); for (auto* C : L) for (int32 m = 0; m < C->GetNumMaterials(); m++) if (UMaterialInterface* M = C->GetMaterial(m)) if (M->GetName() == TEXT("S_Sitz")) { C->SetMaterial(m, SitzStoff); Ns++; } } UE_LOG(LogTemp, Display, TEXT("KP Sitzfelder: %d"), Ns); }
+    SitzStoff->SetVectorParameterValue(TEXT("Farbe"), Fh(H) * .8f); }
+}
 void AKpPlatz::Schmuecken(const TArray<TSharedPtr<FJsonValue>>& Kl) {
   FString G[2], Zw[2], Na[2], Kz[2]; for (int32 t = 0; t < 2; t++) { auto K = Kl[t]->AsObject(); K->TryGetStringField(TEXT("g"), G[t]); K->TryGetStringField(TEXT("z"), Zw[t]); K->TryGetStringField(TEXT("name"), Na[t]); K->TryGetStringField(TEXT("kz"), Kz[t]); } const FString Schl = G[0] + Zw[0] + G[1] + Zw[1] + Na[0] + Na[1]; if (Schl == Schmuck) return; Schmuck = Schl;
   UTexture2D *Pal[2], *Sch[2]; const TCHAR* Alltag[] = { TEXT("141416"), TEXT("23262c"), TEXT("3a3d44"), TEXT("1c2740"), TEXT("5a5e66"), TEXT("c9c9c4"), TEXT("41506b"), TEXT("4a3b2c"), TEXT("7d8590"), TEXT("d8d2c4") };
@@ -245,9 +252,7 @@ void AKpPlatz::Schmuecken(const TArray<TSharedPtr<FJsonValue>>& Kl) {
   for (FFans& F : Fans) { const int32 t = F.bGast ? 1 : 0; for (auto& X : F.Mat) { const bool bJ = X.Key.StartsWith(TEXT("Jacke")), bS = X.Key.StartsWith(TEXT("Schal")); if (!bJ && !bS) continue; UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(X.Value); if (!D) { D = UMaterialInstanceDynamic::Create(X.Value, this); Stoffe.Add(D); X.Value = D; } D->SetTextureParameterValue(bJ ? TEXT("Palette") : TEXT("Bild"), bJ ? Pal[t] : Sch[t]); } F.Z = -1; }
   for (int32 t = 0; t < SchwenkStoff.Num() && t < 2; t++) if (SchwenkStoff[t]) SchwenkStoff[t]->SetTextureParameterValue(TEXT("Bild"), Sch[t]);
   Fahnen(Kl);
-  if (UMaterialInterface* Si = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Kabinenpredigt/R4/Mat/S_SitzF"), nullptr, LOAD_NoWarn | LOAD_Quiet)) {   // Sitze in der Farbe der Heimmannschaft
-    if (!SitzStoff) { SitzStoff = UMaterialInstanceDynamic::Create(Si, this); int32 Ns = 0; for (TActorIterator<AActor> It(GetWorld()); It; ++It) { TArray<UInstancedStaticMeshComponent*> L; It->GetComponents(L); for (auto* C : L) for (int32 m = 0; m < C->GetNumMaterials(); m++) if (UMaterialInterface* M = C->GetMaterial(m)) if (M->GetName() == TEXT("S_Sitz")) { C->SetMaterial(m, SitzStoff); Ns++; } } UE_LOG(LogTemp, Display, TEXT("KP Sitzfelder: %d"), Ns); }
-    SitzStoff->SetVectorParameterValue(TEXT("Farbe"), Fh(G[0]) * .8f); }
+  Sitzfarbe(G[0]);
   int32 Nb = 0; for (TActorIterator<AStaticMeshActor> It(GetWorld()); It; ++It) { UStaticMeshComponent* C = It->GetStaticMeshComponent(); if (!C) continue; for (int32 m = 0; m < C->GetNumMaterials(); m++) { UMaterialInterface* M = C->GetMaterial(m); if (!M) continue; FString N = M->GetName(), L; if (UMaterialInstanceDynamic* D0 = Cast<UMaterialInstanceDynamic>(M)) if (D0->Parent) N = D0->Parent->GetName(); if (!N.Split(TEXT("Banner_"), nullptr, &L, ESearchCase::CaseSensitive, ESearchDir::FromEnd) || !L.IsNumeric()) continue; const int32 k = FCString::Atoi(*L); if (k < 0 || k > 9) continue; UMaterialInstanceDynamic* D = Cast<UMaterialInstanceDynamic>(M); if (!D) { D = UMaterialInstanceDynamic::Create(M, this); Stoffe.Add(D); C->SetMaterial(m, D); } D->SetTextureParameterValue(TEXT("Bild"), Tuch[k]); Nb++; } }
   UE_LOG(LogTemp, Display, TEXT("KP Schmuck: %s gegen %s, %d Zaunfahnen"), *Na[0], *Na[1], Nb);
 }
@@ -289,9 +294,9 @@ void AKpPlatz::Anziehen(const TSharedPtr<FJsonObject>& J) {
   if (Neu && Nachmalen == 0) Nachmalen = 12; Kleid = J; if (Neu) UE_LOG(LogTemp, Display, TEXT("KP Trikots gemalt: %d in %.0f ms"), Neu, (FPlatformTime::Seconds() - T0) * 1000);
 }
 // Stadion-Baukasten ansehen: leeres Stadion, Kamera kreist darum
-void AKpPlatz::Ansehen(const TArray<int32>& P, int32 Plaetze, double Winkel, double Hoehe, double Weite, int32 Wahl) {
+void AKpPlatz::Ansehen(const TArray<int32>& P, int32 Plaetze, double Winkel, double Hoehe, double Weite, int32 Wahl, const FString& Farbe) {
   if (!bSchau) { bSchau = true; bLaeuft = false; for (auto& C : Leute) if (C) C->SetHiddenInGame(true); if (Ball) Ball->SetHiddenInGame(true); }
-  Plan = P; if (Stufe < 0 || LichtArt.IsEmpty()) Licht(400, TEXT("sonne")); Stadion(FMath::Max(Plaetze, 1), 0);
+  Plan = P; if (Stufe < 0 || LichtArt.IsEmpty()) Licht(400, TEXT("sonne")); Stadion(FMath::Max(Plaetze, 1), 0); if (!Farbe.IsEmpty() && Schmuck != FString(TEXT("B")) + Farbe) { Schmuck = FString(TEXT("B")) + Farbe; Sitzfarbe(Farbe); }
   const double w = FMath::DegreesToRadians(Winkel), h = FMath::DegreesToRadians(Hoehe); FVector Mi(0, 0, 400); if (Wahl == 0) Mi.Y = -3000; else if (Wahl == 1) Mi.X = 3500; else if (Wahl == 2) Mi.Y = 3000; else if (Wahl == 3) Mi.X = -3500; Mi *= .5;
   const FVector Vo = Mi + FVector(FMath::Cos(w) * FMath::Cos(h), FMath::Sin(w) * FMath::Cos(h), FMath::Sin(h)) * Weite * 100; Kamera->SetWorldLocationAndRotation(Vo, (Mi - Vo).Rotation()); Kamera->SetFieldOfView(46.f);
   FPostProcessSettings& Pp = Kamera->PostProcessSettings; Pp.bOverride_DepthOfFieldFocalDistance = Pp.bOverride_DepthOfFieldFstop = true; Pp.DepthOfFieldFocalDistance = Weite * 100; Pp.DepthOfFieldFstop = 22.f;   // beim Bauen alles scharf
