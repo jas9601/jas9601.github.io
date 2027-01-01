@@ -2029,3 +2029,6 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - `TUNE` fragt im Spiel keine Messschalter mehr ab: Simulation rund 9 % schneller (Chrome: 7,6 → 6,9 s je voll berechnetes Spiel).
 - Zusätzlich gelaufen: Arsenal, Ajax, Celtic, Ulm je 4 bis 6 Saisons; Sportdirektor Arsenal 13.300 Klicks, 29 Saisons; Zuschauer BL1. Keine Fehler. Zuschauer-Zufallsklicker wird langsam, wenn er „volle 2D-Simulation“ einstellt, das ist Absicht.
 - 1.99.85: `feMarkt` (fern.js) brach den Tageswechsel ab, wenn die zufällig gewählte Auslandsliga keine Fernvereine mehr hatte (gefunden vom Zufallsklicker, nachgestellt mit `welt/leer.js`, behoben).
+
+### Stadion-Editor: Entscheidung Jascha (1.1., 10:49)
+- **Gehört auf den PC (Unreal), nicht aufs Handy** („mein Handy ist da eh zu schlecht für“). Die Stufen im Plan oben drehen sich also um: zuerst Bausteine je Tribüne in Unreal. Die Daten je Tribüne (Plätze, Stehanteil, Dach, Logen) bleiben im gemeinsamen Kern, das Handy zeigt höchstens das Ergebnis. Bauweise (freies Bauen oder Bausteine je Tribüne) ist noch bei Jascha erfragt.
