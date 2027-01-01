@@ -160,7 +160,7 @@ function makeAmp(ac){
   A.cabNotch=bq(ac,'peaking',4200,2,-4);
   A.cabLp=bq(ac,'lowpass',5400,.7); A.cabLp2=bq(ac,'lowpass',7500,.5); A.level=ac.createGain();
   A.input.connect(A.dry); A.dry.connect(A.output);
-  let n=A.input; for(const x of [A.tight,A.tightShelf,A.bite,A.pre,A.ws1,A.inter,A.interHp,A.pre2,A.ws2,A.bass,A.mid,A.treb,A.cabHp,A.cabLow,A.cabPres,A.cabNotch,A.cabLp,A.cabLp2,A.level,A.wet]){n.connect(x);n=x;}
+  let n=A.tight; link(A.input,A.tight,true); for(const x of [A.tightShelf,A.bite,A.pre,A.ws1,A.inter,A.interHp,A.pre2,A.ws2,A.bass,A.mid,A.treb,A.cabHp,A.cabLow,A.cabPres,A.cabNotch,A.cabLp,A.cabLp2,A.level,A.wet]){n.connect(x);n=x;}
   A.wet.connect(A.output);
   // Raum-Mikro vor dem Verstärker: zwei frühe Reflexionen, dumpfer – macht den Sound größer und luftiger
   A.rmIn=ac.createGain(); A.level.connect(A.rmIn); A.rmLp=bq(ac,'lowpass',3800,.6); A.rmHp=bq(ac,'highpass',140,.6); A.rmIn.connect(A.rmHp); A.rmHp.connect(A.rmLp);
@@ -186,8 +186,10 @@ const CABS = {
   di:{n:'Ohne Box (DI)', lp:12000,low:100,lowG:0, pres:0},
 };
 const LINEAR=new Float32Array([-1,1]);
+// Abgeschaltete Zweige wirklich abklemmen – sonst rechnet der Browser sie (4-fach überabgetastet) trotzdem mit
+function link(a,b,on){ const k='_l'+(b._lid||(b._lid=Math.random().toString(36).slice(2))); if(on&&!a[k]){ a.connect(b); a[k]=1; } else if(!on&&a[k]){ try{ a.disconnect(b); }catch(e){} a[k]=0; } }
 function setAmp(ac,A,amp){
-  A.wet.gain.value = amp.on?1:0; A.dry.gain.value = amp.on?0:1;
+  A.wet.gain.value = amp.on?1:0; A.dry.gain.value = amp.on?0:1; link(A.input,A.tight,!!amp.on);
   if(!amp.on){ if(A.rmG) A.rmG.gain.value=0; return; }
   const T=AMP_TYPES[amp.type]||AMP_TYPES.crunch, C=CABS[amp.cab]||CABS['4x12'];
   const g=amp.gain;
@@ -277,11 +279,11 @@ function buildTrack(G,tr){
   let n=N.hpf; for(const x of [N.hpf2,N.low,N.mid,N.high,N.lpf,N.comp,N.mk]){n.connect(x);n=x;}
   N.sum=ac.createGain();
   N.mk.connect(N.dDry); N.dDry.connect(N.sum);
-  N.mk.connect(N.ws); N.ws.connect(N.dTone); N.dTone.connect(N.dWet); N.dWet.connect(N.sum);
+  link(N.mk,N.ws,true); N.ws.connect(N.dTone); N.dTone.connect(N.dWet); N.dWet.connect(N.sum);
   // Biss: paralleler Exciter – Präsenzbereich hart komprimiert und angezerrt dazugemischt (macht leisen Gesang aggressiv)
   N.bHp=bq(ac,'highpass',1600,.7); N.bCo=ac.createDynamicsCompressor(); N.bCo.threshold.value=-42; N.bCo.ratio.value=16; N.bCo.attack.value=0.001; N.bCo.release.value=0.08; N.bCo.knee.value=2;
   N.bWs=ac.createWaveShaper(); N.bWs.oversample='4x'; N.bWs.curve=makeCurve('soft',6); N.bLp=bq(ac,'lowpass',9000,.7); N.bG=ac.createGain(); N.bG.gain.value=0;
-  N.mk.connect(N.bHp); N.bHp.connect(N.bCo); N.bCo.connect(N.bWs); N.bWs.connect(N.bLp); N.bLp.connect(N.bG); N.bG.connect(N.sum);
+  link(N.mk,N.bHp,true); N.bHp.connect(N.bCo); N.bCo.connect(N.bWs); N.bWs.connect(N.bLp); N.bLp.connect(N.bG); N.bG.connect(N.sum);
   N.aV=ac.createGain(); N.aF=bq(ac,'lowpass',20000,.6); N.aV.connect(N.aF); N.aF.connect(N.fader);
   buildDeesser(ac,N); buildMod(ac,N); (G.keep||(G.keep=[])).push(N.mod.lfo,N.mod.lfo2);
   N.fader.connect(N.pan); N.pan.connect((tr.group&&G.groups&&G.groups[tr.group])?G.groups[tr.group].in:G.mix); N.pan.connect(N.an);
@@ -350,15 +352,16 @@ function applyTrack(G,tr){
   setAmp(ac,N.amp1,f.amp); setAmp(ac,N.amp2,f.amp);
   const dbl = tr.type==='guitar' && f.double>0;
   N.p1.pan.value = dbl ? -f.double : 0; N.p2.pan.value = dbl ? f.double : 0;
-  N.in1.gain.value = dbl ? 0.8 : 1; N.in2.gain.value = 0.8;
+  const pol=f.pol?-1:1;   // Phase drehen (Polarität) – wichtig bei mehreren Mikros am selben Instrument
+  N.in1.gain.value = (dbl ? 0.8 : 1)*pol; N.in2.gain.value = 0.8*pol;
   { const c=tr.type==='guitar'?(tr.carpet||0):0;   // Teppich: schnelle Kompression glättet die Anschläge
     N.tc.threshold.value=c?-8-c*28:0; N.tc.ratio.value=c?1+c*11:1; N.tc.attack.value=0.0005; N.tc.release.value=0.07; N.tc.knee.value=4; N.tcMk.gain.value=dbToGain(c*13); }
   N.hpf.frequency.value=f.hpf; N.hpf2.frequency.value=f.hpf; N.low.gain.value=f.low; N.mid.frequency.value=f.midF; N.mid.gain.value=f.mid;
   N.high.gain.value=f.high; N.lpf.frequency.value=f.lpf;
   N.comp.threshold.value=-f.comp*30; N.comp.ratio.value=1+f.comp*7; N.comp.knee.value=6;
   N.comp.attack.value= tr.type==='drums'?0.012:0.006; N.comp.release.value=0.16; N.mk.gain.value=dbToGain(f.comp*10);
-  N.ws.curve=makeCurve('soft',1+f.drive*12); N.dWet.gain.value=f.drive*0.7; N.dDry.gain.value=1-f.drive*0.45;
-  N.bG.gain.value=(f.bite||0)*0.55;
+  link(N.mk,N.ws,f.drive>0); N.ws.curve=makeCurve('soft',1+f.drive*12); N.dWet.gain.value=f.drive*0.7; N.dDry.gain.value=1-f.drive*0.45;
+  N.bG.gain.value=(f.bite||0)*0.55; link(N.mk,N.bHp,(f.bite||0)>0);
   applyDeesser(N,f); applyMod(G.ac,N,f);
   const vol = (G.opt.solo!=null) ? (G.opt.solo===tr.id ? tr.vol : 0) : (audible(tr)?tr.vol:0);
   N.fader.gain.setTargetAtTime(vol, now, 0.012);
@@ -749,15 +752,29 @@ function scheduleStep(G,k,time,only,patOverride,list){
     }
   }
 }
+// ---------- Noise-Gate (Übersprechen weg, z. B. Toms) ----------
+// Die Aufnahme ist vorher bekannt, also wird die Gate-Kurve einmal vorab berechnet (mit 1,5 ms Vorlauf, damit kein Anschlag abgeschnitten wird).
+const GATE_RES=500, GATE_CACHE=new Map();
+function gateEnv(buf,gt){ const key=buf.length+'|'+buf.sampleRate+'|'+(buf._gid||(buf._gid=Math.random()))+'|'+gt.thr+'|'+gt.range; if(GATE_CACHE.has(key)) return GATE_CACHE.get(key);
+  const sr=buf.sampleRate, step=sr/GATE_RES, n=Math.ceil(buf.length/step), lv=new Float32Array(n), ch=[...Array(buf.numberOfChannels)].map((_,i)=>buf.getChannelData(i));
+  for(let i=0;i<n;i++){ let m=0; const a=Math.floor(i*step), b=Math.min(buf.length,Math.floor((i+1)*step)); for(const d of ch) for(let k=a;k<b;k++){ const v=d[k]<0?-d[k]:d[k]; if(v>m) m=v; } lv[i]=m; }
+  const thrO=Math.pow(10,gt.thr/20), thrC=thrO*0.5, floor=Math.pow(10,(gt.range??-40)/20), look=Math.round(0.0015*GATE_RES), hold=Math.round(0.06*GATE_RES), relK=1-Math.exp(-1/(0.035*GATE_RES)), attK=1-Math.exp(-1/(0.0008*GATE_RES));
+  const open=new Uint8Array(n); let h=0; for(let i=0;i<n;i++){ const L=lv[Math.min(n-1,i+look)]; if(L>thrO) h=hold; else if(L>thrC&&h>0) h=Math.max(h,1); if(h>0){ open[i]=1; h--; } }
+  const env=new Float32Array(n); let g=floor; for(let i=0;i<n;i++){ const t=open[i]?1:floor; g+=(t-g)*(t>g?attK:relK); env[i]=g; }
+  if(GATE_CACHE.size>60) GATE_CACHE.clear(); GATE_CACHE.set(key,env); return env; }
 function scheduleClip(G,tr,c,when,from){
   if(c.mute) return; const buf=BUF.get(c.bufId); if(!buf) return;
   const end=c.start+c.dur; if(end<=from) return;
   const N=G.tracks[tr.id]; if(!N) return;
   const src=G.ac.createBufferSource(); src.buffer=buf;
   const g=G.ac.createGain(); const G0=c.gain??1; g.gain.value=G0;
-  src.connect(g); g.connect(N.in1);
   let delay=c.start-from, off=c.offset, dur=c.dur;
   if(delay<0){ off-=delay; dur+=delay; delay=0; }
+  const gt=tr.fx&&tr.fx.gate;
+  if(gt&&gt.on&&dur>0.05){ const env=gateEnv(buf,gt), r=GATE_RES, a=Math.floor(off*r), b=Math.min(env.length,Math.ceil((off+dur)*r));   // Gate: vorab berechnet, öffnet einen Hauch vor dem Schlag
+    const gg=G.ac.createGain(); if(b-a>=2){ try{ gg.gain.setValueCurveAtTime(env.subarray(a,b),when+delay,Math.max(0.01,(b-a)/r)); }catch(e){} }
+    src.connect(g); g.connect(gg); gg.connect(N.in1); }
+  else { src.connect(g); g.connect(N.in1); }
   // Ein-/Ausblenden (weiche Sinus-Kurve)
   const fi=Math.min(c.fadeIn||0,c.dur), fo=Math.min(c.fadeOut||0,c.dur-fi);
   if(fi>0||fo>0){ const t0=when+(c.start-from), t1=t0+c.dur, now=when+delay;

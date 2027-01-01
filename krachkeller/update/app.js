@@ -56,7 +56,7 @@ function normalizeProject(){ if(!S.meter) S.meter={n:4,d:4}; if(!S.tempos) S.tem
 const selTrack=()=>S.tracks.find(t=>t.id===S.sel)||null;
 const trackById=id=>S.tracks.find(t=>t.id===id);
 const armedTrack=()=>S.tracks.find(t=>t.type==='audio'&&t.arm)||null;
-function presetList(tr){ if(isSemi(tr)) return PRESETS.semi; return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.type==='keys'?(KEY_INST[tr.inst]?.amp?(tr.inst==='ebass'?PRESETS.bass:PRESETS.guitar):PRESETS.keys) : tr.role==='acoustic'||isAcGtr(tr)?PRESETS.acoustic : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
+function presetList(tr){ if(isSemi(tr)) return PRESETS.semi; if(tr.role==='drummic') return PRESETS.mics; return tr.type==='drums'?PRESETS.drums : tr.type==='sampler'?PRESETS.sampler : tr.type==='keys'?(KEY_INST[tr.inst]?.amp?(tr.inst==='ebass'?PRESETS.bass:PRESETS.guitar):PRESETS.keys) : tr.role==='acoustic'||isAcGtr(tr)?PRESETS.acoustic : tr.role==='guitar'?PRESETS.guitar : tr.role==='bass'?PRESETS.bass : tr.role==='playback'?PRESETS.playback : PRESETS.vocals; }
 function presetIdx(tr,start){ const i=presetList(tr).findIndex(p=>p.n.includes(start)); return i<0?0:i; }
 function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   const p=presetList(tr)[idx]; if(!p) return;
@@ -64,7 +64,8 @@ function applyPreset(tr,idx){ if(typeof idx==='string') idx=presetIdx(tr,idx);
   fx.amp=Object.assign(defAmp(tr.role),p.amp||{});
   if(p.amp) fx.amp.on=true;
   if(tr.type==='sampler'&&!p.amp) fx.amp.on=false;
-  if(tr.role==='vocals'||tr.role==='playback'||tr.role==='acoustic'||(tr.role==='keys'&&!KEY_INST[tr.inst]?.amp)||tr.type==='drums'||(isAcGtr(tr)&&!isSemi(tr))) fx.amp.on=false;
+  if(tr.role==='drummic'&&p.vol!=null) tr.vol=p.vol;
+  if(tr.role==='vocals'||tr.role==='playback'||tr.role==='drummic'||tr.role==='acoustic'||(tr.role==='keys'&&!KEY_INST[tr.inst]?.amp)||tr.type==='drums'||(isAcGtr(tr)&&!isSemi(tr))) fx.amp.on=false;
   if(tr.type!=='guitar') fx.double=0;
   if(isAcGtr(tr)&&!isSemi(tr)&&(p.fx?.double==null)) fx.double=0;   // Akustik: nicht automatisch doppeln – das klang verwaschen
   tr.fx=fx; tr.preset=idx; tr.byp={};
@@ -358,10 +359,47 @@ async function installPackages(files){ let n=0;
     catch(e){ toast('„'+f.name+'“ konnte nicht installiert werden: '+e.message,8000); } finally{ busy(false); } }
   if(n) renderPanel(); return n; }
 function pickPackages(){ const i=el('input'); i.type='file'; i.accept='.kkd,.kkm'; i.multiple=true; i.onchange=()=>installPackages([...i.files]); i.click(); }
+// Dateinamen von Mehrspur-Aufnahmen verstehen: welches Instrument, welches Mikro, links/rechts
+function classifyStem(name){ const n=' '+name.toLowerCase().replace(/\.[^.]+$/,'').replace(/[_\-.()\[\]]+/g,' ')+' ';
+  const side=/ (l|left|links|li) /.test(n)?-1:/ (r|right|rechts|re) /.test(n)?1:0, num=(n.match(/(\d+)/)||[])[1];
+  const has=re=>re.test(n);
+  if(has(/kick|bass ?drum| bd |kik|bassdr/)) return {cat:'drums',part:has(/ out|aussen|außen|sub/)?'kickout':'kick',side};
+  if(has(/snare| sn | sd |kleine trommel/)) return {cat:'drums',part:has(/bot|btm|bottom|unten|under|teppich/)?'snarebot':'snare',side};
+  if(has(/floor|stand ?tom| ft |tom ?3|tom 16|bodentom/)) return {cat:'drums',part:'floor',side};
+  if(has(/tom|rack|hänge|haenge/)) return {cat:'drums',part:'tom',side,num};
+  if(has(/hi ?hat| hh |hat /)) return {cat:'drums',part:'hh',side};
+  if(has(/ride/)) return {cat:'drums',part:'ride',side};
+  if(has(/crash|cym|becken|china|splash/)) return {cat:'drums',part:'cym',side};
+  if(has(/ oh |overhead|over head/)) return {cat:'drums',part:'oh',side};
+  if(has(/room|raum|amb|ambien/)) return {cat:'drums',part:'room',side};
+  if(has(/drum|schlagzeug/)) return {cat:'drums',part:'oh',side};
+  if(has(/bass| di /)) return {cat:'bass',side};
+  if(has(/git|gtr|guit|klampfe/)) return {cat:'guitar',side,lead:has(/solo|lead/)};
+  if(has(/vox|vocal|gesang|stimme|sing|lead|back|bv |chor|choir|harm|voc/)) return {cat:'vocals',side,back:has(/back| bv |chor|choir|harm|double|dbl/)};
+  return {cat:'other',side}; }
+// Mehrere Aufnahmen auf einmal: passende Spurart, Start-Einstellungen, Panorama und Gruppen automatisch
+function arrangeStems(items){ const gid={}; const grp=(cat,name)=>{ if(gid[cat]) return gid[cat]; let g=S.groups.find(x=>x.name===name); if(!g){ g={id:'g'+Date.now().toString(36)+cat,name,vol:1}; S.groups.push(g); } return gid[cat]=g.id; };
+  const cnt=c=>items.filter(i=>i.k.cat===c).length;
+  const toms=items.filter(i=>i.k.part==='tom').sort((a,b)=>(+a.k.num||0)-(+b.k.num||0));
+  let gi=0, bi=0;
+  for(const it of items){ const k=it.k, tr=it.tr;
+    if(k.cat==='drums'){ tr.role='drummic'; tr.fx=defFx('drummic'); const idx=PRESETS.mics.findIndex(p=>p.part===k.part); applyPreset(tr,idx<0?PRESETS.mics.length-2:idx);
+      // Panorama aus Publikumssicht: Hi-Hat links, Standtom rechts
+      const P={kick:0,kickout:0,snare:0,snarebot:0,hh:-.35,ride:.35,cym:0,floor:.4};
+      tr.pan=k.part==='tom'?(toms.length>1?-.25+toms.indexOf(it)*(.35/(toms.length-1||1)):-.15):k.part==='oh'||k.part==='room'||k.part==='cym'?(k.side?k.side*(k.part==='room'?.7:.9):0):(P[k.part]??0);
+      if(cnt('drums')>=2) tr.group=grp('drums','Schlagzeug'); }
+    else if(k.cat==='guitar'){ const n=cnt('guitar'); applyPreset(tr,Math.max(0,PRESETS.guitar.findIndex(p=>/clean/i.test(p.n)))); tr.fx.amp.on=false; tr.fx.double=0; tr.fx.lpf=20000;   /* Aufnahme ist schon verstärkt – kein zweiter Verstärker */ tr.pan=k.side?k.side*.75:(k.lead||n<2?0:(gi++%2?.75:-.75)); if(n>=2) tr.group=grp('guitar','Gitarren'); }
+    else if(k.cat==='vocals'){ if(k.back){ tr.pan=k.side?k.side*.4:(bi++%2?.4:-.4); tr.vol=.6; } if(cnt('vocals')>=2) tr.group=grp('vocals','Gesang'); }
+    else if(k.cat==='bass'){ tr.pan=0; if(!/ di |direct|direkt|line/.test(' '+it.name.toLowerCase()+' ')){ tr.fx.amp.on=false; } if(cnt('bass')>=2) tr.group=grp('bass','Bass'); }
+    tr.pan=Math.round((tr.pan||0)*100)/100; }
+  // Reihenfolge wie die Dateinamen (01, 02, …)
+  const set=new Set(items.map(i=>i.tr)), firstIdx=S.tracks.findIndex(t=>set.has(t)); const sorted=items.slice().sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true})).map(i=>i.tr);
+  S.tracks=S.tracks.filter(t=>!set.has(t)); S.tracks.splice(firstIdx,0,...sorted);
+  return Object.keys(gid).length; }
 async function importFiles(files,trId,at){
   const pk=files.filter(f=>/\.(kkd|kkm)$/i.test(f.name)); if(pk.length){ await installPackages(pk); files=files.filter(f=>!pk.includes(f)); if(!files.length) return; }
   const mids=files.filter(f=>/\.(mid|midi|smf)$/i.test(f.name)); if(mids.length){ files=files.filter(f=>!mids.includes(f)); for(const m of mids){ try{ await importMidiFile(m); }catch(e){ toast('MIDI „'+m.name+'“: '+e.message,8000); } } if(!files.length) return; }
-  await ensureAudio(); let added=0; const multi=files.length>1&&trId==null;   // mehrere Dateien = Spuren von der Band: jede eigene Spur, alle ab Takt 1
+  await ensureAudio(); let added=0; const multi=files.length>1&&trId==null, stems=[];   // mehrere Dateien = Spuren von der Band: jede eigene Spur, alle ab Takt 1
   if(multi) at=0;
   for(const f of files){ if(multi) trId=null;
     busy(true,'Lade „'+f.name+'“…'); let buf;
@@ -370,12 +408,13 @@ async function importFiles(files,trId,at){
     const id=addBuf(buf);
     mut(()=>{ let tr=trId!=null?trackById(trId):null;
       if(!tr||tr.type!=='audio'){ const role=/bass/i.test(f.name)?'bass':/git|gtr|guit/i.test(f.name)?'guitar':/vox|vocal|gesang|stimme/i.test(f.name)?'vocals':(buf.duration>25||buf.numberOfChannels>1)?'playback':'vocals';
-        tr=newTrack('audio',role); applyPreset(tr,0); tr.name=f.name.replace(/\.[^.]+$/,'').slice(0,30); S.tracks.push(tr); trId=tr.id; }
+        tr=newTrack('audio',role); applyPreset(tr,0); tr.name=f.name.replace(/\.[^.]+$/,'').slice(0,30); S.tracks.push(tr); trId=tr.id; if(multi) stems.push({tr,k:classifyStem(f.name),name:f.name}); }
       tr.clips.push({id:uid(),bufId:id,start:at??S.pos,offset:0,dur:buf.duration,gain:1,name:f.name.replace(/\.[^.]+$/,'')});
       S.sel=tr.id; });
     added++;
   }
-  if(added){ syncGraph(); renderAll(); if(multi){ const L=Math.max(...S.tracks.flatMap(t=>t.type==='audio'?t.clips.map(c=>c.start+c.dur):[0])); const nb=Math.ceil(timeToBar(L)); if(nb>S.bars){ S.bars=nb; renderAll(); } return toast(`📥 ${added} Spuren importiert – jede auf einer eigenen Spur, alle ab Takt 1 (wie aus Logic exportiert). Tempo stimmt nicht? Oben ${S.bpm} BPM anpassen oder die MIDI-Datei der Band mit reinziehen.`,10000); } toast(added+' Datei(en) importiert.'+(files.length===1&&S.tracks.some(t=>t.role==='playback')?' Tipp: Rechtsklick auf den Clip → „Tempo übernehmen“ oder „Gesang rausrechnen (Karaoke)“.':''),7000); }
+  let stemMsg=''; if(added&&multi&&stems.length){ const ng=arrangeStems(stems), nd=stems.filter(x=>x.k.cat==='drums').length; freshGraph(); if(ng||nd) stemMsg=' 🎚 Erkannt: '+nd+' Schlagzeug-Mikros mit passenden Start-Einstellungen, Panorama'+(ng?' und '+ng+' Gruppe(n)':'')+'. Alles nur ein Startpunkt – nach Gehör nachdrehen.'; }
+  if(added){ syncGraph(); renderAll(); if(multi){ const L=Math.max(...S.tracks.flatMap(t=>t.type==='audio'?t.clips.map(c=>c.start+c.dur):[0])); const nb=Math.ceil(timeToBar(L)); if(nb>S.bars){ S.bars=nb; renderAll(); } return toast(`📥 ${added} Spuren importiert – jede auf einer eigenen Spur, alle ab Takt 1 (wie aus Logic exportiert).${stemMsg} Tempo stimmt nicht? Oben ${S.bpm} BPM anpassen oder die MIDI-Datei der Band mit reinziehen.`,12000); } toast(added+' Datei(en) importiert.'+(files.length===1&&S.tracks.some(t=>t.role==='playback')?' Tipp: Rechtsklick auf den Clip → „Tempo übernehmen“ oder „Gesang rausrechnen (Karaoke)“.':''),7000); }
 }
 /* Alle Formate, die Windows/Chromium kann – plus eigener AIFF-Leser */
 async function decodeAny(f){
@@ -1434,6 +1473,14 @@ function renderSound(body,tr){
   ctl(d,'Kompressor',f,'comp',0,1,.01,{def:.25,help:H.comp,fmt:fPct,on:live});
   ctl(d,'Sättigung',f,'drive',0,1,.01,{def:0,help:H.drive,fmt:fPct,on:live});
   if(tr.type!=='drums') ctl(d,'De-Esser',f,'deess',0,1,.01,{def:0,help:'Macht scharfe Zischlaute (s, sch, z, t) leiser, ohne die Stimme dumpf zu machen. Für Gesang ca. 30–60 %. Auch gegen schrille Becken auf Aufnahmen.',fmt:fPct,on:live});
+  if(tr.type==='audio'){ f.gate=f.gate||{on:false,thr:-32,range:-40};
+    const gc=card(cards,'🚪 Gate & Phase'); let rT=0; const restart=()=>{ clearTimeout(rT); rT=setTimeout(()=>{ if(Live.playing&&Live.mode==='song') play(curPos(),'song'); },300); };
+    const gb=el('button',f.gate.on?'on':'',f.gate.on?'🚪 Gate an':'🚪 Gate aus'); gb.dataset.help='Noise-Gate: macht die Spur zwischen den Schlägen leise. Ideal für Tom- und Bassdrum-Mikros, die sonst das ganze Schlagzeug mit aufnehmen (Übersprechen). Öffnet einen Hauch vor jedem Schlag, damit kein Anschlag verloren geht.';
+    gb.onclick=()=>{ pushUndo(); f.gate.on=!f.gate.on; renderPanel(); restart(); }; gc.appendChild(gb);
+    ctl(gc,'Gate-Schwelle',f.gate,'thr',-60,-6,1,{def:-32,help:'Ab welcher Lautstärke das Gate öffnet. Zu hoch = leise Schläge werden verschluckt, zu tief = Übersprechen bleibt. Beim Abspielen einstellen, bis nur noch die eigenen Schläge durchkommen.',fmt:x=>x+' dB',on:restart});
+    ctl(gc,'Gate-Tiefe',f.gate,'range',-80,-6,1,{def:-40,help:'Wie leise die Spur zwischen den Schlägen wird. −80 dB = ganz weg, −15 dB = nur etwas leiser (klingt natürlicher).',fmt:x=>x+' dB',on:restart});
+    const pb=el('button',f.pol?'on':'',f.pol?'Ø Phase gedreht':'Ø Phase normal'); pb.dataset.help='Dreht die Polarität der Spur um. Wichtig, wenn zwei Mikros dasselbe Instrument von gegenüber aufnehmen, z. B. Snare oben und unten oder Bassdrum innen und außen: Klingt es zusammen dünn und ohne Bauch, die Phase drehen. Die Einstellung, bei der es voller klingt, ist richtig.';
+    pb.onclick=()=>{ pushUndo(); f.pol=!f.pol; if(Live.G) applyTrack(Live.G,tr); renderPanel(); }; gc.appendChild(pb); }
   if(tr.type!=='drums') ctl(d,'🔥 Biss',f,'bite',0,1,.01,{def:0,help:'Macht den Sound aggressiver und durchsetzungsfähiger: der Präsenzbereich wird hart komprimiert, angezerrt und dazugemischt. Ideal für zu leisen oder zu braven Gesang – aber auch für Bass und Gitarre.',fmt:fPct,on:live});
   { const m=f.mod, mc=card(cards,'🌀 Modulation'); modBar(mc,'mod',tr,'🌀 Modulation');
     const d0=el('div','ctl'); d0.dataset.help='Bewegung im Sound: Chorus (breit, schwebend – Clean-Gitarre, 80er), Phaser (wirbelnd – Funk, Van Halen), Tremolo (pulsierende Lautstärke – Surf, Western), Wah (quakender Filter – Funk, Hendrix), Vibrato (leicht schwankende Tonhöhe).';

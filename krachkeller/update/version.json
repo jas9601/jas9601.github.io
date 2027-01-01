@@ -1,12 +1,12 @@
 {
- "version": "1.40.3",
+ "version": "1.41.0",
  "shell": "1.9.0",
- "notes": "📱 Krachkeller Drums fürs Handy (jas9601.github.io/krachkeller/mobil) · MIDI-Import mit Hi-Hat-Öffnung",
+ "notes": "🎛 Mehrspur-Import mit automatischer Zuordnung · 🚪 Gate & Ø Phase · ⚡ schnellerer Export",
  "files": [
   {
    "name": "index.html",
    "size": 29694,
-   "sha256": "9291905eb79c32dce7208755b1f9d4f51a6e0cee4f60183393199d5ce69c612d"
+   "sha256": "274a0e79432a12ed86737eed42e2c7235d6a92b91a4d4744930ed34eb7eb221c"
   },
   {
    "name": "logo.svg",
@@ -15,18 +15,18 @@
   },
   {
    "name": "app.js",
-   "size": 270999,
-   "sha256": "bfbf1c3136228f2960fa23325d5eb4ca325154b029c97879e72a10ede1eac242"
+   "size": 276999,
+   "sha256": "cea83e2f3678f9fc4e86f10be712a5add05b37ccfc5a4ed9197f2ad013af06b2"
   },
   {
    "name": "engine.js",
-   "size": 77374,
-   "sha256": "ed4569d51c7da466c41880b676f18865acbe4809fcdd61966d44ddf15e21c5e1"
+   "size": 79800,
+   "sha256": "0c8494ebd23c84883b0f4ff159e9fef654c54ab82fde2f19e70b448456e4b8b2"
   },
   {
    "name": "presets.js",
-   "size": 37439,
-   "sha256": "4ab203e14e2ef61d81cecf8ca493998b2cd83b60820f425317a9a3e5032f1634"
+   "size": 39514,
+   "sha256": "29e511554524fcab90428997523ec5968e8e5d3f2965e7809129dfb56cd678b7"
   },
   {
    "name": "analysis.js",
@@ -40,8 +40,8 @@
   },
   {
    "name": "help.js",
-   "size": 113992,
-   "sha256": "ebf16cae681bb60b06d5a99fc5c4925dcd89637fef0086039e07ead264cd458b"
+   "size": 117151,
+   "sha256": "5363980af0e2d73a54c21b8459e9963b6899f5f807ffbe639d9a6ddcb3ea2acf"
   },
   {
    "name": "drummer.js",

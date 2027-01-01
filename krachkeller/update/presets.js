@@ -12,7 +12,7 @@ function defAmp(role){
 function defFx(role){
   return {amp:defAmp(role), hpf: role==='bass'?50:role==='drums'?40:role==='guitar'?80:60, lpf:20000,
     low:0, mid:0, midF:800, high:0, comp: role==='drums'?.2: role==='bass'?.4 : .2, drive:0,
-    rev: role==='drums'?.12:.08, dly:0, bite:0, deess:0, mod:{type:'off',depth:.5,mix:.5,rate:'1/8',speed:.3,pos:.5}, double: role==='guitar'?.8:0};
+    rev: role==='drums'?.12:role==='drummic'?0:.08, dly:0, bite:0, deess:0, gate:{on:false,thr:-32,range:-40}, pol:false, mod:{type:'off',depth:.5,mix:.5,rate:'1/8',speed:.3,pos:.5}, double: role==='guitar'?.8:0};
 }
 function defKit(){
   return {set:'virt',kickVol:1,kickPitch:0,kickPunch:3,kickClick:0,snareVol:1,snarePitch:0,snareBody:0,snareCrack:0,
@@ -22,6 +22,20 @@ function defMaster(){ return {low:0,high:0,glue:.25,loud:.2,revType:'studio',dly
 
 /* ---------------- Sound-Presets pro Spur ---------------- */
 const PRESETS = {
+  // Start-Einstellungen für echte Schlagzeug-Mikros (Mehrspur-Aufnahmen). part = welches Mikro
+  mics: [
+    {n:'🥁 Bassdrum (innen)', part:'kick', d:'Punch und Klick, Pappkarton-Bereich raus, Gate gegen Übersprechen.', vol:.85, fx:{hpf:30,lpf:12000,low:3,mid:-4,midF:400,high:3,comp:.5,rev:0,gate:{on:true,thr:-30,range:-40}}},
+    {n:'🥁 Bassdrum (außen)', part:'kickout', d:'Der Tiefbass-Bauch vor dem Fell.', vol:.6, fx:{hpf:25,lpf:8000,low:4,mid:-3,midF:350,high:-2,comp:.4,rev:0,gate:{on:true,thr:-34,range:-30}}},
+    {n:'🥁 Snare oben', part:'snare', d:'Körper bei 200 Hz, Crack oben, etwas Raum.', vol:.8, fx:{hpf:80,low:0,mid:2,midF:220,high:3,comp:.5,rev:.12}},
+    {n:'🥁 Snare unten', part:'snarebot', d:'Der Teppich. Phase gedreht (sonst klingt die Snare dünn), Gate, leiser dazu.', vol:.45, fx:{hpf:150,low:-4,mid:-2,midF:500,high:2,comp:.4,rev:.1,pol:true,gate:{on:true,thr:-36,range:-30}}},
+    {n:'🥁 Hängetom', part:'tom', d:'Pappe raus, Anschlag rein, Gate nimmt das Übersprechen weg.', vol:.75, fx:{hpf:60,mid:-4,midF:450,high:2,comp:.45,rev:.1,gate:{on:true,thr:-28,range:-40}}},
+    {n:'🥁 Standtom', part:'floor', d:'Tief und satt, mit Gate.', vol:.75, fx:{hpf:45,low:2,mid:-4,midF:380,high:2,comp:.45,rev:.1,gate:{on:true,thr:-28,range:-40}}},
+    {n:'🥁 Hi-Hat', part:'hh', d:'Tiefen raus, leiser dazu – die Overheads bringen genug Becken.', vol:.5, fx:{hpf:250,low:-3,high:1,comp:.2,rev:.04}},
+    {n:'🥁 Ride', part:'ride', d:'Tiefen raus, leiser dazu.', vol:.5, fx:{hpf:250,low:-3,comp:.2,rev:.04}},
+    {n:'🥁 Becken / Crash', part:'cym', d:'Wie Overheads, nur schmaler.', vol:.5, fx:{hpf:200,low:-2,high:1,comp:.25,rev:.05}},
+    {n:'🥁 Overheads', part:'oh', d:'Das ganze Kit von oben: Tiefen raus, etwas Glanz.', vol:.65, fx:{hpf:180,low:-2,mid:-1,midF:800,high:2,comp:.3,rev:.05}},
+    {n:'🥁 Raum-Mikro', part:'room', d:'Hart komprimiert für die große Raum-Energie, leise druntermischen.', vol:.4, fx:{hpf:80,lpf:9000,comp:.85,rev:0}},
+  ],
   drums: [
     {n:'Natürlich (Studio)', d:'Ehrliches Kit, wenig Bearbeitung.', kit:{set:'virt',}, fx:{}},
     {n:'Punk \'95 (Ramones-Vibe)', d:'90er-Punk wie auf „Adios Amigos“: Bassdrum mit Druck statt Wummern, Snare mit Raum, Becken eher zurückhaltend.', kit:{set:'bp',kickPunch:4,kickClick:2,snareBody:3,snareCrack:2,hatsVol:.6,cymVol:.75,tight:0,fat:.25}, fx:{comp:.12,drive:.08,rev:.2,high:-1.5,hpf:55}},
