@@ -2039,3 +2039,11 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Regeln** (vorstand.js, gilt auch im PC-Kern): Plan `my.stp = {t: Stufe 0 bis 5, d: Dach, s: Steh, e: offene Ecke}`, `stAngebot` (Plätze, Kosten, Monate, gesperrte Plätze), `startUmbau`; während des Umbaus senkt `my.stSp` die `capOf`. Beispiel Freiburg, Gegenseite auf Stufe 5: +12.300 Plätze, 74 Mio. €, 14 Monate, 7.400 gesperrt.
 - **PC:** Kern-Aufrufe `stadion(plan)` und `stadionTu(plan)`, Spieldaten `st.baukasten`; `AKpPlatz::Baukasten/Stapel/Teilstueck`. **Noch nicht kompiliert.** Zum Einlesen: `stadionteile_1..3.zip` nach Runde3, dann Auftrag 354 (Ziel `R4/Bk/T{Stufe}_{Teil}`).
 - **Fehlt:** Bedienseite am PC mit freier Kamera und Anklicken, Sitzfarben/Schriftzug, Logen, Fassaden, Flutlichtmasten ohne Dach, Kräne beim Umbau, Wirkung der Stehplätze auf die Stimmung. Nächster freier Auftrag 355.
+
+### 1.99.87 (1.1., mittags): Rollen und Mannschaftstaktik wieder scharf (Hinweis Jascha 11:07)
+- **Nach jeder Änderung an Laufwegen prüfen:** `tk/rollen2.js` (alle Feldspieler mit wechselnden Rollen, Trennschärfe als F-Wert) und `tk/tacstat.js` (Vorlagen). Auch im Ordner `werkzeug/laufwege`.
+- Die Nachtänderungen hatten die Rollen eingeebnet (Höhe mit Ball, F-Wert alt → nachts → jetzt: IV 11,9/3,2/9,0; AV 17,0/7,3/12,8; ZM 3,7/0,5/9,2). Breite AV 32/46/59.
+- Neu in sim.js: `RO_TAGS/RO_MIT`, `RHO` (Höhe je Rolle und Auftrag), `RBO` (Breite je Rolle), `WBR` (Mannschaftsbreite), `ATV` nach Rolle, `LIH` nach Linieneinstellung.
+- Vorlagen: Kette Mauern 23,8 bis Walter 40,7 m (Abstand 16,9 statt 15,1 am 31.12.), Breite mit Ball 39,2 bis 47,3 m (8,1 statt 3,5).
+- PC-Kern 79 Spiele: 2,82 Tore, 56 % nach der Pause, 939 Pässe, 20,3 Fouls, 26 Schüsse, H/U/A 48/28/24.
+- **Noch schwach:** Sechser (Höhe F 1,8) und Stürmer (2,1), kleine Stichprobe (20 bis 26).
