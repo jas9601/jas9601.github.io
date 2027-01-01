@@ -259,9 +259,9 @@ void AKpPlatz::Schmuecken(const TArray<TSharedPtr<FJsonValue>>& Kl) {
 // Dreck an Stutzen, Hose, Trikot und Knien (Idee BZ, 1.1. 19:12): waechst mit der Spielzeit, auf dem Acker und bei Regen schneller, jeder anders, der Torwart am meisten
 void AKpPlatz::Dreckig(const TSharedPtr<FJsonObject>& J) {
   double Ra = .1, Mi = 0, U = 0; J->TryGetNumberField(TEXT("rasen"), Ra); J->TryGetNumberField(TEXT("von"), Mi); if (J->TryGetNumberField(TEXT("uhr"), U)) Mi = U / 60; const double Zeit = FMath::Clamp(Mi / 75., 0., 1.15), Platz = FMath::Clamp(.10 + .80 * Ra + (bNassB ? .30 : 0.), 0., 1.05); int32 n = 0;
-  const FLinearColor Erde = FMath::Lerp(FLinearColor(.060f, .070f, .022f), FLinearColor(.085f, .055f, .030f), (float)FMath::Clamp(Ra * 1.3 + (bNassB ? .2 : 0.), 0., 1.));   /* guter Platz: Grasflecken, Acker: Erde */
+  const FLinearColor Erde = FMath::Lerp(FLinearColor(.060f, .070f, .022f), FLinearColor(.120f, .066f, .026f), (float)FMath::Clamp(Ra * 1.3 + (bNassB ? .2 : 0.), 0., 1.));   /* guter Platz: Grasflecken, Acker: Erde */
   for (int32 i = 0; i < 26 && i < Leute.Num(); i++) { UPoseableMeshComponent* L = Leute[i]; if (!L) continue; FRandomStream R(i * 31 + Wer[i] * 7); double D = Zeit * Platz * R.FRandRange(.45f, 1.25f); if (i == 0 || i == 11) D *= 1.5; if (i >= 22) D *= i == 25 ? 0. : .25; const float S0 = R.FRand() * 90.f;
-    for (int32 m = 0; m < L->GetNumMaterials(); m++) if (UMaterialInstanceDynamic* X = Cast<UMaterialInstanceDynamic>(L->GetMaterial(m))) { X->SetScalarParameterValue(TEXT("Dreck"), (float)FMath::Min(D, 1.1)); X->SetScalarParameterValue(TEXT("DreckSaat"), S0); X->SetVectorParameterValue(TEXT("DreckFarbe"), Erde); n++; } }
+    for (int32 m = 0; m < L->GetNumMaterials(); m++) if (UMaterialInstanceDynamic* X = Cast<UMaterialInstanceDynamic>(L->GetMaterial(m))) { X->SetScalarParameterValue(TEXT("Dreck"), (float)FMath::Min(D, .78)); X->SetScalarParameterValue(TEXT("DreckSaat"), S0); X->SetVectorParameterValue(TEXT("DreckFarbe"), Erde); n++; } }
   UE_LOG(LogTemp, Display, TEXT("KP Dreck: Minute %.0f, Platz %.2f, %d Stoffe"), Mi, Ra, n);
 }
 void AKpPlatz::Anziehen(const TSharedPtr<FJsonObject>& J) {
@@ -282,7 +282,7 @@ void AKpPlatz::Anziehen(const TSharedPtr<FJsonObject>& J) {
     auto Fl = [C](float x0, float y0, float x1, float y1, const FLinearColor& F) { FCanvasTileItem T(FVector2D(x0, y0), FVector2D(x1 - x0, y1 - y0), F); T.BlendMode = SE_BLEND_Opaque; C->DrawItem(T); };
     auto Tx = [&](float x, float y, const FString& S, const TCHAR* Art_, float Px, const FLinearColor& F, float MaxB) { Schreiben(C, x, y, S, Art_, Px, F, MaxB, SY); };
     Fl(0, 0, W, H, Cg);
-    if (Art == 0) for (float x = -.54f; x < 1.62f; x += .088f) Fl((x + .54f) * PX, 0, (x + .584f) * PX, H, Cm);            // feine Laengsstreifen
+    if (Art == 0) for (float x = -.54f; x < 1.62f; x += .088f) Fl((x + .54f) * PX, 0, (x + .584f) * PX, H, FMath::Lerp(Cg, Cm, .45f));            // feine Laengsstreifen
     else if (Art == 1) Fl(0, Y(1.285f), W / 2, Y(1.165f), Cz);                                                            // Brustring
     else if (Art == 2) for (float y = .80f; y < 1.58f; y += .10f) Fl(0, Y(y + .05f), W, Y(y), Cm);                       // Ton in Ton quer
     else { Fl(0, 0, W, Y(1.44f), Cz); Fl(0, Y(1.44f), W, Y(1.432f), Cm); }                                                // Schulterpasse
@@ -291,6 +291,7 @@ void AKpPlatz::Anziehen(const TSharedPtr<FJsonObject>& J) {
       const FLinearColor Cs = Art == 1 ? (Cz.GetLuminance() > .3f ? FLinearColor(.01f, .01f, .012f) : FLinearColor::White) : Ct; Tx(X(0, false), Y(1.225f), G(TEXT("sp")), TEXT("barlow-700"), 72, Cs, PX * .25f);
       const FLinearColor Cn = Art == 3 && Fh(G(TEXT("z"))).Equals(Ct, .02f) ? Cg : Ct; Tx(X(0, true), Y(Art == 3 ? 1.465f : 1.425f), Na, TEXT("barlow-condensed-700"), 66, Cn, PX * .27f); Tx(X(0, true), Y(1.262f), Zi, TEXT("barlow-condensed-700"), 262, Ct, PX * .30f);
     }
+    { static UTexture2D* Fs[4] = {}; static bool bFs = false; if (!bFs) { bFs = true; for (int32 q = 0; q < 4; q++) { const FString Pf = FString::Printf(TEXT("/Game/Kabinenpredigt/R4/Mat/T_FaltDunkel_%d.T_FaltDunkel_%d"), q, q); Fs[q] = LoadObject<UTexture2D>(nullptr, *Pf, nullptr, LOAD_NoWarn | LOAD_Quiet); if (Fs[q]) { Fs[q]->AddToRoot(); Fs[q]->SetForceMipLevelsToBeResident(60.f); Fs[q]->WaitForStreaming(); } } } if (UTexture2D* F_ = Fs[(i * 7 + 3) % 4]) if (F_->GetResource()) { FCanvasTileItem T(FVector2D(0, 0), F_->GetResource(), FVector2D(W, H), FLinearColor::White); T.BlendMode = SE_BLEND_Translucent; C->DrawItem(T); } }   // dieselben Falten auch als Schatten, damit man sie ohne Sonne sieht
     { auto Ach = [C](float x, float y, float r, float rx) { for (int32 q = 0; q < 14; q++) { const float u = r * (1 - q / 14.f); FCanvasTileItem T(FVector2D(x - u * rx, y - u), FVector2D(2 * u * rx, 2 * u), FLinearColor(0, 0, 0, .034f)); T.BlendMode = SE_BLEND_Translucent; C->DrawItem(T); } }; for (int32 v = 0; v < 2; v++) for (int32 w = -1; w < 2; w += 2) Ach(X(.205f * w, v > 0), Y(1.325f), PX * .075f * SY, .62f / SY); }   // Schatten in der Achselhoehle (Rueckmeldung BZ, 18:16)
     if (bNassB) { auto Nas = [C](float x0, float y0, float w, float h, float a) { FCanvasTileItem T(FVector2D(x0, y0), FVector2D(w, h), FLinearColor(0, 0, 0, a)); T.BlendMode = SE_BLEND_Translucent; C->DrawItem(T); }; for (int32 q = 0; q < 40; q++) { const float u = q / 40.f; Nas(0, H * u, W, H / 40.f + .5f, FMath::Lerp(.36f, .12f, FMath::SmoothStep(.05f, .62f, u))); } }   // nass: Schultern und Ruecken dunkler (Rueckmeldung BZ, 01:52)
     UKismetRenderingLibrary::EndDrawCanvasToRenderTarget(this, Kx); Hemden[i]->UpdateResourceImmediate(false);   // erst jetzt die Verkleinerungsstufen rechnen

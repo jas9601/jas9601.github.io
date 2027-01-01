@@ -15,4 +15,5 @@ def nor(h):
 os.makedirs('/tmp/falten2',exist_ok=True)
 for q in range(4):
     L=[nor(hoehe(900+q*7+k,k)) for k in(0,1)];gx=np.concatenate([L[0][0],L[1][0]],1);gy=np.concatenate([L[0][1],L[1][1]],1);z=np.ones_like(gx);l=np.sqrt(gx*gx+gy*gy+1);N=np.stack([gx/l,gy/l,z/l],-1);cv2.imwrite('/tmp/falten2/N_Falten_%d.png'%q,np.clip(N[...,::-1]*127.5+128,0,255).astype(np.uint8))
+    hh=np.concatenate([hoehe(900+q*7+k,k) for k in(0,1)],1).astype(np.float32); hh=cv2.GaussianBlur(hh,(0,0),2.5); tal=np.clip((cv2.GaussianBlur(hh,(0,0),26)-hh)/9.,-.6,1.); flanke=np.clip(-cv2.Sobel(hh,-1,0,1,ksize=5)/60.,-1,1); sch=np.clip(1-.15*np.clip(tal,0,1)+.03*np.clip(-tal,0,1)-.13*np.clip(flanke,0,1),.66,1); cv2.imwrite('/tmp/falten2/T_FaltSchatten_%d.png'%q,(sch*255).astype(np.uint8)); print(q,sch.min(),sch.mean(),sch.std())
     if q<2: cv2.imwrite('/tmp/falten2/s%d.jpg'%q,np.clip((N@np.array([.45,.45,.77]))*255,0,255).astype(np.uint8))
