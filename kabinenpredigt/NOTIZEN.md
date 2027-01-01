@@ -1986,3 +1986,11 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Gemessen auf 3 × 60 Szenen (s1, Seeds 4711 und 808): Rutschen 0,333→0,253 / 0,337→0,253 / 0,304→0,232 m/s (rund −24 %), Anteil über 0,5 m/s 18,4→16,6 %. Ruck gleich oder etwas kleiner.
 - Einschränkung: Ein Teil des Gewinns kommt vom Anheben (Fuß zählt dann nicht mehr als Kontakt), ohne (3) sind es 0,281. Sprint bleibt am schwächsten. In Unreal noch NICHT gebaut und nicht angesehen.
 - Messen: `wandle.py SZENEN.json AUS` → `dumpneu BIN AUS x.bin` → `mess2.py`, `ruck.py`. Fassung mit Umgebungsschaltern: `mm/KpLauf_mess.cpp`.
+
+### Neujahrsnacht, Block 4: Laufwege nach echten Trackingdaten (1.99.81)
+- **Echte Vergleichsdaten:** SkillCorner opendata (github.com/SkillCorner/opendata, MIT, 20 Spiele A-League: Ereignisse, Phasen) und Metrica sample-data (2 Spiele, volle Laufwege). Werkzeug und Zahlen: `kabinenpredigt_pc/werkzeug/laufwege` (`form.js` = unser Spiel, `metr.py` = Metrica mit gleicher Zählung, `ref.txt` = SkillCorner). Die großen Tracking-Dateien sperrt der Proxy (git-lfs). **Dort liegen auch 3D-Körperhaltungen zweier echter Spiele (29 Gelenke, 25 Bilder/s, je rund 600 MB auf Hugging Face), nur über den PC ladbar. Lizenz dort vorher prüfen.**
+- **Fehler gefunden:** Laufziele der Mitspieler sprangen 40 bis 50 Mal je Minute um mehr als 4 m (`ziel.js`), dadurch Hin- und Herrennen.
+- **Neu (sim.js):** `ZT` Zielträgheit 3 s; `OEK/OEKD/OEKS` Laufökonomie, `OEV/OEVS` für eilige Verteidiger; `LIH` Kette im Mittelfeld höher, `DRPM` 4,5→2; `ATV` mehr Leute vor dem Ball; `UMH` Umhergehen in Unterbrechungen; `SIM_T.fin` 1,45→1,37 als Ausgleich.
+- **Vorher → nachher (echt):** schnelle Läufe ohne Ball je Spiel rund 1820 → 940 (Metrica 963); Ballbesitz-Team 4–5,5 m/s 18 → 7 % (7,1); letzte Linie bei Ball 35–52 / 52–70 / 70–87 m: 31,7/23,2/15,7 → 36/27/16,4 (36,4/26,6/17,0); Blocklänge 52–70 m 32,7 → 30 (27,8); Stillstand in Unterbrechungen 53 → 39 % (24).
+- **Balance, PC-Kern:** 95 Spiele, 3,02 Tore, 56 % nach der Pause, H/U/A 52/28/20. `fest.js` 6 Spiele ohne Hänger, Browserspiel ohne Fehler.
+- **Noch nicht echt:** vor dem Ball 3,6 statt 4,3 bis 4,8 Mann (52–70 m); Verteidiger 4–5,5 m/s 13 statt 9,5 %; Pässe rund 740 bis 760 statt 930; km je Team rund 105 statt 117; Fouls rund 16 statt 21.
