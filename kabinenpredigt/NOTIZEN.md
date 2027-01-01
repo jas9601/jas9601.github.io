@@ -2078,3 +2078,12 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Echter Sprint** im Film 357 angesehen: gut, aufrecht. Clip KA_50.
 - **Offen aus BZ-Noten:** zweiter Verteidiger hält 1,5 m Abstand, Kamera ruhiger und weiter weg (im Strafraum 10 Spieler im Bild), Aufbau zu eng (KA_46: 14 Mann auf 25 x 20 m), Rasen fleckig und im Strafraum abgewetzt, dunkle Lücken/Banner/Fahnen bei Zuschauern, Zuschauer jubeln zu wenig.
 - Nächster Auftrag 359, nächster Film `film_tn_`.
+
+### 1.1., 16:55: BZ-Note Jubel 7 (vorher 3), zweiter Verteidiger, Vorlage beim Antritt
+- Film 358 (KA_51): Jubelhaufen 7, Tornetz „genau richtig so" (BZ, mit Jascha abgestimmt), Zuschauer 7.
+- **C++ neu, noch nicht in Unreal gebaut:** Haufen wippt (26 mm, 1,9 Hz, versetzt), bis 9 Mann, `Koerper::vorlage` (bis 14 Grad nach vorn je Beschleunigung, 6 Grad zurück beim Bremsen), Kamera am Strafraum 27,5 statt 21,5 Grad, im Mittelfeld 31, Schwenk träger.
+- **sim.js `ZWA` 2,9 (noch nicht im Handy-Spiel veröffentlicht):** nur der Nächste greift an, der zweite hält Abstand. Echt (Metrica, 1700 Zweikämpfe) zweiter Mann näher als 2 m 4 %, unter 3 m 13 %; bei uns 12/29 → 8/23 %. Tore 2,50 in 26 Spielen, **erst über mehr Spiele prüfen, dann freigeben**. Rollen und Vorlagen trennen weiter.
+- **352:** Figuren liegen als r150 bis r160.zip am PC, Auftrag wartet auf Unreal. Danach 359 (Film `film_tn_`). Nächster Auftrag 360, Film `film_to_`.
+- BZ_60 bis 69 benotet (4,5 bis 8) neben echten Europa-Park-Fotos.
+- Prüfprogramme nur in `cpp/pr` bauen: in `cpp/mm` liegt eine alte KpLauf.h, das führt zu falschen Abstürzen.
+- **1.99.91 freigegeben (17:05):** `ZWA` 2,9, dazu `fin` 1,48 → 1,51. Davor 50 Spiele 2,68 Tore (xG 1,94). Neuer `fin`-Wert noch nicht über viele Spiele gemessen.

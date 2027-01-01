@@ -37,11 +37,11 @@ struct Folge { bool da = false, halt = false; V2 p, v, e, pu; int fuss = -1; dou
 class Koerper {
 public:
   const Lager* G; explicit Koerper(const Lager& g); void takt(double dt, V2 ort, double bl, double bi, int na, bool geh, const double* mitBild, double mitW, const std::vector<Q4>* arm, double armW, Figur& f); void vergiss() { n = -1; a1da = a2da = false; } bool hat() const { return a1da; }
-  double wahl(const Schleife& t) const; V2 huefte() const; void greifen(Figur& f, int sd, V3 d) const; double tv = -1; bool hatTv = false; double tief = 0, weite = 1, wende = 0;
+  double wahl(const Schleife& t) const; V2 huefte() const; void greifen(Figur& f, int sd, V3 d) const; double tv = -1; bool hatTv = false; double tief = 0, weite = 1, wende = 0, vorn = 0, vAlt = 0, acS = 0;
   struct Aus { Haltung h; V2 ort; double bl = 0; }; Aus a1, a2; bool a1da = false, a2da = false; double zdt = 0, tempo = 0; V2 ortV; bool hatO = false;
 private:
   int n = -1; double bi_ = 0; Traeg xq, xp, xo; struct { bool o = false; V3 op; Traeg d; V3 vor; bool hv = false;  double heb = 0; } fest[2]; std::vector<Q4> av0, av1; double avT = -1;
-  void vorwaerts(const Haltung& h, std::vector<Q4>& Q, std::vector<V3>& J) const; void hueftdreh(Haltung& h, double w) const; void fuesse(double dt, V2 ort, double bl, double bi, std::vector<Q4>& Q, std::vector<V3>& J); void bein(std::vector<Q4>& Q, std::vector<V3>& J, int sd, V3 ziel) const;
+  void vorwaerts(const Haltung& h, std::vector<Q4>& Q, std::vector<V3>& J) const; void hueftdreh(Haltung& h, double w) const; void vorlage(Haltung& h, double a) const; void fuesse(double dt, V2 ort, double bl, double bi, std::vector<Q4>& Q, std::vector<V3>& J); void bein(std::vector<Q4>& Q, std::vector<V3>& J, int sd, V3 ziel) const;
 };
 struct Weg { std::vector<V2> P; double sprung = 3; bool ort(double u, V2& o) const; };   // 5 Punkte je Sekunde, NaN = nicht da
 void glatt(std::vector<V2>& P, double sig = .9);
