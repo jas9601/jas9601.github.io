@@ -1,0 +1,7 @@
+// Konter und Strafraumschuesse: wie viele Verteidiger sind noch hinter dem Ball
+const K=require('/home/claude/kp-test/tk/load2.js');K.E.newWorld({slot:'t',name:'x',role:'trainer',seed:+(process.env.SEED||5)});const G=K.g(),X=K.X,T=G.leagues.BL1.teams;const N=+(process.env.N||8);const toT=X('toT');let kon=0,ks=0,kb=0,sh=0,bx=0,tri=0,verl=[0,0,0],nv=0,tore=0,vg=0;
+for(let i=0;i<N;i++){const M=X('createMatch')(T[(i*3+1)%18],T[(i*5+8)%18],{sim:true});M.live=1;let last=null,pp=-1,pc=0;for(const h of[0,1]){for(let c=h*2700+.2;c<h*2700+2700;c+=.2){X('stepTo')(M,h+1,c);M.sf&&(M.sf.length=0);const S=M.S,b=S.b;const k=S.counter>M.clock;if(k&&!pc)kon++;pc=k;
+ if(b.st==='car'&&S.car&&S.car._side!==pp){if(pp>=0){const s=S.car._side,v=toT(s,b.x,b.y)[1];if(v>15&&v<75){let g=0;for(const m of M.T[1-s].pl)if(m.on&&m.pos!=='TW'&&toT(s,m.x,m.y)[1]>v)g++;vg+=g;nv++}}pp=S.car._side}
+ if(b.st==='shot'&&b!==last){last=b;sh++;if(b.o.pen||b.o.fk||b.o.header)continue;const[u,v]=toT(b.side,b.x0,b.y0);if(k)ks++;if(Math.hypot(u-34,105-v)>16)continue;bx++;if(k)kb++;for(const m of M.T[1-b.side].pl){if(!m.on||m.pos==='TW')continue;const[a,e]=toT(b.side,m.x,m.y);const t=(e-v)/(105-v);if(t>.02&&t<1&&a>u+(30.3-u)*t-.4&&a<u+(37.7-u)*t+.4)tri++}if(b.res==='goal')tore++}}
+ if(!h){X('stepTo')(M,1,99999);X('secondHalf')(M)}}}
+const f=x=>(x/N).toFixed(2);console.log('Konter',f(kon),'Schuesse daraus',f(ks),'im Strafraum',f(kb),'| Schuesse',f(sh),'Strafraum Fuss',f(bx),'Tore daraus',f(tore),'Verteidiger im Dreieck',(tri/bx).toFixed(2),'| hinter dem Ball bei Ballverlust',(vg/nv).toFixed(2));

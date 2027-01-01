@@ -53,15 +53,17 @@ def sohle(d,an,fu,vorn):
     h=-p[:,an,1]/m;h=h-pf(h,25,size=int(3*fps)|1,mode='nearest');w=np.clip((.10-h)/.06,0,1);w=gf(w*w*(3-2*w),1.5,mode='nearest')[:,None];e=fu*np.array([1,0,1.])
     e=nz(nz(e)+1.1*nz(vorn*np.array([1,0,1.])));l=np.linalg.norm(fu,axis=1,keepdims=True);flach=nz(e*2.14+np.array([0,-.46,0]))*l;return flach*w+fu*(1-w)
 def aufnahme(d,name='video',sig=1.6,M=None,H=None):
-    W=zweid(d,sig);n=len(W)
-    # Kameraneigung und Vorlehnen herausrechnen: in den aufrechtesten Bildern steht der Koerper senkrecht (deshalb vor und nach jeder Bewegung 2 s ruhig stehen)
-    gut=d['f']>.5;v_=(W[:,11]+W[:,12]-W[:,27]-W[:,28])/2;lg=np.where(gut,np.linalg.norm(v_,axis=1),0);auf=lg>np.percentile(lg[gut],88)*.96
-    # Kamera: Schulter- und Hueftlinie sind im Stand waagrecht. y = a z + b x ergibt Neigung a und Rollen b. Der Rest der Vorlage ist ein Fehler der geschaetzten Tiefe und wird geschert, nicht gedreht (sonst kippt der Rumpf seitlich weg)
-    L_=np.concatenate([W[auf,11]-W[auf,12],W[auf,23]-W[auf,24]]);w_=np.ones(len(L_));
-    for _ in range(8): A_=np.stack([L_[:,2],L_[:,0]],1);M_=(A_*w_[:,None]).T@A_+np.diag([.004,.06])*len(L_);ko=np.linalg.solve(M_,(A_*w_[:,None]).T@L_[:,1]);w_=1/(1+((L_[:,1]-A_@ko)/.02)**2)
-    kp=float(np.clip(np.arctan(ko[0]),-.3,.3));kr=float(np.clip(np.arctan(ko[1]),-.04,.04));DR=(Ro.from_euler('z',-kr)*Ro.from_euler('x',kp)).as_matrix().T;W=W@DR
-    v_=(W[:,11]+W[:,12]-W[:,27]-W[:,28])/2;sx=float(np.clip(np.median(v_[auf,0]/v_[auf,1]),-.1,.1));sz=float(np.clip(np.median(v_[auf,2]/v_[auf,1])-np.tan(np.radians(1.5)),-.35,.35));W=W.copy();W[:,:,2]-=sz*W[:,:,1];W[:,:,0]-=sx*W[:,:,1]*.5
-    print('Kamera geneigt %.1f, gerollt %.1f Grad, Tiefe geschert %.1f'%(np.degrees(kp),np.degrees(kr),np.degrees(np.arctan(sz))))
+    drei='W3' in d   # echte 3D-Punkte (SkillCorner): keine Kamera zu schaetzen
+    W=d['W3'].copy() if drei else zweid(d,sig);n=len(W);DR=np.eye(3);auf=np.ones(n,bool)
+    if not drei:
+        # Kameraneigung und Vorlehnen herausrechnen: in den aufrechtesten Bildern steht der Koerper senkrecht (deshalb vor und nach jeder Bewegung 2 s ruhig stehen)
+        gut=d['f']>.5;v_=(W[:,11]+W[:,12]-W[:,27]-W[:,28])/2;lg=np.where(gut,np.linalg.norm(v_,axis=1),0);auf=lg>np.percentile(lg[gut],88)*.96
+        # Kamera: Schulter- und Hueftlinie sind im Stand waagrecht. y = a z + b x ergibt Neigung a und Rollen b. Der Rest der Vorlage ist ein Fehler der geschaetzten Tiefe und wird geschert, nicht gedreht (sonst kippt der Rumpf seitlich weg)
+        L_=np.concatenate([W[auf,11]-W[auf,12],W[auf,23]-W[auf,24]]);w_=np.ones(len(L_));
+        for _ in range(8): A_=np.stack([L_[:,2],L_[:,0]],1);M_=(A_*w_[:,None]).T@A_+np.diag([.004,.06])*len(L_);ko=np.linalg.solve(M_,(A_*w_[:,None]).T@L_[:,1]);w_=1/(1+((L_[:,1]-A_@ko)/.02)**2)
+        kp=float(np.clip(np.arctan(ko[0]),-.3,.3));kr=float(np.clip(np.arctan(ko[1]),-.04,.04));DR=(Ro.from_euler('z',-kr)*Ro.from_euler('x',kp)).as_matrix().T;W=W@DR
+        v_=(W[:,11]+W[:,12]-W[:,27]-W[:,28])/2;sx=float(np.clip(np.median(v_[auf,0]/v_[auf,1]),-.1,.1));sz=float(np.clip(np.median(v_[auf,2]/v_[auf,1])-np.tan(np.radians(1.5)),-.35,.35));W=W.copy();W[:,:,2]-=sz*W[:,:,1];W[:,:,0]-=sx*W[:,:,1]*.5
+        print('Kamera geneigt %.1f, gerollt %.1f Grad, Tiefe geschert %.1f'%(np.degrees(kp),np.degrees(kr),np.degrees(np.arctan(sz))))
     p=lambda i:W[:,i];mi=lambda a,b:(W[:,a]+W[:,b])/2
     hu=mi(23,24);sc=mi(11,12);R=np.tile(np.eye(3),(n,22,1,1));Y=[0,1.,0];Z=[0,0,1.];X=[1.,0,0]
     qh=p(23)-p(24);qs=p(11)-p(12);hoch=sc-hu
@@ -78,12 +80,14 @@ def aufnahme(d,name='video',sig=1.6,M=None,H=None):
             iq=0 if s>0 else 1;hw=weich(H['w'][:,iq].astype(float),np.clip(H['s'][:,iq],0,1)[:,None].repeat(21,1),2.)*np.array([1,-1,-1.])@DR;gu=gf(np.clip((H['s'][:,iq]-.4)*3,0,1),2,mode='nearest')[:,None];hz=nz(hz)*(1-gu)+nz(hw[:,9]-hw[:,0])*gu;quer=nz(quer)*(1-gu)+nz(hw[:,5]-hw[:,17])*gu
         a2=nz(oa)-(nz(oa)*nz(ua)).sum(1,keepdims=True)*nz(ua);h2=hinweis(-a2,h)
         R[:,ki(q+'ForeArm')]=dreh([s,0,0],Z,ua,nz(h2+.25*gf(nz(quer),4,axis=0,mode='nearest')));R[:,ki(q+'Hand')]=dreh([s,0,0],Z,gf(nz(hz)*.7+nz(ua)*.3,2,axis=0,mode='nearest'),nz(h2*(1-.75*gu)+(.45+gu)*gf(nz(quer),3,axis=0,mode='nearest')))
-        os=p(kn)-p(hi);us=p(an)-p(kn);fu=sohle(d,an,p(ze)-p(an),becken[:,:,2]);fz=fu*np.array([1,.3,1.]);b=-(nz(us)-(nz(us)*nz(os)).sum(1,keepdims=True)*nz(os));h=hinweis(b,nz(becken[:,:,2]+.8*nz(fz)));R[:,ki(q+'UpLeg')]=dreh([s*2.58,-7.09,0],Z,os,h)
+        os=p(kn)-p(hi);us=p(an)-p(kn);fu=(p(ze)-p(an)) if drei else sohle(d,an,p(ze)-p(an),becken[:,:,2]);fz=fu*np.array([1,.3,1.]);b=-(nz(us)-(nz(us)*nz(os)).sum(1,keepdims=True)*nz(os));h=hinweis(b,nz(becken[:,:,2]+.8*nz(fz)));R[:,ki(q+'UpLeg')]=dreh([s*2.58,-7.09,0],Z,os,h)
         o2=nz(os)-(nz(os)*nz(us)).sum(1,keepdims=True)*nz(us);h2=hinweis(o2,h);R[:,ki(q+'Leg')]=dreh([s*2.64,-7.25,0],Z,us,nz(h2+.5*nz(fz)));hoc=np.cross(fz,becken[:,:,0]);ho=nz(-us+.0*hoc);R[:,ki(q+'Foot')]=dreh([s*.17,-.46,2.13],Y,fu,ho);R[:,ki(q+'ToeBase')]=R[:,ki(q+'Foot')]
     # Orte: Laengen aus den Punkten (Median), Bein = 1
     J={'Hips':hu,'Neck1':sc,'Head':oh};bein=np.median([np.linalg.norm(p(a)-p(b),axis=1)+np.linalg.norm(p(b)-p(c),axis=1) for a,b,c in((23,25,27),(24,26,28))]);P=np.zeros((n,22,3))
     for k,v in dict(Hips=hu,LowerBack=hu*.8+sc*.2,Spine=hu*.6+sc*.4,Spine1=hu*.3+sc*.7,Neck1=sc,Head=oh,LeftShoulder=sc*.8+p(11)*.2,LeftArm=p(11),LeftForeArm=p(13),LeftHand=p(15),RightShoulder=sc*.8+p(12)*.2,RightArm=p(12),RightForeArm=p(14),RightHand=p(16),LeftUpLeg=p(23),LeftLeg=p(25),LeftFoot=p(27),LeftToeBase=p(31)*.75+p(27)*.25,RightUpLeg=p(24),RightLeg=p(26),RightFoot=p(28),RightToeBase=p(32)*.75+p(28)*.25).items(): P[:,ki(k)]=v
-    for q,an,ze in(('Left',27,31),('Right',28,32)): fu=sohle(d,an,p(ze)-p(an),becken[:,:,2]);P[:,ki(q+'ToeBase')]=p(an)+fu*.75
+    for q,an,ze in(('Left',27,31),('Right',28,32)): fu=(p(ze)-p(an)) if drei else sohle(d,an,p(ze)-p(an),becken[:,:,2]);P[:,ki(q+'ToeBase')]=p(an)+fu*.75
+    if drei:   # Ort und Hoehe stammen aus dem Spiel
+        P[:,:,[0,2]]+=d['H3'][:,None,[0,2]];P[:,:,1]+=gf(d['H3'][:,1],1.2,mode='nearest')[:,None];P[:,:,1]-=np.percentile(np.minimum(P[:,ki('LeftToeBase'),1],P[:,ki('RightToeBase'),1]),12)-.03;return mixamo.fertig(name,R,P/bein,1.,float(d['fps']),False)
     # Boden: tiefster Punkt mit Koerperdicke liegt auf; Standfuss bleibt am Ort
     dick=np.full(22,.09);dick[[ki('LeftToeBase'),ki('RightToeBase')]]=.03;dick[[ki('LeftFoot'),ki('RightFoot')]]=.08;dick[[ki('LeftHand'),ki('RightHand')]]=.04
     y=gf((P[:,:,1]-dick*bein/.9).min(1),2,mode='nearest');P[:,:,1]-=y[:,None];ort=np.zeros((n,2));T=P[:,[ki('LeftToeBase'),ki('RightToeBase')]]

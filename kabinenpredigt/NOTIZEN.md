@@ -2003,3 +2003,9 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - `HLT` 0,01 (`decide`): je länger einer den Ball führt, desto eher spielt er ab (echt im Mittel 1,6 s, wir vorher 2,3, jetzt rund 2,0). `SIM_T.foul` 0,8→0,96.
 - PC-Kern 98 Spiele: 2,83 Tore, 939 Pässe (echt 930), 20,3 Fouls (21,5), 27 Schüsse, 47 % der Tore nach der Pause (Lauf davor 56 %, zusammen rund 51; echt 55). bench 90 Spiele (noch ohne mehr Fouls): Netto 53 min, H/U/A 47/25/28.
 - **Auftrag 353 liegt fertig** (`outputs/auftraege/353.py`): lädt beide Dateien nach `Kabinenpredigt_Runde3\Pose3D`, prüft sie, verkleinert sie zu `pose_*.bin` (je unter 20 MB, dann abholen). An der Probe getestet. Braucht rund 1,3 GB Platz. Nächster freier Auftrag 354.
+
+### Neujahrsmorgen: echte Laufbewegungen aus der 12-Sekunden-Probe (Jaschas „unbedingt“)
+- **Kette fertig:** Auftrag 353 (PC lädt und verkleinert) → `pose/haltung3d.py` → `pose/katalog.py` (Zyklen, Bremsen, Antritt, Drehung, Stehen) → `mocap/aktionen29.py pose_*.bin [Namen]` → `LIVE=/tmp/live_alles29.pkl python3 export_bin.py AUS`.
+- **Befund 1:** unsere Läufer lehnten beim Traben 28 bis 37 Grad vor, echte rund 10. **Befund 2:** Doppelschritt 12 bis 16 % zu kurz (3,6 m/s: 0,61 statt 0,72 s).
+- Neue Schleifen v2.0 bis v5.3 (je 10 Zyklen, 4 bis 7 Spieler, mit Spiegelbild gemittelt) und rjog (nur 4 Zyklen). Rutschen 0,235 → 0,197 m/s, Ruck kleiner. Liegt als `kp_bewegung.bin` im PC-Paket. **In Unreal noch nicht gesehen.**
+- **Mit den vollen Spielen nachholen:** sprint (alter Sprint vorerst nur aufgerichtet, `aufrecht`), geh, rgeh, rjog, sgl/sgr/sjl/sjr, dann Bremsen, Antritte und Drehungen als Übergänge. Armschwung prüfen (18 bis 30 cm, wirkt etwas sparsam).

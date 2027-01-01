@@ -4,7 +4,7 @@ Z=r'C:\Users\Jascha\Downloads\Kabinenpredigt_Runde3\Pose3D'
 if os.environ.get('POSEZ'): Z=os.environ['POSEZ']
 B='https://huggingface.co/datasets/SkillCorner/opendata-bodypose/resolve/main/raw/%s.jsonl.zip'
 PRUEF={'1925299': (623408231, '0415665098d594fb5681815000f7a6312037788a3237910a9f41bb8de5c336a0'), '1996435': (644327811, '64bcab2be9776172d062521d9a97e0e6f391fc9cacb331f9e42a6fe88cf8434b')}
-GEL='midHip lHip rHip lKnee rKnee lAnkle rAnkle lHeel rHeel lBigToe rBigToe neck nose lShoulder rShoulder lElbow rElbow lWrist rWrist'.split()
+GEL='midHip lHip rHip lKnee rKnee lAnkle rAnkle lHeel rHeel lBigToe rBigToe neck nose lEar rEar lShoulder rShoulder lElbow rElbow lWrist rWrist lThumb rThumb lPinky rPinky'.split()
 TEIL=18*1000*1000
 def sag(t):
     with open(os.path.join(Z,'log.txt'),'a') as f: f.write(t+'\n')
@@ -25,7 +25,7 @@ def laden(n):
     if h.hexdigest()!=sh: raise Exception('Pruefsumme falsch '+n)
     sag(n+' geladen und geprueft');return p
 def klein(zeilen,n):
-    # Ausgabe: Folgen je Spieler am Stueck (ab 1 s). Kopf: Spieler,Startbild,Laenge; je Bild 19 Gelenke x,y,z in cm (int16), 19 Fehler in cm (uint8)
+    # Ausgabe: Folgen je Spieler am Stueck (ab 1 s). Kopf: Spieler,Startbild,Laenge; je Bild 25 Gelenke x,y,z in cm (int16), 25 Fehler in cm (uint8)
     off={};nr=[0];out=[];gr=[0];anz=[0,0]
     def raus():
         if out:
