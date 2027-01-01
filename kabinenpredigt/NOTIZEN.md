@@ -2028,3 +2028,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - `storageGuard` (tiefe.js) strich beim Saisonwechsel bis zu 15 Spieler desselben KI-Vereins (Liverpool, Real Betis mit 14 Mann in die Saison). Prüft die Kadergröße jetzt bei jedem Streichen (nie unter 22). Prüfer: `kp-test/welt/klein.js VEREIN SEED`. Spielstand bleibt bei rund 1,9 MB gepackt.
 - `TUNE` fragt im Spiel keine Messschalter mehr ab: Simulation rund 9 % schneller (Chrome: 7,6 → 6,9 s je voll berechnetes Spiel).
 - Zusätzlich gelaufen: Arsenal, Ajax, Celtic, Ulm je 4 bis 6 Saisons; Sportdirektor Arsenal 13.300 Klicks, 29 Saisons; Zuschauer BL1. Keine Fehler. Zuschauer-Zufallsklicker wird langsam, wenn er „volle 2D-Simulation“ einstellt, das ist Absicht.
+- 1.99.85: `feMarkt` (fern.js) brach den Tageswechsel ab, wenn die zufällig gewählte Auslandsliga keine Fernvereine mehr hatte (gefunden vom Zufallsklicker, nachgestellt mit `welt/leer.js`, behoben).
