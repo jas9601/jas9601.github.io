@@ -2170,3 +2170,12 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - 1:40: fin 1,51 auf 1,66: 2,83 Tore je Spiel (81 Spiele, 3 Startwertreihen). Vorher 2,5. Taktik/Rollen mit staerkerem Gerangel (0,5 m) geprueft, unterscheidbar. Schnelltest gruen. Ausgabe 1.99.94.
 - 383 gut, KA_59 als PRUEFBITTE bei BZ. Fraktur schrieb Vereinsnamen klein (TMap mit FString unterscheidet Gross/klein nicht), behoben, kommt mit naechstem Bau.
 - Naechstes: Ballannahmen vermehren, Haende benachbarter Spieler trennen, schieben vor der Ecke, Dachkameras, 3D-Abseits, Wiederholungen, Spieler umlaufen Netzstangen.
+
+### 2.1.27, 02:30 bis 03:30: Ballannahmen
+- **Uhr der SkillCorner-Posen:** Ereignisliste (10 B/s) und 3D-Haltung (25 B/s) von Spiel 1925299 passen ohne Versatz (Pose = 2,5 × Ereignis, Median 14 cm). Damit ist jeder Ballkontakt auffindbar. Werkzeug: `pose/annahme/suche.py`, `blatt.py`. 543 Annahmen, 50 Kopfbälle (noch nicht genutzt).
+- **Echt:** 55 % stehen mehr als 45 Grad offen zum Ball, Tempo bei der Annahme 1,1/2,0/3,0 m/s. Ziel vorn = Blick zum Ball, Ziel seitlich oder hinten = rund 55 Grad offen, im Lauf 80.
+- 17 echte Annahmen (`a_a` bis `a_r`, je `_l`), `aktionen33.py`, live_alles33. Auswahl in `Laeufer::name`, Körperstellung in `annahme()` in kern/api.js. Test `cpp/pr/annahme.cpp`.
+- **Verworfen:** `empfang()` in sim.js (Empfänger läuft versetzt an). Tore blieben gleich (2,9), aber Passquote 89 → 82 %, Pässe 581 → 398. Lehre: nach Änderungen am Laufweg immer auch `tacstat.js` prüfen, nicht nur Tore. Ersetzt durch `lauf()` in kern/api.js, das nur die Darstellung verschiebt.
+- `stuetz()`: vorgebeugt wartende Spieler stützen die Hände auf die Oberschenkel. Kameraschnitt-Meldung an Unreal bei jedem Bildwechsel.
+- `handy_chat.py` liefert unter `/` jetzt Live_BZ_und_KP.html, unter `/briefe` die alte Ansicht.
+

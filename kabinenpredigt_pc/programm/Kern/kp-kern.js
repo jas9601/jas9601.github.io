@@ -17083,7 +17083,7 @@ function imFern(i, id) { // Steckbrief eines Vereins der fernen Welt
 ;/* app */
 // Kabinenpredigt – Oberfläche (Etappe 1)
 
-const VERSION = '1.99.93';
+const VERSION = '1.99.94';
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = $('#app');
@@ -17724,12 +17724,28 @@ plan: function () { var c = myClub(), R = plRechne(c), P = R.P, nm = function (i
   function zweikampf(T, k, n, m, foul) { var v = function (i, a, b) { a = Math.max(0, a); b = Math.min(T.length - 1, b); var x = T[a].P[i], y = T[b].P[i]; return x && y && b > a ? [(y[0] - x[0]) / ((b - a) * .2), (y[1] - x[1]) / ((b - a) * .2)] : [0, 0]; }, a = v(n, k - 3, k), d = v(n, k, k + 5), V = Math.hypot(a[0], a[1]), N = Math.hypot(d[0], d[1]), g = T[k].P[n], o = m == null ? null : T[k].P[m];
     if (V < 2.6 || !g) return 'blockst'; var co = 0; if (o) { var w = v(m, k - 3, k), l = Math.hypot(w[0], w[1]) * dist(g, o); if (l > .2) co = (w[0] * (g[0] - o[0]) + w[1] * (g[1] - o[1])) / l; } var q = (co < -.5 ? foul ? .15 : .21 : co > .5 ? foul ? .26 : .31 : foul ? .25 : .37) * GR, z = Math.abs(Math.round(g[0] * 137 + g[1] * 311 + n * 71)) % 100 / 100; if (z >= q) return 'blockst'; return N > 2.3 ? 'gleit' : 'tackle'; }
   var STAT = { vorbei: 0 }, GR = 1.6; // Ausgleich: wer steht oder geht, graetscht nicht
+  // Koerperstellung bei der Ballannahme, gemessen an 543 echten Annahmen (SkillCorner 1925299, 2.1.27): liegt das naechste Ziel vorn, schaut er zum Ball; liegt es seitlich oder hinter ihm, nimmt er den Ball halb offen an (rund 55 Grad, im Lauf 80). w = [Ballhoehe, Richtung zum Ball, Tempo]
+  var ANN = { zahl: 0, offen: 0 };
+  // Der Empfaenger laeuft durch den Ball hindurch, statt am Zielpunkt zu warten (588 echte Annahmen: 1,1/2,0/3,0 m/s). Nur der Weg davor und danach wird weich verschoben, im Augenblick der Annahme und beim naechsten Pass steht jeder genau dort, wo ihn das Spiel hat: Passquote und Tore bleiben unberuehrt
+  function lauf(T, k, n, von, zi, lv) { var z = (n * 37 + k * 13) % 29 / 28, v = 1.2 + z * z * 2.2 - lv, i, j, w; if (v < .3) return; var ri = zi == null || (n * 5 + k) % 9 < 2 ? von + ((n * 5 + k) % 9 < 2 ? 0 : Math.PI + (z - .5)) : zi, dy = Math.sin(ri), dx = Math.cos(ri);
+    for (i = k; i > 0 && T[i - 1].st === 'air' && T[i - 1].h === T[k].h; i--); var t1 = Math.min(1.8, (k - i) * .2), car = T[k].car; for (j = k + 1; j < T.length && T[j].st === 'car' && T[j].car === car; j++); var t2 = Math.min(1.5, (j - k) * .2); if (t1 < .5) return;
+    if (t2 < .6) return; for (i = k - 1; i > 0 && (k - i) * .2 < t1; i--) { w = (k - i) * .2; w = -v * w * (1 - w / t1) * (1 - w / t1); if (T[i].P[n]) T[i].P[n] = [T[i].P[n][0] + dx * w, T[i].P[n][1] + dy * w]; }
+    for (i = k + 1; i < T.length && (i - k) * .2 < t2; i++) { w = (i - k) * .2; w = v * w * (1 - w / t2) * (1 - w / t2); if (T[i].P[n]) T[i].P[n] = [T[i].P[n][0] + dx * w, T[i].P[n][1] + dy * w]; T[i].b = [T[i].b[0] + dx * w, T[i].b[1] + dy * w, T[i].b[2]]; } }
+  function annahme(T, A, k, n, h, fl) { var g = T[k].P[n], W = function (d) { return Math.atan2(Math.sin(d), Math.cos(d)); }, t = k * .2 - .03, i, j, v, von = null, lv = 0, lr = 0, zi = null; if (!g) return;
+    for (i = k - 1; i >= Math.max(0, k - 12); i--) { if (T[i].st !== 'air') break; if (dist(T[i].b, g) > 1.2) { von = Math.atan2(T[i].b[1] - g[1], T[i].b[0] - g[0]); if (dist(T[i].b, g) > 3) break; } }
+    if (von == null) { A.push([t, n, 'annahme', 0, [h]]); return; }
+    i = Math.max(0, k - 2); v = T[i].P[n]; if (v && k > i) { lv = dist(g, v) / ((k - i) * .2); lr = Math.atan2(g[1] - v[1], g[0] - v[0]); }
+    for (j = k + 1; j < Math.min(T.length - 2, k + 9); j++) { if (T[j].st === 'air' || T[j].st === 'shot') { var b1 = T[Math.min(j + 2, T.length - 1)].b; if (dist(b1, T[j - 1].b) > 1.5) zi = Math.atan2(b1[1] - T[j - 1].b[1], b1[0] - T[j - 1].b[0]); break; } if (T[j].st !== 'car') break; }
+    if (zi == null) { j = Math.min(T.length - 1, k + 5); if (T[j].P[n] && dist(T[j].P[n], g) > 1) zi = Math.atan2(T[j].P[n][1] - g[1], T[j].P[n][0] - g[0]); }
+    if (!T[k].emp) { T[k].emp = 1; lauf(T, k, n, von, zi, lv); i = Math.max(0, k - 1); v = T[i].P[n]; if (v && k > i) { lv = dist(g, v) / .2; lr = Math.atan2(g[1] - v[1], g[0] - v[0]); } }
+    if (lv > 3) zi = lr; var d = zi == null ? 0 : W(zi - von), a = Math.abs(d) * 57.3, z = ((n * 29 + k * 17) % 41 / 20 - 1) * 20, o = a < 20 ? 0 : a < 67 ? 5 + (a - 20) * .32 : a < 112 ? 20 + (a - 67) * .82 : 57; if (lv > 3 && a > 90) o += 24 + (a - 90) * .25;
+    o *= 1.22; o = Math.max(a < 45 ? -25 : 0, Math.min(o + z, Math.max(a, 25), 125)); var ri = W(von + (d < 0 ? -1 : 1) * o / 57.3); ANN.zahl++; if (o > 45) ANN.offen++; A.push([t, n, 'annahme', ri, [h, von, lv]]); }
   function aktionen(T, L) { // aus dem Strom ablesen, wer wann was tut (Port von unreal/live/probe.py)
     var A = [], ix = {}, k, r = function (x) { return Math.round(x * 100) / 100; }; L.forEach(function (id, i) { ix[id] = i; });
     for (k = 1; k < T.length; k++) { var p = T[k - 1], q = T[k], t = k * .2, z = T[Math.min(k + 3, T.length - 1)], fl = q.fl, ri = fl && dist([fl[1], fl[2]], [fl[3], fl[4]]) > .3 ? Math.atan2(fl[4] - fl[2], fl[3] - fl[1]) : Math.atan2(z.b[1] - p.b[1], z.b[0] - p.b[0]), n;
       // getreten wird genau im Bildtakt k, angekommen ist der Ball nach seiner Flugzeit
       if (p.st === 'car' && (q.st === 'air' || q.st === 'shot') && ix[p.car] != null) A.push([t, ix[p.car], q.st === 'shot' ? 'schuss' : q.ku === 'cross' ? 'flanke' : 'pass', ri, [dist(p.b, z.b) / .7]]), ruhPass(T, L, ix[p.car], k, ri, p, z);
-      else if (p.st === 'air' && q.st === 'car' && ix[q.car] != null && !q.ih) { if (p.b[2] > .95 && p.b[2] < 1.7) { q.b = [q.b[0], q.b[1], 1.19]; A.push([t, ix[q.car], 'brust', 0, [1.2]]); } else A.push([t - .03, ix[q.car], 'annahme', 0, [p.b[2]]]); }
+      else if (p.st === 'air' && q.st === 'car' && ix[q.car] != null && !q.ih) { if (p.b[2] > .95 && p.b[2] < 1.7) { q.b = [q.b[0], q.b[1], 1.19]; A.push([t, ix[q.car], 'brust', 0, [1.2]]); } else annahme(T, A, k, ix[q.car], p.b[2], fl); }
       else if (p.st === 'dead' && q.st === 'air') { n = fl && ix[fl[7]] != null ? ix[fl[7]] : nah(p.P, p.b); if (dist(p.P[n], p.b) < 2.5) A.push([t, n, dist(p.b, z.b) > 7 ? 'flanke' : 'pass', ri, [0]]); if (dist(p.b, z.b) > 7 && !einwurf(p.b)) anlauf(T, L, n, k, ri, laenge(fl) < 28 ? 1.3 : 3.3); }
       else if ((p.st === 'air' || p.st === 'dead' || p.st === 'loose') && q.st === 'shot') { n = ix[q.s[7]] != null ? ix[q.s[7]] : nah(q.P, p.b); if (p.st === 'dead' && !q.s[8] && p.b[2] < .3) anlauf(T, L, n, k, ri, 3); A.push([t, n, q.s[8] || p.b[2] > 1.4 ? 'kopf' : 'schuss', q.s[8] || p.b[2] > 1.4 ? stirn(T, k, ri) : ri, [p.b[2], 1]]); if (q.s[8] || p.b[2] > 1.4) q.b[2] = 2.05; }
       if (q.kf) { if (ix[q.kf[0]] != null) { A.push([t, ix[q.kf[0]], 'kopf', stirn(T, k, ri), [q.b[2], 1]]); q.b[2] = 2.05; } if (q.kf[1] && ix[q.kf[1]] != null) A.push([t, ix[q.kf[1]], 'kopf', stirn(T, k, ri), [q.b[2]]]); }
