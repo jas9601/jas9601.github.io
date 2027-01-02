@@ -1748,7 +1748,7 @@ function simPass(M, car, to, X, Y, kind, setpiece) {
       const clear = tv - offV; const pMiss = clear > 1.5 ? 0.01 + (100 - q) * 0.0004 : clear > 0.6 ? 0.04 + (100 - q) * 0.003 : 0.12 + (100 - q) * 0.005;
       if (rnd() >= pMiss) S.b.off = to; else refErr(M, 'off', side, { p: to.id, ov: offV, av: tv });
     }
-    else if (tv > 52.5 && tv > cv + 1 && tv > offV - 2.5 && to.run && M.clock - to.run.st < 0.8 && rnd() < (0.22 - (to.ae || to.p.a)[AI.ant] / 600) * SIM_T.offE) S.b.off = to; // zu früh gestartet
+    else if (tv > 52.5 && tv > cv + 1 && tv > offV - 2.5 && to.run && M.clock - to.run.st < TUNE('OFT', 2.2) && rnd() < (0.22 - (to.ae || to.p.a)[AI.ant] / 600) * SIM_T.offE * TUNE('OFM', 4)) S.b.off = to; // zu früh gestartet
     else if (tv > 52.5 && tv > cv && tv > offV - 0.4 && rnd() < (100 - q) * 0.0014) { S.b.off = to; S.b.offW = true; } // Fahne geht fälschlich hoch
   }
 }
