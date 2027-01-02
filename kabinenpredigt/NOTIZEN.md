@@ -2184,4 +2184,6 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Abseitsbild:** Linie am äußersten Körperteil ohne Arme des vorletzten Gegners, Angreifer rot, Text in cm. Die Pause nach Abseits ist bei uns nur 5 s lang, deshalb kommt das Bild meist in der nächsten Unterbrechung. Nur rund 1,5 Abseits je Spiel (zu wenig, **offen**). Material `S_Abseits` (Auftrag 387).
 - Banden: Rückseite dunkel (TwoSidedSign in KP_Bande, S_LED, S_Banner). Pyro-Rauch dichter Nebel .07 -> .02 und beim Spielwechsel gelöscht.
 - Vorausschau der Nahkamera (`Regie::spaeter`), Ausweichen vor Pfosten/Netzstangen/Eckfahnen (`aw` in Laeufer).
+- **Startpaket 2.1.27 05:04** fehlerfrei gebaut (1947 MB, 145 s). Noch nicht gestartet und geprüft: am Samstag testen, ob Zaunbanner, Kameras und `S_Abseits` im Paket dabei sind (werden nur über Textpfade geladen).
+- Dunstfarbe der Bengalos blieb bis ins nächste Spiel stehen: `Licht()` setzt jetzt die Ausgangsfarbe zurück. 389 = Film für KA_61 (`film_un_`).
 
