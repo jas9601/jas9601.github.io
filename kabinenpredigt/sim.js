@@ -7,7 +7,7 @@
 const PW = 68, PLEN = 105, SDT = 0.2;
 // Ballgeschwindigkeit wie in echt: ein 20-m-Pass braucht gut 1,3 s, ein 40-m-Ball rund 2,3 s
 const passSpd = (d, lofted) => lofted ? 12.5 + d * 0.11 : clamp(7.5 + d * 0.33, 8.5, 19);
-const SIM_T = { lowD: 1.05, boxV: 2.05, out: 0.95, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.0, fkd: 1.4 }, lng: 0.016, hd: 1.25, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 4, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 9.6, pass: 0.8, shot: 1.18, drib: 0.85, tack: 0.92, int: 1.7, foul: 0.96, cross: 1.5, xg: 2.7, fin: 1.51, run: 0.66, risk: 1.35, tau: 1, rat: 0.55, offE: 0.5 };
+const SIM_T = { lowD: 1.05, boxV: 2.05, out: 0.95, dT: { ti: 1.7, gk: 2.7, fk: 2.5, corner: 2.0, fkd: 1.4 }, lng: 0.016, hd: 1.25, prog: 0.12, cone: 0.74, boxT: 1.55, boxI: 0.6, ls: 4, cmp: 1.3, reb: 1, dc: 0.02, ctl: 1.3, dec: 9.6, pass: 0.8, shot: 1.18, drib: 0.85, tack: 0.92, int: 1.7, foul: 0.96, cross: 1.5, xg: 2.7, fin: 1.66, run: 0.66, risk: 1.35, tau: 1, rat: 0.55, offE: 0.5 };
 
 // Umrechnung Team-Sicht (u = Breite, v = Weg zum gegnerischen Tor) <-> Heim-Meter
 const toT = (s, X, Y) => s === 0 ? [X, Y] : [PW - X, PLEN - Y];
@@ -1363,7 +1363,7 @@ function keeperTarget0(M, m, T) {
 function deadLife(M, m, att, tx, ty, urg) { const r = deadLife0(M, m, att, tx, ty, urg), S = M.S, rs = S.rs;
   if (!TUNE('UMH', 4.5) || !rs || rs.kind === 'ko' || rs.kind === 'pen' || m === rs.taker || m.pos === 'TW' || r[2] > 0.45 || (S.treat && M.clock < S.treat.until && (S.treat.m === m || S.treat.h === m)) || (S.drink && M.clock < S.drink.until) || (S.wall && S.wall.ids.includes(m.id)) || (S.rudel && M.clock < S.rudel.until)) return r;
   const rem = S.dead - M.clock; if (rem < 2.5 || Math.hypot(r[0] - m.x, r[1] - m.y) > 4) return r;
-  const [, v] = toT(rs.side, r[0], r[1]); if (v > 86 && (rs.kind === 'corner' || rs.kind === 'fk' || rs.kind === 'fkd')) return r; /* im Strafraum wird gerangelt, nicht spaziert */
+  const [, v] = toT(rs.side, r[0], r[1]); if (v > 86 && (rs.kind === 'corner' || rs.kind === 'fk' || rs.kind === 'fkd')) { if (rs.kind !== 'corner' || Math.hypot(r[0] - m.x, r[1] - m.y) > 1.8) return r; const c = M.clock - (m._side === rs.side ? 0 : 0.45), g = Math.floor(r[1] / 3) * 1.9 + Math.floor(r[0] / 3) * 2.7; return [r[0] + 0.3 * Math.sin(c * 1.2 + g) + 0.16 * Math.sin(c * 2.7 + m.id), r[1] + 0.25 * Math.sin(c * 0.9 + g * 1.3), Math.max(r[2], 0.2)]; } /* im Strafraum wird gerangelt, nicht spaziert: schieben, lösen, kleine Schritte; der Gegenspieler macht es einen Wimpernschlag später nach (BZ, 1.1. 20:42) */
   const f = clamp((rem - 2.5) / 3, 0, 1), c = M.clock, p = m.id * 2.17, g = 0.3 + (m.id * 7 % 10) / 45, A = TUNE('UMH', 4.5) * (0.75 + (m.id % 5) / 8); /* in der Unterbrechung steht kaum einer still (echte Trackingdaten: nur ein Viertel der Zeit): alle gehen ein paar Schritte auf und ab, mit Pausen */
   return [clamp(r[0] + Math.sin(c * g + p) * A * f, 0.6, PW - 0.6), clamp(r[1] + Math.sin(c * g * 0.73 + p * 1.9) * A * 1.2 * f, 0.6, PLEN - 0.6), Math.max(r[2], 0.2)]; }
 function deadLife0(M, m, att, tx, ty, urg) {
@@ -2832,12 +2832,6 @@ function koerper(M) {
     const vn = ((a.vx - q.vx) * dx + (a.vy - q.vy) * dy) / d; if (vn < 0) { const e = vn / d * 0.8; a.vx -= dx * e * w; a.vy -= dy * e * w; q.vx += dx * e * (1 - w); q.vy += dy * e * (1 - w); }
   }
 }
-/* Bei ruhendem Ball sucht sich jeder seinen eigenen Stehplatz: zwei Ziele liegen nie im selben Körper. Der Schütze hat Vorrang. Feste Reihenfolge, damit keiner zappelt */
-function stehplaetze(M) {
-  const L = onS(M.T[0]).concat(onS(M.T[1])), tk = M.S.rs && M.S.rs.taker, R = 0.66;
-  for (let n = 0; n < 4; n++) { let was = 0; for (let i = 1; i < L.length; i++) for (let j = 0; j < i; j++) { const a = L[i], q = L[j]; if (a.tx == null || q.tx == null) continue; let dx = a.tx - q.tx, dy = a.ty - q.ty; if (dx > R || dx < -R || dy > R || dy < -R) continue; let d = Math.hypot(dx, dy); if (d >= R) continue; was = 1;
-    if (d < 0.05) { const w = i * 2.4 + j; dx = Math.cos(w) * 0.05; dy = Math.sin(w) * 0.05; d = 0.05; } const h = (R - d) / d, w = a === tk ? 0 : q === tk ? 1 : 0.5; a.tx += dx * h * w; a.ty += dy * h * w; q.tx -= dx * h * (1 - w); q.ty -= dy * h * (1 - w); } if (!was) break; }
-}
 /* Ball abschirmen: ist ein Gegner auf Tuchfühlung, führt man den Ball am gegnerfernen Fuß */
 function abschirmen(M, m, fx, fy) {
   let o = null, e = 1.9; for (const q of onS(M.T[1 - m._side])) { const d = Math.hypot(q.x - m.x, q.y - m.y); if (d < e) { e = d; o = q; } } if (!o) { m._abs = (m._abs || 0) * 0.6; } else {
@@ -2860,7 +2854,6 @@ function simStep(M) { BPR = rasenVon(M);
   M.by = toT(S.pos, b.x, b.y)[1] / 1.05;
   if (S.k % 2 === 1 || b.st === 'dead') simTargets(M);
   if (b.st === 'car' && S.k % 2 === 0) startRuns(M);
-  if (b.st === 'dead') stehplaetze(M);
   simAgents(M);
   if (TUNE('KOL', 1)) koerper(M);
   if (M.an === undefined) M.an = M.T.some(T => T.user) ? { p: {}, pass: {} } : null;
@@ -2892,10 +2885,14 @@ function simStep(M) { BPR = rasenVon(M);
 /* Ball im Aus: eine einzige Flugbahn, einmal ausgerechnet. Er rollt mit Reibung aus, prallt höchstens an der Bande ab und bleibt draußen liegen; ins Feld zurück kommt er nie von selbst (Jascha, 30.12.) */
 let BANQ = [6.8, 8.8]; /* so weit stehen die Banden neben und hinter dem Feld (am PC näher) */
 const AUSB = new WeakMap();
+/* Womit der Ball außerhalb zusammenstoßen kann (Jascha, 1.1.27: alles im Stadion bedenken). [quer, längs, Radius, Höhe, Rückprall, Reibung] je Tor und Ecke: Pfosten aus Alu hart, freie Netzstangen etwas weicher, Eckfahnen biegen sich weg */
+const AUSH = (() => { const L = []; for (const e of [0, 1]) { const y = v => e ? PLEN - v : v; for (const s of [-1, 1]) { L.push([34 + s * 3.72, y(0), 0.06, 2.5, 0.62, 0.9], [34 + s * 4.18, y(-2.74), 0.03, 2.8, 0.5, 0.85], [34 + s * 34, y(0), 0.025, 1.5, 0.12, 0.7]); } } return L; })();
+function ausPrall(xa, ya, za, q) { let t0 = 2, H = null; const r0 = 0.11, dx = q[0] - xa, dy = q[1] - ya, A = dx * dx + dy * dy; if (A < 1e-8) return; for (const h of AUSH) { const fx = xa - h[0], fy = ya - h[1], R = r0 + h[2], C = fx * fx + fy * fy - R * R, Bq = fx * dx + fy * dy; if (C < 0 || Bq >= 0) continue; const D = Bq * Bq - A * C; if (D < 0) continue; const t = (-Bq - Math.sqrt(D)) / A; if (t < 0 || t > 1 || t >= t0 || za + (q[2] - za) * t > h[3]) continue; t0 = t; H = h; }
+  if (!H) return; const x = xa + dx * t0, y = ya + dy * t0, nx = (x - H[0]) / (r0 + H[2]), ny = (y - H[1]) / (r0 + H[2]), vn = q[3] * nx + q[4] * ny; if (vn >= 0) return; const tx = q[3] - vn * nx, ty = q[4] - vn * ny; q[0] = x + nx * 0.005; q[1] = y + ny * 0.005; q[3] = tx * H[5] - vn * H[4] * nx; q[4] = ty * H[5] - vn * H[4] * ny; return 1; }
 function ausB(o) { let B = AUSB.get(o); if (B) return B; B = []; let x = o.x, y = o.y, z = o.z || 0, vx = o.vx || 0, vy = o.vy || 0, vz = o.vz || 0; const h = 0.05, off = () => Math.max(-x, x - PW, -y, y - PLEN), quer = Math.max(-x, x - PW) >= Math.max(-y, y - PLEN), s = quer ? (x < 34 ? -1 : 1) : (y < 52 ? -1 : 1);
   if (quer) { if (vx * s < 1.4) vx = 1.4 * s; } else if (vy * s < 1.4) vy = 1.4 * s; B.push([x, y, z]);
   const netz = (X, Y, Z) => Math.abs(X - 34) < 3.75 && (Y < 0 ? Y > -2.1 : Y > PLEN && Y < PLEN + 2.1) && Z < 2.4;
-  let drall = z > 0.1 || vz > 0.4 ? [0, 0, 0] : [-vy / 0.11, vx / 0.11, 0]; for (let i = 0; i < 220; i++) { const xa = x, ya = y, p2 = BP2(); if (p2) { const q = [x, y, z, vx, vy, vz, drall[0], drall[1], drall[2]]; for (let j = 0; j < 5; j++) bpSchritt(q, h / 5, BPR); [x, y, z, vx, vy, vz] = q; drall = [q[6], q[7], q[8]]; } else { x += vx * h; y += vy * h; } if (netz(x, y, z) && !netz(xa, ya, z)) { x = xa; y = ya; if (Math.abs(xa - 34) >= 3.75) vx *= -0.12; else vy *= -0.12; vx *= 0.6; vy *= 0.6; } /* das Tornetz hält ihn von außen auf */ if (!p2) { vz -= 9.81 * h; z += vz * h; if (z < 0) { z = 0; if (vz < -1.2) { vz *= -0.5; vx *= 0.8; vy *= 0.8; } else vz = 0; } const v = Math.hypot(vx, vy); if (z < 0.02) { const k = v > 0.12 ? Math.max(0, 1 - 1.7 * h / Math.max(0.3, v) - 0.3 * h) : 0; vx *= k; vy *= k; } }
+  let drall = z > 0.1 || vz > 0.4 ? [0, 0, 0] : [-vy / 0.11, vx / 0.11, 0]; for (let i = 0; i < 220; i++) { const xa = x, ya = y, p2 = BP2(); if (p2) { const q = [x, y, z, vx, vy, vz, drall[0], drall[1], drall[2]]; for (let j = 0; j < 5; j++) bpSchritt(q, h / 5, BPR); [x, y, z, vx, vy, vz] = q; drall = [q[6], q[7], q[8]]; } else { x += vx * h; y += vy * h; } { const q = [x, y, z, vx, vy]; if (ausPrall(xa, ya, B[B.length - 1][2], q)) { [x, y, , vx, vy] = q; drall = [0, 0, 0]; B.pr = (B.pr || 0) + 1; } } if (netz(x, y, z) && !netz(xa, ya, z)) { x = xa; y = ya; if (Math.abs(xa - 34) >= 3.75) vx *= -0.12; else vy *= -0.12; vx *= 0.6; vy *= 0.6; } /* das Tornetz hält ihn von außen auf */ if (!p2) { vz -= 9.81 * h; z += vz * h; if (z < 0) { z = 0; if (vz < -1.2) { vz *= -0.5; vx *= 0.8; vy *= 0.8; } else vz = 0; } const v = Math.hypot(vx, vy); if (z < 0.02) { const k = v > 0.12 ? Math.max(0, 1 - 1.7 * h / Math.max(0.3, v) - 0.3 * h) : 0; vx *= k; vy *= k; } }
     for (const q of [0, 1]) { const w = q ? y : x, L = q ? PLEN : PW, g = BANQ[q], o1 = Math.max(-w, w - L), sg = w < L / 2 ? -1 : 1; if (B.ueb || o1 < g) continue; if (z > 1) { B.ueb = 1; continue; } if (q) { y = sg < 0 ? -g : L + g; vy = -sg * Math.min(2.2, Math.abs(vy) * 0.3); vx *= 0.7; } else { x = sg < 0 ? -g : L + g; vx = -sg * Math.min(2.2, Math.abs(vx) * 0.3); vy *= 0.7; } }
     if (off() < 0.7 && (quer ? vx : vy) * s < 0) vx = vy = 0; x = clamp(x, -15, PW + 15); y = clamp(y, -15, PLEN + 15); B.push([x, y, z]); if (z < 0.02 && vz === 0 && Math.hypot(vx, vy) < 0.05) break; }
   AUSB.set(o, B); return B; }
