@@ -2247,3 +2247,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Dritte Fassung (16:50):** Film 409 zeigte noch Schweben. Ursache: in den Aufnahmen liegt der Boden bis 25 cm zu tief. Jetzt `Koerper::erden`: der Körper sinkt vor der Fußverankerung, bis der tiefere Fuß steht (Mitte 1,4 cm, auch beim Gehen, vorher 3,2). Ab 3,5 m/s ausgeblendet, echte Flugphase. Offen: a_f und a_o im schnellen Lauf noch 7 bis 9 cm in der Mitte.
 - **Startpaket 16:54 neu gebaut, mit allen Korrekturen**, darin noch kein Testlauf. Film 410 wartet hinter BZ (bis rund 17:35), danach KA_68 an BZ.
 - **Filmaufträge:** beim Kopieren IMMER auch `Log('auftrag_NNN.txt')` umbenennen, sonst wartet der Wächter 15 Minuten.
+- **Film 410 (17:33) gesehen:** Füße stehen, Fuß am Ball, Brust: Ball fällt und springt. KA_68 (38 s) 17:55 an BZ. Auftrag 411 testet das Startpaket von 16:54. Offen: Wiederholung folgt dem Ball nicht, wenn die Kopfannahme ihn zum Mitspieler ablegt.
