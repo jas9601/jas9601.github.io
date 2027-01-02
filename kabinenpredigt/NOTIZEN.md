@@ -2235,3 +2235,10 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Freilaufen FRL, dritte Messung** (nur bis zum letzten Drittel): 2,30 Tore, ohne Anspielstation 7,5 %. Nutzen zu klein, bleibt AUS. Neuer Ansatz nötig: nicht verschieben, sondern Passwahl nach übernächstem Pass.
 - **Wächter:** übersetzt und packt nur, wenn auch ein Auftrag in Auftraege liegt. Unreal hing einmal 8 min beim Start, der Wächter hat selbst neu gestartet.
 - `-KPFlut` erzwingt Flutlicht für den Tempotest (Auftrag 406).
+
+### 2.1.27, 15:49: Ballannahmen (Kritik Jascha: Körper zu oft zum Passgeber, Ball klebt danach am Boden)
+- **Gemessen vorher:** 37 % der Annahmen unter 30 Grad zum Passgeber, Ball nach 0,6 s auf Höhe 0. **Jetzt:** 5 % unter 30 Grad, Mitte 56 Grad.
+- **PC, Körper:** `offen()` in kern/api.js: ohne Druck 36 bis 60 Grad offen zum Feld, Gegner unter 2,2 m 52 bis 78 Grad (abschirmen), sofortiger Prallpass 12 bis 28 Grad. Gilt auch für Brust und Kopf.
+- **PC, Ball:** `Szene::fallen()` (Schwerkraft, Rückprall `sprungE` .56, schwache Technik springt höher), `flughoehe()` (Wurfparabel zwischen den Messpunkten), erster Kontakt legt ihn in Laufrichtung vor. Messen: /tmp/ann.js, /tmp/fall.cpp, pr/dribbel.cpp (12/15/18 cm, Kontakte ohne Fuß rund 7 statt 6 %).
+- **Handy (2.0.0):** `offenAnn()` und `rcvBall` in kino.src.js. Vorher 1 bis 16 oder über 120 Grad, jetzt meist 30 bis 60. Messen: /tmp/hann.py (Bilder dort sind schwarz, das liegt am Vorspulen), Bilder mit /tmp/hk2.py.
+- **Kamera:** darf in der Wiederholung die Platzseite wechseln, wenn ein Spieler im Weg steht.
