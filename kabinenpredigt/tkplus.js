@@ -294,6 +294,7 @@ function txGA(M, pid) { const g = txGoalsTo(M, 9, 1e9).filter(e => e.p === pid).
 function txGoalKind(e) {
   if (e.pen || e.via === 'pen') return 'Foulelfmeter';
   if (e.via === 'fk') return 'direkter Freistoß';
+  if (e.via === 'eckdir') return 'direkt verwandelte Ecke';
   if (e.head) return 'Kopfball';
   const p = G.players[e.p]; const ft = p && p.ft; const foot = ft === 'L' ? 'Links' : ft === 'B' && txH32(e.c + '' + e.p) % 3 === 0 ? 'Links' : 'Rechts';
   return foot + 'schuss';

@@ -168,7 +168,7 @@ function chanceText(M, e, kind) {
   if (via !== 'pen' && via !== 'fk') { let arr = TB.via[via === 'long' && !e.as ? 'pass' : via] || TB.via.pass; if (!p1Of(e)) { const a2 = arr.filter(t => !t.includes('{P1}')); if (a2.length) arr = a2; } if (!e.as || !G.players[e.as]) arr = arr.filter(t => !t.includes('{A}')); /* ohne Vorlagengeber keine Sätze mit Vorlagengeber */ if (arr.length && (e.as || via === 'dribble' || via === 'counter' || via === 'rebound')) pre = tsub(tkUse(M, arr, e, 11), M, e); }
   let fin;
   const sk = e.sk && !e.head ? e.sk : '';
-  if (kind === 'goal') { const k = via === 'pen' ? 'pen' : via === 'fk' ? 'fk' : via === 'rebound' ? 'rebound' : e.head ? 'head' : TB.finGoal[sk] ? sk : e.oo ? 'oo' : e.d > 18 ? 'far' : 'foot'; fin = tsub(tkUse(M, TB.finGoal[k], e, 13), M, e); }
+  if (kind === 'goal') { const k = via === 'pen' ? 'pen' : via === 'fk' ? 'fk' : via === 'rebound' ? 'rebound' : e.head ? 'head' : TB.finGoal[sk] ? sk : e.oo ? 'oo' : e.d > 18 ? 'far' : 'foot'; fin = e.due === 'bein' ? tsub(tpick(['Durch die Beine! {S} wartet, bis der Torwart in den Block geht, und schiebt ihm den Ball eiskalt hindurch.', '{S} gewinnt das Nervenduell und tunnelt den Torwart.', 'Der Torwart macht sich groß, {S} sieht die Lücke zwischen den Beinen und trifft.'], e), M, e) : e.due === 'vorbei' && e.oo && hsh(e) % 2 ? tsub(tpick(['Der Torwart geht in den Block, {S} hat darauf gewartet und schiebt am gestreckten Bein vorbei.', '{S} guckt den Torwart aus und trifft eiskalt an ihm vorbei.'], e), M, e) : tsub(tkUse(M, TB.finGoal[k], e, 13), M, e); }
   else if (kind === 'save') { const k = e.head ? 'head' : TB.finSave[sk] && hsh(e) % 3 ? sk : e.oo ? 'oo' : e.xg > 0.22 ? 'big' : 'std'; fin = tsub(tkUse(M, TB.finSave[k], e, 13), M, e); }
   else if (kind === 'post') fin = tsub(tkUse(M, TB.finPost.filter(t => e.head || !/köpf|Kopfball/.test(t)), e, 13), M, e);
   else { const k = e.xg > 0.28 ? 'big' : e.head ? 'head' : TB.finMiss[sk] && hsh(e) % 2 ? sk : e.d > 19 ? 'far' : 'std'; fin = tsub(tkUse(M, ovArr(TB.finMiss[k], e), e, 13), M, e); }
@@ -290,6 +290,7 @@ function tickerLine(M, e) {
     case 'goal': {
       const lead = e.pen ? `TOR für ${T}, ${e.sc[0]}:${e.sc[1]} durch ${FN(e.p)} vom Punkt.` : `TOR für ${T}, ${e.sc[0]}:${e.sc[1]} durch ${FN(e.p)}!`;
       const react = tsub(tpick(TB.react[scoreState(M, e)], e, 17), M, e);
+      if (e.via === 'eckdir') return out('⚽', `${lead} ${tsub(tpick(['Direkt verwandelte Ecke! {S} zieht den Ball scharf aufs Tor, und er fällt hinter dem Torwart ins lange Eck.', 'Die Ecke geht direkt rein! Alle springen am Ball vorbei, der Torwart streckt sich vergeblich.', 'Unglaublich, {S} dreht den Eckball ohne weitere Berührung ins Netz!'], e), M, e)} ${react}`, true);
       return out('⚽', `${lead} ${chanceText(M, e, 'goal')} ${react}`, true);
     }
     case 'save': if (e.xg < 0.06 && hsh(e) % 2) return null; return out('🧤', chanceText(M, e, 'save'), e.xg > 0.22);

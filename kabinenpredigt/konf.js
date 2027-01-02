@@ -136,6 +136,7 @@ function kfGoalHow(K, e) {
   const D = e.d || 20; const A = e.as ? LN(e.as) : null;
   const pick = arr => txF(kfU(K, arr, 'gh'), { D, A });
   if (e.pen || e.via === 'pen') return pick(['Vom Punkt, sicher verwandelt.', 'Den Elfmeter schiebt er souverän ein.', 'Der Strafstoß sitzt, der Torwart war in der falschen Ecke.']);
+  if (e.via === 'eckdir') return pick(['Direkt verwandelte Ecke!', 'Der Eckball dreht sich ohne weitere Berührung ins Tor!']);
   if (e.via === 'fk') return pick(['Direkt per Freistoß aus {D} Metern!', 'Ein direkter Freistoß, über die Mauer ins Glück!', 'Freistoß aus {D} Metern – und drin!']);
   if (e.head) return e.via === 'corner' ? pick(['Per Kopf nach einer Ecke.', 'Nach einem Eckball steigt er am höchsten.', 'Die Ecke kommt, und er nickt ein.']) : pick(['Mit dem Kopf, nach einer Flanke.', 'Ein wuchtiger Kopfball nach einer Hereingabe.', 'Er köpft die Flanke unhaltbar ein.']);
   if (e.via === 'counter') return pick(['Nach einem blitzschnellen Konter.', 'Ein Konter wie aus dem Lehrbuch.', 'Schnell umgeschaltet, eiskalt abgeschlossen.']);

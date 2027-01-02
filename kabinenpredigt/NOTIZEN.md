@@ -2202,3 +2202,13 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Schwarze Augenhoehlen in Nahaufnahmen:** MakeHuman-Auge hat eine eigene Hornhaut-Kuppel (524 Punkte, UV u>.88, v<.122) vor der Iris. In T_Auge_*.png ist dieser Fleck (0,0,0,255) statt durchsichtig, also deckend schwarz. Auftrag 394: Augenstoff maskiert, Ecke ausgeblendet, Weiss abgedunkelt, Iris weniger rot.
 - **Startpaket 392 (Regen, Tag, Stadiongroesse 5):** 50-60 Bilder/s, Schatten 2-3 ms (vorher 8-9 ms). Flutlicht noch nicht neu gemessen.
 - Film 393: Gerangel vor der Ecke, KA_63 liegt bei BZ.
+
+## 2.1.2027 vormittags (nach 9:25)
+- **Ecken:** Viertelkreise auf beiden Rasentexturen, kein zweiter Ball mehr (outBall2 und BallAus), Torwart 1,2 bis 2,2 m vor der Linie, Drall war gespiegelt (behoben), Variante "Scharf aufs Tor" mit direktem Eckentor.
+- **Torwart (LEITSATZ 1):** Ball geht nie zum Torwart. `Szene::griff()` fuehrt Arm/Bein zum Ball, Reaktionszeit .215 s, Reichweite `twReich()`. Ball beruehrt ihn bei 92 % der Paraden (vorher 48 %), 0 % der Tore gehen durch den Koerper (vorher 15 %). Grosser Block bis 7 m zentral, Gleitblock unter 3 m. `sichern()`: gehaltener Ball im Liegen wird mit beiden Haenden vor die Brust gezogen.
+- **Duelle:** `DUE` Kopfspiel Stuermer gegen Torwart, Tunnel, Druck senkt die Quote. Taktik "stellen/auto/attacke", zwei Anlaufende: der naehere geht rein, Druckuhr erhoeht Ballverlust.
+- **Dribbling:** Ball rollt frei, Impuls nur vom Fuss (`dribbeln`, `antippen`). Fuss am Ball 90 %: 17 cm (vorher rund 80).
+- **Brust:** eigene Annahme und Brustpass, Spieler dreht sich vorher zum Ball (Feld br, ri seit 11:18).
+- **Unendliche Varianten (Jascha, 11:19):** `Laeufer::mische()` mischt je Aktion eine zweite passende echte Aufnahme bei (nur wenn Fuesse und Haende zusammenpassen), `Koerper::stilisiere()` aendert Ausholen, Ausschwingen, Arme, Ellbogen, Rumpf, Knie; je Spieler fester Laufstil plus langsame Schwankung. Im Kontakt ist der Ausschlag des Schussbeins null. Messen: `pr/stil.cpp` mit -DKPMESS und STIL=0/1. Standfuss rutscht weiter 0,00 m/s.
+- **Film schneller:** Szenen kuerzen (`/tmp/kurz.js`), sonst beendet der Waechter nach 15 min.
+- Tasten PC: Leiste nur bei Mausbewegung, P = Pause.
