@@ -2192,4 +2192,6 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Lange Messungen** immer mit `setsid nohup` starten und Zwischenstände in Dateien schreiben, sonst sterben sie mit dem Aufruf.
 - **BZ zu KA_61 (7,5):** Hinweis WIEDERHOLUNG, Wischer, Uhr aus, Abseitslinie nur auf dem Rasen. Gebaut, Auftrag 391, Film `film_uo_` = KA_62.
 - "Vorstand unzufrieden" am ersten Tag war nur Anzeige (`G.um` noch leer), jetzt 60.
+- **Tempo (Startpaket, RTX 3060, 1080p, Flutlicht):** 23 bis 27 ms je Bild, davon 8 bis 9 ms Schatten (Virtual Shadow Maps, nicht-Nanite: Fans für jeden der 4 Masten). Umbau: Fans werfen bei Flutlicht keine Schatten, sonst `ShadowCacheInvalidationBehavior::Static`. Messung in Auftrag 392, Auswertung `/tmp/gpu.py`-Muster: ProfileGPU-Zeilen im kppaket_log.
+- **Gerangel vor der Ecke:** `armzu()` in KpLauf (Hand oder Unterarm am Gegenspieler, `hnd`), Test `cpp/pr/rangel.cpp`. Film Auftrag 393 (`film_up_`) = KA_63.
 
