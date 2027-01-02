@@ -26,6 +26,7 @@ int32 AKpPlatz::Hinlegen(const KP::V2& O, const KP::V2& V, double H, double Hv) 
 // Der Spielball ist ueber die Linie und trifft Bande, Mauer oder Zuschauer: ab hier rechnet die echte Flugbahn mit Abprall weiter, durch die Bande geht nichts
 bool AKpPlatz::BallAus(double D) {
   if (bImAus || AltD <= 0 || D < 1e-4) return bImAus; const KP::V2 O = S->ballOrt; const double H = S->ballHoehe, s1 = Seite(O); if (s1 < .02) return false; const KP::V2 V{ (O.x - AltO.x) / D, (O.z - AltO.z) / D }; if (std::hypot(V.x, V.z) > 45) return false; if (H > 1.05 && s1 < 1.9) return false;   // noch in der Luft ueber der Bande
+  if (AltH < -.05 || H < -.05 || s1 <= Seite(AltO) + 1e-4) return false;   // nur wer nach aussen fliegt, geht ins Aus. Kam der Ball vom Balljungen herein, legte das hier frueher einen zweiten auf den Rasen (Jascha, 2.1.27, Ecke in Heidenheim)
   ImAusN = Hinlegen(AltO, V, AltH, (H - AltH) / D); return ImAusN >= 0;
 }
 // Arm auf ein Ziel drehen (Koerperraum), erst Oberarm, dann Unterarm

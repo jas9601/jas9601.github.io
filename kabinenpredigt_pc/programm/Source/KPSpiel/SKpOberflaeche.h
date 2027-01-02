@@ -31,7 +31,7 @@ private:
   // Stadion-Baukasten
   void StadAuf(); void StadHolen(bool bNeu); void StadZu(); void StadSchau(); TSharedRef<SWidget> StadionSeite(); TSharedPtr<FJsonObject> Stad; TArray<int32> SP; int32 SWahl = -1; bool bStad = false, bZieht = false; double SW = -62, SH = 30, SD = 210, SWeg = 0; FString SText;
   // laufendes Spiel
-  TSharedRef<SWidget> BankSeite(); void BankTu(const FString& Art, const FString& A, const FString& B); TSharedPtr<FJsonObject> Bank; bool bBank = false; FString BRaus;
+  TSharedRef<SWidget> BankSeite(); void BankTu(const FString& Art, const FString& A, const FString& B); TSharedPtr<FJsonObject> Bank; bool bBank = false; FString BRaus; bool bPause = false; double MausT = -99; FVector2D MausP = FVector2D::ZeroVector; bool LeisteDa();
   void Anpfiff(); void HoleSzene(); void ZeigeSzene(); void Abpfiff(); TSharedRef<SWidget> SpielAnsicht(); void Bild3D(bool An);
   TWeakObjectPtr<UWorld> Welt; TWeakObjectPtr<AKpPlatz> Platz3D; void Mangel(); double MangelBis = -1; bool bSpiel = false, bHolt = false, bWarteAufSzene = false, bNurTore = false, bGanz = false; float TempoW = 1; TSharedPtr<FJsonObject> Paar, Naechste, Jetzt; int32 Stand[2] = { 0, 0 }, StandNeu[2] = { 0, 0 }; FString Zeile; TSharedPtr<SBorder> Schirm; int32 Fotos = 0;
 };
