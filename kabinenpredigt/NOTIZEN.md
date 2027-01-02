@@ -2195,3 +2195,8 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Tempo (Startpaket, RTX 3060, 1080p, Flutlicht):** 23 bis 27 ms je Bild, davon 8 bis 9 ms Schatten (Virtual Shadow Maps, nicht-Nanite: Fans für jeden der 4 Masten). Umbau: Fans werfen bei Flutlicht keine Schatten, sonst `ShadowCacheInvalidationBehavior::Static`. Messung in Auftrag 392, Auswertung `/tmp/gpu.py`-Muster: ProfileGPU-Zeilen im kppaket_log.
 - **Gerangel vor der Ecke:** `armzu()` in KpLauf (Hand oder Unterarm am Gegenspieler, `hnd`), Test `cpp/pr/rangel.cpp`. Film Auftrag 393 (`film_up_`) = KA_63.
 
+
+### 2.1.2027 ~9:00 Augen, Tempo bei Tag, Gerangel
+- **Schwarze Augenhoehlen in Nahaufnahmen:** MakeHuman-Auge hat eine eigene Hornhaut-Kuppel (524 Punkte, UV u>.88, v<.122) vor der Iris. In T_Auge_*.png ist dieser Fleck (0,0,0,255) statt durchsichtig, also deckend schwarz. Auftrag 394: Augenstoff maskiert, Ecke ausgeblendet, Weiss abgedunkelt, Iris weniger rot.
+- **Startpaket 392 (Regen, Tag, Stadiongroesse 5):** 50-60 Bilder/s, Schatten 2-3 ms (vorher 8-9 ms). Flutlicht noch nicht neu gemessen.
+- Film 393: Gerangel vor der Ecke, KA_63 liegt bei BZ.
