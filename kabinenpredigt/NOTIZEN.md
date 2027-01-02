@@ -2212,3 +2212,15 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Unendliche Varianten (Jascha, 11:19):** `Laeufer::mische()` mischt je Aktion eine zweite passende echte Aufnahme bei (nur wenn Fuesse und Haende zusammenpassen), `Koerper::stilisiere()` aendert Ausholen, Ausschwingen, Arme, Ellbogen, Rumpf, Knie; je Spieler fester Laufstil plus langsame Schwankung. Im Kontakt ist der Ausschlag des Schussbeins null. Messen: `pr/stil.cpp` mit -DKPMESS und STIL=0/1. Standfuss rutscht weiter 0,00 m/s.
 - **Film schneller:** Szenen kuerzen (`/tmp/kurz.js`), sonst beendet der Waechter nach 15 min.
 - Tasten PC: Leiste nur bei Mausbewegung, P = Pause.
+- **Live 1.99.97 / 316 / 145** (11:37). Rauchtest ok. Rollen und Taktiken nach den Duellregeln weiter klar verschieden (rollen2, tacstat).
+- **Kopfannahme (Jascha, 10:27):** `kopfAnnahme()` in sim.js, legt ab oder nickt sich den Ball in den Lauf, schwache Technik springt weiter. 40 Spiele: 2,63 Tore. Im PC-Kern drin, am Handy erst mit 1.99.98.
+- **Freilaufen `frlOrt()`:** sucht freie Linie, Abstand und uebernaechsten Pass, auch waehrend der Pass rollt. Ohne Anspielstation 7,9 auf 6,6 %, aber Tore 2,63 auf 2,22 (gleiche Startzahl). Deshalb AUS (`FRL` 0). Naechster Schritt: Tore angleichen oder staerker im letzten Drittel, dann tacstat.
+- **Offen um 12:20:** Film 400 (film_uv_*) ansehen: Brust vor die Fuesse, Kopfannahme, Paesse/Schuesse mit Varianten, Linienrichterfahne. Wenn gut: KA_64 an BZ. Dann Paket, Flutlichttempo messen.
+## 2.1.2027 mittags (12:30 bis 13:30)
+- **Abstoßwurf mit Rückdrall (Jascha, 13:00):** `schleuderBahn()` rechnet den Wurf mit der echten Ballphysik: Rückdrall rund 1,4-mal Tempo, Gleitreibung statt Rollen. 7 bis 10 m/s, liegt nach 1 bis 1,7 s und 3 bis 5 m. Rollend käme er 23 bis 29 m weit. Nass rutscht er länger. Am PC dreht sich der Ball sichtbar rückwärts (Tick, `RueckT`), Drall läuft mit 48 (nass 28) rad/s² aufs Rollen zu.
+- **Kopfannahme im Stand** (`kopfan`, BZ zu KA_64): Körper aus der Brustannahme, Ball an der Stirn, tropft ab. Brettsteife Kopfbälle (kopf, k_j, k_b) aussortiert, in der Luft Fußspitzen nach unten.
+- **Armschwung** (`Stil.zur/aus`): Hände pendeln neben dem Körper, hinter das Becken. Messen: /tmp/arm.cpp.
+- **Körper stehen nicht mehr ineinander:** `aus_`, 0,60 auf 0,06 s je Minute (pr/nah.cpp).
+- **Trikotsponsor** zweizeilig und größer. **Köpfe L72:** Haaransatz dünnt aus, feine Brauen, Strähnen in den Dutt (Auftrag 401, drin).
+- **Flimmerprüfer von BZ:** Stadien, Netz, Zaun ohne deckungsgleiche Flächen verschiedener Stoffe.
+- **Freilaufen FRL:** zweite Messung 1,95 Tore (40 Spiele) gegen 2,56 ohne. Bleibt AUS, bis der Abschluss passt.
