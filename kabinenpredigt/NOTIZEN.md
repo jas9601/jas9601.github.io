@@ -2188,4 +2188,8 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Dunstfarbe der Bengalos blieb bis ins nächste Spiel stehen: `Licht()` setzt jetzt die Ausgangsfarbe zurück. 389 = Film für KA_61 (`film_un_`).
 - **Startpaket geprüft (Auftrag 390, 6:16):** startet ohne Editor, ganzer Spieltag, Speichern, keine Abstürze. Zaunbanner, 9 Kameras, Netz, Fahnen dabei. 31 bis 60 Bilder/s. Auffällig: am 1. Juli steht schon "Vorstand unzufrieden".
 - **Abseits:** 24 Spiele = 2,63 je Spiel (echt knapp 4, rund 2 je Mannschaft), Tore 2,92, Passquote 82,3 %. `SIM_T.offE` allein wirkungslos. In Arbeit: `OFT` (Startfenster) und `OFM` (Faktor) in sim.js, gemessen mit /tmp/abs.js (b1/b2).
+- **Abseits gelöst (1.99.95):** `OFT` 2.2, `OFM` 4: 3,63 je Spiel (24 Spiele), Tore 2,83, Quote 82 %. tacstat walter/gegenpress und rollen2 weiter gut getrennt. Nächste Handy-Version: 1.99.96 315 144.
+- **Lange Messungen** immer mit `setsid nohup` starten und Zwischenstände in Dateien schreiben, sonst sterben sie mit dem Aufruf.
+- **BZ zu KA_61 (7,5):** Hinweis WIEDERHOLUNG, Wischer, Uhr aus, Abseitslinie nur auf dem Rasen. Gebaut, Auftrag 391, Film `film_uo_` = KA_62.
+- "Vorstand unzufrieden" am ersten Tag war nur Anzeige (`G.um` noch leer), jetzt 60.
 

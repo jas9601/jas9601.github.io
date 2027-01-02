@@ -11,7 +11,7 @@ class AKpPlatz : public AActor {
   GENERATED_BODY()
 public:
   AKpPlatz(); bool Aufbauen(FString& Fehler); void Spielen(const TSharedPtr<FJsonObject>& Szene); bool Laeuft() const { return bLaeuft; } double Rest() const { return Ende - Zeit; } double Zeit = 0; double Schluss = -1; int32 SchlussSeite = -1; double SeitTor() const { return Zeit - TorZeit; } bool TorGefallen() const { return TorZeit >= 0 && Zeit > TorZeit; } virtual void Tick(float Dt) override; void Ansehen(const TArray<int32>& P, int32 Plaetze, double Winkel, double Hoehe, double Weite, int32 Wahl, const FString& Farbe); static int32 TeilAm(const FVector& Von, const FVector& Ri); TFunction<void()> Fertig; float Tempo = 1.f; int32 TafelH = 0, TafelG = 0, TafelMin = 0; FString TafelTor;
-  FString WiederText() const { return WdhText; }
+  FString WiederText() const { return WdhText; } bool InWdh() const { return bLaeuft && WdhNr >= 0; } double Wischer() const;   // Wischer: 0 bis 1 quer ueber das Bild, sonst -1
 private:
   struct FFigurTyp { TArray<FVector> Jp; TArray<uint8> Da; float Huefte = 1, Tiefer = 0; USkeletalMesh* Netz = nullptr; TArray<int32> Knochen; TArray<FTransform> Ruhe; };
   struct FZeichen { float x, y, w, h, ox, oy, vor, s; }; struct FOrdner { UInstancedStaticMeshComponent* C = nullptr; int32 i = 0; FTransform T; float Von = 0, Zu = 0, Seit = -1, Naechst = 0; }; TArray<FOrdner> OrdnerL; TMap<FString, UMaterialInstanceDynamic*> RasenStoff; void OrdnerTakt(float t);
