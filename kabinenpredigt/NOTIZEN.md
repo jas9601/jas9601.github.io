@@ -2180,4 +2180,8 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - `handy_chat.py` liefert unter `/` jetzt Live_BZ_und_KP.html, unter `/briefe` die alte Ansicht.
 - **Kopfbälle (2.1.27, 4:00):** 11 echte (`k_a` bis `k_m`, ohne k_i) aus `pose/annahme/kopf.py`, `aktionen34.py`, live_alles34. Ein Bein aus dem Lauf, zwei aus dem Stand. Test `cpp/pr/kopf.cpp`: Kopf 17 bis 20 cm hinter der Ballmitte = Stirn am Ball.
 - **Nahkamera** (Art 10/11) folgt mit Trägheit (`zv` in Regie), Bankbild zeigt den Trainer ganz. Auftrag 386, Film `film_uk_`.
+- **Wiederholungen (2.1.27, 5:00):** `KpWdh.h` merkt sich 46 s (Haltungen als short, 0,02 ms je Bild). `wiederholung()` in kern/api.js plant sie in Spielpausen (nah-Art 13: [ab, bis, Spieler, Kamera, 13, Zeitpunkt, Tempo, Standbild]). Kameras: 0 nah gegenüber, 1 hinter dem Tor, 2 Strafraum, 3 Dach auf der Abseitslinie. 20 bis 50 je Spiel. Während der Wiederholung läuft das Spiel dahinter live weiter.
+- **Abseitsbild:** Linie am äußersten Körperteil ohne Arme des vorletzten Gegners, Angreifer rot, Text in cm. Die Pause nach Abseits ist bei uns nur 5 s lang, deshalb kommt das Bild meist in der nächsten Unterbrechung. Nur rund 1,5 Abseits je Spiel (zu wenig, **offen**). Material `S_Abseits` (Auftrag 387).
+- Banden: Rückseite dunkel (TwoSidedSign in KP_Bande, S_LED, S_Banner). Pyro-Rauch dichter Nebel .07 -> .02 und beim Spielwechsel gelöscht.
+- Vorausschau der Nahkamera (`Regie::spaeter`), Ausweichen vor Pfosten/Netzstangen/Eckfahnen (`aw` in Laeufer).
 
