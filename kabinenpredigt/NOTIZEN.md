@@ -2224,3 +2224,6 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Trikotsponsor** zweizeilig und größer. **Köpfe L72:** Haaransatz dünnt aus, feine Brauen, Strähnen in den Dutt (Auftrag 401, drin).
 - **Flimmerprüfer von BZ:** Stadien, Netz, Zaun ohne deckungsgleiche Flächen verschiedener Stoffe.
 - **Freilaufen FRL:** zweite Messung 1,95 Tore (40 Spiele) gegen 2,56 ohne. Bleibt AUS, bis der Abschluss passt.
+- **Wiederholung:** `BallDreh` merkt die Balldrehung, Rückdrall stimmt jetzt auch dort. Wer vom Spielfeldrand vor der Nahkamera steht, wird ausgeblendet (samt Fahne und Ball des Balljungen, letzteres ab Paket 13:44, noch nicht im Film gesehen).
+- **KA_66** liegt bei BZ zur Freigabe (ersetzt KA_65). Erst nach Freigabe an Jascha.
+- **Als Nächstes:** Antwort zu KA_66, Freilaufen ohne Torverlust, PC-Paket bauen und Flutlichttempo messen.
