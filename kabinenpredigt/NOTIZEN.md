@@ -2197,6 +2197,8 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 
 
 ### 2.1.2027 ~9:00 Augen, Tempo bei Tag, Gerangel
+- **Handy 1.99.96:** hatte denselben Fehler (kino.src.js headMat), behoben per Shader-discard. Pruefbild: kino.html?test=chip&portrait=-0.75&tt=1
+- **Neue Figuren L70 (Auftrag 395):** frisur.py mit mitte, glatt, vokuhila, zopf, twists, lockig; bart() und brauen() aus einzelnen Haaren; Vorschau r5/kopfschau.py L70 NR ...; Augenfarben T_AugeF_*. Abseitskamera faehrt nach der Linie heran.
 - **Schwarze Augenhoehlen in Nahaufnahmen:** MakeHuman-Auge hat eine eigene Hornhaut-Kuppel (524 Punkte, UV u>.88, v<.122) vor der Iris. In T_Auge_*.png ist dieser Fleck (0,0,0,255) statt durchsichtig, also deckend schwarz. Auftrag 394: Augenstoff maskiert, Ecke ausgeblendet, Weiss abgedunkelt, Iris weniger rot.
 - **Startpaket 392 (Regen, Tag, Stadiongroesse 5):** 50-60 Bilder/s, Schatten 2-3 ms (vorher 8-9 ms). Flutlicht noch nicht neu gemessen.
 - Film 393: Gerangel vor der Ecke, KA_63 liegt bei BZ.
