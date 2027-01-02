@@ -7,6 +7,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <functional>
 namespace KP {
 struct V2 { double x = 0, z = 0; };
 struct V3 { double x = 0, y = 0, z = 0; };
@@ -27,7 +28,7 @@ struct Lager {
 struct Traeg { std::vector<double> x, v; void form(int n) { x.assign(n, 0); v.assign(n, 0); } void takt(double dt, double halb) { const double y = 4 * .6931 / halb / 2, e = std::exp(-y * dt); for (size_t i = 0; i < x.size(); i++) { const double j = v[i] + x[i] * y; x[i] = e * (x[i] + j * dt); v[i] = e * (v[i] - j * y * dt); } } };
 class Koerper;
 struct Laeufer {   // waehlt Bewegung und Bild aus Ort, Tempo und Plan
-  const Lager* G; int nr; double stz = 0, b, ph, zs, vx = 0, vz = 0, seit = 9, bild_ = 0, rate = 1; int cl; bool hatP = false, frisch = false, tw = false, ruhe = false, amBall = false, beid = false; int zwei = 0; double tiefe = 0, tief = 0, weite = 1; double jubel = 0; V2 p; std::vector<int> vor, jv, st; const Koerper* koerper = nullptr;
+  const Lager* G; int nr; double stz = 0, aw = 0, b, ph, zs, vx = 0, vz = 0, seit = 9, bild_ = 0, rate = 1; int cl; bool hatP = false, frisch = false, tw = false, ruhe = false, amBall = false, beid = false; int zwei = 0; double tiefe = 0, tief = 0, weite = 1; double jubel = 0; V2 p; std::vector<int> vor, jv, st; const Koerper* koerper = nullptr;
   std::vector<Plan> plan; size_t naechst = 0; struct { int n = -1; double t0 = 0, ri = 0; bool hatRi = false; V2 o; double b0 = 0; bool hatZ = false; V2 z; } jetzt;
   Laeufer(const Lager& g, int nr, double blick); void takt(double dt, V2 ort, V2 ball, double& blick, double& bild, double& v);
   int name(const std::string& art, double v, const std::vector<double>& w) const; void zeit(double dt, double t, V2 ort, V2 ball, double& blick, double& bild, double& v, V2& o2, int& na); bool steht(int c) const;
@@ -53,7 +54,7 @@ Jubel nachTor(std::vector<std::vector<V2>>& P, int i0, int sch, int ns, int nah,
 void zumAnstoss(std::vector<std::vector<V2>>& P, const std::vector<std::vector<V2>>& roh, std::vector<V2>& ball, std::vector<double>& hoehe, const std::vector<V2>& ballRoh, const std::vector<double>& hRoh, int i0, int kick);   // nach dem Jubel zurueck in die Aufstellung
 double netzBall(std::vector<V2>& ball, std::vector<double>& hoehe, int i0, V3& punkt);
 double beule(double t, double treffer);
-struct Regie { double leerT = 0; double tor = -1; int sch = -1; int k = -1; bool hat = false; V3 z; double fov = 24; double ky = 15, kz = 61, seitl = 0; struct Nah { double a, b; int f; double ri; int art; }; std::vector<Nah> nah; int wen = -1; double schluss = -1; std::vector<int> elf; V3 kurve[2]; V2 bank[2] = { { -8, -36.4 }, { 8, -36.4 } }; V3 fest, zv{ 0, 0, 0 }; int festN = -1; double festX = 0; void stufe(int n) { ky = n == 1 ? 9.5 : n == 2 ? 10. : 17.2; /* DFL: 12 bis 16 Grad zum Anstosspunkt; hoeher, damit das Bankdach niemanden verdeckt (BZ, 2.1.) */ kz = n == 1 ? 55 : n == 2 ? 52 : 61; } void takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& winkel); };
+struct Regie { std::function<bool(int, double, V2&)> spaeter; double leerT = 0; double tor = -1; int sch = -1; int k = -1; bool hat = false; V3 z; double fov = 24; double ky = 15, kz = 61, seitl = 0; struct Nah { double a, b; int f; double ri; int art; }; std::vector<Nah> nah; int wen = -1; double schluss = -1; std::vector<int> elf; V3 kurve[2]; V2 bank[2] = { { -8, -36.4 }, { 8, -36.4 } }; V3 fest, zv{ 0, 0, 0 }; int festN = -1; double festX = 0; void stufe(int n) { ky = n == 1 ? 9.5 : n == 2 ? 10. : 17.2; /* DFL: 12 bis 16 Grad zum Anstosspunkt; hoeher, damit das Bankdach niemanden verdeckt (BZ, 2.1.) */ kz = n == 1 ? 55 : n == 2 ? 52 : 61; } void takt(double dt, double t, V2 ball, const std::vector<Figur>& F, V3& von, V3& nach, double& winkel); };
 class Szene {   // 22 Spieler, Schiedsrichter und Ball
 public:
   Szene(const Lager& g, int ns, int heim, double t0); std::vector<Weg> weg; Weg ball; std::vector<double> hoehe; std::vector<int> besitz; std::vector<char> hand; void besitzer(int b) { hand.push_back(b >= 100); besitz.push_back(b >= 100 ? b - 100 : b); } void plaene(std::vector<std::pair<int, Plan>> akt);
