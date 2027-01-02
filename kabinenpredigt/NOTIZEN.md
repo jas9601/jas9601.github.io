@@ -2227,3 +2227,11 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Wiederholung:** `BallDreh` merkt die Balldrehung, Rückdrall stimmt jetzt auch dort. Wer vom Spielfeldrand vor der Nahkamera steht, wird ausgeblendet (samt Fahne und Ball des Balljungen, letzteres ab Paket 13:44, noch nicht im Film gesehen).
 - **KA_66** liegt bei BZ zur Freigabe (ersetzt KA_65). Erst nach Freigabe an Jascha.
 - **Als Nächstes:** Antwort zu KA_66, Freilaufen ohne Torverlust, PC-Paket bauen und Flutlichttempo messen.
+## 2.1.2027 nachmittags (14:30 bis 15:15)
+- **Handy, unendliche Varianten:** `styleLayer` in kino.src.js, eigener Laufstil mit langsamer Schwankung, Rumpf und Arme je Pass, Schuss, Annahme anders. Prüfen mit Bild: /tmp/hkick.py (lht3 läuft mit noren=1 und prüft diesen Teil NICHT).
+- **PC Kamera:** Nahwiederholung stellt sich halb von vorn und weicht Spielern aus, die im Weg stehen (`WdhBild`, Kandidaten +3, +11, -7, +17, -13 m). KA_67 bei BZ zur Freigabe.
+- **PC Technik:** `st.tec` (Ballbehandlung) steuert das Dribbling: gut 22 cm Ballabstand, schwach 30 cm und seitliche Streuung.
+- **Torwarttrikot** mit dunkler Hose und abgesetzten Stutzen (`ein()` in api.js).
+- **Freilaufen FRL, dritte Messung** (nur bis zum letzten Drittel): 2,30 Tore, ohne Anspielstation 7,5 %. Nutzen zu klein, bleibt AUS. Neuer Ansatz nötig: nicht verschieben, sondern Passwahl nach übernächstem Pass.
+- **Wächter:** übersetzt und packt nur, wenn auch ein Auftrag in Auftraege liegt. Unreal hing einmal 8 min beim Start, der Wächter hat selbst neu gestartet.
+- `-KPFlut` erzwingt Flutlicht für den Tempotest (Auftrag 406).
