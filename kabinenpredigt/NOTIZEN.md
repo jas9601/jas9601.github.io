@@ -2186,4 +2186,6 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - Vorausschau der Nahkamera (`Regie::spaeter`), Ausweichen vor Pfosten/Netzstangen/Eckfahnen (`aw` in Laeufer).
 - **Startpaket 2.1.27 05:04** fehlerfrei gebaut (1947 MB, 145 s). Noch nicht gestartet und geprüft: am Samstag testen, ob Zaunbanner, Kameras und `S_Abseits` im Paket dabei sind (werden nur über Textpfade geladen).
 - Dunstfarbe der Bengalos blieb bis ins nächste Spiel stehen: `Licht()` setzt jetzt die Ausgangsfarbe zurück. 389 = Film für KA_61 (`film_un_`).
+- **Startpaket geprüft (Auftrag 390, 6:16):** startet ohne Editor, ganzer Spieltag, Speichern, keine Abstürze. Zaunbanner, 9 Kameras, Netz, Fahnen dabei. 31 bis 60 Bilder/s. Auffällig: am 1. Juli steht schon "Vorstand unzufrieden".
+- **Abseits:** 24 Spiele = 2,63 je Spiel (echt knapp 4, rund 2 je Mannschaft), Tore 2,92, Passquote 82,3 %. `SIM_T.offE` allein wirkungslos. In Arbeit: `OFT` (Startfenster) und `OFM` (Faktor) in sim.js, gemessen mit /tmp/abs.js (b1/b2).
 
