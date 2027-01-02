@@ -2178,4 +2178,6 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Verworfen:** `empfang()` in sim.js (Empfänger läuft versetzt an). Tore blieben gleich (2,9), aber Passquote 89 → 82 %, Pässe 581 → 398. Lehre: nach Änderungen am Laufweg immer auch `tacstat.js` prüfen, nicht nur Tore. Ersetzt durch `lauf()` in kern/api.js, das nur die Darstellung verschiebt.
 - `stuetz()`: vorgebeugt wartende Spieler stützen die Hände auf die Oberschenkel. Kameraschnitt-Meldung an Unreal bei jedem Bildwechsel.
 - `handy_chat.py` liefert unter `/` jetzt Live_BZ_und_KP.html, unter `/briefe` die alte Ansicht.
+- **Kopfbälle (2.1.27, 4:00):** 11 echte (`k_a` bis `k_m`, ohne k_i) aus `pose/annahme/kopf.py`, `aktionen34.py`, live_alles34. Ein Bein aus dem Lauf, zwei aus dem Stand. Test `cpp/pr/kopf.cpp`: Kopf 17 bis 20 cm hinter der Ballmitte = Stirn am Ball.
+- **Nahkamera** (Art 10/11) folgt mit Trägheit (`zv` in Regie), Bankbild zeigt den Trainer ganz. Auftrag 386, Film `film_uk_`.
 
