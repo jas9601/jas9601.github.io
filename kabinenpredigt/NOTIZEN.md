@@ -2248,3 +2248,4 @@ Versuch 3 (30.12., 7:45): Sollpunkt des zweiten Blockers mindestens 2,2 m vor de
 - **Startpaket 16:54 neu gebaut, mit allen Korrekturen**, darin noch kein Testlauf. Film 410 wartet hinter BZ (bis rund 17:35), danach KA_68 an BZ.
 - **Filmaufträge:** beim Kopieren IMMER auch `Log('auftrag_NNN.txt')` umbenennen, sonst wartet der Wächter 15 Minuten.
 - **Film 410 (17:33) gesehen:** Füße stehen, Fuß am Ball, Brust: Ball fällt und springt. KA_68 (38 s) 17:55 an BZ. Auftrag 411 testet das Startpaket von 16:54. Offen: Wiederholung folgt dem Ball nicht, wenn die Kopfannahme ihn zum Mitspieler ablegt.
+- **KA_68 FREIGABE 8**, an Jascha 18:07. Startpaket 16:54 getestet: fehlerfrei, Flutlicht 32 bis 56 Bilder je Sekunde, Mittel 35. Als Nächstes (BZ für die 9): Blick nach der Annahme hoch, Spieler dicht vor der Wiederholungskamera meiden, Ball hebt beim letzten Kontakt leicht ab (prüfen).
